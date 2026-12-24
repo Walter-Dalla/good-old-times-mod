@@ -137,7 +137,7 @@ Um número de 0 a 99 escolhe a linha: a primeira cujo limite é maior que ele. U
 - Um bicho de estimação também é transmutado, e se perde, como na 1.2.5.
 - Nenhuma criatura posterior à 1.2.5 muda, nem variantes como o husk e o zumbi aldeão.
 
-A antiga some sem deixar itens. A nova nasce na mesma posição, simples: sem equipamento sorteado e sem nada da antiga. Toca o som de transmutação (volume 1,0, tom 1,2 dividido por um número entre 0,9 e 1,1) e saem quatro fumaças grandes.
+A antiga some, e só deixa cair o que um jogador lhe deu ou ela apanhou do chão, a sela e a armadura de lobo entre isso, e a guia. O equipamento com que nasceu some com ela. A nova nasce na mesma posição, simples: sem equipamento sorteado e sem nada da antiga. Toca o som de transmutação (volume 1,0, tom 1,2 dividido por um número entre 0,9 e 1,1) e saem quatro fumaças grandes.
 
 Um esqueleto criado assim na 26.4 vem de mãos vazias, e um piglin zumbi também; na 1.2.5 os dois sempre tinham a arma. Por isso recebem um arco e uma espada de ouro.
 
@@ -180,6 +180,7 @@ A mesa de transmutação também a usa: obsidiana nos quatro cantos, pedra nas q
 - O projétil apaga sempre que está na água. No original a caixa dele tinha altura zero, e ele só notava a água em cerca de um quinto das alturas.
 - O pagamento só é cobrado, e a criatura antiga só some, depois que a nova entrou no mundo.
 - Ao fechar a bancada portátil, os itens voltam ao inventário, como na bancada do jogo; no original caíam no chão.
+- **Itens da criatura transmutada (correção).** Na 1.2.5 nenhuma criatura guardava item de jogador, fora a sela do porco, que era apagada. Na 26.4 elas apanham itens, usam armadura e andam na guia: tudo isso cai no mundo, uma vez, e só quando a troca acontece.
 - O aldeão novo não tem profissão, como todo aldeão simples da 26.4; na 1.2.5 ele nascia fazendeiro.
 - O aldeão transmutado libera a cama, o posto de trabalho e o sino que ocupava, como quando morre. Na 1.2.5 ele não os reservava.
 

@@ -42,6 +42,7 @@ import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.ai.village.poi.PoiManager;
 import net.minecraft.world.entity.ai.village.poi.PoiRecord;
 import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.cubemob.AbstractCubeMob;
 import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.entity.npc.villager.VillagerProfession;
@@ -525,6 +526,81 @@ public class Ee2StoneGameTests {
 		BlockPos absolute = helper.absolutePos(pos);
 		return helper.getLevel().getPoiManager().getInRange(type -> true, absolute, 1, PoiManager.Occupancy.ANY)
 				.filter(place -> place.getPos().equals(absolute)).mapToLong(PoiRecord::getFreeTickets).sum();
+	}
+
+	/** The sword it picked up falls, the helmet it was born with does not. */
+	@GameTest(maxTicks = 40)
+	public void anOldZombieDropsWhatItPickedUp(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		player.getInventory().setItem(1, new ItemStack(Items.GLOWSTONE_DUST));
+		Mob zombie = target(helper, EntityTypes.ZOMBIE, 5.5);
+		ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+		sword.set(DataComponents.CUSTOM_NAME, Component.literal("Sting"));
+		zombie.setItemSlot(EquipmentSlot.MAINHAND, sword.copy());
+		zombie.setGuaranteedDrop(EquipmentSlot.MAINHAND);
+		zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+		afterTheShot(helper, player, () -> dropped(helper, zombie, sword));
+	}
+
+	@GameTest(maxTicks = 40)
+	public void anOldPigDropsItsSaddle(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		player.getInventory().setItem(1, new ItemStack(Items.GLOWSTONE_DUST));
+		Mob pig = saddledPig(helper, player);
+		afterTheShot(helper, player, () -> dropped(helper, pig, new ItemStack(Items.SADDLE)));
+	}
+
+	@GameTest(maxTicks = 40)
+	public void anUnpaidShotLeavesTheSaddleOn(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		Mob pig = saddledPig(helper, player);
+		afterTheShot(helper, player, () -> {
+			check(helper, !pig.isRemoved() && pig.getItemBySlot(EquipmentSlot.SADDLE).is(Items.SADDLE), "the pig lost its saddle");
+			check(helper, itemsNear(helper, pig).stream().noneMatch(stack -> stack.is(Items.SADDLE)), "a saddle fell");
+		});
+	}
+
+	@GameTest(maxTicks = 40)
+	public void anOldWolfDropsItsArmor(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		player.getInventory().setItem(1, new ItemStack(Items.GLOWSTONE_DUST));
+		Mob wolf = raised(target(helper, EntityTypes.WOLF, 5.5));
+		wolf.setItemSlot(EquipmentSlot.BODY, new ItemStack(Items.WOLF_ARMOR));
+		wolf.setGuaranteedDrop(EquipmentSlot.BODY);
+		afterTheShot(helper, player, () -> dropped(helper, wolf, new ItemStack(Items.WOLF_ARMOR)));
+	}
+
+	@GameTest(maxTicks = 40)
+	public void anOldCowDropsItsLead(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		player.getInventory().setItem(1, new ItemStack(Items.GLOWSTONE_DUST));
+		Mob cow = target(helper, EntityTypes.COW, 5.5);
+		cow.setLeashedTo(player, true);
+		afterTheShot(helper, player, () -> dropped(helper, cow, new ItemStack(Items.LEAD)));
+	}
+
+	/** A small mob one block up, in the way of a shot fired straight ahead. */
+	private static Mob raised(Mob mob) {
+		mob.snapTo(mob.position().add(0.0, 1.0, 0.0));
+		return mob;
+	}
+
+	private static Mob saddledPig(GameTestHelper helper, ServerPlayer player) {
+		Mob pig = raised(target(helper, EntityTypes.PIG, 5.5));
+		new ItemStack(Items.SADDLE).interactLivingEntity(player, pig, InteractionHand.MAIN_HAND);
+		check(helper, pig.getItemBySlot(EquipmentSlot.SADDLE).is(Items.SADDLE), "the pig has no saddle");
+		return pig;
+	}
+
+	/** The old mob is gone and {@code expected} is the only item in the world around it. */
+	private static void dropped(GameTestHelper helper, Mob old, ItemStack expected) {
+		List<ItemStack> items = itemsNear(helper, old);
+		check(helper, old.isRemoved(), "the old mob is still there");
+		check(helper, items.size() == 1 && ItemStack.matches(items.getFirst(), expected), "items: " + items);
+	}
+
+	private static List<ItemStack> itemsNear(GameTestHelper helper, Mob mob) {
+		return helper.getLevel().getEntitiesOfClass(ItemEntity.class, AABB.ofSize(mob.position(), 5.0, 5.0, 5.0)).stream().map(ItemEntity::getItem).toList();
 	}
 
 	/** As in the original: the block in the way is nearer, and the new mob stands where the old one did, not in the wall. */

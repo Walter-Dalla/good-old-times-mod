@@ -159,6 +159,14 @@ public class PhilosopherEssenceEntity extends Entity {
 		}
 	}
 
+	/** What a player gave the old mob or it picked up, and its lead, fall where it stood; the equipment it was born with goes with it. */
+	private static void dropBelongings(ServerLevel level, Entity old) {
+		if (old instanceof Mob mob) {
+			mob.dropPreservedEquipment(level);
+			mob.dropLeash();
+		}
+	}
+
 	/** Replaces {@code target} by what the rule makes of it, where it stands, if {@code payer} can pay; else nothing changes. */
 	private void transmute(ServerLevel level, ServerPlayer payer, Entity target) {
 		boolean waterEvaporates = level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, target.blockPosition());
@@ -183,6 +191,7 @@ public class PhilosopherEssenceEntity extends Entity {
 			return;
 		}
 		leavePlaces(target);
+		dropBelongings(level, target);
 		target.discard();
 		take(inventory, paid.get());
 		payer.getInventory().setChanged();
