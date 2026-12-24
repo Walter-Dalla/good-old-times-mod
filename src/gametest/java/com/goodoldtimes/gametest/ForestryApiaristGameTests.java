@@ -1,6 +1,7 @@
 package com.goodoldtimes.gametest;
 
 import java.util.List;
+import java.util.Set;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.forestry.ApiaristChestBlockEntity;
@@ -17,6 +18,9 @@ import com.goodoldtimes.forestry.ForestryBees;
 import com.goodoldtimes.forestry.apiculture.BeeTables;
 import com.goodoldtimes.forestry.apiculture.Genome;
 import com.goodoldtimes.forestry.storage.BackpackRule.Mode;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.mojang.serialization.JsonOps;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
@@ -333,6 +337,53 @@ public class ForestryApiaristGameTests {
 
 	private static boolean has(ServerPlayer player, String name) {
 		return player.getAdvancements().getOrStartProgress(player.level().getServer().getAdvancements().get(ForestryBeeAdvancements.id(name))).isDone();
+	}
+
+	/**
+	 * Each value travels in shorts: counts past 65535 use both halves, and the mutations found here are the last
+	 * bit of the first two slots and the first of the third. The world's record is swapped only within this tick.
+	 */
+	@GameTest
+	public void largeCountsAndLateMutationsReachTheClient(GameTestHelper helper) {
+		List<String> happened = List.of("noble_a", "exotic_a", "edenic_a");
+		equal(helper, List.of(15, 31, 32), happened.stream().map(id -> BeeTables.MUTATIONS.stream().map(BeeTables.Mutation::id).toList().indexOf(id))
+				.toList(), "places of the mutations");
+		// the pair of noble_a also makes diligent_a
+		Set<String> found = Set.of("noble_a", "diligent_a", "exotic_a", "edenic_a");
+		JsonObject saved = new JsonObject();
+		saved.addProperty("queens", 70000);
+		saved.addProperty("princesses", 65536);
+		saved.addProperty("drones", 40000);
+		saved.add("species", new JsonArray());
+		saved.add("mutations", new JsonArray());
+		happened.forEach(saved.getAsJsonArray("mutations")::add);
+		ServerPlayer player = player(helper);
+		chest(helper);
+		var storage = helper.getLevel().getServer().overworld().getDataStorage();
+		BeeTracker world = BeeTracker.get(helper.getLevel());
+		ApiaristChestMenu client = (ApiaristChestMenu) ForestryApiarist.CHEST_MENU.create(1, player.getInventory());
+		storage.set(BeeTracker.TYPE, BeeTracker.CODEC.parse(JsonOps.INSTANCE, saved).getOrThrow());
+		try {
+			ApiaristChestMenu server = open(helper, player);
+			for (int index = 0; index < server.pages().data().getCount(); index++) {
+				// what the packet carries
+				client.setData(index, (short) server.pages().data().get(index));
+			}
+		} finally {
+			storage.set(BeeTracker.TYPE, world);
+		}
+		BeePages pages = client.pages();
+		equal(helper, 70000, pages.queens(), "queens");
+		equal(helper, 65536, pages.princesses(), "princesses");
+		equal(helper, 40000, pages.drones(), "drones");
+		equal(helper, 0, pages.speciesSeen(), "species seen");
+		for (BeeTables.Mutation mutation : BeeTables.MUTATIONS) {
+			if (mutation.registered() && !mutation.secret()) {
+				check(helper, pages.pairings(mutation.a()).contains(new BeePages.Pairing(mutation.b(), mutation.chance(), found.contains(mutation.id()))),
+						mutation.id() + " is not found=" + found.contains(mutation.id()));
+			}
+		}
+		finish(helper, player);
 	}
 
 	/** Puts on the first {@code pieces} of the armour, from head to feet, and takes off the others. */
