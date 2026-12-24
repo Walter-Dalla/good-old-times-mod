@@ -11,7 +11,7 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 
 /**
- * The slots of an alchemical storage, the chest's or a bag's: first the storage's 104, which take any item, then the
+ * The slots of an alchemical storage, the chest's or a bag's: first the storage's 104, which take what the storage does, then the
  * 27 of the player's inventory, then the 9 of the hotbar. Positions come from {@link AlchemicalStorageGeometry}.
  */
 public class AlchemicalStorageMenu extends AbstractContainerMenu {
@@ -21,7 +21,7 @@ public class AlchemicalStorageMenu extends AbstractContainerMenu {
 	/**
 	 * Server side. Tells the storage that the player opened it and, when the menu closes, that the player closed it.
 	 *
-	 * @param storage at least 104 slots, shown and changed in place
+	 * @param storage at least 104 slots, shown and changed in place; its {@code canPlaceItem} says what a slot takes
 	 * @param stillValid asked every tick; false closes the menu
 	 */
 	public AlchemicalStorageMenu(int containerId, Inventory inventory, Container storage, Predicate<Player> stillValid) {
@@ -32,7 +32,12 @@ public class AlchemicalStorageMenu extends AbstractContainerMenu {
 		storage.startOpen(inventory.player);
 
 		for (int i = 0; i < AlchemicalStorageGeometry.SLOTS; i++) {
-			addSlot(new Slot(storage, i, AlchemicalStorageGeometry.storageX(i), AlchemicalStorageGeometry.storageY(i), Slot.Section.CONTAINER));
+			addSlot(new Slot(storage, i, AlchemicalStorageGeometry.storageX(i), AlchemicalStorageGeometry.storageY(i), Slot.Section.CONTAINER) {
+				@Override
+				public boolean mayPlace(ItemStack stack) {
+					return storage.canPlaceItem(getContainerSlot(), stack);
+				}
+			});
 		}
 		int columns = AlchemicalStorageGeometry.PLAYER_COLUMNS;
 		for (int row = 0; row < AlchemicalStorageGeometry.PLAYER_ROWS; row++) {

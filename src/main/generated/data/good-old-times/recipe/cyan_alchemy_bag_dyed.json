@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "#good-old-times:ee2/alchemy_bags",
+    "minecraft:cyan_dye"
+  ],
+  "result": {
+    "id": "good-old-times:cyan_alchemy_bag"
+  }
+}
