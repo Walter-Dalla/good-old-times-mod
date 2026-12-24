@@ -52,6 +52,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -314,7 +315,8 @@ public class Ee2FlowGameTests {
 					click(bob, slot, 0, ContainerInput.QUICK_MOVE);
 				}
 			}
-			long total = stored(chest.getItem(LAST)) + worth(chest) + worth(alice.getInventory()) + worth(bob.getInventory());
+			long total = stored(chest.getItem(LAST)) + worth(chest) + worth(alice.getInventory()) + worth(bob.getInventory())
+					+ worth(new SimpleContainer(alice.containerMenu.getCarried(), bob.containerMenu.getCarried()));
 			check(helper, total == 128 * 256, "the EMC of everything is " + total);
 		});
 		helper.succeedWhen(() -> check(helper, held(alice, Items.DIAMOND) + held(bob, Items.DIAMOND) == 2 && chest.countItem(Items.IRON_INGOT) == 0,
