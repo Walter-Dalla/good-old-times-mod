@@ -138,6 +138,7 @@ Hoje: um grupo próprio na tabela `minecraft:chests/simple_dungeon`, um zangão 
 - **Biomas novos** (dono, 2026-12-22): recebem o clima mais próximo, pela tabela acima. No original, bioma fora da lista ficava sem abelhas e sem as colmeias que dependem de clima.
 - **Biomas das mutações:** a lista de § Biomas das mutações é a leitura por identidade; o original comparava o id da 1.2.5.
 - **Alturas mantidas.** As alturas são as da 1.2.5, num mundo que hoje sobe muito mais: as montanhas acima de 94 ficam sem colmeia, como a apatita fica na sua faixa (`forestry.md` § Diferenças).
+- **Taigas sem neve não têm colmeia.** `taiga`, `old_growth_pine_taiga` e `old_growth_spruce_taiga` são frias, e a colmeia dos biomas frios é a da neve, que precisa de uma camada de neve no chão. A taiga da 1.2.5 tinha neve (temperatura 0,05, `Biome.java:48-54`); essas três marcam 0,25, 0,3 e 0,25, e o jogo só põe neve abaixo de 0,15. A altura esfria pouco (0,00125 por bloco, a partir de 80): na altura 94, a mais alta de uma colmeia, ainda chove. Só na divisa uma tentativa dali pode andar até um bioma nevado. A abelha `wintry` vem, então, dos biomas com neve no chão: `snowy_taiga`, `grove`, `snowy_beach` e os gelados.
 - **Bioma em três dimensões.** O original lia o bioma da coluna; hoje ele também muda com a altura, e vale o do ponto sorteado, que pode ser o de uma caverna.
 - **Folhas:** `#minecraft:leaves` no lugar do bloco único, menos as da selva na colmeia da floresta.
 - **Zangão das masmorras:** no máximo um por baú. No original podiam sair dois, em menos de 3 em 1000 baús.
