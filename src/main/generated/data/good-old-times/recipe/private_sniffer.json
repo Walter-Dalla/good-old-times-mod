@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "minecraft:stone_button",
+    "S": "minecraft:stone",
+    "d": "good-old-times:blaze_receiver_dish",
+    "r": "minecraft:redstone",
+    "t": "good-old-times:blaze_transceiver"
+  },
+  "pattern": [
+    "dtd",
+    "rBr",
+    "SSS"
+  ],
+  "result": {
+    "id": "good-old-times:private_sniffer"
+  }
+}

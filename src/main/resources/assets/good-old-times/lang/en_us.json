@@ -1645,5 +1645,7 @@
 	"item.good-old-times.microblock.strip_7": "%s Strip (7/8)",
 	"item.good-old-times.microblock.column_1": "%s Post (2/8)",
 	"item.good-old-times.microblock.column_2": "%s Post (4/8)",
-	"item.good-old-times.microblock.column_3": "%s Post (6/8)"
+	"item.good-old-times.microblock.column_3": "%s Post (6/8)",
+	"item.good-old-times.wireless_sniffer": "Wireless Sniffer",
+	"item.good-old-times.private_sniffer": "Private Sniffer"
 }
