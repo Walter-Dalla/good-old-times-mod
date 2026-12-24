@@ -774,6 +774,18 @@ public class PortalGunCheckpointGameTests {
 		helper.succeed();
 	}
 
+	/** The player changes level with the drops still held: they come back, once. */
+	@GameTest
+	public void heldDropsComeBackWhenThePlayerChangesLevel(GameTestHelper helper) {
+		ServerPlayer player = deadWithHeldDrops(helper);
+		Checkpoints.onLevelChange(player, helper.getLevel(), helper.getLevel());
+		checkCurrent(helper, player, null);
+		checkGivenBack(helper);
+		checkNothingHeld(helper);
+		leave(helper, player);
+		helper.succeed();
+	}
+
 	/** The player respawns in another dimension than the checkpoint's: the drops come back where the death was. */
 	@GameTest
 	public void heldDropsComeBackAfterARespawnInAnotherDimension(GameTestHelper helper) {
