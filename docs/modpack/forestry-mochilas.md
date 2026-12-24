@@ -125,7 +125,7 @@ São 13 itens: `good-old-times:<tipo>_backpack` (nível 1), `good-old-times:wove
 
 ### O que cada uma guarda
 
-Cada tipo aceita a etiqueta `good-old-times:backpack/<tipo>`: a lista do original, com o nome que cada item tem hoje, mais as famílias marcadas com `#`.
+Cada tipo aceita a etiqueta `good-old-times:backpack/<tipo>`: a lista do original, com o nome que cada item tem hoje, mais as famílias marcadas com `#`. Cada família entra inteira, com os membros que não existiam na 1.2.5 e os que uma versão nova do jogo ou outro mod acrescentar; por isso eles não estão listados aqui (decisão FC1 do dono, 2026-12-22).
 
 | Tipo | Itens | Famílias |
 |---|---|---|
@@ -159,7 +159,8 @@ A marca de mudança do inventário não é salva: é a contagem de mudanças do 
 - **A tela segue sempre a regra do jogo solo.** Num servidor, o original deixava entrar qualquer item que não fosse uma mochila (`ContainerBackpack.java:40-46`) e jogava no chão ao fechar o que ela não aceitava.
 - **Pilhas com dados diferentes não se juntam.** O original comparava só o item e a variação (`ItemStack.java:254-256` da 1.2.5), e juntar duas pilhas apagava os dados de uma delas, como um nome ou um encantamento. Aqui só se juntam pilhas iguais em tudo (decisão da execução `forestry-finish`, 2026-12-23).
 - **O que liga a marca de mudança.** Além de mover um item num espaço de tela, hoje também a ligam o livro de receitas e a troca de itens com uma prateleira (`ServerPlaceRecipe` e `ShelfBlock`), que não existiam na 1.2.5.
-- **Itens trocados com um baú trancado.** O baú com o cadeado do jogo (`lock`) não troca nada com a mochila de quem não tem a chave, e avisa como ao tentar abri-lo. Na 1.2.5 não havia cadeado.
+- **Itens trocados com um baú trancado.** O baú com o cadeado do jogo (`lock`) não troca nada com a mochila de quem não tem a chave, mesmo que só uma das metades de um baú duplo esteja trancada, e avisa como ao tentar abri-lo. Na 1.2.5 não havia cadeado.
+- **O cofre pessoal só troca com quem pode abri-lo.** Na 1.2.5 a mochila de qualquer jogador tirava e punha itens no cofre de outro; aqui o cofre recusa, nos dois sentidos, e avisa de quem é. Um cofre ainda sem dono passa a ser de quem faz a primeira troca, como ao abri-lo (decisão do orquestrador, 2026-12-23, a confirmar pelo dono).
 - **A mochila aberta não sai do lugar.** Nenhum clique, nem a tecla de número, a tira do espaço; se outra coisa mudar o conteúdo dela, a tela fecha.
 - A mão secundária não existia na 1.2.5. A pilha que está nela não é enchida pela mochila (decisão da execução `forestry-finish`, 2026-12-23, a confirmar pelo dono).
 

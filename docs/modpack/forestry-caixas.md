@@ -97,5 +97,5 @@ O desenho da caixa vazia é o quadro 32 de `gfx/items/items.png` (`ConfigureItem
 ## Diferenças
 
 - **Modo criativo.** Abrir uma caixa não a gasta, como nos outros itens do projeto. No original ela era gasta também no criativo (`ItemCrated.java:26`, sem exceção em `ClientPlayerInteractionManager.java:52-58` do jogo).
-- **Caixa de nikolita.** No pacote original ela não servia para nada: o conteúdo e as receitas dependiam de um mod registrar `dustNikolite` no dicionário de minérios (`OreHandler.java:48-51`), e nenhum registra; o RedPower só registra gemas e lingotes (`RedPowerBase.java:116-122`). Sem conteúdo, usá-la não fazia nada (`ItemCrated.java:22-24`). Aqui ela funciona como as outras (decisão do orquestrador, 2026-12-24, à espera da revisão do dono).
+- **Caixa de nikolita.** No pacote original ela não servia para nada: o conteúdo e as receitas dependiam de um mod registrar `dustNikolite` no dicionário de minérios (`OreHandler.java:48-51`), e nenhum registra; o RedPower só registra gemas e lingotes (`RedPowerBase.java:116-122`). Sem conteúdo, usá-la não fazia nada (`ItemCrated.java:22-24`). Aqui ela funciona como as outras (decisão do orquestrador, 2026-12-23, à espera da revisão do dono).
 - **Nomes.** São nossos: dizem o item de hoje (Caixa de Troncos de Carvalho, e não de madeira).

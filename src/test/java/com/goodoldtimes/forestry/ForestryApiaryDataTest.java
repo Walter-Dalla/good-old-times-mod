@@ -7,6 +7,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.Locale;
 import java.util.Map;
 
 import org.junit.jupiter.api.Test;
@@ -36,6 +37,45 @@ class ForestryApiaryDataTest {
 		assertEquals(JsonParser.parseString("{\"#\": \"minecraft:glass\", \"X\": \"#c:gears/tin\", \"Y\": \"good-old-times:sturdy_machine\"}"),
 				json.get("key"));
 		assertEquals(JsonParser.parseString("{\"id\": \"good-old-times:apiary\"}"), json.get("result"));
+	}
+
+	/** Made in the carpenter with two buckets of water, no box. */
+	@Test
+	void beealyzerRecipe() throws IOException {
+		assertEquals(JsonParser.parseString("""
+				{"type": "good-old-times:forestry_carpenter", "time": 100, "fluid": "minecraft:water", "amount": 2000,
+				"pattern": ["X#X", "X#X", "RDR"], "key": {"X": "#c:ingots/tin", "#": "minecraft:glass_pane",
+				"R": "minecraft:redstone", "D": "minecraft:diamond"}, "result": {"id": "good-old-times:beealyzer"}}
+				"""), ForestryDataTest.read(DATA.resolve("recipe/forestry_carpenter/beealyzer.json")));
+	}
+
+	/** Bronze above, below, left and right of a redstone dust. */
+	@Test
+	void habitatLocatorRecipe() throws IOException {
+		JsonObject json = ForestryDataTest.read(DATA.resolve("recipe/habitat_locator.json"));
+		assertEquals(JsonParser.parseString("[\" X \", \"X#X\", \" X \"]"), json.get("pattern"));
+		assertEquals(JsonParser.parseString("{\"#\": \"minecraft:redstone\", \"X\": \"#c:ingots/bronze\"}"), json.get("key"));
+		assertEquals(JsonParser.parseString("{\"id\": \"good-old-times:habitat_locator\"}"), json.get("result"));
+	}
+
+	/** Each of the 32 needles is shown for the directions nearest to it, the first one on both ends of the turn. */
+	@Test
+	void habitatLocatorShowsTheNearestNeedle() throws IOException {
+		JsonObject model = ForestryDataTest.read(ASSETS.resolve("items/habitat_locator.json")).getAsJsonObject("model");
+		assertEquals(NS + "habitat_needle", model.get("property").getAsString());
+		assertEquals(32, model.get("scale").getAsInt());
+		JsonArray entries = model.getAsJsonArray("entries");
+		assertEquals(33, entries.size());
+		for (int i = 0; i < entries.size(); i++) {
+			JsonObject entry = entries.get(i).getAsJsonObject();
+			assertEquals(i == 0 ? 0.0 : i - 0.5, entry.get("threshold").getAsDouble());
+			String name = String.format(Locale.ROOT, "item/habitat_locator_%02d", i % 32);
+			assertEquals(NS + name, entry.getAsJsonObject("model").get("model").getAsString());
+			JsonObject textures = ForestryDataTest.read(ASSETS.resolve("models/" + name + ".json")).getAsJsonObject("textures");
+			assertEquals(NS + "item/habitat_locator", textures.get("layer0").getAsString());
+			assertEquals(NS + name.replace("locator_", "locator_needle_"), textures.get("layer1").getAsString());
+			assertTrue(Files.isRegularFile(TEXTURES.resolve(name.replace("locator_", "locator_needle_") + ".png")), name);
+		}
 	}
 
 	/** One model with no elements for every facing, as the renderer draws the machine; the item shows it whole. */
@@ -76,6 +116,13 @@ class ForestryApiaryDataTest {
 		JsonObject lang = ForestryDataTest.read(LANG.resolve(language + ".json"));
 		assertEquals(name, lang.get("block.good-old-times.apiary").getAsString());
 		assertEquals(name, lang.get("container.good-old-times.apiary").getAsString());
+	}
+
+	@ParameterizedTest
+	@CsvSource({"en_us, beealyzer, Beealyzer", "pt_br, beealyzer, Analisador de Abelhas", "en_us, habitat_locator, Habitat Locator",
+			"pt_br, habitat_locator, Localizador de Habitat"})
+	void bothLanguagesHaveTheNamesOfTheTools(String language, String id, String name) throws IOException {
+		assertEquals(name, ForestryDataTest.read(LANG.resolve(language + ".json")).get("item.good-old-times." + id).getAsString());
 	}
 
 	@ParameterizedTest
