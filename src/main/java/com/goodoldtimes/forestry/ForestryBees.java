@@ -8,6 +8,8 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import org.jspecify.annotations.Nullable;
+
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
@@ -24,6 +26,7 @@ import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
@@ -132,6 +135,16 @@ public final class ForestryBees {
 			tags.put(level, TagKey.create(Registries.BIOME, GoodOldTimes.id(folder + level.name().toLowerCase(Locale.ROOT))));
 		}
 		return Collections.unmodifiableMap(tags);
+	}
+
+	/** The level of {@link #TEMPERATURE} or {@link #HUMIDITY} whose tag holds the biome, or null when none does. */
+	public static <E extends Enum<E>> @Nullable E levelOf(Map<E, TagKey<Biome>> levels, Holder<Biome> biome) {
+		for (Map.Entry<E, TagKey<Biome>> level : levels.entrySet()) {
+			if (biome.is(level.getValue())) {
+				return level.getKey();
+			}
+		}
+		return null;
 	}
 
 	/** A new bee of {@code kind}, one of the three items, with these genes. */

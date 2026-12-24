@@ -320,10 +320,10 @@ public class ForestryBeeFlowGameTests {
 	public void creeperEffectBreaksBlocksWhenItsFuseEnds(GameTestHelper helper) {
 		BlockPos.betweenClosed(APIARY.offset(-2, -2, -2), APIARY.offset(2, 2, 2)).forEach(pos -> helper.setBlock(pos, Blocks.OBSIDIAN));
 		helper.setBlock(APIARY, Blocks.DIRT);
-		int[] state = BeeEffects.apply(helper.getLevel(), helper.absolutePos(APIARY), "effect_creeper", "effect_none", area(),
+		int[] state = BeeEffects.apply(helper.getLevel(), helper.absolutePos(APIARY), null, "effect_creeper", "effect_none", area(),
 				new int[] {18, 1, 1, 0, 0, 0, 0, 0});
 		helper.assertBlockPresent(Blocks.DIRT, APIARY);
-		state = BeeEffects.apply(helper.getLevel(), helper.absolutePos(APIARY), "effect_creeper", "effect_none", area(), state);
+		state = BeeEffects.apply(helper.getLevel(), helper.absolutePos(APIARY), null, "effect_creeper", "effect_none", area(), state);
 		helper.assertBlockPresent(Blocks.AIR, APIARY);
 		check(helper, state[0] == 0 && state[1] == 0, "the fuse still burns: " + Arrays.toString(state));
 		helper.getEntities(EntityTypes.ITEM).forEach(ItemEntity::discard);
@@ -435,7 +435,9 @@ public class ForestryBeeFlowGameTests {
 
 	/** One tick of a pure effect whose count stands at {@code ticks}. */
 	private static int[] apply(GameTestHelper helper, String effect, int[] territory, int ticks) {
-		return BeeEffects.apply(helper.getLevel(), helper.absolutePos(APIARY), effect, "effect_none", territory, new int[] {ticks, 0, 0, 0, 0, 0, 0, 0});
+		BlockPos apiary = helper.absolutePos(APIARY);
+		return BeeEffects.apply(helper.getLevel(), apiary, ForestryBees.levelOf(ForestryBees.TEMPERATURE, helper.getLevel().getBiome(apiary)),
+				effect, "effect_none", territory, new int[] {ticks, 0, 0, 0, 0, 0, 0, 0});
 	}
 
 	/** Leave with {@link #leave(GameTestHelper, ServerPlayer)} in the same tick. */

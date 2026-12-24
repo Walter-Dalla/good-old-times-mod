@@ -1,7 +1,8 @@
 package com.goodoldtimes.forestry;
 
 import java.util.List;
-import java.util.Map;
+
+import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.forestry.apiculture.BreedingRule.Rolls;
@@ -11,7 +12,6 @@ import com.goodoldtimes.forestry.apiculture.EffectRule.Effect;
 import com.goodoldtimes.forestry.apiculture.FlowerRule;
 
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -26,7 +26,6 @@ import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -45,12 +44,16 @@ public final class BeeEffects {
 	/**
 	 * Applies the two effects and returns the per-effect counters the apiary saves; {@code state} is
 	 * what the previous call returned, all zeros the first time.
+	 *
+	 * @param temperature the one of the apiary's biome, null for a biome without one
 	 */
-	public static int[] apply(ServerLevel level, BlockPos apiary, String activeEffect, String inactiveEffect, int[] territory, int[] state) {
-		return EffectRule.tick(activeEffect, inactiveEffect, state, new InWorld(level, apiary, territory, BeeFlowers.rolls(level.getRandom())));
+	public static int[] apply(ServerLevel level, BlockPos apiary, @Nullable Temperature temperature, String activeEffect, String inactiveEffect,
+			int[] territory, int[] state) {
+		return EffectRule.tick(activeEffect, inactiveEffect, state, new InWorld(level, apiary, temperature, territory, BeeFlowers.rolls(level.getRandom())));
 	}
 
-	private record InWorld(ServerLevel level, BlockPos apiary, int[] territory, Rolls rolls) implements EffectRule.Fire {
+	private record InWorld(ServerLevel level, BlockPos apiary, @Nullable Temperature temperature, int[] territory, Rolls rolls)
+			implements EffectRule.Fire {
 		@Override
 		public int fire(Effect effect) {
 			int[] area = EffectRule.area(effect, territory);
@@ -123,7 +126,7 @@ public final class BeeEffects {
 
 		/** Flowing water freezes too; a block that only holds water does not. */
 		private void freeze(int[] area) {
-			if (!EffectRule.freezesAt(temperature(level.getBiome(apiary)))) {
+			if (!EffectRule.freezesAt(temperature)) {
 				return;
 			}
 			for (int i = 0; i < EffectRule.FREEZE_TRIES; i++) {
@@ -159,14 +162,5 @@ public final class BeeEffects {
 			return 0;
 		}
 		return (int) ARMOR.stream().filter(slot -> wearer.getItemBySlot(slot).is(APIARIST_ARMOR)).count();
-	}
-
-	private static Temperature temperature(Holder<Biome> biome) {
-		for (Map.Entry<Temperature, TagKey<Biome>> level : ForestryBees.TEMPERATURE.entrySet()) {
-			if (biome.is(level.getValue())) {
-				return level.getKey();
-			}
-		}
-		return null;
 	}
 }
