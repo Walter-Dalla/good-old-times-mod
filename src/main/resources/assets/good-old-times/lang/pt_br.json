@@ -752,7 +752,7 @@
 	"container.good-old-times.peat_fired_engine": "Motor a Turfa",
 	"container.good-old-times.bio_generator": "Gerador Biológico",
 	"container.good-old-times.biogas_engine": "Motor a Biogás",
-	"error.good-old-times.forestry.invalid_biome": "Nunca chove neste bioma",
+	"error.good-old-times.forestry.invalid_biome": "Bioma inadequado",
 	"error.good-old-times.forestry.no_sky": "Sem céu aberto acima",
 	"error.good-old-times.forestry.not_raining": "Não está chovendo",
 	"error.good-old-times.forestry.not_gloomy": "Claro demais aqui",

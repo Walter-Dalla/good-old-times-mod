@@ -7,11 +7,14 @@ import java.util.Set;
 import com.goodoldtimes.buildcraft.BuildCraftEnergy;
 import com.goodoldtimes.forestry.ApiaryBlockEntity;
 import com.goodoldtimes.forestry.ApiaryBlockEntity.TestPlace;
+import com.goodoldtimes.forestry.ApiaryMenu;
 import com.goodoldtimes.forestry.BeeData;
 import com.goodoldtimes.forestry.ForestryBeeProducts;
 import com.goodoldtimes.forestry.ForestryBees;
+import com.goodoldtimes.forestry.ForestryError;
 import com.goodoldtimes.forestry.apiculture.ApiaryRule;
 import com.goodoldtimes.forestry.apiculture.BeeRule;
+import com.goodoldtimes.forestry.apiculture.BeeTables;
 import com.goodoldtimes.forestry.apiculture.ClimateRule.Humidity;
 import com.goodoldtimes.forestry.apiculture.ClimateRule.Temperature;
 import com.goodoldtimes.forestry.apiculture.Genome;
@@ -23,10 +26,16 @@ import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.Direction;
+import net.minecraft.core.RegistryAccess;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.storage.TagValueInput;
 
 /**
  * In-world checks of the apiary. The climate, the biome and the flowers are those the test gives it. The test
@@ -155,5 +164,73 @@ public class ForestryApiaryGameTests {
 		helper.assertItemEntityCountIs(ForestryBees.DRONE, ForestryBeeKit.APIARY, 3.0, 1);
 		helper.assertItemEntityCountIs(ForestryBeeProducts.HONEY_COMB, ForestryBeeKit.APIARY, 3.0, 5);
 		helper.succeed();
+	}
+
+	/** The screen's menu reads back both values of the life bar, for a princess and for a queen, and each error. */
+	@GameTest
+	public void apiaryMenuValuesAreReadBack(GameTestHelper helper) {
+		ApiaryBlockEntity apiary = ForestryBeeKit.apiary(helper, ForestryBeeKit.MILD);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ApiaryMenu menu = ApiaryMenu.server(0, player.getInventory(), apiary);
+		checkBar(helper, menu, 0, 0);
+		Genome forest = ForestryBeeKit.hardy("forest");
+		apiary.setItem(ApiaryRule.QUEEN_SLOT, ForestryBeeKit.bee(ForestryBees.PRINCESS, forest));
+		apiary.setItem(ApiaryRule.DRONE_SLOT, ForestryBeeKit.bee(ForestryBees.DRONE, forest));
+		ForestryBeeKit.ticks(helper, apiary, 37);
+		checkBar(helper, menu, 37, 100);
+		apiary.setItem(ApiaryRule.QUEEN_SLOT, ForestryBeeKit.queen(forest, null, 13));
+		checkBar(helper, menu, 13, 20);
+		for (BeeRule.Status status : BeeRule.Status.values()) {
+			apiary.rule().restore(0, 0, status, List.of());
+			ForestryBeeKit.check(helper, menu.error() == ForestryError.of(status), status + " read as " + menu.error());
+		}
+		ForestryBeeKit.check(helper, ApiaryMenu.client(0, player.getInventory()).slots.size() == menu.slots.size(), "the client has other slots");
+		helper.succeed();
+	}
+
+	private static void checkBar(GameTestHelper helper, ApiaryMenu menu, int life, int maxLife) {
+		ForestryBeeKit.check(helper, menu.life() == life && menu.maxLife() == maxLife, "life " + menu.life() + " of " + menu.maxLife());
+	}
+
+	/** By hand anything goes in any slot, the products' too, and a shift-click fills them in order. */
+	@GameTest
+	public void handPutsAnythingInAnySlot(GameTestHelper helper) {
+		ApiaryBlockEntity apiary = ForestryBeeKit.apiary(helper, ForestryBeeKit.MILD);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ApiaryMenu menu = ApiaryMenu.server(0, player.getInventory(), apiary);
+		for (int slot = 0; slot < ApiaryRule.SLOTS; slot++) {
+			ForestryBeeKit.check(helper, menu.getSlot(slot).mayPlace(new ItemStack(Items.COBBLESTONE)), "slot " + slot + " refuses");
+		}
+		// the first hotbar slot comes after the eleven of the apiary and the 27 of the inventory
+		int hotbar = ApiaryRule.SLOTS + 27;
+		for (Item kind : List.of(ForestryBees.PRINCESS, ForestryBees.DRONE)) {
+			player.getInventory().setItem(0, ForestryBeeKit.bee(kind, Genome.template("forest")));
+			menu.quickMoveStack(player, hotbar);
+		}
+		ForestryBeeKit.checkSlot(helper, apiary, ApiaryRule.QUEEN_SLOT, ForestryBees.PRINCESS, 1);
+		ForestryBeeKit.checkSlot(helper, apiary, ApiaryRule.DRONE_SLOT, ForestryBees.DRONE, 1);
+		helper.succeed();
+	}
+
+	/** The clients draw bees of the queen's colour while she works and has flowers. */
+	@GameTest
+	public void clientsGetTheBeesOfAWorkingApiary(GameTestHelper helper) {
+		ApiaryBlockEntity apiary = ForestryBeeKit.apiary(helper, ForestryBeeKit.MILD);
+		checkSwarm(helper, apiary, null);
+		apiary.setItem(ApiaryRule.QUEEN_SLOT, ForestryBeeKit.queen(ForestryBeeKit.hardy("forest"), null, 20));
+		ForestryBeeKit.ticks(helper, apiary, 1);
+		checkSwarm(helper, apiary, new ApiaryBlockEntity.Swarm(BeeTables.SPECIES.get("forest").primaryColour(), List.of("none")));
+		apiary.rule().restore(0, 0, BeeRule.Status.NO_FLOWER, List.of());
+		ForestryBeeKit.ticks(helper, apiary, 1);
+		checkSwarm(helper, apiary, null);
+		helper.succeed();
+	}
+
+	/** What a client reads out of the update tag. */
+	private static void checkSwarm(GameTestHelper helper, ApiaryBlockEntity apiary, ApiaryBlockEntity.Swarm expected) {
+		RegistryAccess registries = helper.getLevel().registryAccess();
+		ApiaryBlockEntity client = new ApiaryBlockEntity(apiary.getBlockPos(), apiary.getBlockState());
+		client.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, registries, apiary.getUpdateTag(registries)));
+		ForestryBeeKit.check(helper, Objects.equals(client.swarm(), expected), "the clients draw " + client.swarm());
 	}
 }

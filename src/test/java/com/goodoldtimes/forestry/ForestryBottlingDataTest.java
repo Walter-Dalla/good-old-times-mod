@@ -114,7 +114,7 @@ class ForestryBottlingDataTest {
 				Arguments.of("container.good-old-times.rain_tank", "Rain Tank", "Tanque de Chuva"),
 				Arguments.of("block.good-old-times.bottler", "Bottler", "Engarrafadora"),
 				Arguments.of("container.good-old-times.bottler", "Bottler", "Engarrafadora"),
-				Arguments.of("error.good-old-times.forestry.invalid_biome", "It never rains in this biome", "Nunca chove neste bioma"),
+				Arguments.of("error.good-old-times.forestry.invalid_biome", "Unsuitable biome", "Bioma inadequado"),
 				Arguments.of("error.good-old-times.forestry.no_sky", "No open sky above", "Sem céu aberto acima"),
 				Arguments.of("error.good-old-times.forestry.not_raining", "It is not raining", "Não está chovendo"),
 				Arguments.of("error.good-old-times.forestry.not_gloomy", "Too bright here", "Claro demais aqui"),

@@ -322,8 +322,8 @@ public class ApiaryBlockEntity extends FactoryMachineBlockEntity {
 		return swarm;
 	}
 
-	/** For gametests: these surroundings in place of the climate, the biome and the flowers of the world. Not saved. */
-	public void pretend(TestPlace place) {
+	/** For gametests: these surroundings in place of the climate, the biome and the flowers of the world; null for the real ones. Not saved. */
+	public void pretend(@Nullable TestPlace place) {
 		testPlace = place;
 	}
 
