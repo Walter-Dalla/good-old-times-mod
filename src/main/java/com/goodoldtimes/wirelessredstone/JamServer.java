@@ -114,6 +114,7 @@ public final class JamServer {
 	/** Forgets a block that left the ether or loaded again, telling it nothing. */
 	static void forget(Node node) {
 		NODES.remove(node);
+		WirelessWorld.forgetFreed(node);
 	}
 
 	/**
@@ -199,8 +200,12 @@ public final class JamServer {
 		return false;
 	}
 
-	/** Puts a block whose jam ended back in the ether. One in an unloaded chunk comes back when it loads. */
-	private static void release(ServerLevel level, Node node) {
+	/** Puts a block whose jam ended back in the ether. The chunk of a far one is woken first, and it comes back at the end of a tick. */
+	static void release(ServerLevel level, Node node) {
+		if (!WirelessWorld.isPresent(level, node)) {
+			WirelessWorld.wakeFreed(level, node);
+			return;
+		}
 		if (!(WirelessWorld.blockEntity(level, WirelessWorld.pos(node)) instanceof Tuned tuned)) {
 			return;
 		}

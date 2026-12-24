@@ -8,6 +8,7 @@ import static com.goodoldtimes.gametest.WirelessTestKit.receiver;
 import static com.goodoldtimes.gametest.WirelessTestKit.transmitter;
 import static com.goodoldtimes.gametest.WirelessTestKit.unload;
 
+import com.goodoldtimes.gametest.WirelessTestKit.TransmitterEntity;
 import com.goodoldtimes.wirelessredstone.JamServer;
 import com.goodoldtimes.wirelessredstone.JamServer.InRange;
 
@@ -20,6 +21,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of jamming. Frequencies 4100 to 4199. */
@@ -29,6 +31,8 @@ public class WirelessJamGameTests {
 	private static final BlockPos MOB = new BlockPos(4, 2, 4);
 	/** A term long enough to look inside it. */
 	private static final int TERM = 8;
+	/** Runs from when the far chunk is let go: enough for it to be saved and gone. */
+	private static final int FAR_TERM = 400;
 
 	static {
 		WirelessTestKit.register();
@@ -122,6 +126,37 @@ public class WirelessJamGameTests {
 			check(helper, !JamServer.isJammed(level, helper.absolutePos(TRANSMITTER)), "a block that waits is jammed");
 			frequencyIs(helper, frequency, true);
 		}).thenSucceed();
+	}
+
+	/** The jam of a transmitter ends with nobody near it: its chunk is woken for it to transmit again. */
+	@GameTest(maxTicks = WirelessEtherGameTests.CHUNK_TICKS * 2)
+	public void aFarTransmitterTransmitsAgainWhenItsTermEnds(GameTestHelper helper) {
+		int frequency = 4106;
+		ServerLevel level = helper.getLevel();
+		BlockPos far = WirelessEtherGameTests.far(helper, 4);
+		receiver(helper, RECEIVER, frequency);
+		level.setBlockAndUpdate(far, WirelessTestKit.TRANSMITTER.defaultBlockState());
+		TransmitterEntity placed = (TransmitterEntity) level.getBlockEntity(far);
+		placed.setFrequency(frequency);
+		level.setBlockAndUpdate(far.above(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+		emits(helper, RECEIVER, true);
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					// The term is renewed while the block can be reached: how long the unload takes is up to the disk.
+					if (WirelessEtherGameTests.chunkNow(level, far) != null) {
+						JamServer.jamNode(level, far, FAR_TERM);
+					}
+					WirelessEtherGameTests.isUnloaded(helper, placed);
+				})
+				.thenExecute(() -> {
+					check(helper, JamServer.isJammed(level, far), "the term ended before the chunk unloaded");
+					frequencyIs(helper, frequency, false);
+				})
+				.thenWaitUntil(() -> check(helper, !JamServer.isJammed(level, far), "the term is not over"))
+				.thenWaitUntil(() -> {
+					frequencyIs(helper, frequency, true);
+					emits(helper, RECEIVER, true);
+				}).thenSucceed();
 	}
 
 	@GameTest

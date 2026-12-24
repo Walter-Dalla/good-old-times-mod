@@ -2,8 +2,10 @@ package com.goodoldtimes.wirelessredstone;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 
 import org.jspecify.annotations.Nullable;
 
@@ -43,10 +45,12 @@ public final class WirelessWorld {
 	private record LoadedNode(Node node, int frequency, boolean receiver) {
 	}
 
-	/** Chunks whose emitters are to be verified, block entities that loaded and receivers to wake, each with the ticks it may still wait. */
+	/** Chunks whose emitters are to be verified, block entities that loaded, receivers to wake, each with the ticks it may still wait. */
 	private static final Map<LevelChunk, Integer> LOADED_CHUNKS = new LinkedHashMap<>();
 	private static final Map<LoadedNode, Integer> LOADED_NODES = new LinkedHashMap<>();
 	private static final Map<Node, Integer> WAKES = new LinkedHashMap<>();
+	/** Far blocks whose jam ended; they wait until their chunk is there, as its ticket does. */
+	private static final Set<Node> FREED = new LinkedHashSet<>();
 	/** The receiver being registered after a load, which is told apart and wakes nothing. */
 	private static @Nullable Node registering;
 
@@ -78,13 +82,29 @@ public final class WirelessWorld {
 			}
 			return;
 		}
-		level.getChunkSource().addTicketWithRadius(WAKE, ChunkPos.containing(pos), WAKE_RADIUS);
+		wake(level, pos);
 		WAKES.put(node, WAKE_TICKS);
+	}
+
+	/** Wakes the chunk of a block whose jam ended, which enters the ether again when it is there. */
+	static void wakeFreed(ServerLevel level, Node node) {
+		wake(level, pos(node));
+		FREED.add(node);
+	}
+
+	/** The block left the ether, or its own load has put it back. */
+	static void forgetFreed(Node node) {
+		FREED.remove(node);
+	}
+
+	private static void wake(ServerLevel level, BlockPos pos) {
+		level.getChunkSource().addTicketWithRadius(WAKE, ChunkPos.containing(pos), WAKE_RADIUS);
 	}
 
 	private static void tick(MinecraftServer server) {
 		verifyLoadedChunks(server);
 		confirmLoadedNodes(server);
+		returnFreed(server);
 		tellWoken(server);
 		JamServer.tick(server);
 		BoltServer.tick();
@@ -96,6 +116,7 @@ public final class WirelessWorld {
 		LOADED_CHUNKS.clear();
 		LOADED_NODES.clear();
 		WAKES.clear();
+		FREED.clear();
 	}
 
 	/** Drops the emitters of the chunks that loaded that have no block any more. */
@@ -149,6 +170,23 @@ public final class WirelessWorld {
 		}
 	}
 
+	/** Puts the far blocks whose jam ended back in the ether, where their chunk did not have to load for that. */
+	private static void returnFreed(MinecraftServer server) {
+		List<Node> freed = List.copyOf(FREED);
+		FREED.clear();
+		for (Node node : freed) {
+			ServerLevel level = EtherState.level(server, node);
+			if (level == null || JamServer.isJammed(node)) {
+				continue;
+			}
+			if (isPresent(level, node)) {
+				JamServer.release(level, node);
+			} else {
+				FREED.add(node);
+			}
+		}
+	}
+
 	/** Tells the woken receivers whose chunk now ticks the state their frequency has by now. */
 	private static void tellWoken(MinecraftServer server) {
 		for (Map.Entry<Node, Integer> entry : take(WAKES)) {
@@ -196,6 +234,10 @@ public final class WirelessWorld {
 	static @Nullable BlockEntity blockEntity(ServerLevel level, BlockPos pos) {
 		LevelChunk chunk = chunk(level, pos);
 		return chunk == null ? null : chunk.getBlockEntity(pos, LevelChunk.EntityCreationType.IMMEDIATE);
+	}
+
+	static boolean isPresent(ServerLevel level, Node node) {
+		return chunk(level, pos(node)) != null;
 	}
 
 	private static @Nullable LevelChunk chunk(ServerLevel level, BlockPos pos) {

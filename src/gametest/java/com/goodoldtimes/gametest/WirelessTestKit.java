@@ -182,6 +182,8 @@ final class WirelessTestKit {
 	/** The four notices of {@link WirelessNode}, for both kinds. */
 	abstract static class NodeEntity extends BlockEntity implements WirelessNode.Tuned {
 		private int frequency;
+		/** How many times this object was told that a jam ended. */
+		int freed;
 
 		NodeEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
 			super(type, pos, state);
@@ -196,6 +198,13 @@ final class WirelessTestKit {
 		@Override
 		public int frequency() {
 			return frequency;
+		}
+
+		@Override
+		public void jammed(boolean jammed) {
+			if (!jammed) {
+				freed++;
+			}
 		}
 
 		void setFrequency(int frequency) {
@@ -328,6 +337,7 @@ final class WirelessTestKit {
 
 		@Override
 		public void jammed(boolean jammed) {
+			super.jammed(jammed);
 			if (jammed) {
 				show(false);
 			}
