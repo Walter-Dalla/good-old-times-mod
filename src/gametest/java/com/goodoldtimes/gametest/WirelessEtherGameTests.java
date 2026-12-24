@@ -27,9 +27,13 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.Ticket;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.TicketStorage;
 import net.minecraft.world.level.block.Blocks;
@@ -44,12 +48,20 @@ public class WirelessEtherGameTests {
 	private static final BlockPos FIRST = new BlockPos(1, 2, 1);
 	private static final BlockPos SECOND = new BlockPos(4, 2, 1);
 	private static final BlockPos RECEIVER = new BlockPos(1, 2, 5);
-	/** How far, in blocks, the unloaded chunks are; each test that uses one adds its own number of chunks. */
+	/** How far, in blocks, the unloaded chunks are. */
 	private static final int FAR = 8192;
-	/** Ticks a chunk nobody holds is given to unload, and one to load. */
-	private static final int CHUNK_TICKS = 400;
+	/** Blocks between the far places: a loaded chunk keeps those up to a dozen chunks around it from unloading. */
+	private static final int FAR_SPACING = 40 * 16;
+	/**
+	 * Ticks a chunk nobody holds is given to unload, and one to load. The disk takes its own time and
+	 * the gametest server does not wait for it: a thousand ticks may pass in a second.
+	 */
+	static final int CHUNK_TICKS = 6000;
 	/** The level of a ticket of radius 1: the scheduled ticks of the chunk run, its entities do not. */
 	private static final int BLOCK_TICKING = 32;
+	/** Holds a chunk loaded; with radius 0 nothing in it ticks. */
+	private static final TicketType HELD = Registry.register(BuiltInRegistries.TICKET_TYPE,
+			Identifier.fromNamespaceAndPath("good-old-times-gametest", "wireless_held"), new TicketType(TicketType.NO_TIMEOUT, TicketType.FLAG_LOADING));
 
 	static {
 		WirelessTestKit.register();
@@ -242,7 +254,7 @@ public class WirelessEtherGameTests {
 	public void aWokenReceiverMayChangeItsOwnBlock(GameTestHelper helper) {
 		int frequency = 4013;
 		ServerLevel level = helper.getLevel();
-		BlockPos far = far(helper, 8);
+		BlockPos far = far(helper, 1);
 		transmitter(helper, FIRST, frequency);
 		ReceiverEntity placed = farReceiver(level, far, frequency);
 		placed.gild();
@@ -264,7 +276,7 @@ public class WirelessEtherGameTests {
 	public void aFarReceiverWakesAndItsRepeaterTicks(GameTestHelper helper) {
 		int frequency = 4014;
 		ServerLevel level = helper.getLevel();
-		BlockPos far = far(helper, 16);
+		BlockPos far = far(helper, 2);
 		BlockPos repeater = far.east();
 		BlockPos lamp = repeater.east();
 		transmitter(helper, FIRST, frequency);
@@ -289,9 +301,48 @@ public class WirelessEtherGameTests {
 				.thenSucceed();
 	}
 
-	/** A place in a chunk of its own, far from every test, in the air. */
-	private static BlockPos far(GameTestHelper helper, int chunks) {
-		BlockPos at = helper.absolutePos(BlockPos.ZERO).offset(0, 20, FAR + chunks * 16);
+	/**
+	 * A chunk that is loaded but does not tick fires no load when the wake comes: only the queue of
+	 * woken receivers tells this one.
+	 */
+	@GameTest(maxTicks = CHUNK_TICKS)
+	public void aReceiverInAChunkThatDoesNotTickIsWoken(GameTestHelper helper) {
+		int frequency = 4015;
+		ServerLevel level = helper.getLevel();
+		BlockPos far = far(helper, 3);
+		BlockPos repeater = far.east();
+		BlockPos lamp = repeater.east();
+		ChunkPos chunk = ChunkPos.containing(far);
+		transmitter(helper, FIRST, frequency);
+		level.getChunkSource().addTicketWithRadius(HELD, chunk, 0);
+		helper.runBeforeTestEnd(() -> level.getChunkSource().removeTicketWithRadius(HELD, chunk, 0));
+		level.setBlockAndUpdate(repeater.below(), Blocks.STONE.defaultBlockState());
+		level.setBlockAndUpdate(lamp, Blocks.REDSTONE_LAMP.defaultBlockState());
+		level.setBlockAndUpdate(repeater, Blocks.REPEATER.defaultBlockState().setValue(RepeaterBlock.FACING, Direction.WEST));
+		ReceiverEntity placed = farReceiver(level, far, frequency);
+		helper.startSequence()
+				// Placing the receiver woke the chunk too: that ticket ends first.
+				.thenWaitUntil(() -> check(helper, chunkNow(level, far) != null && !level.shouldTickBlocksAt(chunk.pack()), "the held chunk ticks"))
+				.thenExecute(() -> {
+					int told = placed.told;
+					power(helper, FIRST, true);
+					check(helper, placed.told == told, "told where nothing ticks");
+				})
+				.thenWaitUntil(() -> {
+					check(helper, isLit(level, far), "the receiver was not told when its chunk woke");
+					check(helper, stateNow(level, lamp).getValue(BlockStateProperties.LIT), "the block after the repeater has no signal");
+				})
+				.thenExecute(() -> check(helper, !placed.isRemoved(), "the chunk loaded again, so its load told the receiver"))
+				.thenSucceed();
+	}
+
+	/**
+	 * A place in a chunk of its own, far from every test, in the air.
+	 *
+	 * @param place a number no other test uses; {@link WirelessJamGameTests} has 4
+	 */
+	static BlockPos far(GameTestHelper helper, int place) {
+		BlockPos at = helper.absolutePos(BlockPos.ZERO).offset(0, 20, FAR + place * FAR_SPACING);
 		return new BlockPos((at.getX() & ~15) + 4, at.getY(), (at.getZ() & ~15) + 8);
 	}
 
@@ -306,7 +357,7 @@ public class WirelessEtherGameTests {
 	 * The chunk of a block entity has really unloaded. While the game still keeps it to be saved,
 	 * asking for it gives the same chunk back with no load.
 	 */
-	private static void isUnloaded(GameTestHelper helper, BlockEntity placed) {
+	static void isUnloaded(GameTestHelper helper, BlockEntity placed) {
 		check(helper, placed.isRemoved(), "the far chunk is still loaded");
 	}
 
@@ -320,7 +371,7 @@ public class WirelessEtherGameTests {
 		return chunk == null ? Blocks.AIR.defaultBlockState() : chunk.getBlockState(pos);
 	}
 
-	private static LevelChunk chunkNow(ServerLevel level, BlockPos pos) {
+	static LevelChunk chunkNow(ServerLevel level, BlockPos pos) {
 		return level.getChunkSource().getChunkNow(pos.getX() >> 4, pos.getZ() >> 4);
 	}
 }
