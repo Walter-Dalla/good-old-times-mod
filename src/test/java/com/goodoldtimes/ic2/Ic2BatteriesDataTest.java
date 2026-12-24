@@ -9,6 +9,8 @@ import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -21,6 +23,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -123,14 +126,45 @@ class Ic2BatteriesDataTest {
 	@MethodSource("items")
 	void batteryHasFlatModelTextureNamesAndRow(String id, String english, String portuguese) throws IOException {
 		JsonObject model = read(ASSETS.resolve("items/" + id + ".json")).getAsJsonObject("model");
-		assertEquals(NS + "item/" + id, model.get("model").getAsString(), id);
-		JsonObject flat = read(ASSETS.resolve("models/item/" + id + ".json"));
-		assertEquals("minecraft:item/generated", flat.get("parent").getAsString(), id);
-		assertEquals(NS + "item/" + id, flat.getAsJsonObject("textures").get("layer0").getAsString(), id);
-		Ic2DustsDataTest.assertSixteenSquare(TEXTURES.resolve("item/" + id + ".png"));
+		// A rechargeable battery picks its model by charge; the one of its id is the empty one.
+		JsonObject plain = ELECTRIC.contains(id) ? model.getAsJsonObject("fallback") : model;
+		assertEquals(NS + "item/" + id, plain.get("model").getAsString(), id);
+		assertFlatModelAndTexture(id);
 		assertEquals(english, name("item.good-old-times." + id, "en_us"), "en_us " + id);
 		assertEquals(portuguese, name("item.good-old-times." + id, "pt_br"), "pt_br " + id);
 		assertTrue(rowsUnder("### IC2: itens elétricos").contains("| `" + NS + id + "` | item | `ic2` | ic2-electric-items |"), "ids.md row of " + id);
+	}
+
+	private static void assertFlatModelAndTexture(String name) throws IOException {
+		JsonObject flat = read(ASSETS.resolve("models/item/" + name + ".json"));
+		assertEquals("minecraft:item/generated", flat.get("parent").getAsString(), name);
+		assertEquals(NS + "item/" + name, flat.getAsJsonObject("textures").get("layer0").getAsString(), name);
+		Ic2DustsDataTest.assertSixteenSquare(TEXTURES.resolve("item/" + name + ".png"));
+	}
+
+	/** Each rechargeable battery picks one of five models by its charge level, each with its own texture. */
+	@ParameterizedTest
+	@ValueSource(strings = {"re_battery", "energy_crystal", "lapotron_crystal"})
+	void storesShowFiveChargeLevels(String id) throws IOException {
+		JsonObject model = read(ASSETS.resolve("items/" + id + ".json")).getAsJsonObject("model");
+		assertEquals("minecraft:range_dispatch", model.get("type").getAsString(), id);
+		assertEquals(NS + "battery_charge", model.get("property").getAsString(), id);
+		assertFalse(model.has("scale"), "the thresholds of " + id + " are the levels themselves");
+		Map<Float, String> models = new TreeMap<>();
+		models.put(0.0F, model.getAsJsonObject("fallback").get("model").getAsString());
+		for (JsonElement entry : model.getAsJsonArray("entries")) {
+			JsonObject level = entry.getAsJsonObject();
+			models.put(level.get("threshold").getAsFloat(), level.getAsJsonObject("model").get("model").getAsString());
+		}
+		String item = NS + "item/" + id;
+		assertEquals(Map.of(0.0F, item, 1.0F, item + "_1", 2.0F, item + "_2", 3.0F, item + "_3", 4.0F, item + "_4"), models, id);
+		Set<String> pictures = new HashSet<>();
+		for (String name : models.values()) {
+			String path = name.substring((NS + "item/").length());
+			assertFlatModelAndTexture(path);
+			pictures.add(Arrays.toString(Files.readAllBytes(TEXTURES.resolve("item/" + path + ".png"))));
+		}
+		assertEquals(5, pictures.size(), "different pictures of " + id);
 	}
 
 	private static List<String> rowsUnder(String heading) throws IOException {
