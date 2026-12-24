@@ -38,6 +38,12 @@ O valor fica gravado em `emc.json`, com `order` = [100000, posição na lista em
 
 Todo item do projeto que não tem valor está em `no_emc.json`, com os que as próximas etapas ainda vão registrar (`planned_without_value`).
 
+## Nenhuma receita cria EMC
+
+`EmcDuplicationTest` lê todas as receitas do jogo e do projeto e falha quando o resultado vale mais do que os ingredientes mais baratos. Um ingrediente sem valor conta pelo custo da sua receita mais barata, e o fluido não conta.
+
+Ficam de fora só os ganhos que o pacote já tinha, em `src/test/resources/ee2/emc_gain_exceptions.json`, cada um com a linha do original: escada de mão, lajes, nove pepitas por um lingote, os baús do Iron Chests feitos a partir do baú de cobre ou de prata, o triturador e o compressor do IndustrialCraft 2, a tocha de resina, o papel e o pedregulho musgoso do Forestry. Um ganho novo se corrige baixando o valor em `lowered`, não com uma exceção.
+
 ## Os campos do arquivo
 
 Cada linha de `emc.json` traz, para um id:
