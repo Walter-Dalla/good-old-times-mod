@@ -138,3 +138,26 @@ O conteúdo só trabalha enquanto uma bolsa daquela cor está no inventário do 
 - **Orbes de experiência** não são puxados: o original os procura (`:518-532`), mas o puxão os ignora (`:535-536`).
 - O contador do reparo é do conteúdo, não do item, e não é salvo.
 - Um espectador não atrai nada.
+
+## Loot ball
+
+Uma loot ball é uma trouxa de itens caídos: em vez de muitos itens no chão, uma entidade só (`LootBallEntity`), ou um item só (`LootBallItem`), com a lista das pilhas dentro. Nada a cria no jogo por enquanto; as ferramentas de uma execução posterior a criam. O item não aparece em nenhuma aba criativa, como no original.
+
+**A entidade** (`EntityLootBall.java` do original):
+
+- Mede 0,25 bloco de lado e é desenhada como um quadrado de 0,5 bloco virado para a câmera, com a figura inteira, sem girar nem balançar.
+- Nasce com um pequeno salto (0,2 para cima e até 0,1 para cada lado). Cai 0,04 por tick; o atrito é 0,98 no ar e, no chão, o do bloco vezes 0,98.
+- Não sofre dano. Some, com o que ainda tiver, ao completar 12000 ticks.
+- O jogador que a toca recebe cada pilha que cabe inteira num espaço só (vazio, ou com o mesmo item e lugar para todas), com o som de pegar item a volume 0,2. O resto fica na bola, que só some vazia.
+- Um baú ou uma bolsa que atrai a puxa e, quando ela toca a caixa de recolher, guarda pilha por pilha, com a mesma regra dos itens caídos.
+- Ela não se junta a outras nem passa pelas mochilas do Forestry.
+
+**O item** guarda a lista no componente `good-old-times:ee2_loot`. Ao entrar no inventário de um jogador ele se desfaz: cada pilha é oferecida às mochilas do Forestry, depois vai para o inventário, e o que não cabe cai no mundo. O jogo não avisa quando um item é pego, então isso acontece no primeiro tick do item no inventário. Uma mochila que receba a própria bola a guarda fechada; ela se desfaz quando for para o inventário, e nada se perde. Se a bola cai perto de um baú ou de uma bolsa que atrai, a lista entra no armazenamento pilha por pilha.
+
+Três defeitos do original que apagavam ou prendiam itens foram corrigidos:
+
+- **Bola meio vazia ao recarregar.** O original criava tantos lugares quantas pilhas havia e perdia as que estavam depois disso. Aqui a lista inteira é salva.
+- **Bola puxada por um armazenamento cheio.** No original, o primeiro puxão a marcava para sempre, e nenhum jogador podia mais pegá-la. Aqui a marca vale só no tick do puxão, e nem isso depois que o armazenamento tocou a bola e não conseguiu esvaziá-la.
+- **Item de loot ball recolhido por um armazenamento cheio.** O original apagava o que não cabia. Aqui o resto continua no item.
+
+Quem esvazia a bola tira as pilhas da lista antes de entregá-las: dois que a toquem no mesmo tick não recebem a mesma pilha.

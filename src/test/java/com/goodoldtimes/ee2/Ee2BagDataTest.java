@@ -45,6 +45,8 @@ class Ee2BagDataTest {
 				Arguments.of("item.good-old-times.green_alchemy_bag", "Green Alchemy Bag", "Bolsa Alquímica Verde"),
 				Arguments.of("item.good-old-times.red_alchemy_bag", "Red Alchemy Bag", "Bolsa Alquímica Vermelha"),
 				Arguments.of("item.good-old-times.black_alchemy_bag", "Black Alchemy Bag", "Bolsa Alquímica Preta"),
+				Arguments.of("item.good-old-times.loot_ball", "Loot Ball", "Bola de Saque"),
+				Arguments.of("entity.good-old-times.loot_ball", "Loot Ball", "Bola de Saque"),
 				Arguments.of("tag.item.good-old-times.ee2.alchemy_bags", "Alchemy Bags", "Bolsas Alquímicas"));
 	}
 
@@ -73,7 +75,8 @@ class Ee2BagDataTest {
 				Arguments.of("brown_alchemy_bag", "item", "layer0", "minecraft:item/generated"),
 				Arguments.of("green_alchemy_bag", "item", "layer0", "minecraft:item/generated"),
 				Arguments.of("red_alchemy_bag", "item", "layer0", "minecraft:item/generated"),
-				Arguments.of("black_alchemy_bag", "item", "layer0", "minecraft:item/generated"));
+				Arguments.of("black_alchemy_bag", "item", "layer0", "minecraft:item/generated"),
+				Arguments.of("loot_ball", "item", "layer0", "minecraft:item/generated"));
 	}
 
 	@ParameterizedTest

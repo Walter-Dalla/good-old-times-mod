@@ -1565,5 +1565,7 @@
 	"item.good-old-times.green_alchemy_bag": "Bolsa Alquímica Verde",
 	"item.good-old-times.red_alchemy_bag": "Bolsa Alquímica Vermelha",
 	"item.good-old-times.black_alchemy_bag": "Bolsa Alquímica Preta",
-	"tag.item.good-old-times.ee2.alchemy_bags": "Bolsas Alquímicas"
+	"tag.item.good-old-times.ee2.alchemy_bags": "Bolsas Alquímicas",
+	"item.good-old-times.loot_ball": "Bola de Saque",
+	"entity.good-old-times.loot_ball": "Bola de Saque"
 }

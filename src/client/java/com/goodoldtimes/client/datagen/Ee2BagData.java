@@ -28,7 +28,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
 
-/** Data of the alchemy bags of Equivalent Exchange 2: tag, recipes and models. */
+/** Data of the alchemy bags of Equivalent Exchange 2 (tag, recipes and models) and the model of the loot ball. */
 final class Ee2BagData {
 	/** Every alchemy bag. */
 	private static final TagKey<Item> ALCHEMY_BAGS = TagKey.create(Registries.ITEM, GoodOldTimes.id("ee2/alchemy_bags"));
@@ -95,6 +95,7 @@ final class Ee2BagData {
 			for (AlchemyBagItem bag : Ee2Bag.DYE_ALCHEMY_BAG) {
 				generators.generateFlatItem(bag, ModelTemplates.FLAT_ITEM);
 			}
+			generators.generateFlatItem(Ee2Bag.LOOT_BALL, ModelTemplates.FLAT_ITEM);
 		}
 
 		@Override

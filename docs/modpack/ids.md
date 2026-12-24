@@ -1685,5 +1685,8 @@ Componente de dados da pedra, fora da tabela pelo mesmo motivo dos do laser: `go
 | `good-old-times:green_alchemy_bag` | item | `ee2` | ee2-transmutation |
 | `good-old-times:red_alchemy_bag` | item | `ee2` | ee2-transmutation |
 | `good-old-times:black_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:loot_ball` | item | `ee2` | ee2-transmutation |
 
 Dado salvo com o mundo, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:ee2_alchemy_bags` (o conteúdo das bolsas alquímicas, por jogador e cor; `AlchemyBagState`), pacote `ee2`, execução ee2-transmutation.
+
+Tipo de entidade: `good-old-times:loot_ball` (`Ee2Bag.LOOT_BALL_ENTITY`). Componente de dados do item `loot_ball`: `good-old-times:ee2_loot` (a lista das pilhas que ele carrega; `Ee2Bag.LOOT`). Ambos: pacote `ee2`, execução ee2-transmutation.

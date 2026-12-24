@@ -10,6 +10,8 @@ import com.goodoldtimes.ee2.Ee2Emc;
 import com.goodoldtimes.ee2.Ee2KeyItem;
 import com.goodoldtimes.ee2.Ee2Materials;
 import com.goodoldtimes.ee2.KleinStarItem;
+import com.goodoldtimes.ee2.LootBallEntity;
+import com.goodoldtimes.ee2.LootBallItem;
 import com.goodoldtimes.ee2.storage.AttractRule.Params;
 import com.goodoldtimes.ee2.storage.AttractRule.Piece;
 import com.goodoldtimes.ee2.storage.CondenseRule.Eaten;
@@ -107,8 +109,9 @@ public final class StorageAdapter {
 	}
 
 	/**
-	 * One tick of attraction ({@link AttractRule}): the dropped items in reach gain speed towards the storage, and
-	 * those that touch the grab box go in. A stack that no slot takes whole stays in the world.
+	 * One tick of attraction ({@link AttractRule}): the dropped items and the loot balls in reach gain speed towards
+	 * the storage, and those that touch the grab box go in, a loot ball stack by stack. A stack that no slot takes
+	 * whole stays in the world, or in its ball.
 	 *
 	 * @param corner the lowest corner of the block the storage is in, from which {@code params} measures
 	 */
@@ -120,7 +123,12 @@ public final class StorageAdapter {
 			pull(item, corner, params);
 		}
 		for (ItemEntity item : items) {
-			if (touches(item, corner, params)) {
+			if (!touches(item, corner, params)) {
+				continue;
+			}
+			if (item.getItem().getItem() instanceof LootBallItem) {
+				unpack(item, storage);
+			} else {
 				ItemStack stack = item.getItem().copy();
 				if (absorb(storage, stack)) {
 					item.discard();
@@ -128,6 +136,32 @@ public final class StorageAdapter {
 					item.setItem(stack);
 				}
 			}
+		}
+		List<LootBallEntity> balls = level.getEntitiesOfClass(LootBallEntity.class, search, LootBallEntity::isAlive);
+		for (LootBallEntity ball : balls) {
+			for (int i = 0; i < params.lootBallPulls(); i++) {
+				if (pull(ball, corner, params)) {
+					ball.markPulled();
+				}
+			}
+		}
+		for (LootBallEntity ball : balls) {
+			if (touches(ball, corner, params)) {
+				ball.empty(stack -> absorb(storage, stack));
+			}
+		}
+	}
+
+	/** Takes in what a loot ball lying as an item holds; with stacks left over it stays, with those. */
+	private static void unpack(ItemEntity item, Container storage) {
+		ItemStack ball = item.getItem().copy();
+		List<ItemStack> contents = LootBallItem.contents(ball);
+		contents.forEach(stack -> absorb(storage, stack));
+		if (contents.stream().allMatch(ItemStack::isEmpty)) {
+			item.discard();
+		} else {
+			LootBallItem.setContents(ball, contents);
+			item.setItem(ball);
 		}
 	}
 
@@ -152,13 +186,15 @@ public final class StorageAdapter {
 		return true;
 	}
 
-	private static void pull(Entity entity, Vec3 corner, Params params) {
+	/** Whether the entity was in reach. */
+	private static boolean pull(Entity entity, Vec3 corner, Params params) {
 		Vec3 offset = entity.getBoundingBox().getCenter().subtract(corner);
 		AttractRule.Vec speed = params.pull(offset.x, offset.y, offset.z);
 		if (speed != null) {
 			entity.addDeltaMovement(speed.x(), speed.y(), speed.z());
 			entity.needsSync = true;
 		}
+		return speed != null;
 	}
 
 	private static boolean touches(Entity entity, Vec3 corner, Params params) {

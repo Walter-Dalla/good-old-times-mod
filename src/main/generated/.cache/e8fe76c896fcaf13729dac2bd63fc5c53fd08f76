@@ -8,6 +8,7 @@ cad48423de63087c36a19dcba8e85f732ba0a321 assets/good-old-times/items/gray_alchem
 2dd3647b2a9084726e29acd1e09037d6e4a2091f assets/good-old-times/items/light_blue_alchemy_bag.json
 fea10493bbe211ef26df93704f8404e664f34410 assets/good-old-times/items/light_gray_alchemy_bag.json
 b6224ff5660a8d96bb3a4b4b5c91716d24695704 assets/good-old-times/items/lime_alchemy_bag.json
+7f569e82782069b264443e125946201402ce77a3 assets/good-old-times/items/loot_ball.json
 15155a05e8c17081d58b6a0657002c4228c0e01a assets/good-old-times/items/magenta_alchemy_bag.json
 611d9218e321dc5298f2228de5436b3410f4f59f assets/good-old-times/items/orange_alchemy_bag.json
 92c104a7eefe32634f16b206c619fa6b6edb7bfb assets/good-old-times/items/pink_alchemy_bag.json
@@ -24,6 +25,7 @@ d05472fe0326d2d818a2b640fd7c069e3725a2a8 assets/good-old-times/models/item/green
 d48579d0ea45645d08db78dbb9ceee97e9d854e0 assets/good-old-times/models/item/light_blue_alchemy_bag.json
 9b93b01dc92cb6a2897c3347297c13ed96f6b33d assets/good-old-times/models/item/light_gray_alchemy_bag.json
 86f9322018d44e249f62698285b481e53dee1232 assets/good-old-times/models/item/lime_alchemy_bag.json
+08be76efc661ef2d76c3b583f295ce95c31cee40 assets/good-old-times/models/item/loot_ball.json
 37ce810d37152046f51d7351aa08db88b18428e1 assets/good-old-times/models/item/magenta_alchemy_bag.json
 15cdc6284278e86abf6001645afed799ccae47bc assets/good-old-times/models/item/orange_alchemy_bag.json
 2ec91ab86b13485da77c49ca45183513211d6d1b assets/good-old-times/models/item/pink_alchemy_bag.json

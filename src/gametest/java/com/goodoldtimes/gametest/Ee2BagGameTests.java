@@ -1,16 +1,21 @@
 package com.goodoldtimes.gametest;
 
+import java.util.List;
 import java.util.UUID;
 
+import com.goodoldtimes.ee2.AlchemicalChestBlockEntity;
 import com.goodoldtimes.ee2.AlchemicalStorageGeometry;
 import com.goodoldtimes.ee2.AlchemicalStorageMenu;
 import com.goodoldtimes.ee2.AlchemyBagState;
 import com.goodoldtimes.ee2.Ee2Bag;
+import com.goodoldtimes.ee2.Ee2Chest;
 import com.goodoldtimes.ee2.Ee2Components;
 import com.goodoldtimes.ee2.Ee2Klein;
 import com.goodoldtimes.ee2.Ee2Passive;
 import com.goodoldtimes.ee2.Ee2Power;
 import com.goodoldtimes.ee2.KleinStarItem;
+import com.goodoldtimes.ee2.LootBallEntity;
+import com.goodoldtimes.ee2.LootBallItem;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -23,6 +28,7 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -30,6 +36,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
@@ -38,6 +45,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -334,6 +343,175 @@ public class Ee2BagGameTests {
 		helper.succeed();
 	}
 
+	/** The original kept as many places as stacks when it loaded, and lost those past them. */
+	@GameTest
+	public void aHalfEmptiedLootBallKeepsItsStacksWhenLoaded(GameTestHelper helper) {
+		LootBallEntity ball = ball(helper, new Vec3(3.5, 3.0, 3.5), new ItemStack(Items.BEDROCK, 1), new ItemStack(Items.APPLE, 2),
+				new ItemStack(Items.EMERALD, 3), new ItemStack(Items.STICK, 4));
+		ball.empty(stack -> stack.setCount(stack.is(Items.BEDROCK) ? 0 : stack.getCount()));
+		TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
+		ball.saveWithoutId(output);
+		LootBallEntity loaded = new LootBallEntity(Ee2Bag.LOOT_BALL_ENTITY, helper.getLevel());
+		loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), output.buildResult()));
+		checkHolds(helper, loaded.items(), new ItemStack(Items.APPLE, 2), new ItemStack(Items.EMERALD, 3), new ItemStack(Items.STICK, 4));
+		ball.discard();
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aPlayerTakesFromALootBallOnlyWholeStacks(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		fillWithBedrock(player);
+		player.getInventory().setItem(5, new ItemStack(Items.APPLE, 60));
+		player.getInventory().setItem(20, ItemStack.EMPTY);
+		LootBallEntity ball = ball(helper, new Vec3(3.5, 3.0, 3.5), new ItemStack(Items.APPLE, 10), new ItemStack(Items.EMERALD, 3), new ItemStack(Items.STICK, 4));
+		ball.setPickUpDelay(1);
+		ball.playerTouch(player);
+		check(helper, ball.items().size() == 3, "it gave during the pick-up delay");
+		ball.tick();
+		ball.playerTouch(player);
+		// the free slot goes to the apples, which the 60 cannot take whole
+		check(helper, player.getInventory().countItem(Items.APPLE) == 70, "apples: " + player.getInventory().countItem(Items.APPLE));
+		check(helper, ball.isAlive(), "a ball with two stacks is gone");
+		checkHolds(helper, ball.items(), new ItemStack(Items.EMERALD, 3), new ItemStack(Items.STICK, 4));
+		player.getInventory().clearContent();
+		ball.playerTouch(player);
+		check(helper, !ball.isAlive() && player.getInventory().countItem(Items.EMERALD) == 3 && player.getInventory().countItem(Items.STICK) == 4,
+				"the rest was not taken, or the empty ball stays");
+		helper.succeed();
+	}
+
+	/** A full chest does not keep the ball: the player gets what is left. */
+	@GameTest
+	public void aChestTakesWhatFitsOfALootBall(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, Ee2Chest.ALCHEMICAL_CHEST);
+		AlchemicalChestBlockEntity chest = helper.getBlockEntity(pos, AlchemicalChestBlockEntity.class);
+		fillWithBedrock(chest);
+		chest.setItem(0, new ItemStack(Ee2Passive.BLACK_HOLE_BAND));
+		chest.setItem(7, ItemStack.EMPTY);
+		chest.setItem(9, ItemStack.EMPTY);
+		LootBallEntity ball = ball(helper, new Vec3(3.5, 3.2, 3.5), new ItemStack(Items.APPLE, 2), new ItemStack(Items.EMERALD, 3), new ItemStack(Items.STICK, 4));
+		helper.runAfterDelay(5, () -> {
+			check(helper, chest.getItem(7).getCount() == 2 && chest.getItem(9).getCount() == 3, "in the chest: " + chest.getItem(7) + ", " + chest.getItem(9));
+			check(helper, ball.isAlive(), "the ball is gone with a stack");
+			checkHolds(helper, ball.items(), new ItemStack(Items.STICK, 4));
+			ServerPlayer player = join(helper);
+			ball.playerTouch(player);
+			check(helper, !ball.isAlive() && player.getInventory().countItem(Items.STICK) == 4, "the player cannot take what the chest left");
+			chest.clearContent();
+			helper.succeed();
+		});
+	}
+
+	@GameTest
+	public void aFullBagDoesNotKeepALootBallFromItsPlayer(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		give(player, 0, DyeColor.RED);
+		Container content = content(player, DyeColor.RED);
+		fillWithBedrock(content);
+		content.setItem(0, new ItemStack(Ee2Passive.BLACK_HOLE_BAND));
+		LootBallEntity ball = ball(helper, new Vec3(3.5, 5.5, 3.5), new ItemStack(Items.EMERALD, 3));
+		ball.setDeltaMovement(Vec3.ZERO);
+		tick(player, 1);
+		check(helper, ball.getDeltaMovement().y < 0, "the ball was not pulled");
+		ball.playerTouch(player);
+		check(helper, ball.isAlive(), "taken from under the pull of the bag");
+		ball.snapTo(helper.absoluteVec(new Vec3(3.5, 3.4, 3.5)));
+		tick(player, 1);
+		check(helper, ball.isAlive() && ball.items().size() == 1, "a full bag took the stack");
+		ball.playerTouch(player);
+		check(helper, !ball.isAlive() && player.getInventory().countItem(Items.EMERALD) == 3, "the full bag keeps the ball from the player");
+		helper.succeed();
+	}
+
+	/** Two players and a bag reach for the same stacks in one tick: each stack goes to one of them. */
+	@GameTest
+	public void takersInTheSameTickDoNotShareAStack(GameTestHelper helper) {
+		ServerPlayer first = join(helper);
+		ServerPlayer second = join(helper);
+		fillWithBedrock(first);
+		first.getInventory().setItem(3, ItemStack.EMPTY);
+		give(second, 0, DyeColor.RED);
+		Container content = content(second, DyeColor.RED);
+		content.setItem(0, new ItemStack(Ee2Passive.BLACK_HOLE_BAND));
+		LootBallEntity ball = ball(helper, new Vec3(3.5, 3.4, 3.5), new ItemStack(Items.EMERALD, 3), new ItemStack(Items.STICK, 4));
+		ball.playerTouch(first);
+		tick(second, 1);
+		ball.playerTouch(second);
+		ball.playerTouch(first);
+		int emeralds = first.getInventory().countItem(Items.EMERALD) + second.getInventory().countItem(Items.EMERALD) + content.countItem(Items.EMERALD);
+		int sticks = first.getInventory().countItem(Items.STICK) + second.getInventory().countItem(Items.STICK) + content.countItem(Items.STICK);
+		check(helper, emeralds == 3 && sticks == 4 && content.countItem(Items.STICK) == 4 && !ball.isAlive(), emeralds + " emeralds and " + sticks + " sticks");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aLootBallFallsLikeAnItemAndEndsAtItsAge(GameTestHelper helper) {
+		helper.setBlock(new BlockPos(3, 1, 3), Blocks.STONE);
+		LootBallEntity ball = ball(helper, new Vec3(3.5, 3.0, 3.5), new ItemStack(Items.EMERALD, 3));
+		ball.setDeltaMovement(new Vec3(0, 0.2, 0));
+		ball.tick();
+		check(helper, Math.abs(ball.getDeltaMovement().y - 0.16 * 0.98) < 1.0E-6, "speed after a tick: " + ball.getDeltaMovement().y);
+		check(helper, !ball.hurtServer(helper.getLevel(), helper.getLevel().damageSources().lava(), 100) && ball.isAlive(), "it was hurt");
+		for (int i = 1; i < LootBallEntity.LIFETIME - 1; i++) {
+			ball.tick();
+		}
+		check(helper, ball.isAlive() && ball.onGround() && Math.abs(ball.getY() - helper.absoluteVec(new Vec3(0, 2, 0)).y) < 1.0E-3, "it is at " + ball.position());
+		ball.tick();
+		check(helper, !ball.isAlive(), "it lives past " + LootBallEntity.LIFETIME + " ticks");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theItemFormUnpacksInAnInventoryAndDropsWhatDoesNotFit(GameTestHelper helper) {
+		for (GameType mode : new GameType[] {GameType.SURVIVAL, GameType.CREATIVE}) {
+			ServerPlayer player = join(helper);
+			player.setGameMode(mode);
+			fillWithBedrock(player);
+			player.getInventory().setItem(5, new ItemStack(Items.APPLE, 60));
+			player.getInventory().setItem(20, LootBallItem.of(List.of(new ItemStack(Items.APPLE, 10), new ItemStack(Items.EMERALD, 3))));
+			tick(player, 1);
+			check(helper, player.getInventory().countItem(Ee2Bag.LOOT_BALL) == 0, mode + ": the ball is still there");
+			int apples = player.getInventory().countItem(Items.APPLE);
+			check(helper, apples == 70, mode + ": " + apples + " apples");
+			check(helper, player.getInventory().countItem(Items.EMERALD) == 0 && dropped(helper, Items.EMERALD) == 3,
+					mode + ": " + dropped(helper, Items.EMERALD) + " emeralds in the world");
+			helper.getEntities(EntityTypes.ITEM).forEach(ItemEntity::discard);
+		}
+		helper.succeed();
+	}
+
+	/** The original deleted what did not fit here. */
+	@GameTest
+	public void aBagTakesWhatFitsOfALootBallItem(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		give(player, 0, DyeColor.RED);
+		Container content = content(player, DyeColor.RED);
+		fillWithBedrock(content);
+		content.setItem(0, new ItemStack(Ee2Passive.BLACK_HOLE_BAND));
+		content.setItem(4, ItemStack.EMPTY);
+		ItemEntity item = drop(helper, LootBallItem.of(List.of(new ItemStack(Items.EMERALD, 3), new ItemStack(Items.STICK, 4))), new Vec3(3.5, 3.4, 3.5));
+		tick(player, 2);
+		check(helper, content.getItem(4).getCount() == 3 && item.isAlive(), "slot 4 holds " + content.getItem(4));
+		checkHolds(helper, LootBallItem.contents(item.getItem()), new ItemStack(Items.STICK, 4));
+		content.setItem(5, ItemStack.EMPTY);
+		tick(player, 1);
+		check(helper, content.getItem(5).getCount() == 4 && !item.isAlive(), "slot 5 holds " + content.getItem(5));
+		helper.succeed();
+	}
+
+	private static LootBallEntity ball(GameTestHelper helper, Vec3 centre, ItemStack... items) {
+		Vec3 pos = helper.absoluteVec(centre);
+		LootBallEntity ball = new LootBallEntity(helper.getLevel(), pos.x, pos.y, pos.z, List.of(items));
+		helper.getLevel().addFreshEntity(ball);
+		return ball;
+	}
+
+	private static void checkHolds(GameTestHelper helper, List<ItemStack> held, ItemStack... expected) {
+		check(helper, ItemStack.listMatches(held, List.of(expected)), "the ball holds " + held);
+	}
+
 	private static void checkPulled(GameTestHelper helper, ItemEntity item, boolean pulled, String what) {
 		check(helper, pulled ? item.getDeltaMovement().y < 0 : item.getDeltaMovement().equals(Vec3.ZERO), what + ": speed " + item.getDeltaMovement());
 		item.setDeltaMovement(Vec3.ZERO);
@@ -357,6 +535,12 @@ public class Ee2BagGameTests {
 	private static void fillWithBedrock(Container content) {
 		for (int slot = 0; slot <= LAST; slot++) {
 			content.setItem(slot, new ItemStack(Items.BEDROCK, 64));
+		}
+	}
+
+	private static void fillWithBedrock(ServerPlayer player) {
+		for (int slot = 0; slot < Inventory.INVENTORY_SIZE; slot++) {
+			player.getInventory().setItem(slot, new ItemStack(Items.BEDROCK, 64));
 		}
 	}
 
