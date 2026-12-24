@@ -125,7 +125,7 @@ São 13 itens: `good-old-times:<tipo>_backpack` (nível 1), `good-old-times:wove
 
 ### O que cada uma guarda
 
-Cada tipo aceita a etiqueta `good-old-times:backpack/<tipo>`: a lista do original, com o nome que cada item tem hoje, mais as famílias marcadas com `#`.
+Cada tipo aceita a etiqueta `good-old-times:backpack/<tipo>`: a lista do original, com o nome que cada item tem hoje, mais as famílias marcadas com `#`. Cada família entra inteira, com os membros que não existiam na 1.2.5 e os que uma versão nova do jogo ou outro mod acrescentar; por isso eles não estão listados aqui (decisão FC1 do dono, 2026-12-22).
 
 | Tipo | Itens | Famílias |
 |---|---|---|
