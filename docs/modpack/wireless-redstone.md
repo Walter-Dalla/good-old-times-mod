@@ -84,3 +84,53 @@ Regra `BoltRule`, testada em `BoltRuleTest`. A mesma semente, com as mesmas pont
 **Dano.** A cada tique, do primeiro ao último, o raio fere quem tem uma ponta de trecho dentro do corpo, nos trechos já alcançados: 5 em criaturas, 3 em jogadores (`:184-213`, `:306-312`). Só a invulnerabilidade do jogo depois de um golpe limita a repetição. Quem é ferido fica bloqueado (`:196`).
 
 **Chegada.** No tique da chegada, a peça que era alvo é bloqueada se o tronco chegou inteiro, e liberada se ele foi cortado (`:255-257`, `:270-292`, `:297-299`). Só uma peça pode ser alvo; ver as criaturas na seção anterior. Contra um alvo a menos de 1/3 de bloco, o original pulava o tique da chegada e nunca bloqueava; aqui a chegada é no primeiro tique.
+
+## Frequência
+
+Regra `FrequencyRule`, testada em `FrequencyRuleTest`.
+
+- Os botões somam ou tiram 1, 10, 100 e 1000 (`WC/GuiRedstoneWireless.java:220-245`). Passar de 5000 leva a 0, e passar de 0 para baixo leva a 5000, seja qual for o passo: o que sobra dele se perde (`:247-253`).
+- As 14 cores, na ordem do número: vermelho, verde, marrom, azul, roxo, ciano, cinza claro, cinza, rosa, verde limão, amarelo, azul claro, magenta e laranja (`WC/RedstoneEther.java:68-76`). Os valores em `FrequencyRule.Colour` foram tirados do original por script.
+- Com o RedPower instalado, e no pacote ele está, cada cor se paga com 1 lumar dela, e o lumar branco tira a cor (`RP/WirelessRedstoneRedPower.java:53-70`). O lumar preto não paga nada.
+- Sem cor, o original usa **branco** para tingir e escrever (`WC/RedstoneEther.java:844-847`): o rótulo do espectro sai branco, e o degradê do controle e do triangulador sai com a cor da própria textura. Só a ponta da agulha e o losango do mapa são vermelhos sem cor.
+- O farejador tem 5 páginas de 1000 frequências (`WA/GuiWirelessSniffer.java:67-71`).
+
+## Triangulador
+
+Regra `NeedleRule`, testada em `NeedleRuleTest`. A agulha anda uma vez por tique.
+
+**Para onde aponta.** Cada emissor ligado na frequência e na dimensão do jogador, bloco ou aparelho, puxa na direção dele, dividida pelo quadrado da distância; a altura não conta (`WA/TriangFreqManager.java:77-100`). Do bloco vale o centro. O alvo da agulha é essa direção descontada a do olhar (`:40`): olhando para o emissor, ela aponta para cima.
+
+**Sem direção.** Sem emissor na dimensão, com as forças anuladas, com o controle remoto do próprio jogador ligado na mesma frequência ou com um rastreador dela grudado nele, o alvo é um ângulo sorteado a cada tique (`:31-45`, `:89-91`). Com a frequência desligada, a agulha só perde velocidade e não é desenhada (`:47`; `WA/TriangTexManager.java:111`), o que também vale para o jogador bloqueado. Um emissor exatamente na posição do jogador punha a agulha do original num valor inválido para sempre; aqui ele é ignorado.
+
+**Inércia.** A diferença até o alvo, pelo lado mais curto e limitada a 1 radiano, entra na velocidade com peso 0,1; a velocidade é multiplicada por 0,8 e somada ao ângulo (`:50-70`).
+
+**Desenho.** A agulha é pintada no ícone de 16 × 16 ponto a ponto (`WA/TriangTexManager.java:124-154`): primeiro as laterais, uma linha curta atravessada; por cima, a agulha, das costas até a ponta. Existem **104 desenhos distintos**, em 105 faixas do círculo (o primeiro também fecha a volta). `NeedleRule.frame` diz qual é o de um ângulo e `NeedleRule.pixels` diz os pontos dele. A numeração percorre o círculo a partir do ângulo 0, crescendo, na ordem em que cada desenho aparece; a faixa mais estreita tem 0,0026 radiano.
+
+**Cores da agulha.** A ponta **não** usa a cor da frequência: é vermelha, ou azul nas frequências vermelha, rosa, magenta e laranja. As costas e as laterais são cinza, mais escuro nas frequências cinza claro, rosa, verde limão, amarela e azul clara (`:28-33`, `:112-121`). A cor da frequência só tinge o degradê do fundo.
+
+## Rastreador
+
+Regra `TrackerRule`, testada em `TrackerRuleTest`. As linhas são de `WA/EntityTracker.java`. O rastreador tem um relógio que desce um por tique.
+
+- **Lançado** a 1,3 bloco por tique, na direção do olhar (`:49-58`), com o relógio em 2. Com frequência 0 não é lançado (`WA/ItemWirelessTracker.java`, `a(ItemStack, World, PlayerEntity)`).
+- **Gruda** quando está solto, não é item, o relógio chegou a 0 e encosta em algo com pelo menos 0,3 de largura; a caixa do alvo ganha 0,4 na largura e 0,2 na altura (`:214-246`). O original varria o caminho do tique ao contrário, da posição anterior para trás (`:229-235`), e por isso grudava um tique depois de encostar; a regra não trata disso.
+- **Solto**, cai 0,05 a mais por tique e no chão perde 20% da velocidade horizontal (`:204-212`). Numa parede, a velocidade daquele eixo inverte sem perda, e ele se afasta 0,1 bloco (`:289-309`). Some quando o relógio passa de -6000 (`:68`): 6000 tiques depois de já poder grudar.
+- **Transmite sempre**, desde o primeiro tique: solto, grudado ou virado item (`:69-75`). Só se cala enquanto espera um jogador (`:142-145`, `:399-401`).
+- **Solta-se** quando o alvo pega fogo ou morre (`:147-149`), ou quando um pistão grudento recolhe a 2 blocos, em linha reta e virado para ele (`:151-161`, `:165-178`). Sai com velocidade sorteada de até meio bloco por tique em cada eixo e o relógio em 5 (`:180-193`).
+- **Jogador que morre** é exceção: o rastreador fica onde está, calado e com o relógio parado, e gruda de novo quando o jogador volta (`:142-145`, `:311-323`). Vale mesmo que o jogador tenha morrido queimado.
+- **Fogo no próprio rastreador** apaga e o transforma em item, que pode ser recolhido, por 1200 tiques (`:97-107`, `:134-140`). Depois ele volta a grudar.
+- **Só** a lava, o vazio e o tempo solto o destroem (`:117-124`).
+
+**Diferença, por decisão do dono:** ele acompanha o alvo na troca de dimensão e se religa depois de recarregar o mundo. No original, ele se removia quando o jogador estava em outra dimensão (`:68`, `:113`, `:358-360`), e depois de recarregar nunca achava o jogador, porque o nome salvo era comparado por referência (`CodeChickenCore-Client_0.5.3/codechicken/core/CoreUtils.java:41-43`). Aqui o alvo é guardado pelo UUID, e não existe estado "grudado" sem alvo.
+
+## REP
+
+Regra `RepRule`, testada em `RepRuleTest`. As linhas sem arquivo são de `WA/EntityREP.java`.
+
+- Pilha de 16 (`WA/ItemREP.java`), 40 tiques entre dois lançamentos (`WA/RedstoneEtherAddonManager.java:269-271`, `:293-304`).
+- Detona ao bater em bloco ou entidade (`:188-191`). Usar o item com um no ar o detona ali mesmo, a qualquer momento e sem gastar outro (`WA/ItemREP.java`, `startUsing`; `WA/RedstoneEtherAddonManager.java:280-291`).
+- A detonação solta os raios nesta ordem (`:245-290`): 2 por criatura viva a até 10 blocos, quem lançou incluído; 1 por peça sem fio a menos de 10 blocos, bloqueadas também; 16 em lugares sorteados, até 10 blocos para cada lado.
+- Nenhum raio é acrescentado quando já há mais de 50. Como a conta é "menor ou igual", o último alvo pode passar do limite: até 52 com criaturas, até 51 com peças.
+- Mira nos pés das criaturas e, em jogadores, na altura dos olhos, porque a posição do jogador na 1.2.5 era a dos olhos (`:254`; `CodeChickenCore-Client_0.5.3/codechicken/core/Vector3.java`, `fromEntity`).
+- Bloqueia peças sem bloqueador por perto; no fim do prazo elas se liberam sozinhas (ver "Interferência").
