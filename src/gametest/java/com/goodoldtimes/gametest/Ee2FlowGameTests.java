@@ -20,6 +20,7 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ee2.AlchemicalChestBlockEntity;
 import com.goodoldtimes.ee2.AlchemicalStorageGeometry;
 import com.goodoldtimes.ee2.AlchemicalStorageMenu;
+import com.goodoldtimes.ee2.AlchemyBagState;
 import com.goodoldtimes.ee2.Ee2Chest;
 import com.goodoldtimes.ee2.Ee2Components;
 import com.goodoldtimes.ee2.Ee2Emc;
@@ -581,6 +582,7 @@ public class Ee2FlowGameTests {
 		}
 		check(helper, ids.size() >= 8, "components " + ids);
 		ids.add(TransmutationState.TYPE.id().toString());
+		ids.add(AlchemyBagState.TYPE.id().toString());
 		Path folder = Path.of("").toAbsolutePath();
 		while (folder != null && !Files.exists(folder.resolve(IDS))) {
 			folder = folder.getParent();
