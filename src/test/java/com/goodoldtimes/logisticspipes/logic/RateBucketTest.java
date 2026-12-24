@@ -6,7 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 
-/** The budget of the order screen: ten uses, one back every four ticks. */
+/** A budget of ten uses, one back every four ticks, and the order screen's own against a fast clicker. */
 class RateBucketTest {
 	private static final long START = 1_000;
 
@@ -53,6 +53,26 @@ class RateBucketTest {
 		assertFalse(bucket.take(START - 500));
 		assertFalse(bucket.take(START - 497));
 		assertEquals(1, takenAt(START - 496));
+	}
+
+	@Test
+	void tenClicksASecondAreNeverRefused() {
+		assertEquals(-1, firstRefusal(RateBucket.forOrderScreen()));
+	}
+
+	@Test
+	void theOldRefillRefusedAFastClicker() {
+		assertEquals(12, firstRefusal(new RateBucket(10, 4)));
+	}
+
+	/** The first tick that refuses one of ten clicks a second, two uses each, for a minute; -1 when none does. */
+	private static long firstRefusal(RateBucket budget) {
+		for (long tick = 0; tick < 1200; tick += 2) {
+			if (!budget.take(tick) || !budget.take(tick)) {
+				return tick;
+			}
+		}
+		return -1;
 	}
 
 	/** How many uses there are at a tick; it takes them all. */

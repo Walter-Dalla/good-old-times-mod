@@ -2,6 +2,11 @@ package com.goodoldtimes.logisticspipes.logic;
 
 /** How often something may be done: a budget that each use takes one from and that time fills again. */
 public final class RateBucket {
+	/** Payloads of the order screen a player may send at once. A click sends two at most, so only a client that is not ours runs out. */
+	private static final int ORDER_SCREEN_BUDGET = 10;
+	/** Ticks until a player may send one payload more. */
+	private static final int ORDER_SCREEN_REFILL_TICKS = 1;
+
 	private final int capacity;
 	private final int refillTicks;
 	private int left;
@@ -18,6 +23,11 @@ public final class RateBucket {
 		this.capacity = capacity;
 		this.refillTicks = refillTicks;
 		left = capacity;
+	}
+
+	/** The full budget of a player who opens an order screen for the first time. */
+	public static RateBucket forOrderScreen() {
+		return new RateBucket(ORDER_SCREEN_BUDGET, ORDER_SCREEN_REFILL_TICKS);
 	}
 
 	/**

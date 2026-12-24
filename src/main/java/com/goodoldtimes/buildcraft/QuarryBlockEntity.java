@@ -86,6 +86,8 @@ public class QuarryBlockEntity extends BlockEntity implements GateMachine {
 	private static final String IN_PROCESS_TAG = "inProcess";
 	private static final String TARGET_TAG = "target";
 	private static final String QUEUED_TAG = "queued";
+	/** Update tag only: how many actions the frame queue holds; absent outside the frame phase. */
+	private static final String QUEUE_SIZE_TAG = "queueSize";
 	/** Values saved per queued frame action: kind, x, y, z. */
 	private static final int QUEUE_STRIDE = 4;
 	private static final Codec<List<Long>> LONGS = Codec.LONG.listOf();
@@ -118,6 +120,7 @@ public class QuarryBlockEntity extends BlockEntity implements GateMachine {
 	private double headZ;
 	private @Nullable Cell target;
 	private @Nullable Cell queuedCell;
+	private int queuedCount;
 	private long lastHeadSync;
 	private @Nullable Phase syncedPhase;
 	private @Nullable QuarryArea syncedBox;
@@ -177,6 +180,11 @@ public class QuarryBlockEntity extends BlockEntity implements GateMachine {
 	/** The cell of the action at the head of the frame queue, or null. */
 	public @Nullable Cell queuedCell() {
 		return queuedCell;
+	}
+
+	/** How many actions the frame queue holds, as last sent: 0 to {@link QuarryFrameBuild#MAX_QUEUED}, 0 outside the frame phase. */
+	public int queuedCount() {
+		return queuedCount;
 	}
 
 	/** Whether the quarry has work left: the frame phase, or digging with blocks left to find. */
@@ -416,8 +424,8 @@ public class QuarryBlockEntity extends BlockEntity implements GateMachine {
 	}
 
 	/**
-	 * Sends the drawn state when it changed: at once for the phase, the box, the target and the
-	 * queued cell, at most every {@link #HEAD_SYNC_PERIOD} ticks for a moving head.
+	 * Sends the drawn state when it changed: at once for the phase, the box, the target, the
+	 * queued cell and the queue's size, at most every {@link #HEAD_SYNC_PERIOD} ticks for a moving head.
 	 */
 	private void sync(ServerLevel level, BlockState state) {
 		double newHeadX = arm == null ? 0 : arm.headX();
@@ -425,9 +433,10 @@ public class QuarryBlockEntity extends BlockEntity implements GateMachine {
 		double newHeadZ = arm == null ? 0 : arm.headZ();
 		Cell newTarget = arm == null ? null : arm.target();
 		Cell newQueued = frame == null ? null : cellOf(frame.head());
+		int newQueuedCount = phase == Phase.FRAME && frame != null ? frame.queued().size() : 0;
 		boolean headMoved = newHeadX != headX || newHeadY != headY || newHeadZ != headZ;
 		boolean changed = !Objects.equals(newTarget, target) || !Objects.equals(newQueued, queuedCell)
-				|| phase != syncedPhase || box != syncedBox;
+				|| newQueuedCount != queuedCount || phase != syncedPhase || box != syncedBox;
 		long time = level.getGameTime();
 		if (!changed && !(headMoved && time - lastHeadSync >= HEAD_SYNC_PERIOD)) {
 			return;
@@ -437,6 +446,7 @@ public class QuarryBlockEntity extends BlockEntity implements GateMachine {
 		headZ = newHeadZ;
 		target = newTarget;
 		queuedCell = newQueued;
+		queuedCount = newQueuedCount;
 		syncedPhase = phase;
 		syncedBox = box;
 		lastHeadSync = time;
@@ -454,6 +464,7 @@ public class QuarryBlockEntity extends BlockEntity implements GateMachine {
 		headZ = input.getDoubleOr(HEAD_Z_TAG, 0);
 		target = cell(input.getIntArray(TARGET_TAG).orElse(null));
 		queuedCell = cell(input.getIntArray(QUEUED_TAG).orElse(null));
+		queuedCount = input.getIntOr(QUEUE_SIZE_TAG, 0);
 		if (box == null || Float.isNaN(input.getFloatOr(FactoryMachine.MJ_TAG, Float.NaN))) {
 			// nothing worked yet, or the client's update, which holds the drawn state only
 			return;
@@ -548,6 +559,9 @@ public class QuarryBlockEntity extends BlockEntity implements GateMachine {
 			TagValueOutput output = TagValueOutput.createWithContext(reporter, registries);
 			if (box != null) {
 				writeDrawn(output, headX, headY, headZ, target, queuedCell);
+				if (phase == Phase.FRAME) {
+					output.putInt(QUEUE_SIZE_TAG, queuedCount);
+				}
 			}
 			return output.buildResult();
 		}

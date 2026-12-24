@@ -61,7 +61,7 @@ import net.minecraft.world.phys.Vec3;
  * work of {@link BlueprintBuild} handed to a {@link BuildRobot}, whose actions this class carries out
  * on the world. The robot is no entity: the client draws it from the synced box and target.
  *
- * <p>Every {@link #LATENCY} ticks with 25 MJ stored, the builder takes the 25 MJ and, while it is not
+ * <p>Every tick with 25 MJ stored, the builder takes the 25 MJ and, while it is not
  * done and the robot's queue has room, hands the robot the next cell of the build. Putting an item in
  * slot 0 clears {@code done}; the build of the written item is placed with its anchor on the builder,
  * turned for the builder's facing. A blueprint number the store lacks, or a template where the store
@@ -82,8 +82,6 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 	public static final int SLOTS = 28;
 	/** MJ taken by one step of the work. */
 	public static final int MJ_PER_STEP = 25;
-	/** World ticks between two works the store starts, as the original's store. */
-	public static final int LATENCY = 10;
 	static final String BOX_TAG = "box";
 	static final String DONE_TAG = "done";
 	/** Client: the cell the robot works on. */
@@ -112,8 +110,6 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 	private @Nullable PathIterator pathIterator;
 	/** Whether the world counts as creative for this builder; null = ask the server. Never saved nor synced. */
 	private @Nullable Boolean creativeOverride;
-	/** The world time of the last work the store itself started, as the original's latency tracker. */
-	private long workMark;
 	/** The stacks taken for the cells queued for the robot, in the order they were queued. */
 	private final List<Carried> carried = new ArrayList<>();
 	/** Stacks read from a save, to go back into the material slots on the next server tick. */
@@ -229,8 +225,7 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 	/**
 	 * First tick: the stacks the robot held when the builder was saved go back to the material slots,
 	 * the path of a path mark nearby is taken, then the build of slot 0 is set up. Every tick: the store updates (and starts a work
-	 * every {@link #LATENCY} ticks while it holds its activation), then the robot's tick; once the
-	 * build is over and the robot idle, the box is let go.
+	 * while it holds its activation), then the robot's tick; once the build is over and the robot idle, the box is let go.
 	 */
 	private void tick(ServerLevel level) {
 		if (!returning.isEmpty()) {
@@ -242,13 +237,8 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 			iterateBuild(level);
 		}
 		float storedBefore = buffer.stored();
-		boolean doneBefore = done;
-		long time = level.getGameTime();
-		buffer.tick(time, () -> {
-			if (latencyDue(time)) {
-				work(level);
-			}
-		});
+		boolean doneBefore = savedDone();
+		buffer.tick(level.getGameTime(), () -> work(level));
 		if (robot != null) {
 			robot.tick(new Hands(level));
 		}
@@ -260,23 +250,10 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 		} else {
 			box = null;
 		}
-		if (buffer.stored() != storedBefore || done != doneBefore) {
+		if (buffer.stored() != storedBefore || savedDone() != doneBefore) {
 			setChanged();
 		}
 		syncIfChanged(level);
-	}
-
-	/** The original's time tracker: due when {@link #LATENCY} ticks passed since the mark. */
-	private boolean latencyDue(long time) {
-		if (time < workMark) {
-			workMark = time;
-			return false;
-		}
-		if (workMark + LATENCY <= time) {
-			workMark = time;
-			return true;
-		}
-		return false;
 	}
 
 	/**
@@ -824,6 +801,14 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 		syncedPath = path == null ? List.of() : List.copyOf(path);
 	}
 
+	/**
+	 * Done as the save says it: not while the robot still has cells to carry out, since its queue is
+	 * not saved and only a builder that is not done starts the build over after a load.
+	 */
+	private boolean savedDone() {
+		return done && (robot == null || robot.done());
+	}
+
 	/** The cells of a row of x y z values; null when the row is not a whole number of cells. */
 	private static @Nullable List<Cell> cells(int[] values) {
 		if (values.length == 0 || values.length % 3 != 0) {
@@ -855,7 +840,7 @@ public class BuilderBlockEntity extends BaseContainerBlockEntity implements Worl
 		super.saveAdditional(output);
 		ContainerHelper.saveAllItems(output, items);
 		writeBox(output);
-		output.putBoolean(DONE_TAG, done);
+		output.putBoolean(DONE_TAG, savedDone());
 		writePath(output);
 		FactoryMachine.saveMj(output, buffer);
 		List<ItemStack> held = heldStacks();

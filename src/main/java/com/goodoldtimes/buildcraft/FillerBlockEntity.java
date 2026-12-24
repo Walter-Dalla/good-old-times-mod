@@ -73,8 +73,6 @@ public class FillerBlockEntity extends BaseContainerBlockEntity implements World
 	private final MjReceiver receiver = FactoryMachine.receiver(buffer, rule::powerRequest);
 	private @Nullable Box box;
 	private boolean initialized;
-	/** The world time of the last work the store itself started, as the original's latency tracker. */
-	private long workMark;
 	/** The material slot the next place takes from, -1 for none. */
 	private int heldSlot = -1;
 	/** The state last sent to the client: pattern number and done; on the client, what it read. */
@@ -158,8 +156,8 @@ public class FillerBlockEntity extends BaseContainerBlockEntity implements World
 
 	/**
 	 * First tick: the box of the area provider beside, which leaves the world. Every tick: the grid
-	 * picks the pattern, the store updates (and starts a work every {@link FillerRule#LATENCY} ticks
-	 * while it holds its activation), then the rule's own tick.
+	 * picks the pattern, the store updates (and starts a work while it holds its
+	 * activation), then the rule's own tick.
 	 */
 	private void tick(ServerLevel level, BlockState state) {
 		if (!initialized) {
@@ -178,30 +176,12 @@ public class FillerBlockEntity extends BaseContainerBlockEntity implements World
 		Slots materials = new Slots();
 		float storedBefore = buffer.stored();
 		boolean doneBefore = rule.done();
-		long time = level.getGameTime();
-		buffer.tick(time, () -> {
-			if (latencyDue(time)) {
-				rule.work(store, bounds, cells, materials);
-			}
-		});
+		buffer.tick(level.getGameTime(), () -> rule.work(store, bounds, cells, materials));
 		rule.tick(store, bounds, cells, materials);
 		if (buffer.stored() != storedBefore || rule.done() != doneBefore) {
 			setChanged();
 		}
 		syncIfChanged(level, state);
-	}
-
-	/** The original's time tracker: due when {@link FillerRule#LATENCY} ticks passed since the mark. */
-	private boolean latencyDue(long time) {
-		if (time < workMark) {
-			workMark = time;
-			return false;
-		}
-		if (workMark + FillerRule.LATENCY <= time) {
-			workMark = time;
-			return true;
-		}
-		return false;
 	}
 
 	/** The pattern the grid selects now, or null. */
