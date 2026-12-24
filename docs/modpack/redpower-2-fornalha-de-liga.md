@@ -131,7 +131,7 @@ São dados em `recipe/alloy_smelting/`, escritos pelo datagen (`RedPowerAlloyDat
 
 ## Conquistas
 
-O original tem uma página "RedPower" com a fornalha de liga e, depois dela, os lingotes de liga vermelha, liga azul e latão (a serra de diamante e a bancada avançada, da mesma página, vêm com esses itens). Ele concede a da fornalha ao fabricá-la e as dos lingotes ao retirá-los do espaço de saída.
+O original tem uma página "RedPower" com a fornalha de liga e, depois dela, os lingotes de liga vermelha, liga azul e latão (a serra de diamante e a bancada avançada, da mesma página, estão em `redpower-2-serras.md` e `redpower-2-bancada.md`). Ele concede a da fornalha ao fabricá-la e as dos lingotes ao retirá-los do espaço de saída.
 
 Aqui é a aba "RedPower 2", em `good-old-times:redpower/`, com títulos e descrições nossos:
 

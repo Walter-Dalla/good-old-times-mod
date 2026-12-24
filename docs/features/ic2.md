@@ -15,3 +15,4 @@ Subpacotes: `energy`, `machine`, `generator`, `reactor`, `crop`, `device`, `expl
 ## Interações
 
 - [Base comum](core.md)
+- [RedPower 2](redpower.md), [Wireless Redstone](wirelessredstone.md): o laser e os explosivos perguntam a resistência por posição (`BoltServer.SpecialResistance`), que o microbloco implementa.

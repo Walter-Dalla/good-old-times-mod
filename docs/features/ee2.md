@@ -28,3 +28,4 @@ Cliente: `src/client/java/com/goodoldtimes/client/ee2/`.
 - [BuildCraft](buildcraft.md): a mesa de trabalho automática devolve a pedra e as ferramentas que se gastam na receita.
 - [Forestry](forestry.md): a bola de saque enche primeiro as mochilas; três mutações de abelha pedem os blocos de matéria.
 - [IndustrialCraft 2](ic2.md), [Iron Chests](ironchests.md): os seus itens têm valor em EMC.
+- [RedPower 2](redpower.md): a nikolita é um dos combustíveis do EE2.
