@@ -1,5 +1,7 @@
 package com.goodoldtimes.redpower.micro;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
 
@@ -60,6 +62,48 @@ public final class MicroAim {
 			}
 		}
 		return -1;
+	}
+
+	/** A line on a face, from one point of the block to another. */
+	public record Line(double x0, double y0, double z0, double x1, double y1, double z1) {
+	}
+
+	/**
+	 * The lines that split a face as {@link Micro#tries} does: four quarters for a corner; for the others the
+	 * middle half and its four sides.
+	 *
+	 * @param depth where the face is, along its axis
+	 */
+	public static List<Line> faceRegions(Micro.Family family, int face, double depth) {
+		// Corners of the face, in turn; the middle ones have the same order.
+		double[][] rim = {{0, 0}, {1, 0}, {1, 1}, {0, 1}};
+		List<Line> lines = new ArrayList<>();
+		for (int i = 0; i < 4; i++) {
+			double[] corner = rim[i];
+			double[] next = rim[(i + 1) % 4];
+			lines.add(line(face, depth, corner[0], corner[1], next[0], next[1]));
+			if (family != Micro.Family.CORNER) {
+				lines.add(line(face, depth, inner(corner[0]), inner(corner[1]), inner(next[0]), inner(next[1])));
+				lines.add(line(face, depth, corner[0], corner[1], inner(corner[0]), inner(corner[1])));
+			}
+		}
+		if (family == Micro.Family.CORNER) {
+			lines.add(line(face, depth, 0, 0.5, 1, 0.5));
+			lines.add(line(face, depth, 0.5, 0, 0.5, 1));
+		}
+		return lines;
+	}
+
+	private static double inner(double rim) {
+		return 0.25 + rim / 2;
+	}
+
+	private static Line line(int face, double depth, double a0, double b0, double a1, double b1) {
+		return switch (face >> 1) {
+			case 0 -> new Line(a0, depth, b0, a1, depth, b1);
+			case 1 -> new Line(a0, b0, depth, a1, b1, depth);
+			default -> new Line(depth, a0, b0, depth, a1, b1);
+		};
 	}
 
 	private static boolean isOnFace(Box box, Hit hit, double margin) {

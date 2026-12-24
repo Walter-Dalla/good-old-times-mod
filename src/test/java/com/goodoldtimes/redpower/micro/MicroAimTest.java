@@ -3,6 +3,7 @@ package com.goodoldtimes.redpower.micro;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import java.util.List;
 import java.util.SortedMap;
 import java.util.TreeMap;
 
@@ -67,5 +68,62 @@ class MicroAimTest {
 		assertEquals(BOTTOM, MicroAim.clicked(boxes, TOP, 0.5, 0.12500001, 0.5));
 		assertEquals(WEST, MicroAim.clicked(boxes, 5, 0.125, 0.5, 0.5));
 		assertEquals(-1, MicroAim.clicked(boxes, TOP, 0.5, 0.5, 0.5));
+	}
+
+	/** From each point of a face to the next one, a line is crossed exactly where the click starts to mean another place. */
+	@Test
+	void theLinesOfAFaceSplitItAsTheClickDoes() {
+		for (Micro.Family family : Micro.Family.values()) {
+			for (int face = 0; face < 6; face++) {
+				for (int i = 0; i < 31; i++) {
+					for (int j = 0; j < 31; j++) {
+						// No point on a line, nor on a corner of two.
+						double a = (i + 0.5) / 32;
+						double b = (j + 0.3) / 32;
+						assertSplit(family, face, a, b, a + 1.0 / 32, b);
+						assertSplit(family, face, a, b, a, b + 1.0 / 32);
+					}
+				}
+			}
+		}
+	}
+
+	private static void assertSplit(Micro.Family family, int face, double a0, double b0, double a1, double b1) {
+		boolean another = !tries(family, face, a0, b0).equals(tries(family, face, a1, b1));
+		boolean crossed = MicroAim.faceRegions(family, face, 1).stream().anyMatch(line -> {
+			double[] from = onFace(face, line.x0(), line.y0(), line.z0());
+			double[] to = onFace(face, line.x1(), line.y1(), line.z1());
+			return side(from, to, a0, b0) * side(from, to, a1, b1) < 0
+					&& side(new double[] {a0, b0}, new double[] {a1, b1}, from[0], from[1]) * side(new double[] {a0, b0}, new double[] {a1, b1}, to[0], to[1]) < 0;
+		});
+		String where = family + " face " + face + " from " + a0 + " " + b0 + " to " + a1 + " " + b1;
+		if (family == Micro.Family.COLUMN) {
+			// Only the middle takes a column: the lines between the sides mean nothing for it.
+			assertEquals(true, crossed || !another, where);
+		} else {
+			assertEquals(another, crossed, where);
+		}
+	}
+
+	private static List<Micro.Try> tries(Micro.Family family, int face, double a, double b) {
+		double depth = face & 1;
+		return switch (face >> 1) {
+			case 0 -> Micro.tries(family, face, a, depth, b, -1);
+			case 1 -> Micro.tries(family, face, a, b, depth, -1);
+			default -> Micro.tries(family, face, depth, a, b, -1);
+		};
+	}
+
+	private static double[] onFace(int face, double x, double y, double z) {
+		return switch (face >> 1) {
+			case 0 -> new double[] {x, z};
+			case 1 -> new double[] {x, y};
+			default -> new double[] {y, z};
+		};
+	}
+
+	/** Which side of the line from one point to the other a point is on, by its sign. */
+	private static double side(double[] from, double[] to, double a, double b) {
+		return (to[0] - from[0]) * (b - from[1]) - (to[1] - from[1]) * (a - from[0]);
 	}
 }

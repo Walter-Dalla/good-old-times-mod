@@ -7,5 +7,6 @@ public final class RedPowerMicroClient {
 
 	public static void register() {
 		MicroModels.register();
+		MicroHighlight.register();
 	}
 }

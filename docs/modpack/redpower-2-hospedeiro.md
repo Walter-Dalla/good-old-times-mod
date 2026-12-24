@@ -60,6 +60,25 @@ Cada clique põe uma peça e gasta uma, menos no criativo. O som é o de colocar
 
 `MicroAim` acha a peça na linha do olhar: a caixa inteira mais próxima, mesmo a da oca. Onde duas caixas têm o mesmo ponto na mesma distância, vence o lugar de número menor (`C/BlockMultipart.java:129-141`). No clique para colocar vale o ponto que o jogo manda, com o mesmo desempate; no original a linha é traçada de novo a partir dos olhos (`C/CoreLib.java:129-135`), e o resultado é o mesmo.
 
+## Mira e prévia
+
+`MicroHighlight` (cliente). O que `C/RenderHighlight.java` faz, e o que é feito aqui:
+
+| Efeito do original | Aqui |
+|---|---|
+| Contorno do jogo só na peça mirada | desenhado, com a cor e a largura de hoje |
+| Grade no lugar do contorno, com um microbloco na mão e sem quebrar nada (`:22-68`) | desenhado; conta só a mão principal |
+| Grade de placa, oca, tira e coluna: a borda, o quadrado de 1/4 a 3/4 e as quatro diagonais (`drawSideBox`) | desenhado (`MicroAim.faceRegions`, com teste contra `Micro.tries`) |
+| Grade de canto: a borda e uma cruz no meio (`drawCornerBox`) | desenhado |
+| Linhas pretas, opacidade 0,9, largura 3, a 0,002 da face, no plano do ponto mirado | desenhado; a largura é 1,5 vez a do contorno do jogo, a razão de então (3 para 2) |
+| Prévia: a caixa inteira da peça onde o clique a poria, com a textura do material; nada quando ela não cabe (`drawPreview`) | desenhado, com a mesma regra do clique (`MicroPlacement.find`) |
+| Prévia somada ao fundo, a 0,8, com a luz do lugar e a de cada lado | desenhado; a oca aparece cheia, como no original |
+| Prévia sem gravar profundidade, puxada para a frente (`glDepthMask`, `glPolygonOffset`) | desenhado a 0,002 da face; grava profundidade, porque o tipo de desenho do jogo que soma cores a grava |
+| Rachaduras só na peça mirada (`drawBreaking`) | desenhado; as da quebra de outro jogador não aparecem, como em 1.2.5 |
+| Rachaduras próprias em todo bloco do RedPower | não desenhado aqui: os outros blocos usam as do jogo |
+
+Nada disso aparece quando o jogo esconde o contorno dele, como com a interface escondida.
+
 ## Quebra
 
 `MicroBreaking`. Quebrar tira só a peça mirada (`C/BlockMultipart.java:49-70`, `C/TileCoverable.java:55-66`):
@@ -110,7 +129,7 @@ O que `C/CoverRenderer.java` e `C/RenderCovers.java` fazem, e o que é feito aqu
 | Sombra suave nos cantos (`renderGlobFaces`) | desenhado, pela conta do jogo de hoje |
 | Recuo de um milésimo de pixel na borda da textura (`C/RenderContext.java:275-280`) | não desenhado: o atlas de hoje não precisa |
 | Desenho com folga em volta (`renderShrink`, `startShrink`) | não desenhado aqui: é da prévia (`C/RenderHighlight.java`) |
-| Rachaduras da quebra sobre as peças (`RedPowerWiring-2.0pr5b2/eloraam/wiring/RenderRedwire.java:39-43`) | pelo jogo, com o mesmo modelo **(a verificar no cliente)** |
+| Rachaduras da quebra sobre as peças (`RedPowerWiring-2.0pr5b2/eloraam/wiring/RenderRedwire.java:39-43`) | desenhado por `MicroHighlight`, só na peça mirada (§ Mira e prévia): as do jogo não veem as peças |
 
 Uma face no lado do bloco que o vizinho tapa não é desenhada; o original a desenhava sem que se visse. O vidro usa a camada translúcida, como o do jogo.
 
