@@ -25,6 +25,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -398,6 +399,34 @@ public class ForestryHiveGameTests {
 		}
 		check(helper, found >= 100 && found <= 180, "drones in 2000 chests " + found);
 		helper.succeed();
+	}
+
+	/** The draws of the original, in its order: x, y and z, two for each. The only grass is at the spot they lead to. */
+	@GameTest
+	public void aTryReadsTheBiomeAndPlacesWhereItMoved(GameTestHelper helper) {
+		long seed = 0;
+		BlockPos move = BlockPos.ZERO;
+		while (move.getX() == 0 || move.getY() == 0 || move.getZ() == 0) {
+			RandomSource draws = RandomSource.create(++seed);
+			move = new BlockPos(draws.nextInt(8) - draws.nextInt(8), draws.nextInt(4) - draws.nextInt(4), draws.nextInt(8) - draws.nextInt(8));
+		}
+		scene(helper, Support.GRASS, true, Blocks.STONE, Blocks.GRASS_BLOCK, Blocks.AIR, Blocks.AIR);
+		BlockPos start = helper.absolutePos(HIVE).subtract(move);
+		Holder<Biome> here = helper.getLevel().getBiome(start);
+		var biomes = helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
+		Holder<Biome> other = biomes.getOrThrow(here.is(Biomes.DESERT) ? Biomes.PLAINS : Biomes.DESERT);
+
+		check(helper, !place(helper, other, seed, start), "a hive in a biome that is not its own");
+		helper.assertBlockPresent(Blocks.AIR, HIVE);
+		check(helper, place(helper, here, seed, start), "no hive after a move of " + move);
+		helper.assertBlockPresent(ForestryBees.hive("meadows"), HIVE);
+		helper.succeed();
+	}
+
+	/** One whole try of a hive on grass that lives only in {@code biome}. */
+	private static boolean place(GameTestHelper helper, Holder<Biome> biome, long seed, BlockPos start) {
+		HiveFeature hive = new HiveFeature(ForestryBees.hive("meadows"), List.of(), List.of(), Optional.of(HolderSet.direct(biome)), Support.GRASS);
+		return hive.place(helper.getLevel(), helper.getLevel().getChunkSource().getGenerator(), RandomSource.create(seed), start);
 	}
 
 	private static HiveFeature hiveFeature(GameTestHelper helper, String kind) {
