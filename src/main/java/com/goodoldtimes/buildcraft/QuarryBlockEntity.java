@@ -87,7 +87,7 @@ public class QuarryBlockEntity extends BlockEntity implements GateMachine {
 	private static final String TARGET_TAG = "target";
 	private static final String QUEUED_TAG = "queued";
 	/** Update tag only: how many actions the frame queue holds; absent outside the frame phase. */
-	private static final String QUEUE_SIZE_TAG = "queue_size";
+	private static final String QUEUE_SIZE_TAG = "queueSize";
 	/** Values saved per queued frame action: kind, x, y, z. */
 	private static final int QUEUE_STRIDE = 4;
 	private static final Codec<List<Long>> LONGS = Codec.LONG.listOf();

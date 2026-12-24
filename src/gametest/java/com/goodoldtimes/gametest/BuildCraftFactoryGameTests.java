@@ -253,15 +253,15 @@ public class BuildCraftFactoryGameTests {
 					int size = savedQueueSize(helper, quarry);
 					CompoundTag update = quarry.getUpdateTag(helper.getLevel().registryAccess());
 					check(helper, quarry.phase() == QuarryBlockEntity.Phase.FRAME, "the quarry is in " + quarry.phase());
-					check(helper, update.getIntOr("queue_size", -1) == size, "sent " + update + " with " + size + " queued");
+					check(helper, update.getIntOr("queueSize", -1) == size, "sent " + update + " with " + size + " queued");
 					int read = readFromUpdate(helper, quarry, update).queuedCount();
 					check(helper, read == size, "the client reads " + read + ", queued " + size);
-					check(helper, !quarry.saveWithoutMetadata(helper.getLevel().registryAccess()).contains("queue_size"), "the queue size is saved");
+					check(helper, !quarry.saveWithoutMetadata(helper.getLevel().registryAccess()).contains("queueSize"), "the queue size is saved");
 				})
 				.thenWaitUntil(() -> check(helper, quarry.phase() == QuarryBlockEntity.Phase.DIG, "the quarry is still in " + quarry.phase()))
 				.thenExecute(() -> {
 					CompoundTag update = quarry.getUpdateTag(helper.getLevel().registryAccess());
-					check(helper, !update.contains("queue_size"), "a digging quarry sent " + update);
+					check(helper, !update.contains("queueSize"), "a digging quarry sent " + update);
 					int read = readFromUpdate(helper, quarry, update).queuedCount();
 					check(helper, read == 0 && quarry.queuedCount() == 0, "digging, the client reads " + read + ", the server " + quarry.queuedCount());
 					helper.setBlock(QUARRY, Blocks.AIR);
