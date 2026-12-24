@@ -14,5 +14,6 @@ public final class WirelessMaps {
 
 	static void register() {
 		CoreCreativeTab.add(CoreCreativeTab.Tab.WIRELESS_REDSTONE, WIRELESS_MAP);
+		MapNodes.register();
 	}
 }
