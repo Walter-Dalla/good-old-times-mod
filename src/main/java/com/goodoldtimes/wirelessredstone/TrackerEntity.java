@@ -55,7 +55,7 @@ import net.minecraft.world.phys.Vec3;
  * each thing is in {@link TrackerRule}; this class is the movement, the contact and the ether.
  *
  * <p>Saved: {@code frequency}, {@code item}, {@code clock} and, while it has a target, {@code target} (its
- * UUID), {@code offset} (from the middle of the target, in blocks) and {@code offset_yaw} (the turn of the
+ * UUID), {@code target_is_player}, {@code offset} (from the middle of the target, in blocks) and {@code offset_yaw} (the turn of the
  * target's body the offset was taken at). With no {@code target} it is loose: there is no other mark of it.
  */
 public class TrackerEntity extends Entity {
@@ -88,12 +88,20 @@ public class TrackerEntity extends Entity {
 	private static final String OFFSET_TAG = "offset";
 	private static final String OFFSET_YAW_TAG = "offset_yaw";
 
+	private static final String TARGET_IS_PLAYER_TAG = "target_is_player";
+
+	/** Ticks in a row a target that is no player may be missing where everything around is loaded, before the tracker lets go. */
+	private static final int LOST_TICKS = 5;
+
 	/** Every loaded tracker that has a target, on all servers of this process; not {@code equals}, which goes by network id. */
 	private static final Set<TrackerEntity> HOLDING = Collections.newSetFromMap(new IdentityHashMap<>());
 
 	private State state = State.THROWN;
 	/** The target as last seen, also after it left; null before it is found. */
 	private @Nullable Entity holder;
+	private boolean isTargetPlayer;
+	/** Ticks in a row the target was missing where it should be; counted again after a load. */
+	private int missedTicks;
 	private boolean isTransmitting;
 	/** The two ends of its last move; null before the first one. */
 	private @Nullable Vec3 lastFrom;
@@ -205,12 +213,13 @@ public class TrackerEntity extends Entity {
 	static void keepUp(MinecraftServer server) {
 		for (TrackerEntity tracker : List.copyOf(HOLDING)) {
 			if (tracker.level() instanceof ServerLevel level && level.getServer() == server) {
-				Entity target = level.getEntityInAnyDimension(tracker.state.target());
+				Entity target = tracker.findTarget(level);
 				if (target != null) {
 					tracker.goTo(target);
-				} else {
-					// Its own tick may not run any more to say so.
-					tracker.transmit(level, tracker.state.transmits(false));
+				}
+				if (tracker.level() == level && !tracker.isRemoved()) {
+					// Its own tick may not run where it is now, and then nothing else says so.
+					tracker.transmit(level, tracker.state.transmits(target != null));
 				}
 				Player player = server.getPlayerList().getPlayer(tracker.state.target());
 				if (player != null && !player.isAlive() && tracker.level() == level) {
@@ -238,9 +247,29 @@ public class TrackerEntity extends Entity {
 		}
 	}
 
+	/** The target, wherever it is; null when it is not in the world. */
+	private @Nullable Entity findTarget(ServerLevel level) {
+		Entity target = level.getEntityInAnyDimension(state.target());
+		// Where the chunk is not loaded yet the game does not find it, and it is there.
+		return target == null && holder != null && !holder.isRemoved() ? holder : target;
+	}
+
+	/** Whether every entity around was read from the disk, so that a target not found is not there. */
+	private boolean isAllLoadedAround(ServerLevel level) {
+		ChunkPos centre = chunkPosition(this);
+		for (int x = -1; x <= 1; x++) {
+			for (int z = -1; z <= 1; z++) {
+				if (!level.areEntitiesLoaded(ChunkPos.pack(centre.x() + x, centre.z() + z))) {
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
 	/** One tick on its target; returns whether the target is there. */
 	private boolean follow(ServerLevel level) {
-		Entity target = level.getEntityInAnyDimension(state.target());
+		Entity target = findTarget(level);
 		// It changed dimension while this tracker was not loaded.
 		if (target != null && target.level() != level) {
 			goTo(target);
@@ -250,6 +279,7 @@ public class TrackerEntity extends Entity {
 		boolean isPresent = target != null;
 		if (isPresent) {
 			holder = target;
+			isTargetPlayer = target instanceof Player;
 			entityData.set(TARGET, target.getId());
 			setPos(place(target));
 			// It does not move by itself, so the lava it is carried into says nothing.
@@ -259,9 +289,11 @@ public class TrackerEntity extends Entity {
 		} else {
 			entityData.set(TARGET, NOBODY);
 		}
-		// One that only unloaded is waited for, whoever it is.
-		boolean isGone = !isPresent && holder != null && holder.getRemovalReason() != null && holder.getRemovalReason().shouldDestroy();
-		if (!isRemoved() && (isPresent || isGone) && TrackerRule.hold(isGone, holder instanceof Player, isPresent && target.isOnFire(),
+		// A player may be out of the game: they are always waited for. Anything else is waited for only while its chunk may still load.
+		missedTicks = !isPresent && !isTargetPlayer && isAllLoadedAround(level) ? missedTicks + 1 : 0;
+		boolean isGone = !isPresent && holder != null && holder.getRemovalReason() != null && holder.getRemovalReason().shouldDestroy()
+				|| missedTicks >= LOST_TICKS;
+		if (!isRemoved() && (isPresent || isGone) && TrackerRule.hold(isGone, isTargetPlayer, isPresent && target.isOnFire(),
 				isPresent && isPulled(level)) == Hold.DROP) {
 			letGo();
 		}
@@ -276,6 +308,7 @@ public class TrackerEntity extends Entity {
 		setState(state.detached());
 		HOLDING.remove(this);
 		holder = null;
+		missedTicks = 0;
 		entityData.set(TARGET, NOBODY);
 		setDeltaMovement(random.nextFloat() - 0.5, random.nextFloat() - 0.5, random.nextFloat() - 0.5);
 	}
@@ -373,6 +406,7 @@ public class TrackerEntity extends Entity {
 		setState(state.attachedTo(entity.getUUID()));
 		HOLDING.add(this);
 		holder = entity;
+		isTargetPlayer = entity instanceof Player;
 		entityData.set(TARGET, entity.getId());
 		entityData.set(OFFSET, new Vector3f((float) offset.x, (float) offset.y, (float) offset.z));
 		entityData.set(OFFSET_YAW, bodyYaw(entity));
@@ -486,6 +520,7 @@ public class TrackerEntity extends Entity {
 		output.putInt(CLOCK_TAG, state.clock());
 		if (state.isAttached()) {
 			output.store(TARGET_TAG, UUIDUtil.CODEC, state.target());
+			output.putBoolean(TARGET_IS_PLAYER_TAG, isTargetPlayer);
 			output.store(OFFSET_TAG, Vec3.CODEC, new Vec3(entityData.get(OFFSET)));
 			output.putFloat(OFFSET_YAW_TAG, entityData.get(OFFSET_YAW));
 		}
@@ -497,6 +532,8 @@ public class TrackerEntity extends Entity {
 		entityData.set(FREQUENCY, FrequencyRule.isSettable(frequency) ? frequency : Ether.NO_FREQUENCY);
 		setState(new State(input.read(TARGET_TAG, UUIDUtil.CODEC).orElse(null), input.getBooleanOr(ITEM_TAG, false),
 				input.getIntOr(CLOCK_TAG, State.THROWN.clock())));
+		// Without the mark it waits, which loses nothing.
+		isTargetPlayer = input.getBooleanOr(TARGET_IS_PLAYER_TAG, true);
 		entityData.set(OFFSET, input.read(OFFSET_TAG, Vec3.CODEC).orElse(Vec3.ZERO).toVector3f());
 		entityData.set(OFFSET_YAW, input.getFloatOr(OFFSET_YAW_TAG, 0.0F));
 	}

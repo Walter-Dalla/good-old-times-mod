@@ -233,7 +233,8 @@ Sai 0,12 bloco acima dos olhos. No original em um jogador a posição do jogador
 - **Partes do dragão** não seguram o rastreador, porque não existem fora dele.
 - **Pistão.** Conta o pistão grudento em movimento de volta, a 2 células da célula do meio do rastreador.
 - **Lava** também destrói o rastreador levado por um alvo. Portal não o leva: só o alvo o faz mudar de dimensão.
-- **Alvo descarregado.** Se o alvo só saiu da área carregada, o rastreador espera, calado, seja jogador ou bicho.
+- **Alvo que não está no mundo.** Um jogador é esperado sempre, com o rastreador calado e o relógio parado. Um bicho é esperado do mesmo jeito enquanto as entidades dos chunks em volta não carregam; com tudo carregado, se ele falta por 5 tiques seguidos, o rastreador se solta, cai, volta a transmitir e pode grudar em outro.
+- **Defeito do original corrigido.** Ele também contava 5 tiques para soltar o rastreador de um bicho que não achava (`WA/EntityTracker.java:311-332`), mas descontava 2 por tique (`:332`, `:109-111`) e só olhava se a conta era 0 (`:312`): de 5 passava a 3, 1 e -1, e nunca soltava. Aqui vale a intenção: depois dos 5 tiques ele fica solto como qualquer outro.
 
 Efeitos de `WA/RenderTracker.java`, todos desenhados por `TrackerRenderer` com as medidas de `TrackerGeometry`:
 
@@ -257,6 +258,7 @@ Não desenhado: nada. Diferente do original: o giro com o corpo do alvo é suavi
 |---|---|---|
 | `frequency` | `freq` | 0 a 5000; fora disso vira 0 |
 | `target` | `player`, o nome, só com jogador; `attached`, sim ou não | UUID do alvo, jogador ou bicho; sem ela, está solto |
+| `target_is_player` | não há; `player` só existia com jogador | se o alvo é um jogador, que é esperado sempre; sem ela, espera |
 | `item` | `item` | se pode ser recolhido |
 | `clock` | `attachCount` | o relógio de `TrackerRule`, em tiques |
 | `offset` | `attachedX`, `attachedY`, `attachedZ`, só com jogador | do meio do alvo ao rastreador, em blocos |

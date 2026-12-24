@@ -226,33 +226,92 @@ public class WirelessTrackerGameTests {
 				});
 	}
 
-	/** The target is not in the world: the tracker is silent, its clock stands, and it stays; when the target comes it holds on. */
-	@GameTest(maxTicks = 60)
-	public void whileItsTargetIsAwayItWaitsInSilence(GameTestHelper helper) {
+	/**
+	 * The pig is in the next chunk, which is not loaded: the tracker is silent, its clock stands, and it goes on
+	 * waiting. With the chunk loaded the pig is there, and it holds on. Its ticks are run by hand: the game runs
+	 * none before the chunks around are loaded.
+	 */
+	@GameTest(maxTicks = CHUNK_TICKS * 2)
+	public void itWaitsForAPigWhoseChunkIsNotLoaded(GameTestHelper helper) {
 		int frequency = 4608;
-		floor(helper);
-		Mob pig = pig(helper);
-		CompoundTag savedPig = saved(helper, pig);
-		TrackerEntity tracker = launch(helper, new Vec3(3.9, 2.6, 4.5), new Vec3(0.3, 0.0, 0.0), frequency);
+		ServerLevel level = helper.getLevel();
+		ChunkPos chunk = ChunkPos.containing(far(helper, 24));
+		Vec3 border = new Vec3(chunk.getMaxBlockX() + 1.0, 120.0, chunk.getMinBlockZ() + 8.5);
+		Vec3 inside = border.subtract(1.0, 0.0, 0.0);
+		level.getChunkSource().addTicketWithRadius(HELD, chunk, 2);
+		Mob[] pig = new Mob[1];
+		TrackerEntity[] tracker = new TrackerEntity[1];
 		State[] waiting = new State[1];
 		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, level.isPositionEntityTicking(BlockPos.containing(inside)), "the far chunk does not run"))
+				.thenExecute(() -> {
+					pig[0] = Objects.requireNonNull(EntityTypes.PIG.create(level, EntitySpawnReason.COMMAND));
+					pig[0].setNoAi(true);
+					pig[0].setNoGravity(true);
+					pig[0].setPersistenceRequired();
+					pig[0].snapTo(border.add(0.3, 0.0, 0.0), 0.0F, 0.0F);
+					pig[0].setYBodyRot(0.0F);
+					level.addFreshEntity(pig[0]);
+					tracker[0] = TrackerEntity.launch(level, border.add(-0.4, 0.6, 0.0), new Vec3(0.3, 0.0, 0.0), frequency);
+					tracker[0].setState(READY);
+				})
+				.thenWaitUntil(() -> check(helper, tracker[0].attachedTo() != null, "it did not hold on"))
+				.thenExecuteAfter(1, () -> {
+					check(helper, ChunkPos.containing(tracker[0].blockPosition()).equals(chunk), "the tracker is in the pig's chunk");
+					level.getChunkSource().removeTicketWithRadius(HELD, chunk, 2);
+				})
+				.thenWaitUntil(() -> check(helper, tracker[0].isRemoved() && pig[0].isRemoved(), "the far chunks are still loaded"))
+				.thenExecute(() -> hold(helper, level, inside, 0))
+				.thenWaitUntil(() -> check(helper, level.getEntity(tracker[0].getUUID()) != null, "the tracker was not read back"))
+				.thenExecute(() -> {
+					tracker[0] = (TrackerEntity) Objects.requireNonNull(level.getEntity(tracker[0].getUUID()));
+					helper.runBeforeTestEnd(tracker[0]::discard);
+					waiting[0] = tracker[0].state();
+					check(helper, !level.areEntitiesLoaded(ChunkPos.pack(chunk.x() + 1, chunk.z())), "the pig's chunk is loaded too");
+					for (int tick = 0; tick < 20; tick++) {
+						tracker[0].tick();
+					}
+					check(helper, tracker[0].state().equals(waiting[0]), "it went from " + waiting[0] + " to " + tracker[0].state());
+					frequencyIs(helper, frequency, false);
+					// Both chunks are there and neither runs its entities, which is enough.
+					hold(helper, level, inside, 1);
+				})
+				.thenWaitUntil(() -> frequencyIs(helper, frequency, true))
+				.thenExecute(() -> {
+					check(helper, pig[0].getUUID().equals(tracker[0].attachedTo()), "it let go");
+					Entity back = Objects.requireNonNull(level.getEntity(pig[0].getUUID()));
+					helper.runBeforeTestEnd(back::discard);
+					check(helper, tracker[0].distanceTo(back) < 1.5F, "it is not on the pig");
+				}).thenSucceed();
+	}
+
+	/** The pig died while the tracker was not in the world: read back, it waits in silence for five ticks, falls loose and holds on to another. */
+	@GameTest(maxTicks = 100)
+	public void itLetsGoOfAPigThatIsNoLongerThere(GameTestHelper helper) {
+		int frequency = 4616;
+		floor(helper);
+		Mob pig = pig(helper);
+		TrackerEntity tracker = launch(helper, new Vec3(3.9, 2.6, 4.5), new Vec3(0.3, 0.0, 0.0), frequency);
+		TrackerEntity[] read = new TrackerEntity[1];
+		Mob[] other = new Mob[1];
+		helper.startSequence()
 				.thenWaitUntil(() -> check(helper, tracker.attachedTo() != null, "it did not hold on"))
-				.thenExecute(() -> pig.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK))
-				.thenExecuteAfter(2, () -> {
-					waiting[0] = tracker.state();
+				.thenExecuteAfter(1, () -> {
+					read[0] = reloaded(helper, tracker);
+					pig.discard();
+				})
+				.thenExecuteAfter(4, () -> {
+					check(helper, pig.getUUID().equals(read[0].attachedTo()), "it let go before the fifth tick, in tick " + read[0].tickCount);
 					frequencyIs(helper, frequency, false);
 				})
-				.thenExecuteAfter(10, () -> {
-					check(helper, tracker.isAlive(), "it did not wait");
-					check(helper, tracker.state().equals(waiting[0]), "it went from " + waiting[0] + " to " + tracker.state());
-					frequencyIs(helper, frequency, false);
-					Mob back = Objects.requireNonNull(EntityTypes.PIG.create(helper.getLevel(), EntitySpawnReason.LOAD));
-					back.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), savedPig));
-					check(helper, helper.getLevel().addFreshEntity(back) && back.getUUID().equals(pig.getUUID()), "the pig did not come back: " + back + " for " + pig);
-				})
 				.thenExecuteAfter(2, () -> {
-					check(helper, pig.getUUID().equals(tracker.attachedTo()), "it let go");
+					check(helper, read[0].isAlive() && read[0].attachedTo() == null, "it still waits for a pig that is gone");
 					frequencyIs(helper, frequency, true);
+					other[0] = pig(helper);
+				})
+				.thenWaitUntil(() -> {
+					other[0].snapTo(read[0].position());
+					check(helper, other[0].getUUID().equals(read[0].attachedTo()), "it does not hold on to another pig");
 				}).thenSucceed();
 	}
 
@@ -408,7 +467,8 @@ public class WirelessTrackerGameTests {
 				.thenWaitUntil(() -> check(helper, nether.isPositionEntityTicking(player.blockPosition()), "the Nether does not run there"))
 				.thenExecute(() -> tracker[0] = on(helper, player, frequency))
 				.thenWaitUntil(() -> check(helper, player.getUUID().equals(tracker[0].attachedTo()), "it did not hold on"))
-				.thenExecute(() -> player.remove(Entity.RemovalReason.KILLED))
+				.thenExecute(() -> player.setHealth(0.0F))
+				.thenExecuteAfter(20, () -> player.remove(Entity.RemovalReason.KILLED))
 				.thenExecuteAfter(3, () -> {
 					frequencyIs(helper, frequency, false);
 					back[0] = overworld.getServer().getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
