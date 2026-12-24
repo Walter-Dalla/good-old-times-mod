@@ -1052,9 +1052,9 @@ public class PortalGunGrabGameTests {
 		});
 	}
 
-	/** A barrier and a command block next to the portal stay where they are for 300 ticks. */
-	@GameTest(maxTicks = 400)
-	public void barrierAndCommandBlockAreLeftAlone(GameTestHelper helper) {
+	/** The barriers and command blocks next to the portal, which no player can break, all leave their cells. */
+	@GameTest(maxTicks = 1500)
+	public void barrierAndCommandBlockAreLifted(GameTestHelper helper) {
 		PortalNetwork network = PortalNetwork.of(helper.getLevel());
 		ChannelKey key = moonLinkedGround(helper, network, "moonBarrier");
 		// The nearest cells are met by the rays of many picks.
@@ -1062,11 +1062,11 @@ public class PortalGunGrabGameTests {
 		List<BlockPos> commands = List.of(new BlockPos(3, 3, 5), new BlockPos(4, 3, 5), new BlockPos(4, 2, 5));
 		barriers.forEach(pos -> helper.setBlock(pos, Blocks.BARRIER));
 		commands.forEach(pos -> helper.setBlock(pos, Blocks.COMMAND_BLOCK));
-		helper.runAfterDelay(300, () -> {
+		helper.succeedWhen(() -> {
+			barriers.forEach(pos -> helper.assertBlockNotPresent(Blocks.BARRIER, pos));
+			commands.forEach(pos -> helper.assertBlockNotPresent(Blocks.COMMAND_BLOCK, pos));
 			network.closeKey(helper.getLevel(), key);
-			barriers.forEach(pos -> helper.assertBlockPresent(Blocks.BARRIER, pos));
-			commands.forEach(pos -> helper.assertBlockPresent(Blocks.COMMAND_BLOCK, pos));
-			helper.succeed();
+			helper.getLevel().getEntitiesOfClass(GrabbedBlockEntity.class, inside(helper)).forEach(Entity::discard);
 		});
 	}
 

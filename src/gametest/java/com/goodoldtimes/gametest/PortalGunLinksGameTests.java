@@ -10,6 +10,7 @@ import com.goodoldtimes.portalgun.GrabHolding;
 import com.goodoldtimes.portalgun.GrabbedBlockEntity;
 import com.goodoldtimes.portalgun.GunPedestalEntity;
 import com.goodoldtimes.portalgun.LaunchPlateBlock;
+import com.goodoldtimes.portalgun.MoonPull;
 import com.goodoldtimes.portalgun.PelletDeviceBlockEntity;
 import com.goodoldtimes.portalgun.PelletEntity;
 import com.goodoldtimes.portalgun.PortalBlockEntity;
@@ -754,6 +755,24 @@ public class PortalGunLinksGameTests {
 		List<ItemStack> guns = inRoom(helper, ItemEntity.class).stream().map(ItemEntity::getItem).filter(stack -> stack.is(PortalGun.PORTAL_GUN)).toList();
 		check(helper, guns.size() == 1 && ItemStack.matches(guns.getFirst(), gun), "it left " + guns);
 		inRoom(helper, ItemEntity.class).forEach(Entity::discard);
+		helper.succeed();
+	}
+
+	/** The pull of a moon portal takes what no player can break, and each of those blocks can fly; air and bedrock it leaves. */
+	@GameTest
+	public void moonPortalLiftsABarrierAndNotBedrock(GameTestHelper helper) {
+		BlockPos cell = new BlockPos(3, 3, 3);
+		for (Block block : List.of(Blocks.BARRIER, Blocks.COMMAND_BLOCK, Blocks.END_PORTAL_FRAME, Blocks.OBSIDIAN)) {
+			check(helper, MoonPull.pulls(block.defaultBlockState()), block + " is refused");
+			helper.setBlock(cell, block);
+			GrabbedBlockEntity grabbed = GrabbedBlockEntity.lift(helper.getLevel(), helper.absolutePos(cell));
+			check(helper, grabbed != null && grabbed.state().is(block), block + " was not lifted");
+			grabbed.discard();
+			helper.assertBlockPresent(Blocks.AIR, cell);
+		}
+		for (Block block : List.of(Blocks.AIR, Blocks.CAVE_AIR, Blocks.BEDROCK)) {
+			check(helper, !MoonPull.pulls(block.defaultBlockState()), block + " is taken");
+		}
 		helper.succeed();
 	}
 

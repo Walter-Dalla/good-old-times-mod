@@ -401,12 +401,12 @@ public class PortalGunFlowGameTests {
 	/**
 	 * A beam that ends on a portal linked to the moon ends there with no spark; once the moon portal is
 	 * closed, the same portal, unlinked, gives the spark. The moon portal pulls what is within its reach:
-	 * the emitter stands beyond it and the floor in front is of barrier, which it cannot lift.
+	 * the emitter stands beyond it and the floor in front is of bedrock, which it cannot lift.
 	 */
 	@GameTest(structure = FLOW_AREA, maxTicks = 80)
 	public void beamAtAMoonLinkedPortalEndsWithoutASpark(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
-		floor(helper, Blocks.BARRIER);
+		floor(helper, Blocks.BEDROCK);
 		BlockPos emitter = new BlockPos(7, 2, 1);
 		BlockPos wall = new BlockPos(7, 2, 12);
 		helper.setBlock(wall, Blocks.STONE);
