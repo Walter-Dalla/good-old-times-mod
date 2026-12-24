@@ -81,6 +81,7 @@
   "block/terraformer_top.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/block_machine.png"], "tile": 31},
   "block/terraformer_top_active.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/block_machine.png"], "tile": 127},
   "item/nano_saber.png": {"from": "IC2_ITEMS", "tile": 77},
+  "item/nano_saber_active.png": {"from": "IC2_ITEMS", "tiles": [78, 79]},
   "item/iridium_plate.png": {"from": "IC2_ITEMS", "tile": 93},
   "item/bronze_helmet.png": {"from": "IC2_ITEMS", "tile": 85},
   "item/bronze_chestplate.png": {"from": "IC2_ITEMS", "tile": 86},
