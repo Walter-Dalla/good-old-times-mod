@@ -386,6 +386,28 @@ public class ForestryApiaristGameTests {
 		finish(helper, player);
 	}
 
+	/** What is not a bee drops when the screen closes, from the open page and from a hidden one; the bees stay. */
+	@GameTest
+	public void closingTheChestDropsWhatIsNotABee(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ApiaristChestBlockEntity chest = chest(helper);
+		int hidden = 2 * BeePages.PAGE_SLOTS + 3;
+		chest.setItem(0, new ItemStack(Items.DIRT, 5));
+		chest.setItem(1, bee("forest"));
+		chest.setItem(hidden, new ItemStack(Items.DIRT, 7));
+		chest.setItem(hidden + 1, bee("wintry"));
+		open(helper, player);
+		equal(helper, 5, chest.getItem(0).getCount(), "dirt with the screen open");
+		player.closeContainer();
+		check(helper, chest.getItem(0).isEmpty() && chest.getItem(hidden).isEmpty(), "dirt stayed in the chest");
+		check(helper, chest.getItem(1).is(ForestryBees.BEES) && chest.getItem(hidden + 1).is(ForestryBees.BEES) && bees(chest) == 2, "a bee left");
+		equal(helper, 0, player.getInventory().countItem(Items.DIRT), "dirt of the player");
+		int dropped = helper.getEntities(EntityTypes.ITEM).stream().map(ItemEntity::getItem).filter(stack -> stack.is(Items.DIRT))
+				.mapToInt(ItemStack::getCount).sum();
+		equal(helper, 12, dropped, "dirt on the ground");
+		finish(helper, player);
+	}
+
 	/** Puts on the first {@code pieces} of the armour, from head to feet, and takes off the others. */
 	private static void wear(ServerPlayer player, int pieces) {
 		for (int piece = 0; piece < SLOTS.size(); piece++) {
