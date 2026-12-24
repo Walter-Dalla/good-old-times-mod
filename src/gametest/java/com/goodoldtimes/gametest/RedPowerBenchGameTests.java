@@ -266,6 +266,31 @@ public class RedPowerBenchGameTests {
 		helper.succeed();
 	}
 
+	/** The drop-all key repeats the craft as a shift-click does: it stops before the last use and at one stack. */
+	@GameTest
+	public void droppingTheWholeResultStopsWhereShiftCraftStops(GameTestHelper helper) {
+		ProjectTableBlockEntity table = sticks(helper, 1);
+		table.setItem(STOCK, new ItemStack(Items.OAK_PLANKS, 8));
+		withMenu(helper, table, (player, menu) -> {
+			menu.clicked(ProjectTableMenu.RESULT_SLOT, 1, ContainerInput.THROW, player);
+			helper.assertValueEqual(16, count(helper.getEntities(EntityTypes.ITEM), Items.STICK), "sticks thrown until the stock ends");
+			assertHolds(helper, table, 0, Items.OAK_PLANKS, 1);
+			assertHolds(helper, table, 3, Items.OAK_PLANKS, 1);
+			helper.assertTrue(table.getItem(STOCK).isEmpty(), "the stock keeps " + table.getItem(STOCK));
+			helper.killAllEntitiesOfClass(ItemEntity.class);
+			table.setItem(0, new ItemStack(Items.OAK_PLANKS, 64));
+			table.setItem(3, new ItemStack(Items.OAK_PLANKS, 64));
+			menu.clicked(ProjectTableMenu.RESULT_SLOT, 1, ContainerInput.THROW, player);
+			helper.assertValueEqual(64, count(helper.getEntities(EntityTypes.ITEM), Items.STICK), "sticks thrown from full slots");
+			assertHolds(helper, table, 0, Items.OAK_PLANKS, 48);
+			helper.assertValueEqual(0, player.getInventory().countItem(Items.STICK), "sticks of the player");
+			// Without the control key, one craft.
+			menu.clicked(ProjectTableMenu.RESULT_SLOT, 0, ContainerInput.THROW, player);
+			assertHolds(helper, table, 0, Items.OAK_PLANKS, 47);
+		});
+		helper.succeed();
+	}
+
 	/** With room for three sticks nothing is made; with room for five, one craft. */
 	@GameTest
 	public void shiftCraftStopsWhenTheResultDoesNotFit(GameTestHelper helper) {

@@ -2,6 +2,8 @@ package com.goodoldtimes.redpower;
 
 import java.util.Arrays;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Predicate;
 import java.util.stream.IntStream;
 
 import org.jspecify.annotations.Nullable;
@@ -43,6 +45,8 @@ public class ProjectTableMenu extends AbstractContainerMenu {
 	public static final int RESULT_SLOT = BenchRefillRule.GRID;
 	public static final int STOCK_FIRST = RESULT_SLOT + 1;
 	public static final int INVENTORY_FIRST = STOCK_FIRST + BenchRefillRule.STOCK;
+	/** The button of a throw with the control key: the whole stack, over and over. */
+	private static final int THROW_ALL = 1;
 	private static final int GRID_SIDE = 3;
 	private static final int STOCK_ROWS = 2;
 	private static final int GRID_X = 30;
@@ -134,7 +138,11 @@ public class ProjectTableMenu extends AbstractContainerMenu {
 	@Override
 	public void clicked(int slotIndex, int button, ContainerInput input, Player player) {
 		refreshResultIfTheGridChanged();
-		super.clicked(slotIndex, button, input, player);
+		if (crafter != null && slotIndex == RESULT_SLOT && input == ContainerInput.THROW && button == THROW_ALL) {
+			throwCrafts(crafter);
+		} else {
+			super.clicked(slotIndex, button, input, player);
+		}
 		refreshResultIfTheGridChanged();
 	}
 
@@ -184,22 +192,43 @@ public class ProjectTableMenu extends AbstractContainerMenu {
 
 	/** Crafts into the player's inventory while the result fits there and the rule lets it go on. */
 	private void shiftCraft(ServerPlayer player) {
+		craftRepeatedly(player, this::fitsInInventory, made -> {
+			moveItemStackTo(made, INVENTORY_FIRST, slots.size(), false);
+			if (!made.isEmpty()) {
+				player.drop(made, false, Prediction.SERVER_ONLY);
+			}
+		});
+	}
+
+	/**
+	 * Crafts onto the ground, stopping where a shift-craft does. The game's own loop would go on while the
+	 * result is the same item, through the whole stock and the last use.
+	 */
+	private void throwCrafts(ServerPlayer player) {
+		if (!getCarried().isEmpty() || !resultSlot.hasItem()) {
+			return;
+		}
+		craftRepeatedly(player, next -> player.canDropItems(), made -> {
+			player.drop(made, true, Prediction.PREDICTED);
+			player.handleCreativeModeItemDrop(made);
+		});
+	}
+
+	/** Crafts while {@code accepts} takes the next result and the rule lets it go on; {@code deliver} takes each one. */
+	private void craftRepeatedly(ServerPlayer player, Predicate<ItemStack> accepts, Consumer<ItemStack> deliver) {
 		ItemStack next = resultSlot.getItem();
 		BenchRefillRule.Stack first = ruleStack(next, ItemStack.EMPTY);
 		int limit = BenchRefillRule.shiftCraftLimit(next.getMaxStackSize());
 		int crafted = 0;
 		do {
-			if (!fitsInInventory(next)) {
+			if (!accepts.test(next)) {
 				return;
 			}
 			crafted += next.getCount();
 			ItemStack made = resultSlot.remove(next.getCount());
 			made.getItem().onCraftedBy(made, player);
 			ItemStack taken = made.copy();
-			moveItemStackTo(made, INVENTORY_FIRST, slots.size(), false);
-			if (!made.isEmpty()) {
-				player.drop(made, false, Prediction.SERVER_ONLY);
-			}
+			deliver.accept(made);
 			resultSlot.onTake(player, taken);
 			next = resultSlot.getItem();
 		} while (BenchRefillRule.shiftCraftGoesOn(crafted, limit, BenchRefillRule.lastUse(gridStacks(), stockStacks()),

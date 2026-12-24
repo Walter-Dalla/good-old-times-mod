@@ -56,7 +56,7 @@ Ao tirar o resultado:
 
 Em cada caso, primeiro completa pilhas iguais, depois ocupa uma casa vazia. O shift-clique no resultado repete enquanto ele cabe inteiro no jogador e a regra deixa: até uma pilha (16 para o que não empilha), parando antes do último uso, quando a grade não faz mais nada ou quando passa a fazer outra coisa. O primeiro craft acontece mesmo no último uso. Com três de cada ingrediente e o estoque vazio, faz dois, e um de cada fica na grade.
 
-O duplo clique, que não existia na 1.2.5, não recolhe do resultado.
+Dois comandos que não existiam na 1.2.5: o duplo clique não recolhe do resultado, e Ctrl + tecla de largar sobre o resultado repete o craft no chão, parando onde o shift-clique para. Na bancada do jogo de hoje ele só pararia ao acabar os ingredientes, o que aqui gastaria o estoque inteiro.
 
 ## Tela
 
