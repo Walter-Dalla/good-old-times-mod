@@ -152,7 +152,7 @@ No original o robô é uma entidade; aqui ele é desenhado a partir do estado si
 - Ele anda em linha reta para o destino a 1/50 de bloco por tique, vezes (1 + a força média do feixe).
 - A força do feixe recebe a cada tique `tamanho da fila / 20 x 4`: o robô anda mais rápido e o feixe é mais forte com a fila cheia.
 - O feixe vai do robô ao centro da célula da ação da frente; sem ação na fila, ou com o fim da planta na frente, fica escondido.
-- A textura do feixe corre ao longo dele, como a do laser de montagem e a do robô da pedreira: um passo a cada 3 tiques (no original, a cada 10 quadros desenhados). As linhas do caminho ficam paradas, como no original.
+- A textura do feixe corre ao longo dele, como a do laser de montagem e a do robô da pedreira. As linhas do caminho ficam paradas, como no original. **Diferença** (2026-12-23): a textura avança por tempo, um passo a cada 3 tiques; no original o passo era a cada 10 quadros desenhados, e a velocidade dependia da taxa de quadros.
 - Quando o construtor passa para outra caixa (planta ao longo de um caminho), o destino vira o centro da nova caixa.
 
 ## Regras por bloco
