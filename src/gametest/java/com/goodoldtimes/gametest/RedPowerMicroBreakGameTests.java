@@ -11,6 +11,7 @@ import static com.goodoldtimes.gametest.RedPowerMicroKit.stack;
 
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 
@@ -27,6 +28,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -161,7 +163,7 @@ public class RedPowerMicroBreakGameTests {
 		helper.succeed();
 	}
 
-	/** The level sends the parts by itself in its tick, too early for the client: they must come once more, after the block. */
+	/** To who has the chunk, the level sends the parts by itself, too early for the client: they must come once more, after the block. */
 	@GameTest
 	public void aBrokenPartIsResentToThePlayer(GameTestHelper helper) {
 		coverAndStrip(helper, "dirt", "stone");
@@ -169,13 +171,16 @@ public class RedPowerMicroBreakGameTests {
 		EmbeddedChannel sent = new EmbeddedChannel();
 		ServerPlayer player = RedPowerMicroKit.recordedPlayer(helper, GameType.CREATIVE, sent);
 		lookAtTheStrip(helper, player);
+		AtomicBoolean followed = new AtomicBoolean();
 		helper.startSequence().thenExecuteAfter(2, () -> {
+			// A loaded server may not have sent the chunk yet: then only what is for this player alone comes.
+			followed.set(helper.getLevel().getChunkSource().chunkMap.getPlayers(ChunkPos.containing(pos), false).contains(player));
 			sent.outboundMessages().clear();
 			player.gameMode.destroyBlock(pos);
 			helper.assertTrue(about(pos, sent).isEmpty(), "sent before the client can take it: " + about(pos, sent));
 		}).thenExecuteAfter(3, () -> {
 			List<?> packets = about(pos, sent);
-			helper.assertValueEqual(packets.stream().filter(ClientboundBlockEntityDataPacket.class::equals).count(), 2L, "times the parts were sent");
+			helper.assertValueEqual(packets.stream().filter(ClientboundBlockEntityDataPacket.class::equals).count(), followed.get() ? 2L : 1L, "times the parts were sent");
 			helper.assertValueEqual(packets.subList(packets.size() - 2, packets.size()),
 					List.of(ClientboundBlockUpdatePacket.class, ClientboundBlockEntityDataPacket.class), "the last packets about the block");
 		}).thenSucceed();
