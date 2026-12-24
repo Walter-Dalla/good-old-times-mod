@@ -239,8 +239,10 @@ Desenhado:
 - Cada emissor é um losango que gira: dois quadrados, o de fora com meia diagonal de 0,75 ponto do mapa e metade do brilho, o de dentro com 0,6 e brilho inteiro (`:102-103`).
 - Cor da frequência; **vermelho** `ff0000` quando ela não tem (`:32-35`, `:52-55`), e não o branco dos outros aparelhos.
 - Giro: `(tempo do mundo mod 100000) / 20 × (0,000596 × frequência + 0,02)` voltas, de 0,02 a 3 voltas por segundo (`WC/RedstoneEther.java:1044-1052`). Anda por tique, sem suavizar entre dois, como no original.
-- Por cima de tudo que o mapa mostra, também da marca do jogador, sem olhar a profundidade e com mistura (`:78-81`). A luz é a do mapa na mão.
+- Por cima de tudo que o mapa mostra, também da marca do jogador, com mistura (`:78-81`). A luz é a do mapa na mão, como no original (`MC/client/render/ItemInHandRenderer.java:199-202`).
 - Só em primeira pessoa (`:111-113`), com uma ou com as duas mãos.
+
+Diferente do original: ele não olhava a profundidade, e a camada cobria também os dedos. O desenho do jogo que recebe a luz (`RenderTypes.text`) olha; por isso a camada fica um pouco à frente do mapa, e o dedo que segura a borda a esconde ali.
 
 Não desenhado:
 

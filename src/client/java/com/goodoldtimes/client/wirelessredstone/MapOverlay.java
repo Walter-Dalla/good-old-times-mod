@@ -30,7 +30,10 @@ public final class MapOverlay {
 	private static final Identifier WHITE = Identifier.withDefaultNamespace("textures/block/lightning_rod_on.png");
 	/** Above the drawing of the map and its marks, order 0, and the names of the marks, order 1. */
 	private static final int FIRST_ORDER = 2;
+	/** In front of the map (-0.01) and of its marks (from -0.02 on), for the render type looks at the depth. */
 	private static final float HEIGHT = -0.2F;
+	/** How much nearer the inner square is than the outer one. */
+	private static final float STEP = -0.01F;
 
 	private static List<Layer> layers = List.of();
 
@@ -58,9 +61,9 @@ public final class MapOverlay {
 			if (!layer.map().equals(map)) {
 				continue;
 			}
-			// One order for each square: within one the game sorts by distance, and both are at the same place.
+			// One order for each square: all the outer ones come before any inner one.
 			for (Square square : Square.values()) {
-				collector.order(FIRST_ORDER + square.ordinal()).submitCustomGeometry(poseStack, RenderTypes.textSeeThrough(WHITE),
+				collector.order(FIRST_ORDER + square.ordinal()).submitCustomGeometry(poseStack, RenderTypes.text(WHITE),
 						(pose, out) -> layer.points().forEach(point -> draw(pose, out, square, point, time, light)));
 			}
 		}
@@ -68,9 +71,10 @@ public final class MapOverlay {
 
 	private static void draw(PoseStack.Pose pose, VertexConsumer out, Square square, Point point, long time, int light) {
 		int colour = MapOverlayGeometry.shade(square, colour(point.frequency()));
+		float height = HEIGHT + STEP * square.ordinal();
 		float angle = MapOverlayGeometry.spin(time, point.frequency());
 		for (Corner corner : MapOverlayGeometry.corners(square, point.x(), point.z(), angle)) {
-			out.addVertex(pose, corner.x(), corner.z(), HEIGHT).setColor(colour).setUv(0.5F, 0.5F).setLight(light);
+			out.addVertex(pose, corner.x(), corner.z(), height).setColor(colour).setUv(0.5F, 0.5F).setLight(light);
 		}
 	}
 
