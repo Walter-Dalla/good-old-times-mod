@@ -86,6 +86,17 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 	private static final String GLASS = "glass";
 	private static final List<String> COLOURS = List.of("red_wool", "lime_wool", "blue_wool", "yellow_wool", "magenta_wool", "cyan_wool", "stone");
 
+	/** On the ground, looking up at the empty sky to the north. */
+	private static final Vec3 ITEM_CAMERA = new Vec3(0.5, -60 + EYE_HEIGHT, -20.5);
+	/** The items in the slots of the hotbar after the first: shape and material. */
+	private static final List<String> ITEMS = List.of("cover_4 red_wool", "hollow_1 lime_wool", "column_2 blue_wool", "cover_4 glass");
+	/** Pixels of the screen for each one of the interface, as few as an item may change, and the share in its colour. */
+	private static final int ITEM_SCALE = 2;
+	private static final int FEWEST_ITEM_PIXELS = 60;
+	/** Per channel: the slot behind an item stands still, so a small change is the item, as the thin frame of the glass is. */
+	private static final int ITEM_CHANGED = 9;
+	private static final double IN_ITS_COLOUR = 0.95;
+
 	private static final int SIDE = 100;
 	private static final int POSITIONS = SIDE * SIDE;
 	/** The first air over the flat world's ground, in the same sections as the ground. */
@@ -272,6 +283,7 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 			overlap(context, world, scene);
 			shrinkOff(context, world, scene);
 			clearScene(world, scene);
+			item(context, world);
 			cost(context, world);
 		} finally {
 			context.runOnClient(client -> {
@@ -381,7 +393,7 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 			if (inside[i] && shown[i].material != null) {
 				int[] a = rgb(image.getRGB(i % image.getWidth(), i / image.getWidth()));
 				int[] b = rgb(moved.getRGB(i % image.getWidth(), i / image.getWidth()));
-				if (Math.abs(a[0] - b[0]) > CHANGED || Math.abs(a[1] - b[1]) > CHANGED || Math.abs(a[2] - b[2]) > CHANGED) {
+				if (isChanged(a, b, CHANGED)) {
 					found.unstablePixels++;
 					found.unstableByBlock.merge(blockOf(shown[i]), 1, Integer::sum);
 				}
@@ -700,6 +712,75 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 		context.waitTicks(10);
 		world.getConnection().waitForChunksRender(false);
 		context.waitTicks(25);
+	}
+
+	// ---- the item, in the hotbar ----
+
+	private void item(ClientGameTestContext context, TestSingleplayerContext world) {
+		world.getServer().runCommand("gamemode creative @a");
+		stand(context, world, ITEM_CAMERA, 180, -40);
+		int scale = context.computeOnClient(client -> {
+			client.gui.hud.toggle();
+			int before = client.getWindow().getGuiScale();
+			client.getWindow().setGuiScale(ITEM_SCALE);
+			return before;
+		});
+		context.waitTicks(20);
+		BufferedImage without = shot(context, "micro-item-none");
+		for (int i = 0; i < ITEMS.size(); i++) {
+			String[] words = ITEMS.get(i).split(" ");
+			world.getServer().runCommand("item replace entity @a hotbar." + (i + 1) + " with good-old-times:microblock[good-old-times:microblock={shape:\"" + words[0]
+					+ "\",material:\"" + words[1] + "\"}]");
+		}
+		context.waitTicks(40);
+		BufferedImage with = shot(context, "micro-item");
+		List<String> wrong = itemsWrong(without, with);
+		// A model that draws nothing leaves the picture without items: the same check must refuse every one.
+		List<String> empty = itemsWrong(without, without);
+		report("item.wrong", wrong.toString());
+		report("item.withAnEmptyModel", empty.size() == ITEMS.size() ? "red" : "blind");
+		report("item", wrong.isEmpty() ? "pass" : "fail");
+		context.runOnClient(client -> {
+			client.gui.hud.toggle();
+			client.getWindow().setGuiScale(scale);
+		});
+		world.getServer().runCommand("clear @a");
+		world.getServer().runCommand("gamemode spectator @a");
+	}
+
+	private List<String> itemsWrong(BufferedImage without, BufferedImage with) {
+		List<String> wrong = new ArrayList<>();
+		for (int i = 0; i < ITEMS.size(); i++) {
+			String material = ITEMS.get(i).split(" ")[1];
+			// The 16 x 16 of the slot, as the game places them.
+			int left = with.getWidth() / 2 + (-90 + 20 * (i + 1) + 2) * ITEM_SCALE;
+			int top = with.getHeight() - 19 * ITEM_SCALE;
+			int size = 16 * ITEM_SCALE;
+			int drawn = 0;
+			int inItsColour = 0;
+			for (int y = top; y < top + size; y++) {
+				for (int x = left; x < left + size; x++) {
+					if (isChanged(rgb(without.getRGB(x, y)), rgb(with.getRGB(x, y)), ITEM_CHANGED)) {
+						drawn++;
+						if (nearest(rgb(with.getRGB(x, y))).equals(material)) {
+							inItsColour++;
+						}
+					}
+				}
+			}
+			int centre = with.getRGB(left + size / 2, top + size / 2);
+			boolean solid = isChanged(rgb(without.getRGB(left + size / 2, top + size / 2)), rgb(centre), ITEM_CHANGED);
+			boolean seeThrough = material.equals(GLASS) || ITEMS.get(i).startsWith("hollow");
+			System.out.println("MICRO item " + ITEMS.get(i) + ": " + drawn + " pixels, " + inItsColour + " in its colour, centre " + (solid ? "drawn" : "open"));
+			if (drawn < FEWEST_ITEM_PIXELS || solid == seeThrough || !material.equals(GLASS) && inItsColour < IN_ITS_COLOUR * drawn) {
+				wrong.add(ITEMS.get(i) + ": " + drawn + " pixels, " + inItsColour + " in its colour, centre " + (solid ? "drawn" : "open"));
+			}
+		}
+		return wrong;
+	}
+
+	private static boolean isChanged(int[] a, int[] b, int by) {
+		return Math.abs(a[0] - b[0]) > by || Math.abs(a[1] - b[1]) > by || Math.abs(a[2] - b[2]) > by;
 	}
 
 	// ---- 3: 10,000 of them ----
