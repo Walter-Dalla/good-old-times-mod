@@ -216,7 +216,7 @@ O apiário chama o efeito em todo tick de trabalho (`apiculture/MachineApiary.ja
 
 **A área** é uma caixa do tamanho do território ativo, centrada no apiário como a das flores (`Aggressive.java:35-39`). A da radioativa tem o dobro em cada direção (`Radioactive.java:35`).
 
-**O efeito inativo** só age junto quando os **dois** são combináveis: o radioativo, o creeper e o de ignição (`Bee.java:107-124`). Cada um dos dois tem a sua contagem, que passa de uma rainha para a seguinte; a rainha com `effect_none` ou `effect_festive_easter` ativo zera a do ativo e apaga o pavio aceso (`None.java:15-17`). Por isso uma abelha pura de creeper ou de ignição age **duas vezes** por intervalo.
+**O efeito inativo** só age junto quando os **dois** são combináveis: o radioativo, o creeper e o de ignição (`Bee.java:107-124`). Por isso uma abelha pura de creeper ou de ignição age **duas vezes** por intervalo. Cada um dos dois tem a sua contagem, que passa de uma rainha para a seguinte; a rainha com `effect_none` ou `effect_festive_easter` ativo zera a do ativo e apaga o pavio aceso (`None.java:15-17`).
 
 **A armadura do apicultor** conta de 0 a 4 peças vestidas (`apiculture/ItemArmorApiarist.java:45-64`), as da tag `good-old-times:apiarist_armor`. O jogador com as quatro não sofre dano, veneno, fogo nem provoca a explosão. A chance e a força do creeper e da ignição também mudam:
 
@@ -251,7 +251,7 @@ São decisões do dono de 2026-12-22, menos a dos biomas das mutações, que é 
 - **Chuva no Nether e no End:** as abelhas nunca param por chuva ali. No original, se chovia no mundo normal quando a dimensão carregava, a chuva ficava presa nela.
 - **Biomas sem chuva:** todo bioma em que não chove nem neva dispensa a conferência da chuva. No original, só o deserto e as colinas dele (`Bee.java:189`).
 - **Biomas novos:** os que não existiam na 1.2.5 recebem o clima mais próximo. No original, bioma fora da lista ficava sem abelhas.
-- **Biomas das mutações:** contam os que hoje são o mesmo bioma da 1.2.5 ou uma variedade dele. Nether: os cinco. Floresta: a comum, a de flores, a de bétulas (comum e antiga), a salpicada (`dappled_forest`), a escura e o jardim pálido. Deserto: só o deserto. Planície: a comum e a de girassóis. As colinas da floresta e do deserto não existem mais, e nenhum bioma responde por elas. Ficam de fora, entre outros, a floresta de ventania (`windswept_forest`), o prado (`meadow`), a cerejeira (`cherry_grove`) e a planície nevada (`snowy_plains`).
+- **Biomas das mutações:** contam os que hoje são o mesmo bioma da 1.2.5 ou uma variedade dele. A lista, com os que ficam de fora, está em `forestry-colmeias.md` § Biomas das mutações.
 - **Flores novas:** a flor comum aceita todas as flores pequenas do jogo atual, mas as abelhas continuam plantando só papoula e dente-de-leão. No original, só essas duas serviam.
 - **Regeneração da abelha beatífica (O):** aparece como nível II, para curar o mesmo que o nível I da 1.2.5.
 - **Blocos da explosão da abelha creeper (O):** cada bloco quebrado cai com chance de 1 dividido pela força, de 8% a 17%, como nas explosões de hoje. No original, 30% (`Explosion.java:154`, na 1.2.5).
