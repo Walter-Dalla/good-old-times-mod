@@ -7,6 +7,7 @@ import java.util.Set;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.ic2.item.LaserRule;
+import com.goodoldtimes.wirelessredstone.BoltServer.SpecialResistance;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -202,7 +203,8 @@ public class MiningLaserEntity extends Entity {
 		if (NEVER_BROKEN.contains(state.getBlock())) {
 			return false;
 		}
-		LaserRule.BlockHit hit = beam.hit(state.getBlock().getExplosionResistance());
+		LaserRule.BlockHit hit = beam.hit(state.getBlock() instanceof SpecialResistance special ? special.boltResistance(level, pos, position())
+				: state.getBlock().getExplosionResistance());
 		beam = hit.beam();
 		if (!hit.breaks()) {
 			return true;

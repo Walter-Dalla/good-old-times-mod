@@ -15,6 +15,7 @@ import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.ic2.explosion.ExplosionRule;
 import com.goodoldtimes.ic2.explosion.ExplosionWorld;
 import com.goodoldtimes.ic2.explosion.PointExplosionRule;
+import com.goodoldtimes.wirelessredstone.BoltServer.SpecialResistance;
 
 import com.mojang.serialization.MapCodec;
 
@@ -202,7 +203,7 @@ public final class Ic2Explosives {
 		for (LivingEntity entity : living) {
 			positions.add(new double[] {entity.getX(), entity.getY(), entity.getZ()});
 		}
-		ExplosionRule.Result result = ExplosionRule.explode(new LevelView(level), random, x, y, z, power, positions);
+		ExplosionRule.Result result = ExplosionRule.explode(new LevelView(level, new Vec3(x, y, z)), random, x, y, z, power, positions);
 
 		DamageSource source = level.damageSources().source(damageType);
 		for (ExplosionRule.Hit hit : result.hits()) {
@@ -268,11 +269,11 @@ public final class Ic2Explosives {
 		int cx = PointExplosionRule.centre(centre.getX());
 		int cy = centre.getY();
 		int cz = PointExplosionRule.centre(centre.getZ());
-		List<int[]> destroyed = PointExplosionRule.destroyed(new LevelView(level), centre.getX(), cy, centre.getZ(), size, POINT_REACH);
+		Vec3 middle = new Vec3(cx, cy, cz);
+		List<int[]> destroyed = PointExplosionRule.destroyed(new LevelView(level, middle), centre.getX(), cy, centre.getZ(), size, POINT_REACH);
 		RandomSource random = level.getRandom();
 
 		float radius = PointExplosionRule.entityRadius(size);
-		Vec3 middle = new Vec3(cx, cy, cz);
 		AABB box = new AABB(Math.floor(cx - radius - 1.0), Math.floor(cy - radius - 1.0), Math.floor(cz - radius - 1.0),
 				Math.floor(cx + radius + 1.0), Math.floor(cy + radius + 1.0), Math.floor(cz + radius + 1.0));
 		DamageSource source = level.damageSources().explosion(null, null);
@@ -347,10 +348,12 @@ public final class Ic2Explosives {
 	/** The level as the explosion rule reads it: block resistance, bedrock only whitelisted, loaded chunks only. */
 	private static final class LevelView implements ExplosionWorld {
 		private final ServerLevel level;
+		private final Vec3 centre;
 		private final BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 
-		LevelView(ServerLevel level) {
+		LevelView(ServerLevel level, Vec3 centre) {
 			this.level = level;
+			this.centre = centre;
 		}
 
 		@Override
@@ -359,7 +362,11 @@ public final class Ic2Explosives {
 			if (state.isAir()) {
 				return -1.0;
 			}
-			float block = state.getBlock() instanceof CableBlock cable ? cable.explosionResistance(state) : state.getBlock().getExplosionResistance();
+			float block = switch (state.getBlock()) {
+				case SpecialResistance special -> special.boltResistance(level, pos, centre);
+				case CableBlock cable -> cable.explosionResistance(state);
+				case Block other -> other.getExplosionResistance();
+			};
 			return Math.max(block, state.getFluidState().getExplosionResistance());
 		}
 

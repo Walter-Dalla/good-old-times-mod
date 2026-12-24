@@ -1,15 +1,19 @@
 package com.goodoldtimes.redpower;
 
 import java.util.List;
+import java.util.function.BiConsumer;
 
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.redpower.micro.MicroAim;
+import com.goodoldtimes.wirelessredstone.BoltServer.SpecialResistance;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
@@ -18,12 +22,15 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** The block that holds microblocks; everything about it comes from the parts in its {@link MicroHostBlockEntity}. */
-public class MicroHostBlock extends BaseEntityBlock {
+public class MicroHostBlock extends BaseEntityBlock implements SpecialResistance {
+	private static final float EXPLOSION_DROP_CHANCE = 0.3F;
+
 	public MicroHostBlock(Properties properties) {
 		super(properties);
 	}
@@ -73,6 +80,29 @@ public class MicroHostBlock extends BaseEntityBlock {
 	protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
 		return params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof MicroHostBlockEntity host
 				? host.parts().values().stream().map(part -> RedPowerMicro.stack(part.shape(), part.material(), 1)).toList() : List.of();
+	}
+
+	/** The resistance of the material that the way from {@code from} to the middle of the block meets first; every explosion asks this too. */
+	@Override
+	public float boltResistance(BlockGetter level, BlockPos pos, Vec3 from) {
+		if (level.getBlockEntity(pos) instanceof MicroHostBlockEntity host) {
+			MicroAim.Hit hit = host.aimed(from, Vec3.atCenterOf(pos));
+			Block material = hit == null ? null : host.parts().get(hit.place()).block();
+			if (material != null) {
+				return material.getExplosionResistance();
+			}
+		}
+		return getExplosionResistance();
+	}
+
+	/** Each part is drawn by itself, whatever the size of the explosion and the world's rule for its drops. */
+	@Override
+	protected void onExplosionHit(BlockState state, ServerLevel level, BlockPos pos, Explosion explosion, BiConsumer<ItemStack, BlockPos> drops) {
+		super.onExplosionHit(state, level, pos, explosion, (stack, at) -> {
+			if (level.getRandom().nextFloat() <= EXPLOSION_DROP_CHANCE) {
+				drops.accept(stack, at);
+			}
+		});
 	}
 
 	/** Light passes, whatever the parts are: the state does not know them. */

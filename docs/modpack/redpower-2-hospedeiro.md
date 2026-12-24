@@ -77,6 +77,21 @@ Cada clique põe uma peça e gasta uma, menos no criativo. O som é o de colocar
 
 **Escolher bloco** (botão do meio) dá a peça mirada, e nada sem peça na mira.
 
+## Explosão, raio e pistão
+
+**Resistência.** É a do bloco do material da peça que a linha reta entre a origem e o centro do bloco encontra primeiro; se ela não encontra peça, a do próprio bloco (`C/BlockCoverable.java:21-41`, `C/TileCoverable.java:191-200`). O número do original (`blastResistance / 5`) é o de hoje: pedra 6, obsidiana 1200. `MicroHostBlock.boltResistance` responde a todos os que perguntam:
+
+| Quem | Origem da linha | Onde pergunta |
+|---|---|---|
+| explosão do jogo (TNT, creeper, cama) | centro da explosão | `ExplosionResistanceMixin` |
+| explosões do IC2 | ponto da explosão | `Ic2Explosives.LevelView` |
+| laser de mineração | posição do laser | `MiningLaserEntity.hitBlock` |
+| raio sem fio | de onde ele saiu | `BoltServer` |
+
+**Itens.** A explosão do jogo tira o bloco inteiro, e cada peça cai se `nextFloat() <= 0.3`, sorteada sozinha (`Explosion.java:153-157`, `Block.java:600-609`). A chance não depende da força. Hoje a TNT solta tudo por padrão, então o sorteio é nosso, em `MicroHostBlock.onExplosionHit`; `getDrops` nunca sorteia. As explosões do IC2 usam a chance delas.
+
+**Pistão.** Não move: em 1.2.5 nenhum bloco com tile entity se movia, e hoje nenhum com block entity se move.
+
 As peças não precisam de apoio: nada cai quando o bloco ao lado sai.
 
 ## Desenho
