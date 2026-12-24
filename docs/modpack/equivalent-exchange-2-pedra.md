@@ -181,6 +181,7 @@ A mesa de transmutação também a usa: obsidiana nos quatro cantos, pedra nas q
 - O pagamento só é cobrado, e a criatura antiga só some, depois que a nova entrou no mundo.
 - Ao fechar a bancada portátil, os itens voltam ao inventário, como na bancada do jogo; no original caíam no chão.
 - O aldeão novo não tem profissão, como todo aldeão simples da 26.4; na 1.2.5 ele nascia fazendeiro.
+- O aldeão transmutado libera a cama, o posto de trabalho e o sino que ocupava, como quando morre. Na 1.2.5 ele não os reservava.
 
 ## Conferência com o original
 

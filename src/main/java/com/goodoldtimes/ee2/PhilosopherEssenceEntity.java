@@ -28,8 +28,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
 import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.monster.cubemob.AbstractCubeMob;
+import net.minecraft.world.entity.npc.villager.Villager;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -147,6 +149,16 @@ public class PhilosopherEssenceEntity extends Entity {
 		level.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXTINGUISH_FIRE, SoundSource.NEUTRAL, 1.0F, pitch());
 	}
 
+	/** The bed, the workstation and the bell a villager holds are free for another one, as when it dies: a removal alone keeps them taken. */
+	private static void leavePlaces(Entity old) {
+		if (old instanceof Villager villager) {
+			villager.releasePoi(MemoryModuleType.HOME);
+			villager.releasePoi(MemoryModuleType.JOB_SITE);
+			villager.releasePoi(MemoryModuleType.POTENTIAL_JOB_SITE);
+			villager.releasePoi(MemoryModuleType.MEETING_POINT);
+		}
+	}
+
 	/** Replaces {@code target} by what the rule makes of it, where it stands, if {@code payer} can pay; else nothing changes. */
 	private void transmute(ServerLevel level, ServerPlayer payer, Entity target) {
 		boolean waterEvaporates = level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, target.blockPosition());
@@ -170,6 +182,7 @@ public class PhilosopherEssenceEntity extends Entity {
 		if (!level.addFreshEntity(made)) {
 			return;
 		}
+		leavePlaces(target);
 		target.discard();
 		take(inventory, paid.get());
 		payer.getInventory().setChanged();

@@ -22,6 +22,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.advancements.predicates.BlockPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -37,8 +38,13 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.village.poi.PoiManager;
+import net.minecraft.world.entity.ai.village.poi.PoiRecord;
 import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.monster.cubemob.AbstractCubeMob;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.inventory.Slot;
@@ -55,6 +61,8 @@ import net.minecraft.world.level.block.LeavesBlock;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -476,6 +484,47 @@ public class Ee2StoneGameTests {
 		Mob golem = target(helper, EntityTypes.SNOW_GOLEM, 5.5);
 		afterTheShot(helper, player, () -> check(helper, !golem.isRemoved() && KleinStarItem.points(player.getInventory().getItem(1)) == 24 * 384 - 1,
 				"paid with too little"));
+	}
+
+	/** Bed, workstation, workstation on the way to it and bell: a removed villager would keep them taken for ever. */
+	@GameTest(maxTicks = 40)
+	public void anOldVillagerFreesItsPlaces(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		player.getInventory().setItem(1, new ItemStack(Items.GLOWSTONE_DUST));
+		Villager villager = (Villager) target(helper, EntityTypes.VILLAGER, 5.5);
+		villager.setVillagerData(villager.getVillagerData().withProfession(helper.getLevel().registryAccess(), VillagerProfession.FARMER));
+		List<BlockPos> places = List.of(new BlockPos(1, 1, 1), new BlockPos(3, 1, 1), new BlockPos(5, 1, 1), new BlockPos(7, 1, 1));
+		helper.setBlock(places.get(0), Blocks.BED.pick(DyeColor.RED).defaultBlockState().setValue(BlockStateProperties.BED_PART, BedPart.HEAD));
+		helper.setBlock(places.get(1), Blocks.COMPOSTER);
+		helper.setBlock(places.get(2), Blocks.LECTERN);
+		helper.setBlock(places.get(3), Blocks.BELL);
+		helper.runAfterDelay(2, () -> {
+			hold(helper, villager, MemoryModuleType.HOME, places.get(0));
+			hold(helper, villager, MemoryModuleType.JOB_SITE, places.get(1));
+			hold(helper, villager, MemoryModuleType.POTENTIAL_JOB_SITE, places.get(2));
+			hold(helper, villager, MemoryModuleType.MEETING_POINT, places.get(3));
+			List<Long> taken = places.stream().map(place -> tickets(helper, place)).toList();
+			afterTheShot(helper, player, () -> {
+				check(helper, villager.isRemoved(), "the villager is still there");
+				for (int i = 0; i < places.size(); i++) {
+					check(helper, tickets(helper, places.get(i)) == taken.get(i) + 1, "still taken: " + helper.getBlockState(places.get(i)));
+				}
+			});
+		});
+	}
+
+	/** Gives the villager the place at {@code pos}, as its own search for one does. */
+	private static void hold(GameTestHelper helper, Villager villager, MemoryModuleType<GlobalPos> memory, BlockPos pos) {
+		BlockPos absolute = helper.absolutePos(pos);
+		check(helper, helper.getLevel().getPoiManager().take(type -> true, (type, at) -> at.equals(absolute), absolute, 1).isPresent(), "no place at " + pos);
+		villager.getBrain().setMemory(memory, GlobalPos.of(helper.getLevel().dimension(), absolute));
+	}
+
+	/** How many more villagers may take the place at {@code pos}. */
+	private static long tickets(GameTestHelper helper, BlockPos pos) {
+		BlockPos absolute = helper.absolutePos(pos);
+		return helper.getLevel().getPoiManager().getInRange(type -> true, absolute, 1, PoiManager.Occupancy.ANY)
+				.filter(place -> place.getPos().equals(absolute)).mapToLong(PoiRecord::getFreeTickets).sum();
 	}
 
 	/** As in the original: the block in the way is nearer, and the new mob stands where the old one did, not in the wall. */
