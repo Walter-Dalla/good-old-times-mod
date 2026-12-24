@@ -1,15 +1,15 @@
-"""Textures of BuildCraft: the oil and the fuel (still and flowing sprites).
+"""Textures of BuildCraft: the fuel (still and flowing sprites).
 
 Original art drawn here. The gears, the wrench, the buckets, every sheet of the
 engines and the two engine screens are the original sprites
-(tools/tables/sprites/). The flowing sprites are 32 x 32: the game's fluid
+(tools/tables/sprites/); the frames of the oil come from the original's effects
+(tools/liquid-frames.py). The flowing sprites are 32 x 32: the game's fluid
 renderer samples the middle half of the flowing sprite on each face, so twice
 the still sprite's size keeps the same pixel size on screen.
 """
 
 from textures import Canvas, grain, shade
 
-OIL = (22, 20, 24)
 FUEL = (226, 204, 52)
 
 
@@ -22,23 +22,6 @@ def _liquid(size, base, seed, spread, ripple):
             if (x + 2 * y) % 7 == 0:
                 amount += ripple
             c.set(x, y, shade(base, amount))
-    return c
-
-
-def oil_still():
-    """Black, opaque oil with a faint sheen."""
-    c = _liquid(16, OIL, 61, 4, 6)
-    for x, y in ((3, 4), (4, 4), (11, 9), (12, 9), (7, 13)):
-        c.set(x, y, shade(OIL, 24))
-    return c
-
-
-def oil_flow():
-    """The oil's flowing sprite: the still pattern, sheen streaks along the flow."""
-    c = _liquid(32, OIL, 62, 4, 6)
-    for x in range(4, 32, 9):
-        for y in range(0, 32, 3):
-            c.set(x, y, shade(OIL, 18))
     return c
 
 
@@ -60,8 +43,6 @@ def fuel_flow():
 
 
 TEXTURES = {
-    "block/oil_still.png": oil_still,
-    "block/oil_flow.png": oil_flow,
     "block/fuel_still.png": fuel_still,
     "block/fuel_flow.png": fuel_flow,
 }

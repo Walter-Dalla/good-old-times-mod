@@ -136,24 +136,20 @@ def tables(options, folder):
     run(PROPOSE, "eval", "redpower", "--reference", options.reference, "--out", out)
     rows = {row["path"]: row["want"] for row in json.loads(out.read_text(encoding="utf-8"))["redpower"]}
     expect(f"row of {lamp} in eval", rows.get(lamp), ["RedPowerLighting-2.0pr5b2.zip", "eloraam/lighting/lighting1.png", 16])
+    sheet = folder / "sheet.png"
+    printed = run(CONTACT, out, sheet, "--only", "block/(ruby|sapphire)_ore", "--reference", options.reference)
+    expect("tiles on the contact sheet", re.findall(r"(\w+_ore)=", printed), ["ruby_ore", "sapphire_ore"])
+    expect("the contact sheet is a PNG", sheet.read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
 
 
 def todo(options, folder):
-    """The animated oil and fuel are never SURE, and the Portal Gun is not proposed."""
+    """`todo` lists what is still drawn: the lamps' glow, not the oil (tools/liquid-frames.py) nor the Portal Gun."""
     need_reference(options)
-    proposals = folder / "todo.json"
-    printed = run(PROPOSE, "todo", "buildcraft", "portalgun", "--rows", "--reference", options.reference, "--out", proposals)
+    printed = run(PROPOSE, "todo", "redpower", "buildcraft", "portalgun", "--rows", "--reference", options.reference)
     lines = printed.splitlines()
-    for path in ("block/oil_still.png", "block/oil_flow.png", "block/fuel_still.png", "block/fuel_flow.png"):
-        rows = [line for line in lines if f" {path} " in line]
-        expect(f"rows of {path}", len(rows), 1)
-        expect(f"{path} is DOUBT", rows[0].split()[0], "DOUBT")
-        expect(f"{path} says why", "animated in game" in rows[0], True)
+    for path, wanted in (("block/white_lamp_glow.png", 1), ("block/oil_still.png", 0), ("block/oil_flow.png", 0)):
+        expect(f"rows of {path}", len([line for line in lines if f" {path} " in line]), wanted)
     expect("line of the portalgun group", [line for line in lines if "portalgun" in line], ["== portalgun: no texture to replace"])
-    sheet = folder / "sheet.png"
-    printed = run(CONTACT, proposals, sheet, "--status", "DOUBT", "--only", "block/oil_", "--reference", options.reference)
-    expect("tiles on the contact sheet", re.findall(r"(oil_\w+)=", printed), ["oil_still", "oil_flow"])
-    expect("the contact sheet is a PNG", sheet.read_bytes()[:8], b"\x89PNG\r\n\x1a\n")
 
 
 def layer(options, folder):
