@@ -2,6 +2,7 @@ package com.goodoldtimes.client.wirelessredstone;
 
 import java.util.List;
 
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.client.wirelessredstone.MapOverlayGeometry.Corner;
 import com.goodoldtimes.client.wirelessredstone.MapOverlayGeometry.Square;
 import com.goodoldtimes.wirelessredstone.MapNodesPayload;
@@ -26,8 +27,8 @@ import net.minecraft.world.level.saveddata.maps.MapId;
 
 /** Draws the emitters over a wireless map held in first person: two turning squares for each. */
 public final class MapOverlay {
-	/** A texture of the game that is white all over: the render type asks for one. */
-	private static final Identifier WHITE = Identifier.withDefaultNamespace("textures/block/lightning_rod_on.png");
+	/** White all over: the render type asks for a picture, and the original draws with none. */
+	private static final Identifier WHITE = GoodOldTimes.id("textures/misc/white.png");
 	/** Above the drawing of the map and its marks, order 0, and the names of the marks, order 1. */
 	private static final int FIRST_ORDER = 2;
 	/** In front of the map (-0.01) and of its marks (from -0.02 on), for the render type looks at the depth. */
