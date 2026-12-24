@@ -3,6 +3,7 @@ package com.goodoldtimes.gametest;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 
@@ -13,6 +14,7 @@ import com.goodoldtimes.forestry.BeeData;
 import com.goodoldtimes.forestry.BeeItem;
 import com.goodoldtimes.forestry.BeeTracker;
 import com.goodoldtimes.forestry.ForestryBees;
+import com.goodoldtimes.forestry.HiveBlock;
 import com.goodoldtimes.forestry.HiveFeature;
 import com.goodoldtimes.forestry.HiveFeature.Support;
 import com.goodoldtimes.forestry.apiculture.Genome;
@@ -36,8 +38,10 @@ import net.minecraft.nbt.Tag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
@@ -68,6 +72,11 @@ import net.minecraft.world.phys.Vec3;
 /** In-world checks of the wild bee hives, the bee component and the record of what was bred. */
 public class ForestryHiveGameTests {
 	private static final BlockPos HIVE = new BlockPos(2, 2, 2);
+	/** The End with its real terrain, added to the test server by {@code world_preset/flat_all_dimensions.json}. */
+	private static final ResourceKey<Level> REAL_END = ResourceKey.create(Registries.DIMENSION,
+			Identifier.fromNamespaceAndPath("good-old-times-gametest", "real_end"));
+	/** Chunks looked at on each side of the main island's centre. */
+	private static final int END_REACH = 6;
 
 	/** The End hive has one row, so it always gives one princess and one drone. */
 	@GameTest
@@ -518,6 +527,26 @@ public class ForestryHiveGameTests {
 	/** Breaks a hive as a player in survival holding {@code tool}, and gives the tool back. */
 	private static ItemStack breakHive(GameTestHelper helper, String kind, ItemStack tool) {
 		return breakBlock(helper, ForestryBees.hive(kind), tool);
+	}
+
+	/** The hives are part of the terrain the game generates, on the end stone of the main island. */
+	@GameTest(maxTicks = 1000)
+	public void theGeneratedEndHasHives(GameTestHelper helper) {
+		ServerLevel end = Objects.requireNonNull(helper.getLevel().getServer().getLevel(REAL_END));
+		// A hive may come from the neighbouring chunk, so the ring around is generated first.
+		for (int x = -END_REACH - 1; x <= END_REACH + 1; x++) {
+			for (int z = -END_REACH - 1; z <= END_REACH + 1; z++) {
+				end.getChunk(x, z);
+			}
+		}
+		List<BlockPos> hives = BlockPos.betweenClosedStream(-END_REACH * 16, 30, -END_REACH * 16, END_REACH * 16 + 15, 124, END_REACH * 16 + 15)
+				.filter(pos -> end.getBlockState(pos).getBlock() instanceof HiveBlock).map(BlockPos::immutable).toList();
+		check(helper, !hives.isEmpty(), "no hive in the generated End");
+		for (BlockPos hive : hives) {
+			check(helper, end.getBlockState(hive).is(ForestryBees.hive("end")), end.getBlockState(hive) + " in the End");
+			check(helper, end.getBlockState(hive.below()).is(Blocks.END_STONE), "a hive on " + end.getBlockState(hive.below()));
+		}
+		helper.succeed();
 	}
 
 	private static ItemStack breakBlock(GameTestHelper helper, Block block, ItemStack tool) {
