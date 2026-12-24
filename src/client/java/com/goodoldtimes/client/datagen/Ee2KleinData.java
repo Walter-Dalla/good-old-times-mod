@@ -4,6 +4,7 @@ import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ee2.Ee2Klein;
+import com.goodoldtimes.ee2.KleinMergeRecipe;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
@@ -19,6 +20,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.recipes.SpecialRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
@@ -56,6 +58,7 @@ final class Ee2KleinData {
 							.define('D', Items.DIAMOND)
 							.unlockedBy("has_mobius_fuel", has(modItem("mobius_fuel")))
 							.save(output, key("klein_star_ein"));
+					SpecialRecipeBuilder.special(() -> KleinMergeRecipe.INSTANCE).save(output, key("ee2_klein_merge"));
 				}
 			};
 		}

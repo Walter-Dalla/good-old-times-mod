@@ -6,8 +6,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -67,13 +69,25 @@ class Ee2KleinDataTest {
 	/** Recipe id, the whole file. */
 	static Stream<Arguments> recipes() {
 		return Stream.of(
-				Arguments.of("klein_star_ein", "{\"result\": {\"id\": \"good-old-times:klein_star_ein\"}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"FFF\", \"FDF\", \"FFF\"], \"key\": {\"F\": \"good-old-times:mobius_fuel\", \"D\": \"minecraft:diamond\"}}"));
+				Arguments.of("klein_star_ein", "{\"result\": {\"id\": \"good-old-times:klein_star_ein\"}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"FFF\", \"FDF\", \"FFF\"], \"key\": {\"F\": \"good-old-times:mobius_fuel\", \"D\": \"minecraft:diamond\"}}"),
+				Arguments.of("ee2_klein_merge", "{\"type\": \"good-old-times:ee2_klein_merge\"}"));
 	}
 
 	@ParameterizedTest
 	@MethodSource("recipes")
 	void recipeIsTheOneOfTheTable(String id, String json) throws IOException {
 		assertEquals(JsonParser.parseString(json), read(DATA.resolve("good-old-times/recipe/" + id + ".json")), id);
+	}
+
+	/** Merging four empty stars neither makes nor loses EMC; the merge recipe's file does not say what it gives. */
+	@Test
+	void aStarIsWorthFourOfTheLevelBefore() {
+		List<String> stars = List.of("ein", "zwei", "drei", "vier", "sphere", "omega");
+		for (int at = 1; at < stars.size(); at++) {
+			int before = EmcTable.get().base(NS + "klein_star_" + stars.get(at - 1));
+			assertTrue(before > 0, stars.get(at - 1));
+			assertEquals(4 * before, EmcTable.get().base(NS + "klein_star_" + stars.get(at)), stars.get(at));
+		}
 	}
 
 	private static JsonObject read(Path file) throws IOException {

@@ -1629,6 +1629,7 @@ Componentes de dados dos itens, fora da tabela pelo mesmo motivo dos do laser: `
 | `good-old-times:klein_star_vier` | item | `ee2` | ee2-transmutation |
 | `good-old-times:klein_star_sphere` | item | `ee2` | ee2-transmutation |
 | `good-old-times:klein_star_omega` | item | `ee2` | ee2-transmutation |
+| `good-old-times:ee2_klein_merge` | tipo de receita | `ee2` | ee2-transmutation |
 
 ### Equivalent Exchange 2: itens passivos
 
