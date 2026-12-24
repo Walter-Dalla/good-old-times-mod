@@ -23,6 +23,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent.parent
 DEFAULT_REFERENCE = REPO / ".reference/ftb-retro"
 BEES = REPO / "tools/extract/forestry-bees.py"
+CRATES = REPO / "tools/extract/forestry-crates.py"
+CRATES_TABLE = REPO / "tools/tables/forestry-crates.json"
 EMC = REPO / "tools/extract/ee2-emc.py"
 EMC_CHECK = REPO / "tools/extract/ee2-emc-check.py"
 FORESTRY = "decompiled-named/forestry-client-A-1.4.4.5-FTB/forestry"
@@ -82,6 +84,53 @@ def bees(options, folder):
     expect("an unknown statement fails", failed.returncode != 0 and "unknownStatement" in failed.stderr, True)
 
 
+def crates(options, folder):
+    without_reference(CRATES, folder)
+    if not options.reference.is_dir():
+        raise Skip(f"no reference at {options.reference}")
+    out = folder / "crates.json"
+    run(CRATES, "--reference", options.reference, out)
+    extracted = json.loads(out.read_text(encoding="utf-8"))
+    rule, originals = extracted["rule"], list(extracted["crates"].values())
+    table = json.loads(CRATES_TABLE.read_text(encoding="utf-8"))
+    family = table["families"]["all"]
+
+    # the table keeps the order of the original's declarations
+    expect("crates", (len(originals), len(family)), (57, 57))
+    for original, crate in zip(originals, family):
+        expect(f"tile of crated_{crate['key']}", crate["tile"], original["tile"])
+    expect("tile of the empty crate", next(row for row in table["rows"] if row["id"] == "crate")["sprite"]["tile"], rule["empty_crate"]["tile"])
+
+    expect("units packed, unpacked and thrown", [rule[way]["content"] for way in ("crating", "uncrating", "opening")], [9, 9, 9])
+    water = lambda numbers: {"fluid": "minecraft:water", "amount": numbers["water"]}
+    empty = rule["empty_crate"]
+    wanted = {"crate": {"time": empty["time"], **water(empty), "pattern": empty["pattern"], "key": {"#": "#minecraft:logs"},
+                        "result": {"id": "good-old-times:crate", "count": empty["count"]}}}
+    for original, crate in zip(originals, family):
+        full = f"good-old-times:crated_{crate['key']}"
+        ore = original["ore"] or ""
+        # an ingot goes in by its ore-dictionary name, today a tag; nikolite's dust has no tag
+        content = f"#c:ingots/{ore[len('ingot'):].lower()}" if ore.startswith("ingot") else crate["content"]
+        wanted[f"crating_{crate['key']}"] = {"time": rule["crating"]["time"], **water(rule["crating"]), "box": "good-old-times:crate",
+                                             "pattern": ["###"] * 3, "key": {"#": content}, "result": {"id": full}}
+        wanted[f"uncrating_{crate['key']}"] = {"time": rule["uncrating"]["time"], "pattern": ["#"], "key": {"#": full},
+                                               "result": {"id": crate["content"], "count": rule["uncrating"]["content"]}}
+    recipes = {recipe["id"]: recipe["recipe"] for recipe in table["machine_recipes"]}
+    expect("recipe ids", sorted(recipes), sorted(wanted))
+    for name, recipe in wanted.items():
+        expect(f"recipe {name}", recipes[name], recipe)
+
+    # a content the parser does not know is an error and not a silent loss
+    shutil.copytree(options.reference / FORESTRY, folder / "changed" / FORESTRY)
+    items = folder / "changed" / FORESTRY / "config/ConfigureItems.java"
+    text = items.read_text(encoding="utf-8")
+    known = "new ItemStack(Block.COBBLESTONE)"
+    expect("places to put the unknown content", text.count(known), 1)
+    items.write_text(text.replace(known, "unknownContent()"), encoding="utf-8")
+    failed = execute(CRATES, "--reference", folder / "changed", folder / "changed.json")
+    expect("an unknown content fails", failed.returncode != 0 and "unknownContent" in failed.stderr, True)
+
+
 def minecraft_jar(options):
     if options.minecraft_jar:
         return options.minecraft_jar
@@ -139,7 +188,7 @@ def emc(options, folder):
         expect(f"sections '{title}' in check.txt", sum(line.startswith(title) for line in report), 1)
 
 
-CASES = {"bees": bees, "emc": emc}
+CASES = {"bees": bees, "crates": crates, "emc": emc}
 
 
 def main(argv):

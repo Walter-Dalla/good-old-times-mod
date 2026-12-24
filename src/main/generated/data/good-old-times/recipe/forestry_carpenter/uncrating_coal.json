@@ -1,0 +1,14 @@
+{
+  "type": "good-old-times:forestry_carpenter",
+  "key": {
+    "#": "good-old-times:crated_coal"
+  },
+  "pattern": [
+    "#"
+  ],
+  "result": {
+    "count": 9,
+    "id": "minecraft:coal"
+  },
+  "time": 5
+}

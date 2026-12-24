@@ -1,0 +1,14 @@
+{
+  "type": "good-old-times:forestry_carpenter",
+  "key": {
+    "#": "good-old-times:crated_sticky_resin"
+  },
+  "pattern": [
+    "#"
+  ],
+  "result": {
+    "count": 9,
+    "id": "good-old-times:sticky_resin"
+  },
+  "time": 5
+}
