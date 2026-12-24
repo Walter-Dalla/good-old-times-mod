@@ -26,18 +26,27 @@ public final class Ee2Emc {
 		if (stack.isEmpty()) {
 			return 0;
 		}
-		String id = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
-		int base = EmcTable.get().base(id);
-		Long points = stack.get(Ee2Components.KLEIN_POINTS);
-		long capacity = kleinCapacity(id);
-		// A command can put points on any item: without a capacity they mean nothing.
-		if (points != null && capacity > 0) {
-			return EmcTable.klein(base, points, capacity);
-		}
-		return stack.isDamageableItem() ? EmcTable.worn(base, stack.getDamageValue(), stack.getMaxDamage()) : base;
+		return stack.isDamageableItem() ? of(id(stack), kleinPoints(stack), stack.getDamageValue(), stack.getMaxDamage())
+				: of(id(stack), kleinPoints(stack), 0, 0);
 	}
 
-	/** The EMC a Klein star of this id holds when full; 0 = not a Klein star. */
+	/** Value of an item by its id, the points it holds if it is a Klein star, and its wear if it is not. */
+	public static int of(String id, long points, int damage, int maxDamage) {
+		int base = EmcTable.get().base(id);
+		long capacity = kleinCapacity(id);
+		return capacity > 0 ? EmcTable.klein(base, points, capacity) : EmcTable.worn(base, damage, maxDamage);
+	}
+
+	/** The EMC the stack holds as a Klein star; 0 for an empty star, which carries no component, and for any other item. */
+	public static long kleinPoints(ItemStack stack) {
+		return kleinCapacity(id(stack)) > 0 ? stack.getOrDefault(Ee2Components.KLEIN_POINTS, 0L) : 0;
+	}
+
+	private static String id(ItemStack stack) {
+		return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+	}
+
+	/** The EMC a Klein star of this id holds when full; 0 = not a Klein star. An item is a star by this alone, empty or not. */
 	public static long kleinCapacity(String id) {
 		return switch (id) {
 			case "good-old-times:klein_star_ein" -> 50_000;
@@ -52,9 +61,7 @@ public final class Ee2Emc {
 
 	/** The number the tooltip shows for the stack, however many items it has; 0 = no line. */
 	public static long tooltipValue(ItemStack stack) {
-		long points = kleinCapacity(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()) > 0
-				? stack.getOrDefault(Ee2Components.KLEIN_POINTS, 0L) : 0;
-		return tooltipValue(of(stack), points);
+		return tooltipValue(of(stack), kleinPoints(stack));
 	}
 
 	/** A Klein star with points shows them in place of its value; one worth 0 shows nothing, points or not. */

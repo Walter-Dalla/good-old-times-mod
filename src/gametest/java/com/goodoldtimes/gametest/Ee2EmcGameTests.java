@@ -57,6 +57,17 @@ public class Ee2EmcGameTests {
 		helper.succeed();
 	}
 
+	/** A star is told by its id: empty, it carries no component and is worth its whole base. */
+	@GameTest
+	public void anEmptyStarIsAStarWorthItsBase(GameTestHelper helper) {
+		helper.assertValueEqual(Ee2Emc.kleinCapacity("good-old-times:klein_star_ein"), 50000L, "capacity of the Ein");
+		helper.assertValueEqual(Ee2Emc.kleinCapacity("good-old-times:klein_star_omega"), 51200000L, "capacity of the Omega");
+		helper.assertValueEqual(Ee2Emc.kleinCapacity("minecraft:iron_ingot"), 0L, "capacity of an ingot");
+		helper.assertValueEqual(Ee2Emc.of("good-old-times:klein_star_ein", 0, 0, 0), 24576, "empty Ein");
+		helper.assertValueEqual(Ee2Emc.of("good-old-times:klein_star_ein", 50, 0, 0), 24, "Ein with 50 points");
+		helper.succeed();
+	}
+
 	@GameTest
 	public void theTagTellsFuelFromMatter(GameTestHelper helper) {
 		helper.assertTrue(Ee2Emc.isFuel(new ItemStack(Items.CHARCOAL)), "charcoal is fuel");

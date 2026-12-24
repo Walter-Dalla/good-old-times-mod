@@ -21,7 +21,7 @@ public final class TransmutationGrid {
 
 	/**
 	 * A stack put on the tablet. {@code value} is the EMC of one item (of a Klein star, as an object, not of
-	 * what it holds); {@code star}: it is a Klein star, with {@code points} of its {@code capacity}.
+	 * what it holds); {@code star}: its id is a Klein star's, empty or not, with {@code points} of its {@code capacity}.
 	 */
 	public record Piece(String id, int count, int damage, int value, boolean fuel, boolean star, long points, long capacity, boolean tome) {
 	}
