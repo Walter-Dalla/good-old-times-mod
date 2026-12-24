@@ -20,6 +20,7 @@ import com.goodoldtimes.forestry.storage.InfuserRule;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -33,6 +34,7 @@ import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -48,6 +50,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of Forestry's tools and other gear. */
@@ -202,6 +205,37 @@ public class ForestryGearGameTests {
 			breakBlock(helper, player, Blocks.DIRT);
 			onlyDrop(helper, ForestryGear.BROKEN_BRONZE_SHOVEL);
 		});
+	}
+
+	/** A shovel that breaks in the off hand, making a path, leaves its remains too; the main hand is not touched. */
+	@GameTest
+	public void offHandShovelLeavesItsRemains(GameTestHelper helper) {
+		withPlayer(helper, player -> {
+			helper.setBlock(BROKEN, Blocks.GRASS_BLOCK);
+			helper.setBlock(BROKEN.above(), Blocks.AIR);
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.TORCH, 3));
+			player.setItemInHand(InteractionHand.OFF_HAND, lastUse(ForestryGear.FORESTRY_BRONZE_SHOVEL));
+			BlockPos ground = helper.absolutePos(BROKEN);
+			player.gameMode.useItemOn(player, helper.getLevel(), player.getOffhandItem(), InteractionHand.OFF_HAND,
+					new BlockHitResult(Vec3.atCenterOf(ground).add(0, 0.5, 0), Direction.UP, ground, false));
+			helper.assertBlockPresent(Blocks.DIRT_PATH, BROKEN);
+			check(helper, player.getOffhandItem().isEmpty(), "the off hand holds " + player.getOffhandItem());
+			check(helper, player.getMainHandItem().is(Items.TORCH) && player.getMainHandItem().getCount() == 3, "the hand holds " + player.getMainHandItem());
+			onlyDrop(helper, ForestryGear.BROKEN_BRONZE_SHOVEL);
+		});
+	}
+
+	/** Only a player's tool leaves remains, as in the original. */
+	@GameTest
+	public void toolOfAMobLeavesNothing(GameTestHelper helper) {
+		Mob zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new BlockPos(2, 1, 3));
+		ItemStack pickaxe = lastUse(ForestryGear.FORESTRY_BRONZE_PICKAXE);
+		zombie.setItemSlot(EquipmentSlot.MAINHAND, pickaxe);
+		pickaxe.hurtAndBreak(1, zombie, EquipmentSlot.MAINHAND);
+		check(helper, zombie.getMainHandItem().isEmpty(), "the pickaxe did not break");
+		check(helper, helper.getEntities(EntityTypes.ITEM).isEmpty(), "on the ground: " + helper.getEntities(EntityTypes.ITEM));
+		zombie.discard();
+		helper.succeed();
 	}
 
 	/** A second pickaxe above the hand comes down into it, and the remains of the first still fall. */
