@@ -1,11 +1,15 @@
 package com.goodoldtimes.client.datagen;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.client.wirelessredstone.NeedleProperty;
 import com.goodoldtimes.client.wirelessredstone.WirelessDevicesClient;
 import com.goodoldtimes.wirelessredstone.WirelessDevices;
 import com.goodoldtimes.wirelessredstone.WirelessItems;
+import com.goodoldtimes.wirelessredstone.ether.NeedleRule;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
@@ -18,7 +22,9 @@ import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
+import net.minecraft.client.renderer.item.EmptyModel;
 import net.minecraft.client.renderer.item.ItemModel;
+import net.minecraft.client.renderer.item.RangeSelectItemModel;
 import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
@@ -85,7 +91,8 @@ final class WirelessDevicesData {
 		public void generateItemModels(ItemModelGenerators generators) {
 			generators.itemModelOutput.accept(WirelessDevices.REMOTE, ItemModelUtils.conditional(ItemModelUtils.isUsingItem(),
 					tinted(generators, "wireless_remote_on", "wireless_remote_tint"), tinted(generators, "wireless_remote", "wireless_remote_tint")));
-			generators.generateFlatItem(WirelessDevices.TRIANGULATOR, ModelTemplates.FLAT_ITEM);
+			generators.itemModelOutput.accept(WirelessDevices.TRIANGULATOR, ItemModelUtils.composite(
+					tinted(generators, "wireless_triangulator", "wireless_triangulator_tint"), needle(generators)));
 		}
 
 		/** The model {@code item/<texture>}: that texture as it is and {@code tint} over it, in the colour of the frequency. */
@@ -93,6 +100,19 @@ final class WirelessDevicesData {
 			Identifier model = ModelTemplates.TWO_LAYERED_ITEM.create(item(texture),
 					TextureMapping.layered(new Material(item(texture)), new Material(item(tint))), generators.modelOutput);
 			return ItemModelUtils.tintedModel(model, ItemModelUtils.constantTint(-1), new WirelessDevicesClient.FrequencyTint());
+		}
+
+		/** The drawing of the needle the property says, over the triangulator; nothing when there is no needle. */
+		private static ItemModel.Unbaked needle(ItemModelGenerators generators) {
+			String name = "wireless_triangulator_needle_";
+			List<RangeSelectItemModel.Entry> frames = new ArrayList<>();
+			for (int frame = 0; frame < NeedleRule.FRAMES; frame++) {
+				Identifier model = ModelTemplates.TWO_LAYERED_ITEM.create(item(name + frame), TextureMapping.layered(
+						new Material(item(name + "tip_" + frame)), new Material(item(name + "side_" + frame))), generators.modelOutput);
+				frames.add(ItemModelUtils.override(ItemModelUtils.tintedModel(model,
+						new WirelessDevicesClient.NeedleTint(true), new WirelessDevicesClient.NeedleTint(false)), frame));
+			}
+			return ItemModelUtils.rangeSelect(new NeedleProperty(), new EmptyModel.Unbaked(), frames);
 		}
 
 		private static Identifier item(String name) {

@@ -240,3 +240,5 @@ Diferenças do controle, por usar o "item em uso" do jogo: com ele ligado o joga
 - O cliente desconta o próprio olhar e move a agulha, uma por frequência, com a inércia de `NeedleRule`. O original em rede mandava o ângulo já com o olhar do jogador (`WA/AddonPacketHandler.java`, tipo 55).
 - "Grudado no jogador" é a resposta de `TriangulatorItem.Attached`, que a entidade do rastreador implementa.
 - Diferença: só tem agulha o triangulador cuja frequência o jogador leva. No original, também o que ele via num baú aberto ou na mão de outro.
+
+**Desenho do triangulador.** O modelo do item junta o anel, o degradê tingido pela frequência e um dos 104 desenhos da agulha, escolhido pela propriedade `good-old-times:wireless_needle` (`NeedleProperty`). Cada desenho são duas texturas brancas, a ponta e as costas com as laterais, porque cada parte tem a sua cor. `tools/textures/wirelessredstone.py` as escreve com a mesma conta de `NeedleRule`, e `WirelessDevicesDataTest` compara as duas ponto a ponto. Não existe o limite de 256 trianguladores diferentes que derrubava o original (`WA/TriangTexManager.java`, `processAllTextures`).

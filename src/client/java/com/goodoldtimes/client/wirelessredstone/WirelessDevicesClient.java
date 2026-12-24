@@ -13,7 +13,9 @@ import com.goodoldtimes.wirelessredstone.WirelessDevices;
 import com.goodoldtimes.wirelessredstone.WirelessFrequency;
 import com.goodoldtimes.wirelessredstone.ether.NeedleRule;
 import com.goodoldtimes.wirelessredstone.ether.NeedleRule.Needle;
+import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
@@ -34,21 +36,24 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Client side of the remote and the triangulator: the remote in the frequency screen, where it works
- * as well, the needles of the triangulators, and the tint of the frequency.
+ * as well, the needles of the triangulators, and the tints of the two.
  */
 public final class WirelessDevicesClient {
 	/** The needle of one frequency, the same in every triangulator tuned to it. */
 	private static final class Dial {
 		private Reading reading = Reading.OFF;
 		private Needle needle = Needle.STILL;
+		private int frame = NeedleProperty.NONE;
 
 		/** One tick, with the player looking to {@code yaw}. */
 		void tick(float yaw) {
 			if (!reading.isOn()) {
 				needle = needle.slowed();
+				frame = NeedleProperty.NONE;
 				return;
 			}
 			needle = needle.turnedTo(reading.direction().map(direction -> NeedleRule.target(direction, yaw)).orElseGet(() -> NeedleRule.anyAngle(RANDOM)));
+			frame = NeedleRule.frame(needle.angle());
 		}
 	}
 
@@ -61,6 +66,8 @@ public final class WirelessDevicesClient {
 
 	public static void register() {
 		Registry.register(BuiltInClientRegistries.ITEM_TINT_SOURCE_TYPE, GoodOldTimes.id("wireless_frequency"), FrequencyTint.MAP_CODEC);
+		Registry.register(BuiltInClientRegistries.ITEM_TINT_SOURCE_TYPE, GoodOldTimes.id("wireless_needle"), NeedleTint.MAP_CODEC);
+		Registry.register(BuiltInClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE, GoodOldTimes.id("wireless_needle"), NeedleProperty.MAP_CODEC);
 		WirelessDevices.nameColoursWith(WirelessFrequencyClient::colour);
 		FrequencyScreen.onRightClick(WirelessDevicesClient::pressInScreen);
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
@@ -85,6 +92,12 @@ public final class WirelessDevicesClient {
 			float yaw = client.player.getYRot();
 			DIALS.values().forEach(dial -> dial.tick(yaw));
 		}
+	}
+
+	/** The drawing of the needle on a frequency, or {@link NeedleProperty#NONE} when it is not drawn. */
+	static int needleFrame(int frequency) {
+		Dial dial = DIALS.get(frequency);
+		return dial == null ? NeedleProperty.NONE : dial.frame;
 	}
 
 	private static void pressInScreen() {
@@ -134,6 +147,28 @@ public final class WirelessDevicesClient {
 
 		@Override
 		public MapCodec<FrequencyTint> type() {
+			return MAP_CODEC;
+		}
+	}
+
+	/**
+	 * {@code good-old-times:wireless_needle}: the colour of a part of the needle, which depends on the
+	 * colour of the frequency but is not that colour.
+	 *
+	 * @param tip whether the part is the pointing half, and not the back and the sides
+	 */
+	public record NeedleTint(boolean tip) implements ItemTintSource {
+		public static final MapCodec<NeedleTint> MAP_CODEC = RecordCodecBuilder.mapCodec(instance -> instance.group(
+				Codec.BOOL.fieldOf("tip").forGetter(NeedleTint::tip)).apply(instance, NeedleTint::new));
+
+		@Override
+		public int calculate(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity owner) {
+			int colour = WirelessFrequencyClient.colour(WirelessFrequency.of(stack));
+			return tip ? NeedleRule.tipColour(colour) : NeedleRule.sideColour(colour);
+		}
+
+		@Override
+		public MapCodec<NeedleTint> type() {
 			return MAP_CODEC;
 		}
 	}

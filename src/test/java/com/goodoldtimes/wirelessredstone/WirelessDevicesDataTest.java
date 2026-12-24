@@ -3,6 +3,7 @@ package com.goodoldtimes.wirelessredstone;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -11,11 +12,14 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import javax.imageio.ImageIO;
+
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import com.goodoldtimes.wirelessredstone.ether.NeedleRule;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -89,6 +93,63 @@ class WirelessDevicesDataTest {
 		assertEquals("minecraft:using_item", model.get("property").getAsString());
 		assertTinted(model.getAsJsonObject("on_true"), "wireless_remote_on", "wireless_remote_tint");
 		assertTinted(model.getAsJsonObject("on_false"), "wireless_remote", "wireless_remote_tint");
+	}
+
+	/** The frequency tints the gradient, and the needle over it, when there is one, is one of the drawings of the rule. */
+	@Test
+	void theTriangulatorIsTheTintedDialUnderTheNeedle() throws IOException {
+		JsonArray layers = triangulator();
+		assertEquals(2, layers.size());
+		assertTinted(layers.get(0).getAsJsonObject(), "wireless_triangulator", "wireless_triangulator_tint");
+		JsonObject needle = layers.get(1).getAsJsonObject();
+		assertEquals("minecraft:range_dispatch", needle.get("type").getAsString());
+		assertEquals(NS + "wireless_needle", needle.get("property").getAsString());
+		assertEquals("minecraft:empty", needle.getAsJsonObject("fallback").get("type").getAsString());
+	}
+
+	/** Each drawing is two white pictures, with a pixel exactly where the rule paints that part, and the model shows the pair at its number. */
+	@Test
+	void everyNeedleFrameMatchesTheRule() throws IOException {
+		JsonArray entries = triangulator().get(1).getAsJsonObject().getAsJsonArray("entries");
+		assertEquals(104, NeedleRule.FRAMES);
+		assertEquals(NeedleRule.FRAMES, entries.size());
+		for (int frame = 0; frame < NeedleRule.FRAMES; frame++) {
+			String tip = "wireless_triangulator_needle_tip_" + frame;
+			String side = "wireless_triangulator_needle_side_" + frame;
+			byte[] pixels = NeedleRule.pixels(frame);
+			assertPaints(tip, pixels, NeedleRule.TIP);
+			assertPaints(side, pixels, NeedleRule.SIDE);
+			JsonObject entry = entries.get(frame).getAsJsonObject();
+			assertEquals(frame, entry.get("threshold").getAsDouble());
+			JsonObject model = entry.getAsJsonObject("model");
+			String name = "wireless_triangulator_needle_" + frame;
+			assertEquals(NS + "item/" + name, model.get("model").getAsString());
+			assertLayers(name, tip, side);
+			JsonArray tints = model.getAsJsonArray("tints");
+			assertEquals(2, tints.size(), name);
+			for (int layer = 0; layer < 2; layer++) {
+				JsonObject tint = tints.get(layer).getAsJsonObject();
+				assertEquals(NS + "wireless_needle", tint.get("type").getAsString(), name);
+				assertEquals(layer == 0, tint.get("tip").getAsBoolean(), name);
+			}
+		}
+	}
+
+	private static JsonArray triangulator() throws IOException {
+		JsonObject model = read(ASSETS.resolve("items/wireless_triangulator.json")).getAsJsonObject("model");
+		assertEquals("minecraft:composite", model.get("type").getAsString());
+		return model.getAsJsonArray("models");
+	}
+
+	private static void assertPaints(String texture, byte[] pixels, byte part) throws IOException {
+		BufferedImage image = ImageIO.read(TEXTURES.resolve("item/" + texture + ".png").toFile());
+		assertEquals(NeedleRule.SIZE, image.getWidth(), texture);
+		assertEquals(NeedleRule.SIZE, image.getHeight(), texture);
+		for (int i = 0; i < pixels.length; i++) {
+			int x = i % NeedleRule.SIZE;
+			int y = i / NeedleRule.SIZE;
+			assertEquals(pixels[i] == part ? 0xFFFFFFFF : 0, image.getRGB(x, y), texture + " at " + x + ", " + y);
+		}
 	}
 
 	private static void assertTinted(JsonObject model, String texture, String tint) throws IOException {

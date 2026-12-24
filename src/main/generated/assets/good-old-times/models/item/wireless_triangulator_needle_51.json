@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "good-old-times:item/wireless_triangulator_needle_tip_51",
+    "layer1": "good-old-times:item/wireless_triangulator_needle_side_51"
+  }
+}
