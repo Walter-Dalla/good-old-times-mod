@@ -389,6 +389,7 @@ public class Ee2TabletGameTests {
 		if (table.player.hasContainerOpen()) {
 			table.player.closeContainer();
 		}
+		table.menu.removed(table.player); // a second closing finds the slots empty
 		List<ItemStack> thrown = table.thrown();
 		for (Item item : items) {
 			check(helper, thrown.stream().filter(stack -> stack.is(item) && stack.getCount() == 3).count() == 1, item + " in " + thrown);
