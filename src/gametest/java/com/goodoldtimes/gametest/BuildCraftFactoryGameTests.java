@@ -31,6 +31,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.Ticket;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.TicketStorage;
@@ -40,6 +41,7 @@ import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.storage.TagValueInput;
 
 /** In-world checks of the mining well, the mining pipe, the frame and the quarry of BuildCraft Factory. */
 public class BuildCraftFactoryGameTests {
@@ -238,21 +240,45 @@ public class BuildCraftFactoryGameTests {
 	}
 
 	/**
-	 * A fed quarry in the frame phase, with two or more actions queued: the update tag carries the
-	 * queue's size (the save holds four values an action), and the save does not.
+	 * A fed quarry in the frame phase, with two or more actions queued: a block entity that loads the
+	 * update tag, as the client does, reads the queue's size (the save holds four values an action),
+	 * and the save does not carry it. Once the quarry digs, the tag has no size and 0 is read.
 	 */
 	@GameTest(structure = QUARRY_AREA, maxTicks = QUARRY_TICKS)
 	public void quarrySendsItsQueueSize(GameTestHelper helper) {
 		QuarryBlockEntity quarry = quarry(helper);
-		helper.succeedWhen(() -> {
-			CompoundTag saved = quarry.saveWithoutMetadata(helper.getLevel().registryAccess());
-			int size = saved.getIntArray("frameQueue").map(values -> values.length / 4).orElse(0);
-			check(helper, quarry.phase() == QuarryBlockEntity.Phase.FRAME && size >= 2, size + " actions queued in " + quarry.phase());
-			int sent = quarry.getUpdateTag(helper.getLevel().registryAccess()).getIntOr("queue_size", -1);
-			check(helper, sent == size && quarry.queuedCount() == size, "sent " + sent + ", read " + quarry.queuedCount() + ", queued " + size);
-			check(helper, !saved.contains("queue_size"), "the queue size is saved");
-			helper.setBlock(QUARRY, Blocks.AIR);
-		});
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, savedQueueSize(helper, quarry) >= 2, "fewer than two actions queued"))
+				.thenExecute(() -> {
+					int size = savedQueueSize(helper, quarry);
+					CompoundTag update = quarry.getUpdateTag(helper.getLevel().registryAccess());
+					check(helper, quarry.phase() == QuarryBlockEntity.Phase.FRAME, "the quarry is in " + quarry.phase());
+					check(helper, update.getIntOr("queue_size", -1) == size, "sent " + update + " with " + size + " queued");
+					int read = readFromUpdate(helper, quarry, update).queuedCount();
+					check(helper, read == size, "the client reads " + read + ", queued " + size);
+					check(helper, !quarry.saveWithoutMetadata(helper.getLevel().registryAccess()).contains("queue_size"), "the queue size is saved");
+				})
+				.thenWaitUntil(() -> check(helper, quarry.phase() == QuarryBlockEntity.Phase.DIG, "the quarry is still in " + quarry.phase()))
+				.thenExecute(() -> {
+					CompoundTag update = quarry.getUpdateTag(helper.getLevel().registryAccess());
+					check(helper, !update.contains("queue_size"), "a digging quarry sent " + update);
+					int read = readFromUpdate(helper, quarry, update).queuedCount();
+					check(helper, read == 0 && quarry.queuedCount() == 0, "digging, the client reads " + read + ", the server " + quarry.queuedCount());
+					helper.setBlock(QUARRY, Blocks.AIR);
+				})
+				.thenSucceed();
+	}
+
+	/** How many actions a save of the quarry holds in its frame queue. */
+	private static int savedQueueSize(GameTestHelper helper, QuarryBlockEntity quarry) {
+		return quarry.saveWithoutMetadata(helper.getLevel().registryAccess()).getIntArray("frameQueue").map(values -> values.length / 4).orElse(0);
+	}
+
+	/** A second block entity, in no level, that loaded {@code update} as the client does. */
+	private static QuarryBlockEntity readFromUpdate(GameTestHelper helper, QuarryBlockEntity quarry, CompoundTag update) {
+		QuarryBlockEntity client = new QuarryBlockEntity(quarry.getBlockPos(), quarry.getBlockState());
+		client.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), update));
+		return client;
 	}
 
 	/** A stone block inside the box is cleared by the frame phase, and nothing drops. */
