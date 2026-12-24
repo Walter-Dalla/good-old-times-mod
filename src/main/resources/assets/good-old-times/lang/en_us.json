@@ -1606,5 +1606,9 @@
 	"gui.good-old-times.wireless.names": "Named frequencies",
 	"gui.good-old-times.wireless.lumar": "Lumar that pays",
 	"gui.good-old-times.wireless.previous_lumar": "Previous lumar",
-	"gui.good-old-times.wireless.next_lumar": "Next lumar"
+	"gui.good-old-times.wireless.next_lumar": "Next lumar",
+	"block.good-old-times.project_table": "Project Table",
+	"container.good-old-times.project_table": "Project Table",
+	"advancements.good-old-times.redpower.project_table.title": "Organised Workbench",
+	"advancements.good-old-times.redpower.project_table.description": "Build a project table"
 }

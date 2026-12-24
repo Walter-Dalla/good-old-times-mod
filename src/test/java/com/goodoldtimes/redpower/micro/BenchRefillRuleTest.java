@@ -7,6 +7,8 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.goodoldtimes.redpower.micro.BenchRefillRule.Move;
 import com.goodoldtimes.redpower.micro.BenchRefillRule.Stack;
 import java.util.List;
+import java.util.Objects;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -35,7 +37,7 @@ class BenchRefillRuleTest {
 		return slots;
 	}
 
-	/** Crafts, each taking one of every ingredient, until the shift-craft stops; returns how many. */
+	/** Crafts, each taking one of every ingredient, until the shift-craft stops; an empty grid makes nothing. Returns how many. */
 	private static int shiftCraft(Stack[] grid, Stack[] stock, Stack result, int maxStackSize) {
 		int limit = BenchRefillRule.shiftCraftLimit(maxStackSize);
 		int crafts = 0;
@@ -50,7 +52,8 @@ class BenchRefillRuleTest {
 				stock[move.stock()] = less(spare);
 			}
 			crafts++;
-		} while (BenchRefillRule.shiftCraftGoesOn(crafts * result.count(), limit, BenchRefillRule.lastUse(grid, stock), result, result));
+		} while (BenchRefillRule.shiftCraftGoesOn(crafts * result.count(), limit, BenchRefillRule.lastUse(grid, stock),
+				Stream.of(grid).allMatch(Objects::isNull) ? null : result, result));
 		return crafts;
 	}
 
@@ -118,6 +121,7 @@ class BenchRefillRuleTest {
 		// One craft, whatever the last use says; then the grid is empty and makes nothing.
 		assertFalse(BenchRefillRule.shiftCraftGoesOn(1, limit, BenchRefillRule.lastUse(grid(), stock()), null, some("button", 1)));
 		assertEquals(List.of(), BenchRefillRule.afterTake(grid, grid(), stock()));
+		assertEquals(1, shiftCraft(grid, stock(), some("button", 1), 64), "one craft happens");
 	}
 
 	@Test
