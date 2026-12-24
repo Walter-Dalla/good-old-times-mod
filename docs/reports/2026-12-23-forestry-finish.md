@@ -16,7 +16,7 @@ Lanes (19, seven waves, 67 items; item 67, the EMC values, had nothing to do bec
 - No test, check or lint left red. Final QA at 07e1a069: `./gradlew build` exit 0, 5218 JUnit tests, 1817 gametests; data generation with no drift; texture, sprite, lang, copied-text and tool checks exit 0; bee rules (300000 cases) and backpack rules (410000) with 0 differences from the original, planted faults caught.
 - After it, only the test of QA-final-01 and docs. Full build on 9bdc52d0: exit 0, 5218 JUnit tests, 1818 gametests.
 - `runClientGameTest` was not run: no portal file changed.
-- Conflicts: only lang, generated files and recipe counts pinned in tests (sum of both sides).
+- Conflicts: lang and generated files, recipe counts pinned in tests (sum of both sides), and `ForestryBeeFlowGameTests` (both sides kept).
 - One integration build was red (glacial bee test): the test world is a desert, hot once the climate tags existed. The test now sets its biome.
 - Two PortalGun gametests failed by chance, about 0.2 % per run (random pull against 200 ticks). Limit raised to 1500; not caused by this run.
 - `test_propose_sprites.py` was red from the lane that added `tools/textures/forestry.py` until the last wave, unnoticed because no build runs it. Fixed.
