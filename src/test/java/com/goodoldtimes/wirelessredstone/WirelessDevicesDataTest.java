@@ -36,6 +36,7 @@ class WirelessDevicesDataTest {
 	static Stream<Arguments> names() {
 		return Stream.of(
 				Arguments.of("item.good-old-times.wireless_remote", "Wireless Remote", "Controle Remoto Sem Fio"),
+				Arguments.of("item.good-old-times.wireless_triangulator", "Wireless Triangulator", "Triangulador Sem Fio"),
 				Arguments.of("item.good-old-times.wireless_device.tuned", "%s %s", "%s %s"),
 				Arguments.of("item.good-old-times.wireless_device.coloured", "%1$s %2$s %3$s", "%2$s %1$s %3$s"));
 	}
@@ -62,7 +63,9 @@ class WirelessDevicesDataTest {
 	/** Recipe, which is also the item made, pattern and what each letter stands for. */
 	static Stream<Arguments> recipes() {
 		return Stream.of(
-				Arguments.of("wireless_remote", List.of("t", "b"), Map.of("t", NS + "wireless_transceiver", "b", "minecraft:stone_button")));
+				Arguments.of("wireless_remote", List.of("t", "b"), Map.of("t", NS + "wireless_transceiver", "b", "minecraft:stone_button")),
+				Arguments.of("wireless_triangulator", List.of(" i ", "iti", " i "),
+						Map.of("i", "minecraft:iron_ingot", "t", NS + "wireless_transceiver")));
 	}
 
 	@ParameterizedTest

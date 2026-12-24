@@ -1648,5 +1648,6 @@
 	"item.good-old-times.microblock.column_3": "Coluna de %s (6/8)",
 	"item.good-old-times.wireless_remote": "Controle Remoto Sem Fio",
 	"item.good-old-times.wireless_device.tuned": "%s %s",
-	"item.good-old-times.wireless_device.coloured": "%2$s %1$s %3$s"
+	"item.good-old-times.wireless_device.coloured": "%2$s %1$s %3$s",
+	"item.good-old-times.wireless_triangulator": "Triangulador Sem Fio"
 }

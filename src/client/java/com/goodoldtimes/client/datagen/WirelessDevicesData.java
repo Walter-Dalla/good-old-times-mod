@@ -55,6 +55,9 @@ final class WirelessDevicesData {
 					shaped(RecipeCategory.REDSTONE, WirelessDevices.REMOTE).pattern("t").pattern("b")
 							.define('t', WirelessItems.WIRELESS_TRANSCEIVER).define('b', Items.STONE_BUTTON)
 							.unlockedBy("has_wireless_transceiver", has(WirelessItems.WIRELESS_TRANSCEIVER)).save(output, key("wireless_remote"));
+					shaped(RecipeCategory.REDSTONE, WirelessDevices.TRIANGULATOR).pattern(" i ").pattern("iti").pattern(" i ")
+							.define('i', Items.IRON_INGOT).define('t', WirelessItems.WIRELESS_TRANSCEIVER)
+							.unlockedBy("has_wireless_transceiver", has(WirelessItems.WIRELESS_TRANSCEIVER)).save(output, key("wireless_triangulator"));
 				}
 			};
 		}
@@ -82,6 +85,7 @@ final class WirelessDevicesData {
 		public void generateItemModels(ItemModelGenerators generators) {
 			generators.itemModelOutput.accept(WirelessDevices.REMOTE, ItemModelUtils.conditional(ItemModelUtils.isUsingItem(),
 					tinted(generators, "wireless_remote_on", "wireless_remote_tint"), tinted(generators, "wireless_remote", "wireless_remote_tint")));
+			generators.generateFlatItem(WirelessDevices.TRIANGULATOR, ModelTemplates.FLAT_ITEM);
 		}
 
 		/** The model {@code item/<texture>}: that texture as it is and {@code tint} over it, in the colour of the frequency. */

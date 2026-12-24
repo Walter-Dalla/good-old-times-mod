@@ -1,12 +1,23 @@
 package com.goodoldtimes.client.wirelessredstone;
 
+import java.util.Map;
+import java.util.Random;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.random.RandomGenerator;
+
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.wirelessredstone.DevicePayloads.NeedlePayload;
+import com.goodoldtimes.wirelessredstone.DevicePayloads.Reading;
 import com.goodoldtimes.wirelessredstone.RemoteItem;
 import com.goodoldtimes.wirelessredstone.WirelessDevices;
 import com.goodoldtimes.wirelessredstone.WirelessFrequency;
+import com.goodoldtimes.wirelessredstone.ether.NeedleRule;
+import com.goodoldtimes.wirelessredstone.ether.NeedleRule.Needle;
 import com.mojang.serialization.MapCodec;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 
@@ -23,9 +34,28 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Client side of the remote and the triangulator: the remote in the frequency screen, where it works
- * as well, and the tint of the frequency.
+ * as well, the needles of the triangulators, and the tint of the frequency.
  */
 public final class WirelessDevicesClient {
+	/** The needle of one frequency, the same in every triangulator tuned to it. */
+	private static final class Dial {
+		private Reading reading = Reading.OFF;
+		private Needle needle = Needle.STILL;
+
+		/** One tick, with the player looking to {@code yaw}. */
+		void tick(float yaw) {
+			if (!reading.isOn()) {
+				needle = needle.slowed();
+				return;
+			}
+			needle = needle.turnedTo(reading.direction().map(direction -> NeedleRule.target(direction, yaw)).orElseGet(() -> NeedleRule.anyAngle(RANDOM)));
+		}
+	}
+
+	private static final RandomGenerator RANDOM = new Random();
+	/** By frequency, those the server told of; emptied on leaving it. */
+	private static final Map<Integer, Dial> DIALS = new ConcurrentHashMap<>();
+
 	private WirelessDevicesClient() {
 	}
 
@@ -43,7 +73,18 @@ public final class WirelessDevicesClient {
 				});
 			}
 		});
+		ClientPlayNetworking.registerGlobalReceiver(NeedlePayload.TYPE,
+				(payload, context) -> DIALS.computeIfAbsent(payload.frequency(), frequency -> new Dial()).reading = payload.reading());
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> DIALS.clear());
+		ClientTickEvents.END_CLIENT_TICK.register(WirelessDevicesClient::tickNeedles);
 		ClientTickEvents.START_CLIENT_TICK.register(WirelessDevicesClient::tickRemote);
+	}
+
+	private static void tickNeedles(Minecraft client) {
+		if (client.player != null && !client.isPaused()) {
+			float yaw = client.player.getYRot();
+			DIALS.values().forEach(dial -> dial.tick(yaw));
+		}
 	}
 
 	private static void pressInScreen() {

@@ -24,6 +24,7 @@ public final class WirelessDevices {
 
 	public static final RemoteItem REMOTE = CoreItems.register("wireless_remote", RemoteItem::new,
 			device().component(DataComponents.USE_EFFECTS, NO_SLOWDOWN));
+	public static final TriangulatorItem TRIANGULATOR = CoreItems.register("wireless_triangulator", TriangulatorItem::new, device());
 
 	private static final String NAME_KEY = "item.good-old-times.wireless_device.";
 	/** The colour of a frequency, or {@link Ether#NO_COLOUR}; only a client, which draws the names, knows them. */
@@ -38,8 +39,10 @@ public final class WirelessDevices {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(CoreCreativeTab.Tab.WIRELESS_REDSTONE, REMOTE);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.WIRELESS_REDSTONE, REMOTE, TRIANGULATOR);
+		DevicePayloads.register();
 		RemoteItem.register();
+		TriangulatorItem.register();
 	}
 
 	private static Item.Properties device() {

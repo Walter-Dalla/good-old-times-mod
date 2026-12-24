@@ -233,3 +233,10 @@ Os dois aparelhos de mão que não são entidades: `RemoteItem` e `TriangulatorI
 - Desenho: aceso em uso, com a parte de baixo tingida pela cor da frequência, branca quando não há cor. O original pintava os 30 ícones ao iniciar (`WA/RemoteTexManager.java`).
 
 Diferenças do controle, por usar o "item em uso" do jogo: com ele ligado o jogador não bate nem minera, e o botão apertado sobre uma alavanca não a vira de novo a cada 4 tiques. Fechar a tela da frequência com o botão ainda apertado desliga o controle.
+
+**Triangulador.** As regras da agulha estão em "Triangulador", acima; aqui, quem faz o quê.
+
+- A cada tique o servidor lê, para cada frequência que o jogador leva num triangulador (inventário e cursor), a direção no mundo para onde os emissores puxam, e manda só o que mudou: `good-old-times:wireless_needle`, com a frequência, se há agulha e a direção, se houver. Um aparelho portátil entra pela posição da entidade cujo UUID é a chave dele no éter.
+- O cliente desconta o próprio olhar e move a agulha, uma por frequência, com a inércia de `NeedleRule`. O original em rede mandava o ângulo já com o olhar do jogador (`WA/AddonPacketHandler.java`, tipo 55).
+- "Grudado no jogador" é a resposta de `TriangulatorItem.Attached`, que a entidade do rastreador implementa.
+- Diferença: só tem agulha o triangulador cuja frequência o jogador leva. No original, também o que ele via num baú aberto ou na mão de outro.

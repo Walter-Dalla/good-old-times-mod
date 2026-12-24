@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "t": "good-old-times:wireless_transceiver"
+  },
+  "pattern": [
+    " i ",
+    "iti",
+    " i "
+  ],
+  "result": {
+    "id": "good-old-times:wireless_triangulator"
+  }
+}
