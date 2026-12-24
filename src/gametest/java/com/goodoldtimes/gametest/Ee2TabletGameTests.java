@@ -603,6 +603,17 @@ public class Ee2TabletGameTests {
 		helper.succeed();
 	}
 
+	/** With energy for ten: were the click let through, the game would throw all ten and stop, so this test fails instead of hanging. */
+	@GameTest
+	public void throwingAResultIsRefused(GameTestHelper helper) {
+		try (Table table = open(helper, 10, Lock.MATTER, Items.COBBLESTONE)) {
+			table.click(table.result(Items.COBBLESTONE), 1, ContainerInput.THROW);
+			List<ItemStack> thrown = table.thrown();
+			check(helper, table.state().latent() == 10 && thrown.isEmpty(), "latent " + table.state().latent() + ", thrown " + total(thrown, Items.COBBLESTONE));
+		}
+		helper.succeed();
+	}
+
 	@GameTest
 	public void aShiftClickOutOfAnInputLosesNothing(GameTestHelper helper) {
 		try (Table table = open(helper, 0, Lock.NONE)) {
