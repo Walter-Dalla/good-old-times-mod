@@ -90,14 +90,14 @@ class QuarryRenderGeometryTest {
 		}
 	}
 
-	/** One frame action every 18 ticks (25 MJ, so 1.39 MJ a tick) keeps the laser at the one texture the renderer draws; twice that does not. */
+	/** One frame action every 18 ticks (25 MJ, so 1.39 MJ a tick) keeps the laser at its weakest texture; twice that does not. */
 	@Test
 	void theRobotsLaserStaysAtItsWeakestOnAFewEngines() {
-		assertEquals(0, strongestLaser(18));
-		assertTrue(strongestLaser(9) > 0);
+		assertEquals(1, strongestLaser(18));
+		assertTrue(strongestLaser(9) > 1);
 	}
 
-	/** The highest energy laser index of a frame phase in empty air whose store gets the MJ of one action every {@code period} ticks. */
+	/** The highest energy laser texture number of a frame phase in empty air whose store gets the MJ of one action every {@code period} ticks. */
 	private static int strongestLaser(int period) {
 		QuarryFrameBuild.Cells air = new QuarryFrameBuild.Cells() {
 			@Override
@@ -125,8 +125,8 @@ class QuarryRenderGeometryTest {
 			}
 			store.tick(tick, () -> build.work(store, air));
 			build.tick(air);
-			average.push(BuilderRenderer.power(build.queued().size()));
-			strongest = Math.max(strongest, BuilderRenderer.energyLevel(average.mean()));
+			average.push(RobotBeamGeometry.power(build.queued().size()));
+			strongest = Math.max(strongest, RobotBeamGeometry.level(average.mean()));
 		}
 		return strongest;
 	}

@@ -7,7 +7,6 @@ import java.util.WeakHashMap;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.BuilderBlockEntity;
-import com.goodoldtimes.buildcraft.builders.BuildRobot;
 import com.goodoldtimes.buildcraft.builders.Box;
 import com.goodoldtimes.buildcraft.factory.QuarryArea;
 import com.goodoldtimes.buildcraft.factory.QuarryArea.Cell;
@@ -50,7 +49,7 @@ import org.jspecify.annotations.Nullable;
  * on the client clock), and, while it has a target, its energy laser from the robot to the target
  * cell's centre. The laser's texture grows with the robot's queue, by the mean of its last 100
  * ticks, as the original's: {@code energy_laser_1} up to a quarter full, then {@code _2},
- * {@code _3} and {@code _4}.</li>
+ * {@code _3} and {@code _4}, and the texture runs along the beam ({@link RobotBeamGeometry}).</li>
  * </ul>
  * Lines and lasers are the original laser model: a box one pixel thick and one block long repeated
  * along the line, the last one cut to what remains.
@@ -62,42 +61,37 @@ public class BuilderRenderer implements BlockEntityRenderer<BuilderBlockEntity, 
 	private static final Identifier STRIPES = GoodOldTimes.id("textures/entity/factory/laser_stripes.png");
 	private static final Identifier PATH_STRIPES = GoodOldTimes.id("textures/entity/factory/path_stripes.png");
 	private static final Identifier ROBOT = GoodOldTimes.id("textures/entity/factory/builder_robot.png");
-	private static final Identifier[] ENERGY_LASERS = {laser(1), laser(2), laser(3), laser(4)};
-	/** Size of the textures of the energy laser and of the path, in pixels. */
+	private static final Identifier[] ENERGY_LASERS = {energyLaser(1), energyLaser(2), energyLaser(3), energyLaser(4)};
+	/** Size of the path's texture, in pixels. */
 	private static final int SHEET_WIDTH = 64;
 	private static final int SHEET_HEIGHT = 32;
 	/** Shortest last piece of a line drawn. */
 	private static final float MIN_REST = 1.0e-4F;
 
-	private final ModelPart beam;
+	/** One block of the path's line; its texture does not run, as in the original. */
+	private final ModelPart pathBeam;
 	/** The laser's power while each builder has its robot. Weak: a builder that leaves the world takes its own with it. */
 	private final Map<BuilderBlockEntity, PowerAverage> averages = new WeakHashMap<>();
 
 	public BuilderRenderer(BlockEntityRendererProvider.Context context) {
-		this.beam = beam();
+		this.pathBeam = pathBeam();
 	}
 
 	/** The energy laser's texture, 1 (weakest) to 4. */
 	static Identifier laser(int level) {
+		return ENERGY_LASERS[level - 1];
+	}
+
+	private static Identifier energyLaser(int level) {
 		return GoodOldTimes.id("textures/entity/silicon/energy_laser_" + level + ".png");
 	}
 
-	/** One block of laser along +x, one pixel thick, centred on the x axis. */
-	static ModelPart beam() {
+	/** One block of line along +x, one pixel thick, centred on the x axis. */
+	private static ModelPart pathBeam() {
 		MeshDefinition mesh = new MeshDefinition();
 		mesh.getRoot().addOrReplaceChild("beam", CubeListBuilder.create().texOffs(0, 0).addBox(0.0F, -0.5F, -0.5F, 16.0F, 1.0F, 1.0F),
 				PartPose.ZERO);
 		return LayerDefinition.create(mesh, SHEET_WIDTH, SHEET_HEIGHT).bakeRoot();
-	}
-
-	/** The laser's power in a tick with {@code queued} actions: the queue's fill times four. */
-	static float power(int queued) {
-		return (float) queued / BuildRobot.MAX_QUEUED * 4.0F;
-	}
-
-	/** Index in {@link #ENERGY_LASERS} for a mean power: the assembly laser's thresholds. */
-	static int energyLevel(float meanPower) {
-		return LaserRenderer.textureLevel(meanPower) - 1;
 	}
 
 	@Override
@@ -134,7 +128,7 @@ public class BuilderRenderer implements BlockEntityRenderer<BuilderBlockEntity, 
 		}
 		PowerAverage average = averages.computeIfAbsent(builder, key -> new PowerAverage());
 		if (level != null) {
-			average.advance(level.getGameTime(), power(builder.queued()));
+			average.advance(level.getGameTime(), RobotBeamGeometry.power(builder.queued()));
 		}
 		QuarryArea area = new QuarryArea(box.xMin(), box.yMin(), box.zMin(), box.xMax(), box.yMax(), box.zMax());
 		double time = level == null ? 0.0 : level.getGameTime() + (double) partialTicks;
@@ -150,7 +144,8 @@ public class BuilderRenderer implements BlockEntityRenderer<BuilderBlockEntity, 
 		if (target != null) {
 			state.beamFrom = new Vec3(centre[0] - pos.getX(), centre[1] - pos.getY(), centre[2] - pos.getZ());
 			state.beamTo = centre(target, pos);
-			state.energyLevel = energyLevel(average.mean());
+			state.beamLevel = RobotBeamGeometry.level(average.mean());
+			state.beamStage = RobotBeamGeometry.stage(time);
 		}
 	}
 
@@ -170,12 +165,12 @@ public class BuilderRenderer implements BlockEntityRenderer<BuilderBlockEntity, 
 		boxes(collector, poseStack, ROBOT, state.robot);
 		RenderType stripes = RenderTypes.entitySolid(PATH_STRIPES);
 		for (Vec3[] line : state.path) {
-			line(collector, poseStack, beam, stripes, line[0], line[1]);
+			line(collector, poseStack, pathBeam, stripes, line[0], line[1]);
 		}
 		Vec3 from = state.beamFrom;
 		Vec3 to = state.beamTo;
 		if (from != null && to != null) {
-			line(collector, poseStack, beam, RenderTypes.entitySolid(ENERGY_LASERS[state.energyLevel]), from, to);
+			line(collector, poseStack, LaserRenderer.beam(state.beamStage), RenderTypes.entitySolid(laser(state.beamLevel)), from, to);
 		}
 	}
 
@@ -267,7 +262,8 @@ public class BuilderRenderer implements BlockEntityRenderer<BuilderBlockEntity, 
 		/** Ends of the robot's laser, relative to the builder; null when there is none. */
 		public @Nullable Vec3 beamFrom;
 		public @Nullable Vec3 beamTo;
-		/** Index of the robot laser's texture. */
-		public int energyLevel;
+		/** Texture number of the robot's laser, 1 to 4, and the place of its running texture. */
+		public int beamLevel = 1;
+		public int beamStage;
 	}
 }
