@@ -19,11 +19,15 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -45,6 +49,11 @@ import net.minecraft.world.phys.Vec3;
 public class WirelessTrackerGameTests {
 	private static final State READY = new State(null, false, 0);
 	private static final BlockPos PIG = new BlockPos(5, 2, 4);
+
+	/** Holds a chunk loaded and running. */
+	private static final TicketType HELD = Registry.register(BuiltInRegistries.TICKET_TYPE,
+			Identifier.fromNamespaceAndPath("good-old-times-gametest", "tracker_held"),
+			new TicketType(TicketType.NO_TIMEOUT, TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION));
 
 	static {
 		WirelessTestKit.register();
@@ -364,6 +373,99 @@ public class WirelessTrackerGameTests {
 		player.level().getChunkSource().move(player);
 	}
 
+	/** The tracker is out of the overworld in the very call that takes the player away, and the frequency never blinks. */
+	@GameTest(maxTicks = CHUNK_TICKS)
+	public void theTrackerFollowsAPlayerToTheNether(GameTestHelper helper) {
+		int frequency = 4613;
+		ServerLevel nether = Objects.requireNonNull(helper.getLevel().getServer().getLevel(Level.NETHER));
+		floor(helper);
+		ServerPlayer player = thrower(helper);
+		TrackerEntity tracker = on(helper, player, frequency);
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, player.getUUID().equals(tracker.attachedTo()), "it did not hold on"))
+				.thenExecuteAfter(1, () -> {
+					player.teleportTo(nether, 4700.5, 100.0, 4700.5, Set.of(), 0.0F, 0.0F, false);
+					check(helper, tracker.isRemoved(), "the tracker stayed behind");
+					frequencyIs(helper, frequency, true);
+				})
+				.thenWaitUntil(() -> isOn(helper, nether, tracker, player))
+				.thenExecuteAfter(3, () -> frequencyIs(helper, frequency, true))
+				.thenSucceed();
+	}
+
+	/** Dead in the Nether, the player comes back in the overworld, and the tracker with them. */
+	@GameTest(maxTicks = CHUNK_TICKS)
+	public void aRespawnInAnotherDimensionBringsIt(GameTestHelper helper) {
+		int frequency = 4614;
+		ServerLevel overworld = helper.getLevel();
+		ServerLevel nether = Objects.requireNonNull(overworld.getServer().getLevel(Level.NETHER));
+		ServerPlayer player = thrower(helper);
+		TrackerEntity[] tracker = new TrackerEntity[1];
+		ServerPlayer[] back = {player};
+		helper.runBeforeTestEnd(() -> overworld.getServer().getPlayerList().remove(back[0]));
+		player.teleportTo(nether, 5500.5, 100.0, 5500.5, Set.of(), 0.0F, 0.0F, false);
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, nether.isPositionEntityTicking(player.blockPosition()), "the Nether does not run there"))
+				.thenExecute(() -> tracker[0] = on(helper, player, frequency))
+				.thenWaitUntil(() -> check(helper, player.getUUID().equals(tracker[0].attachedTo()), "it did not hold on"))
+				.thenExecute(() -> player.remove(Entity.RemovalReason.KILLED))
+				.thenExecuteAfter(3, () -> {
+					frequencyIs(helper, frequency, false);
+					back[0] = overworld.getServer().getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
+					check(helper, back[0].level() == overworld, "the player came back in " + back[0].level());
+					check(helper, tracker[0].isRemoved(), "the tracker stayed in the Nether");
+				})
+				.thenWaitUntil(() -> isOn(helper, overworld, tracker[0], back[0]))
+				.thenWaitUntil(() -> frequencyIs(helper, frequency, true))
+				.thenSucceed();
+	}
+
+	/** The pig went to the Nether while the tracker was not in the world: read back, the tracker goes after it. */
+	@GameTest(maxTicks = CHUNK_TICKS)
+	public void readBackItGoesToTheDimensionItsTargetIsIn(GameTestHelper helper) {
+		int frequency = 4615;
+		ServerLevel nether = Objects.requireNonNull(helper.getLevel().getServer().getLevel(Level.NETHER));
+		Vec3 there = new Vec3(6300.5, 100.0, 6300.5);
+		hold(helper, nether, there, 2);
+		floor(helper);
+		Mob pig = pig(helper);
+		TrackerEntity tracker = launch(helper, new Vec3(3.9, 2.6, 4.5), new Vec3(0.3, 0.0, 0.0), frequency);
+		CompoundTag[] tag = new CompoundTag[1];
+		TrackerEntity[] read = new TrackerEntity[1];
+		Entity[] moved = new Entity[1];
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, nether.isPositionEntityTicking(BlockPos.containing(there)), "the Nether does not run there"))
+				.thenWaitUntil(() -> check(helper, tracker.attachedTo() != null, "it did not hold on"))
+				.thenExecute(() -> {
+					tag[0] = saved(helper, tracker);
+					tracker.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+					moved[0] = Objects.requireNonNull(pig.teleport(new TeleportTransition(nether, there, Vec3.ZERO, 0.0F, 0.0F, TeleportTransition.DO_NOTHING)));
+					helper.runBeforeTestEnd(moved[0]::discard);
+					read[0] = read(helper, tag[0]);
+					read[0].tick();
+					check(helper, read[0].isRemoved(), "its first tick left it in the overworld");
+				})
+				.thenWaitUntil(() -> isOn(helper, nether, read[0], moved[0]))
+				.thenWaitUntil(() -> frequencyIs(helper, frequency, true))
+				.thenSucceed();
+	}
+
+	/** The tracker that came out in {@code level} under the UUID of {@code tracker} holds on to {@code target}, and is beside it. */
+	private static void isOn(GameTestHelper helper, ServerLevel level, TrackerEntity tracker, Entity target) {
+		check(helper, level.getEntity(tracker.getUUID()) instanceof TrackerEntity, "the tracker is not in " + level);
+		TrackerEntity found = (TrackerEntity) Objects.requireNonNull(level.getEntity(tracker.getUUID()));
+		helper.runBeforeTestEnd(found::discard);
+		check(helper, target.getUUID().equals(found.attachedTo()), "it let go on the way");
+		check(helper, found.distanceTo(target) < 3.0F, "it is " + found.distanceTo(target) + " blocks away");
+	}
+
+	/** Holds the chunk of a place until the test ends; with radius 2 its entities run, with radius 0 only the chunk itself is there. */
+	private static void hold(GameTestHelper helper, ServerLevel level, Vec3 at, int radius) {
+		ChunkPos chunk = ChunkPos.containing(BlockPos.containing(at));
+		level.getChunkSource().addTicketWithRadius(HELD, chunk, radius);
+		helper.runBeforeTestEnd(() -> level.getChunkSource().removeTicketWithRadius(HELD, chunk, radius));
+	}
+
 	/** A tracker about to hold on to a player. */
 	private static TrackerEntity on(GameTestHelper helper, ServerPlayer player, int frequency) {
 		TrackerEntity tracker = TrackerEntity.launch(player.level(), player.position().add(0.0, 0.8, 0.0), Vec3.ZERO, frequency);
@@ -382,6 +484,10 @@ public class WirelessTrackerGameTests {
 	private static TrackerEntity reloaded(GameTestHelper helper, TrackerEntity tracker) {
 		CompoundTag tag = saved(helper, tracker);
 		tracker.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+		return read(helper, tag);
+	}
+
+	private static TrackerEntity read(GameTestHelper helper, CompoundTag tag) {
 		TrackerEntity read = new TrackerEntity(WirelessEntities.TRACKER, helper.getLevel());
 		read.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
 		helper.getLevel().addFreshEntity(read);
