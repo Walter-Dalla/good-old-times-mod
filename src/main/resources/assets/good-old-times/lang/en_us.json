@@ -1542,5 +1542,10 @@
 	"item.good-old-times.gem_of_eternal_density": "Gem of Eternal Density",
 	"item.good-old-times.black_hole_band": "Black Hole Band",
 	"item.good-old-times.void_ring": "Void Ring",
-	"tooltip.good-old-times.ee2.emc": "EMC: %s"
+	"tooltip.good-old-times.ee2.emc": "EMC: %s",
+	"item.good-old-times.philosophers_stone": "Philosopher's Stone",
+	"message.good-old-times.ee2.stone_mode.cube": "Philosopher's Stone: cube mode",
+	"message.good-old-times.ee2.stone_mode.line": "Philosopher's Stone: line mode",
+	"message.good-old-times.ee2.stone_mode.panel": "Philosopher's Stone: panel mode",
+	"message.good-old-times.ee2.klein_points": "Klein Star: %s EMC"
 }

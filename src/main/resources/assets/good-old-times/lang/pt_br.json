@@ -1542,5 +1542,10 @@
 	"item.good-old-times.gem_of_eternal_density": "Gema da Densidade Eterna",
 	"item.good-old-times.black_hole_band": "Anel do Buraco Negro",
 	"item.good-old-times.void_ring": "Anel do Vácuo",
-	"tooltip.good-old-times.ee2.emc": "EMC: %s"
+	"tooltip.good-old-times.ee2.emc": "EMC: %s",
+	"item.good-old-times.philosophers_stone": "Pedra Filosofal",
+	"message.good-old-times.ee2.stone_mode.cube": "Pedra Filosofal: modo cubo",
+	"message.good-old-times.ee2.stone_mode.line": "Pedra Filosofal: modo linha",
+	"message.good-old-times.ee2.stone_mode.panel": "Pedra Filosofal: modo painel",
+	"message.good-old-times.ee2.klein_points": "Estrela de Klein: %s EMC"
 }
