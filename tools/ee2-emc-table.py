@@ -5,13 +5,17 @@ Usage (from the repository root, or any folder):
     python3 -I tools/ee2-emc-table.py [--reference <dir>] [--minecraft-jar <jar>]          write the table
     python3 -I tools/ee2-emc-table.py [--reference <dir>] [--minecraft-jar <jar>] --check  write nothing; exit 1
                                                                                            if a committed file differs
+    python3 -I tools/ee2-emc-table.py [--reference <dir>] [--minecraft-jar <jar>] --candidates   print the items that
+                                                                                           have a recipe and no value
 
 <dir> holds decompiled-named/ and original/ (default <repo>/.reference/ftb-retro; an agent worktree has none, so
 pass the main checkout's folder). When it is absent the tool says so and exits 0. The jar defaults to the common jar
-of this Minecraft version in the .gradle/loom-cache of the checkout that holds the reference.
+of this Minecraft version in the .gradle/loom-cache of the checkout that holds the reference; the common item tags
+(c:) come from the Fabric API jar in the Gradle cache of the user.
 
 Runs tools/extract/ee2-emc.py into a temporary folder, applies tools/tables/ee2-emc.json and writes
-src/main/resources/data/good-old-times/ee2/emc.json, one id per line, sorted:
+src/main/resources/data/good-old-times/ee2/emc.json, one id per line, sorted, and beside it no_emc.json, the sorted
+list of the project's items that have no value:
     {"<id>": {"emc": <int above 0>, "order": [<1.2.5 numeric id>, <meta>], "listed": <bool>}}
 "order" is the place of the entry in the original's scan of results; "listed" says whether that scan reaches it.
 
@@ -20,6 +24,7 @@ tools/tables/ee2-emc.json (curated by hand, reviewed):
     removed                 ids of the pack's table that ship without a value
     ee2                     the original's own entries -> id of the project
     awaiting                the original's own entries whose block the project does not have yet (printed, not written)
+    derived                 raw materials the pack gives no value: they get the cost of their cheapest recipe
     planned_without_value   ids without a value that a later wave registers
 Anything the tool does not know is an error, never a guess. Python 3 standard library only.
 """
@@ -30,6 +35,7 @@ import re
 import subprocess
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -50,6 +56,12 @@ VARIANTS = {
 IRON_CHESTS = {"good-old-times:%s_chest" % name: name.upper() for name in ("iron", "gold", "diamond", "silver", "crystal")}
 IRON_CHESTS["minecraft:copper_chest"] = "COPPER"
 IRON_CHEST_BLOCK = "IronChest.ironChestBlock"
+ITEMS = ROOT / "src/main/generated/assets/good-old-times/items"
+# Inputs that hand a container back, which is not spent.
+CONTAINERS = {"minecraft:milk_bucket": "minecraft:bucket", "minecraft:water_bucket": "minecraft:bucket",
+              "minecraft:lava_bucket": "minecraft:bucket", "good-old-times:oil_bucket": "minecraft:bucket",
+              "minecraft:honey_bottle": "minecraft:glass_bottle"}
+DERIVED_ORDER = 100000  # above every numeric id of 1.2.5: derived entries come after the pack's in the scan
 
 
 class TableError(Exception):
@@ -269,6 +281,126 @@ def pack_table(reference, jar, table):
     return entries, awaiting
 
 
+# ---------- values derived from recipes ----------
+
+def conventions_jar():
+    """The jar with the common tags (c:) that the Fabric API of this project brings."""
+    cache = Path.home() / ".gradle/caches/modules-2/files-2.1/net.fabricmc.fabric-api"
+    version = one(r"(?m)^fabric_api_version=(\S+)$", read(ROOT / "gradle.properties"), "fabric_api_version")
+    poms = sorted((cache / "fabric-api" / version).glob("*/*.pom"))
+    if not poms:
+        raise TableError("no Fabric API %s under %s: compile once" % (version, cache))
+    tags = one(r"<artifactId>fabric-convention-tags-v2</artifactId>\s*<version>([^<]+)<", read(poms[0]), "version of the common tags")
+    jars = [jar for jar in sorted((cache / "fabric-convention-tags-v2" / tags).glob("*/*.jar")) if not jar.stem.endswith("-sources")]
+    if not jars:
+        raise TableError("no jar of fabric-convention-tags-v2 %s under %s: compile once" % (tags, cache))
+    return jars[0]
+
+
+def game_data(jar):
+    """Recipes and item tags of the game, the Fabric API and the project: path from data/ on -> content."""
+    files = {}
+    for archive in (jar, conventions_jar()):
+        with zipfile.ZipFile(archive) as source:
+            files[archive.name] = {name: json.loads(source.read(name)) for name in sorted(source.namelist())
+                                   if re.fullmatch(r"data/[^/]+/(?:recipe|tags/item)/.+\.json", name)}
+    for tree in ("generated", "resources"):
+        base = ROOT / "src/main" / tree
+        files[tree] = {str(path.relative_to(base)): json.loads(read(path)) for path in sorted(base.glob("data/*/**/*.json"))
+                       if re.match(r"data/[^/]+/(?:recipe|tags/item)/", str(path.relative_to(base)))}
+    return files
+
+
+def item_tags(files):
+    tags = {}
+    for tree in files.values():
+        for name, content in tree.items():
+            found = re.fullmatch(r"data/([^/]+)/tags/item/(.+)\.json", name)
+            if found:
+                members = tags.setdefault("#%s:%s" % found.groups(), set())
+                members.update(value if isinstance(value, str) else value["id"] for value in content.get("values", []))
+    return tags
+
+
+def members(ingredient, tags):
+    """The items an ingredient accepts: an id, "#tag", a list of them, or one of these inside an object (with a count,
+    or with the components it asks for)."""
+    if isinstance(ingredient, list):
+        return set().union(*(members(one_of, tags) for one_of in ingredient))
+    if isinstance(ingredient, dict):
+        return members(ingredient["ingredient" if "ingredient" in ingredient else "base"], tags)
+    if ingredient.startswith("#"):
+        return set().union(*(members(value, tags) for value in tags.get(ingredient, ())))
+    return {ingredient if ":" in ingredient else "minecraft:" + ingredient}
+
+
+def recipes(files, tags):
+    """(name, result, count, [items accepted by each input]) of every recipe with items in and one item out, no fluid."""
+    found = []
+    for tree in files.values():
+        for name, content in tree.items():
+            result = content.get("result") if "/recipe/" in name else None
+            if isinstance(result, str):
+                result = {"id": result}
+            if not result or "id" not in result or "fluid" in content:
+                continue
+            if "pattern" in content:
+                inputs = [content["key"][sign] for sign in "".join(content["pattern"]) if sign != " "]
+            elif "ingredients" in content:
+                inputs = [one_of for one_of in content["ingredients"]
+                          for _ in range(one_of.get("count", 1) if isinstance(one_of, dict) else 1)]
+            elif "ingredient" in content:
+                inputs = [content["ingredient"]]
+            elif "base" in content and "addition" in content:
+                inputs = [content[part] for part in ("template", "base", "addition") if part in content]
+            elif "input" in content and "material" in content:
+                inputs = [content["input"], content["material"]]
+            else:
+                continue
+            found.append((Path(name).stem, result["id"], result.get("count", 1), [members(one_of, tags) for one_of in inputs]))
+    return found
+
+
+def recipe_costs(entries, known):
+    """Item without a value -> (cost of its cheapest recipe, name of the recipe); integer division, as in the original."""
+    values, chosen, changed = {item: entry["emc"] for item, entry in entries.items()}, {}, True
+    while changed:
+        changed = False
+        for name, result, count, inputs in known:
+            if result in entries:
+                continue
+            total = 0
+            for accepted in inputs:
+                prices = [values[item] - values.get(CONTAINERS.get(item), 0) for item in accepted if item in values]
+                if not prices:
+                    break
+                total += min(prices)
+            else:
+                cost = total // count
+                if result not in values or cost < values[result]:
+                    values[result], chosen[result], changed = cost, name, True
+    return {item: (values[item], name) for item, name in chosen.items()}
+
+
+def registered():
+    items = {"good-old-times:" + path.stem for path in ITEMS.glob("*.json")}
+    if not items:
+        raise TableError("no item under %s: run runDatagen" % ITEMS)
+    return items
+
+
+def add_derived(entries, costs, wanted):
+    unknown = set(wanted) - registered()
+    if unknown:
+        raise TableError("derived, but the project does not register: %s" % sorted(unknown))
+    for position, item in enumerate(sorted(wanted)):
+        if item in entries:
+            raise TableError("derived, but the pack gives it a value: %s" % item)
+        if costs.get(item, (0,))[0] < 1:
+            raise TableError("derived, but no recipe gives it a value: %s" % item)
+        entries[item] = {"emc": costs[item][0], "order": [DERIVED_ORDER, position], "listed": True}
+
+
 # ---------- output ----------
 
 def render_entries(entries):
@@ -276,11 +408,31 @@ def render_entries(entries):
     return "{\n" + ",\n".join(lines) + "\n}\n"
 
 
+def render_list(items):
+    return "[\n" + ",\n".join("  " + json.dumps(item) for item in sorted(items)) + "\n]\n"
+
+
+def derivation(reference, jar=None):
+    """The curated table, the pack's entries, the entries left for a later run and the recipe costs of the others."""
+    table = json.loads(read(TABLE))
+    jar = jar or default_jar(reference)
+    entries, awaiting = pack_table(reference, jar, table)
+    files = game_data(jar)
+    return table, entries, awaiting, recipe_costs(entries, recipes(files, item_tags(files)))
+
+
 def build(reference, jar=None):
     """The files to ship, path -> text, and the entries of the original left for a later run."""
-    table = json.loads(read(TABLE))
-    entries, awaiting = pack_table(reference, jar or default_jar(reference), table)
-    return {DATA / "emc.json": render_entries(entries)}, awaiting
+    table, entries, awaiting, costs = derivation(reference, jar)
+    add_derived(entries, costs, table["derived"])
+    without = (registered() | set(table["planned_without_value"])) - set(entries)
+    return {DATA / "emc.json": render_entries(entries), DATA / "no_emc.json": render_list(without)}, awaiting
+
+
+def print_candidates(reference, jar):
+    table, _, _, costs = derivation(reference, jar)
+    for item in sorted(set(costs) & registered()):
+        print("%s %d <- %s%s" % (item, *costs[item], " (derived)" if item in table["derived"] else ""))
 
 
 def main():
@@ -288,11 +440,15 @@ def main():
     parser.add_argument("--reference", type=Path, default=ROOT / ".reference/ftb-retro", help="folder with decompiled-named/ and original/")
     parser.add_argument("--minecraft-jar", type=Path, help="the common jar of this Minecraft version")
     parser.add_argument("--check", action="store_true", help="write nothing; exit 1 if a committed file differs")
+    parser.add_argument("--candidates", action="store_true", help="print the items with a recipe and no value of the pack, and stop")
     options = parser.parse_args()
     if not options.reference.is_dir():
         print("no reference at %s: nothing written or checked" % options.reference)
         return 0
     try:
+        if options.candidates:
+            print_candidates(options.reference, options.minecraft_jar)
+            return 0
         files, awaiting = build(options.reference, options.minecraft_jar)
     except TableError as error:
         print("ee2-emc-table: %s" % error, file=sys.stderr)

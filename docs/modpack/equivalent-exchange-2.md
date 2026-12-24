@@ -23,6 +23,21 @@ Cinco contas do original leem uma entrada que ainda não foi escrita, e somam ze
 - **O suporte de poções não tem valor.** O original deu o valor ao bloco, e o item que o jogador segurava era outro, sem entrada.
 - **Entradas à espera.** Treze blocos do original (coletores, relés, condensador, fornalhas, pedestal, tocha e novas) ainda não existem no projeto. A ferramenta lista os seus nomes ao rodar e não os escreve.
 
+## Itens do projeto sem valor no pacote
+
+O pacote só dá valor a parte dos itens dos outros mods. O dono decidiu que um item do projeto sem valor recebe um valor derivado da receita **só quando é matéria-prima**: lingote, pepita, pó, gema, placa, liga, bloco de metal, borracha ou intermediário bruto. Aparelhos, cabos, canos, ferramentas, armaduras, itens elétricos, células, circuitos, módulos, melhorias e caixas continuam sem valor, como no pacote.
+
+A lista é escolhida à mão (`derived`, em `tools/tables/ee2-emc.json`); o valor, não. Ele é o custo da receita mais barata, do jogo ou do projeto:
+
+- cada ingrediente conta pelo item mais barato que a receita aceita;
+- o balde ou a garrafa que volta não conta;
+- a soma é dividida pela quantidade produzida, sem o resto;
+- receita que gasta fluido não serve.
+
+O valor fica gravado em `emc.json`, com `order` = [100000, posição na lista em ordem alfabética], ou seja, depois de tudo o que vem do pacote.
+
+Todo item do projeto que não tem valor está em `no_emc.json`, com os que as próximas etapas ainda vão registrar (`planned_without_value`).
+
 ## Os campos do arquivo
 
 Cada linha de `emc.json` traz, para um id:
@@ -34,5 +49,6 @@ Cada linha de `emc.json` traz, para um id:
 ## Como uma execução nova acrescenta os seus itens
 
 1. Registrar os itens e rodar o `runDatagen`.
-2. Se um deles corresponde a uma entrada à espera, mover a linha de `awaiting` para `ee2` em `tools/tables/ee2-emc.json`, com o id do projeto.
-3. Rodar `python3 -I tools/ee2-emc-table.py` (numa worktree, com `--reference` apontando para a pasta do checkout principal) e gravar no commit os arquivos que mudaram. Nenhum é editado à mão; `--check` diz se estão em dia.
+2. Se um deles é matéria-prima sem valor no pacote, acrescentar o id a `derived`; `python3 -I tools/ee2-emc-table.py --candidates` lista os que têm receita e quanto valeriam.
+3. Se um deles corresponde a uma entrada à espera, mover a linha de `awaiting` para `ee2` em `tools/tables/ee2-emc.json`, com o id do projeto.
+4. Rodar `python3 -I tools/ee2-emc-table.py` (numa worktree, com `--reference` apontando para a pasta do checkout principal) e gravar no commit os arquivos que mudaram. Nenhum é editado à mão; `--check` diz se estão em dia.
