@@ -7,14 +7,21 @@ import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
 
 import com.goodoldtimes.redpower.RedPowerHandTools;
+import com.goodoldtimes.redpower.Rotatable;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
@@ -31,9 +38,13 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.RepeaterBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.piston.PistonHeadBlock;
+import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.phys.BlockHitResult;
@@ -47,6 +58,61 @@ public class RedPowerScrewdriverGameTests {
 	private static final double NO_COOLDOWN_ATTACK_SPEED = 1024.0;
 	/** Ticks a piston is given to extend. */
 	private static final int EXTEND_TICKS = 10;
+	private static final Identifier TURNTABLE_ID = Identifier.fromNamespaceAndPath("good-old-times-gametest", "turntable");
+	private static final Block TURNTABLE = Registry.register(BuiltInRegistries.BLOCK, TURNTABLE_ID,
+			new TurntableBlock(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, TURNTABLE_ID))));
+	private static final BlockEntityType<Turntable> TURNTABLE_TYPE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, TURNTABLE_ID,
+			FabricBlockEntityTypeBuilder.create(Turntable::new, TURNTABLE).build());
+
+	/** The block of {@link Turntable}. */
+	private static final class TurntableBlock extends Block implements EntityBlock {
+		private TurntableBlock(Properties properties) {
+			super(properties);
+		}
+
+		@Override
+		public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+			return new Turntable(pos, state);
+		}
+	}
+
+	/** A stand-in for a block with a part that turns, and another rotation for a player who sneaks. */
+	private static final class Turntable extends BlockEntity implements Rotatable {
+		private int max = 3;
+		private boolean aimed = true;
+		private int part;
+		private int plain;
+		private int sneaked;
+
+		private Turntable(BlockPos pos, BlockState state) {
+			super(TURNTABLE_TYPE, pos, state);
+		}
+
+		@Override
+		public int aimedPart(Player player, BlockHitResult hit) {
+			return aimed ? Rotatable.super.aimedPart(player, hit) : NO_PART;
+		}
+
+		@Override
+		public int maxRotation(int part, boolean sneaking) {
+			return max;
+		}
+
+		@Override
+		public int rotation(int part, boolean sneaking) {
+			return sneaking ? sneaked : plain;
+		}
+
+		@Override
+		public void rotate(int part, boolean sneaking, int rotation) {
+			this.part = part;
+			if (sneaking) {
+				sneaked = rotation;
+			} else {
+				plain = rotation;
+			}
+		}
+	}
 
 	/** Clockwise from above, one use a turn; the delay is not touched, as the block's own use would do. */
 	@GameTest
@@ -140,6 +206,49 @@ public class RedPowerScrewdriverGameTests {
 			player.closeContainer();
 		});
 		helper.succeed();
+	}
+
+	/** 0, 1, 2, 3 and 0 again, one use each; a sneaking player turns the other rotation. */
+	@GameTest
+	public void aRotatableBlockEntityTurns(GameTestHelper helper) {
+		Turntable table = turntable(helper);
+		withPlayer(helper, player -> {
+			int[] rotations = {1, 2, 3, 0};
+			for (int turn = 0; turn < rotations.length; turn++) {
+				use(helper, player);
+				check(helper, table.plain == rotations[turn], "turn " + (turn + 1) + " gave " + table.plain);
+				assertWear(helper, player, turn + 1);
+			}
+			check(helper, table.part == 0 && table.sneaked == 0, "part " + table.part + ", sneaking rotation " + table.sneaked);
+			player.setShiftKeyDown(true);
+			use(helper, player);
+			check(helper, table.sneaked == 1 && table.plain == 0, "sneaking gave " + table.sneaked + " and " + table.plain);
+			assertWear(helper, player, 5);
+		});
+		helper.succeed();
+	}
+
+	/** Neither a part with no rotations nor a click that aims at no part turns or costs. */
+	@GameTest
+	public void aRotatableThatRefusesCostsNothing(GameTestHelper helper) {
+		Turntable table = turntable(helper);
+		withPlayer(helper, player -> {
+			table.max = 0;
+			use(helper, player);
+			check(helper, table.plain == 0, "with no rotations it went to " + table.plain);
+			assertWear(helper, player, 0);
+			table.max = 3;
+			table.aimed = false;
+			use(helper, player);
+			check(helper, table.plain == 0, "with no part aimed at it went to " + table.plain);
+			assertWear(helper, player, 0);
+		});
+		helper.succeed();
+	}
+
+	private static Turntable turntable(GameTestHelper helper) {
+		helper.setBlock(TARGET, TURNTABLE);
+		return (Turntable) helper.getLevel().getBlockEntity(helper.absolutePos(TARGET));
 	}
 
 	/** 6 of damage in all, for 8 uses. */

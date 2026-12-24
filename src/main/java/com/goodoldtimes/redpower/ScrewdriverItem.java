@@ -22,8 +22,9 @@ import net.minecraft.world.phys.BlockHitResult;
 
 /**
  * RedPower 2's screwdriver ({@code docs/modpack/redpower-2-chave-de-fenda.md}): turns the repeater,
- * the dispenser and the retracted piston, as {@link ScrewdriverRule} says. Handled before the
- * block's own use, as in 1.2.5; a refused click costs nothing and goes on to that use.
+ * the dispenser, the retracted piston and the parts of a {@link Rotatable}, as {@link ScrewdriverRule}
+ * says. Handled before the block's own use, as in 1.2.5; a refused click costs nothing and goes on to
+ * that use.
  */
 public class ScrewdriverItem extends Item {
 	public ScrewdriverItem(Properties properties) {
@@ -35,7 +36,7 @@ public class ScrewdriverItem extends Item {
 		ItemStack stack = player.getItemInHand(hand);
 		if (player.isSpectator() || !(stack.getItem() instanceof ScrewdriverItem)
 				|| !player.mayUseItemAt(hit.getBlockPos(), hit.getDirection(), stack)
-				|| !turn(level, hit.getBlockPos())) {
+				|| !(turn(level, hit.getBlockPos()) || turnPart(level, player, hit))) {
 			return InteractionResult.PASS;
 		}
 		if (!level.isClientSide()) {
@@ -44,7 +45,7 @@ public class ScrewdriverItem extends Item {
 		return InteractionResult.SUCCESS;
 	}
 
-	/** Whether the block turns; only the server turns it. */
+	/** Whether the block is one of the game's that turn; only the server turns it. */
 	private static boolean turn(Level level, BlockPos pos) {
 		BlockState turned = turned(level, pos, level.getBlockState(pos));
 		if (turned == null) {
@@ -52,6 +53,26 @@ public class ScrewdriverItem extends Item {
 		}
 		if (!level.isClientSide()) {
 			level.setBlock(pos, turned, Block.UPDATE_ALL);
+		}
+		return true;
+	}
+
+	/** Whether the part aimed at in a {@link Rotatable} turns; only the server turns it. */
+	private static boolean turnPart(Level level, Player player, BlockHitResult hit) {
+		if (!(level.getBlockEntity(hit.getBlockPos()) instanceof Rotatable rotatable)) {
+			return false;
+		}
+		int part = rotatable.aimedPart(player, hit);
+		if (part == Rotatable.NO_PART) {
+			return false;
+		}
+		boolean sneaking = player.isSecondaryUseActive();
+		int max = rotatable.maxRotation(part, sneaking);
+		if (max == 0) {
+			return false;
+		}
+		if (!level.isClientSide()) {
+			rotatable.rotate(part, sneaking, ScrewdriverRule.next(rotatable.rotation(part, sneaking), max));
 		}
 		return true;
 	}

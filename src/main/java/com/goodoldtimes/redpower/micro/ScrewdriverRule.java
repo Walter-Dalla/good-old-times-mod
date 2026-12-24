@@ -47,6 +47,14 @@ public final class ScrewdriverRule {
 		if (extended) {
 			return REFUSED;
 		}
-		return facing == 5 ? 0 : facing + 1;
+		return next(facing, 5);
+	}
+
+	/** The rotation after {@code rotation}, back to 0 past {@code max}; {@link #REFUSED} when {@code max} is 0. */
+	public static int next(int rotation, int max) {
+		if (max == 0) {
+			return REFUSED;
+		}
+		return rotation + 1 > max ? 0 : rotation + 1;
 	}
 }

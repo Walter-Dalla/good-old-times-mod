@@ -61,6 +61,17 @@ class ScrewdriverRuleTest {
 	}
 
 	@Test
+	void partGoesUpToItsMaximumAndBack() {
+		assertEquals(List.of(0, 1, 2, 3), cycle(0, rotation -> ScrewdriverRule.next(rotation, 3)));
+		assertEquals(0, ScrewdriverRule.next(7, 3));
+	}
+
+	@Test
+	void partWithoutRotationsIsRefused() {
+		assertEquals(ScrewdriverRule.REFUSED, ScrewdriverRule.next(0, 0));
+	}
+
+	@Test
 	void costs() {
 		assertEquals(201, ScrewdriverRule.USES);
 		assertEquals(1, ScrewdriverRule.TURN_COST);
