@@ -1510,5 +1510,10 @@
 	"mead.good-old-times.antidote": "Antidote: %s%%",
 	"infuser.good-old-times.nothing": "Does nothing",
 	"infuser.good-old-times.strong": "Always cures",
-	"infuser.good-old-times.weak": "May cure"
+	"infuser.good-old-times.weak": "May cure",
+	"subtitles.good-old-times.ee2.transmute": "Transmutation",
+	"subtitles.good-old-times.ee2.charge_tick": "Item charging",
+	"subtitles.good-old-times.ee2.flash": "Item charged",
+	"subtitles.good-old-times.ee2.break": "Charge released",
+	"subtitles.good-old-times.ee2.heal": "Alchemical repair"
 }
