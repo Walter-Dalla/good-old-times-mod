@@ -1,6 +1,8 @@
 package com.goodoldtimes.client.buildcraft;
 
+import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 import com.goodoldtimes.GoodOldTimes;
@@ -41,19 +43,26 @@ import org.jspecify.annotations.Nullable;
  * (the slab), {@code chamber.png} (the bellows) and {@code trunk_<colour>.png}, the original 64 ×
  * 32 sheets, copied whole by {@code tools/cut-sprites.py} from the rows of {@code
  * tools/tables/sprites/}. The block models read copies of the same sheets under {@code
- * textures/block/}, with the face UVs of these parts.
+ * textures/block/}, with the face UVs of these parts; the item's ({@code block/<kind>}) is the base
+ * and the {@link #boxes} at {@link #ITEM_PROGRESS}, on whole pixels.
  */
 public class EngineRenderer implements BlockEntityRenderer<EngineBlockEntity, EngineRenderer.State> {
 	/** Furthest the slab goes from rest, in pixels: just short of the trunk's top. */
 	static final float MAX_STEP = 7.99F;
 	/** Height of one bellows box, in pixels. */
 	static final int CHAMBER_PITCH = 2;
+	/** Progress of the stroke the item shows, pointing up and in the blue stage. */
+	static final float ITEM_PROGRESS = 0.25F;
 
 	static final ModelPart SLAB = part(64, 32, 0, 4, 0, 16, 4, 16);
 	static final ModelPart CHAMBER = part(64, 32, 3, 4, 3, 10, 2, 10);
 	static final ModelPart TRUNK = part(64, 32, 4, 4, 4, 8, 12, 8);
 	private static final Map<EngineKind, Identifier> SLAB_TEXTURES = new EnumMap<>(EngineKind.class);
 	private static final Identifier CHAMBER_TEXTURE = texture("chamber");
+
+	/** One box drawn: {@code part} pushed {@code offset} pixels along the facing. */
+	record Box(ModelPart part, float offset) {
+	}
 
 	static {
 		for (EngineKind kind : EngineKind.values()) {
@@ -106,6 +115,19 @@ public class EngineRenderer implements BlockEntityRenderer<EngineBlockEntity, En
 		return count;
 	}
 
+	/** The boxes drawn at {@code progress}, in the order drawn: the slab, the bellows from the base up and the trunk. */
+	static List<Box> boxes(float progress) {
+		float step = step(progress);
+		List<Box> boxes = new ArrayList<>();
+		boxes.add(new Box(SLAB, step));
+		int chambers = chambers(step);
+		for (int i = 0; i < chambers; i++) {
+			boxes.add(new Box(CHAMBER, i * CHAMBER_PITCH));
+		}
+		boxes.add(new Box(TRUNK, 0.0F));
+		return boxes;
+	}
+
 	@Override
 	public State createRenderState() {
 		return new State();
@@ -118,31 +140,27 @@ public class EngineRenderer implements BlockEntityRenderer<EngineBlockEntity, En
 		state.kind = engine.kind();
 		state.facing = engine.getBlockState().getValueOrElse(EngineBlock.FACING, Direction.UP);
 		state.stage = engine.stage();
-		state.step = step(engine.progress());
+		state.boxes = boxes(engine.progress());
 	}
 
 	@Override
 	public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
 		poseStack.pushPose();
 		poseStack.rotateAround(UprightTurn.rotation(state.facing), 0.5F, 0.5F, 0.5F);
-		int light = state.lightCoords;
-
-		poseStack.pushPose();
-		poseStack.translate(0.0F, state.step / 16.0F, 0.0F);
-		submit(collector, SLAB, poseStack, RenderTypes.entitySolid(SLAB_TEXTURES.get(state.kind)), light);
-		poseStack.popPose();
-
-		RenderType chamber = RenderTypes.entitySolid(CHAMBER_TEXTURE);
-		int chambers = chambers(state.step);
-		for (int i = 0; i < chambers; i++) {
+		for (Box box : state.boxes) {
 			poseStack.pushPose();
-			poseStack.translate(0.0F, i * CHAMBER_PITCH / 16.0F, 0.0F);
-			submit(collector, CHAMBER, poseStack, chamber, light);
+			poseStack.translate(0.0F, box.offset() / 16.0F, 0.0F);
+			submit(collector, box.part(), poseStack, RenderTypes.entitySolid(texture(box.part(), state)), state.lightCoords);
 			poseStack.popPose();
 		}
-
-		submit(collector, TRUNK, poseStack, RenderTypes.entitySolid(trunkTexture(state.stage)), light);
 		poseStack.popPose();
+	}
+
+	private static Identifier texture(ModelPart part, State state) {
+		if (part == SLAB) {
+			return SLAB_TEXTURES.get(state.kind);
+		}
+		return part == CHAMBER ? CHAMBER_TEXTURE : trunkTexture(state.stage);
 	}
 
 	/** A part with its own texture (no atlas: the UV mapping is the identity). */
@@ -154,7 +172,7 @@ public class EngineRenderer implements BlockEntityRenderer<EngineBlockEntity, En
 		public EngineKind kind = EngineKind.REDSTONE;
 		public Direction facing = Direction.UP;
 		public EnergyStage stage = EnergyStage.BLUE;
-		/** Slab offset from rest, in pixels. */
-		public float step;
+		/** The boxes of the stroke's progress. */
+		List<Box> boxes = List.of();
 	}
 }
