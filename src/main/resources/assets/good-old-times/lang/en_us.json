@@ -1549,6 +1549,8 @@
 	"message.good-old-times.ee2.stone_mode.panel": "Philosopher's Stone: panel mode",
 	"message.good-old-times.ee2.klein_points": "Klein Star: %s EMC",
 	"block.good-old-times.alchemical_chest": "Alchemical Chest",
+	"entity.good-old-times.philosopher_essence": "Philosopher's Essence",
+	"container.good-old-times.ee2.portable_crafting": "Portable Crafting",
 	"block.good-old-times.transmutation_tablet": "Transmutation Tablet",
 	"item.good-old-times.portable_transmutation_tablet": "Portable Transmutation Tablet",
 	"item.good-old-times.alchemical_tome": "Alchemical Tome",

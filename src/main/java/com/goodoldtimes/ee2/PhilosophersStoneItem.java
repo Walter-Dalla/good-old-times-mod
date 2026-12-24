@@ -25,10 +25,14 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.ContainerLevelAccess;
+import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
@@ -45,7 +49,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The Philosopher's Stone: used on a block it turns the blocks of an area into their kin ({@link StoneAreaRule},
- * {@link StoneExchangeRule}), used in the air it freezes water and hardens lava in reach. Free of any cost.
+ * {@link StoneExchangeRule}), used in the air it freezes water and hardens lava in reach, both free of any cost. The
+ * release key fires a {@link PhilosopherEssenceEntity}, the extra key opens a crafting grid.
  * Rule: {@code docs/modpack/equivalent-exchange-2-pedra.md}.
  */
 public class PhilosophersStoneItem extends Item implements Ee2KeyItem {
@@ -55,6 +60,7 @@ public class PhilosophersStoneItem extends Item implements Ee2KeyItem {
 	private static final double LIQUID_REACH = 5.0;
 	/** One block in this many smokes. */
 	private static final int SMOKE_CHANCE = 8;
+	private static final Component PORTABLE_CRAFTING = Component.translatable("container." + GoodOldTimes.MOD_ID + ".ee2.portable_crafting");
 	private static final String MODE_MESSAGE = "message." + GoodOldTimes.MOD_ID + ".ee2.stone_mode.";
 
 	/** What a key, a use or a tick writes on the stone. */
@@ -86,6 +92,36 @@ public class PhilosophersStoneItem extends Item implements Ee2KeyItem {
 		}));
 	}
 
+	/** Fires the projectile that transmutes a mob. Neither waits for the cooldown nor starts it, and costs nothing by itself. */
+	@Override
+	public void onRelease(ItemStack stack, ServerLevel level, ServerPlayer player) {
+		player.swing(InteractionHand.MAIN_HAND, stack.getInteractAnimation(), true);
+		playTransmute(level, player);
+		PhilosopherEssenceEntity.fire(level, player);
+	}
+
+	/** Opens a crafting grid that needs no table. */
+	@Override
+	public void onExtra(ItemStack stack, ServerLevel level, ServerPlayer player) {
+		player.openMenu(new SimpleMenuProvider((id, inventory, user) -> new PortableCraftingMenu(id, inventory, ContainerLevelAccess.create(level, user.blockPosition())),
+				PORTABLE_CRAFTING));
+	}
+
+	/**
+	 * The game's crafting grid, open wherever the player goes. The access only gives it the level: without one it
+	 * would craft nothing and lose what is in the grid when it closes.
+	 */
+	private static final class PortableCraftingMenu extends CraftingMenu {
+		private PortableCraftingMenu(int id, Inventory inventory, ContainerLevelAccess access) {
+			super(id, inventory, access);
+		}
+
+		@Override
+		public boolean stillValid(Player player) {
+			return true;
+		}
+	}
+
 	@Override
 	public InteractionResult useOn(UseOnContext context) {
 		ItemStack stack = context.getItemInHand();
@@ -94,7 +130,7 @@ public class PhilosophersStoneItem extends Item implements Ee2KeyItem {
 				|| !startCooldown(stack, level)) {
 			return InteractionResult.CONSUME;
 		}
-		level.playSound(null, player.getX(), player.getY(), player.getZ(), Ee2Sounds.TRANSMUTE, SoundSource.PLAYERS, 0.6F, 1.0F);
+		playTransmute(level, player);
 		Direction side = context.getClickedFace();
 		Face face = Face.values()[side.get3DDataValue()];
 		BlockPos origin = context.getClickedPos();
@@ -228,6 +264,10 @@ public class PhilosophersStoneItem extends Item implements Ee2KeyItem {
 	/** Spawn protection, the world border and adventure mode. */
 	private static boolean mayChange(ServerLevel level, ServerPlayer player, BlockPos pos, Direction side, ItemStack stack) {
 		return level.mayInteract(player, pos) && player.mayUseItemAt(pos, side, stack);
+	}
+
+	private static void playTransmute(ServerLevel level, ServerPlayer player) {
+		level.playSound(null, player.getX(), player.getY(), player.getZ(), Ee2Sounds.TRANSMUTE, SoundSource.PLAYERS, 0.6F, 1.0F);
 	}
 
 	private static void setQuietly(ServerLevel level, BlockPos pos, BlockState state) {

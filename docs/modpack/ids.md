@@ -1663,6 +1663,8 @@ Dados salvos do mundo, fora da tabela: `good-old-times:ee2_transmutation` (a ene
 
 Componente de dados da pedra, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:ee2_stone_ready` (o tempo do jogo a partir do qual ela pode ser usada de novo; ausente, já pode; `Ee2Stone.READY`), pacote `ee2`, execução ee2-transmutation.
 
+Entidade da área: `good-old-times:philosopher_essence` (o projétil que transmuta criaturas, não salvo com o mundo; `Ee2Stone.PHILOSOPHER_ESSENCE`), pacote `ee2`, execução ee2-transmutation.
+
 ### Equivalent Exchange 2: baú alquímico
 
 | Id | Tipo | Pacote | Execução |

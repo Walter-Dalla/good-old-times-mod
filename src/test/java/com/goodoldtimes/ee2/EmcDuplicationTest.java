@@ -49,14 +49,16 @@ class EmcDuplicationTest {
 	private static final Path GENERATED = Path.of("src/main/generated/data");
 	private static final Path RESOURCES = Path.of("src/main/resources/data");
 	private static final double ROUNDING = 1.0e-6;
+	private static final String STONE = "good-old-times:philosophers_stone";
 
-	/** Inputs that hand their container back. */
+	/** Inputs that hand their container back; the Philosopher's Stone hands itself back, so it costs nothing. */
 	private static final Map<String, String> CONTAINERS = Map.of(
 			"minecraft:water_bucket", "minecraft:bucket",
 			"minecraft:lava_bucket", "minecraft:bucket",
 			"minecraft:milk_bucket", "minecraft:bucket",
 			"good-old-times:oil_bucket", "minecraft:bucket",
-			"minecraft:honey_bottle", "minecraft:glass_bottle");
+			"minecraft:honey_bottle", "minecraft:glass_bottle",
+			STONE, STONE);
 
 	/** Types whose result is a fluid, a potion or a changed copy of one input: no item of the table comes out of nothing. */
 	private static final Set<String> NO_NEW_ITEM = Set.of(
@@ -180,7 +182,7 @@ class EmcDuplicationTest {
 			for (String item : accepted) {
 				String container = CONTAINERS.get(item);
 				double back = container == null ? 0 : EmcTable.get().base(container);
-				cheapest = Math.min(cheapest, price(item, costs) - back);
+				cheapest = Math.min(cheapest, item.equals(container) ? 0 : price(item, costs) - back);
 			}
 			sum += cheapest;
 		}

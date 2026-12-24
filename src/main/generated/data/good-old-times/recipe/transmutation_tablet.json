@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "D": "minecraft:obsidian",
+    "P": "good-old-times:philosophers_stone",
+    "S": "minecraft:stone"
+  },
+  "pattern": [
+    "DSD",
+    "SPS",
+    "DSD"
+  ],
+  "result": {
+    "id": "good-old-times:transmutation_tablet"
+  }
+}

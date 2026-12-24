@@ -2,15 +2,19 @@ package com.goodoldtimes.gametest;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import com.goodoldtimes.ee2.Ee2Components;
 import com.goodoldtimes.ee2.Ee2Klein;
+import com.goodoldtimes.ee2.Ee2Materials;
 import com.goodoldtimes.ee2.Ee2Power;
 import com.goodoldtimes.ee2.Ee2Stone;
 import com.goodoldtimes.ee2.KleinStarItem;
+import com.goodoldtimes.ee2.PhilosopherEssenceEntity;
 import com.goodoldtimes.ee2.PhilosophersStoneItem;
 import com.goodoldtimes.ee2.charge.ChargeRule;
+import com.goodoldtimes.ee2.stone.MobTransmuteRule.Outcome;
 import com.mojang.authlib.GameProfile;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -18,6 +22,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.advancements.predicates.BlockPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.GlobalPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -28,18 +33,38 @@ import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.attribute.EnvironmentAttributes;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.ai.memory.MemoryModuleType;
+import net.minecraft.world.entity.ai.village.poi.PoiManager;
+import net.minecraft.world.entity.ai.village.poi.PoiRecord;
+import net.minecraft.world.entity.animal.sheep.Sheep;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.cubemob.AbstractCubeMob;
+import net.minecraft.world.entity.npc.villager.Villager;
+import net.minecraft.world.entity.npc.villager.VillagerProfession;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.AdventureModePredicate;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.ItemStackTemplate;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.RotatedPillarBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BedPart;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -400,6 +425,381 @@ public class Ee2StoneGameTests {
 			TranslatableContents text = (TranslatableContents) message.getContents();
 			heard.add(text.getKey() + " " + List.of(text.getArgs()));
 		}
+	}
+
+	@GameTest(maxTicks = 40)
+	public void aPaidShotReplacesTheCowWhereItStood(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		player.getInventory().setItem(1, new ItemStack(Items.GLOWSTONE_DUST));
+		Mob cow = target(helper, EntityTypes.COW, 5.5);
+		cow.setYRot(90.0F);
+		afterTheShot(helper, player, () -> {
+			check(helper, cow.isRemoved(), "the cow is still there");
+			Mob made = onlyMobNear(helper, cow.position());
+			check(helper, Set.of(EntityTypes.WOLF, EntityTypes.CHICKEN, EntityTypes.PIG, EntityTypes.SHEEP, EntityTypes.VILLAGER, EntityTypes.MOOSHROOM,
+					EntityTypes.OCELOT).contains(made.getType()), "it became " + made.getType());
+			check(helper, player.getInventory().getItem(1).isEmpty(), "the dust was not taken");
+			helper.assertEntityNotPresent(EntityTypes.ITEM);
+		});
+	}
+
+	@GameTest(maxTicks = 40)
+	public void anUnpaidShotChangesNothing(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		player.getInventory().setItem(1, new ItemStack(Items.GUNPOWDER));
+		Mob cow = target(helper, EntityTypes.COW, 5.5);
+		afterTheShot(helper, player, () -> {
+			check(helper, !cow.isRemoved() && onlyMobNear(helper, cow.position()) == cow, "the cow changed");
+			check(helper, player.getInventory().getItem(1).getCount() == 1, "the gunpowder was taken");
+		});
+	}
+
+	@GameTest(maxTicks = 40)
+	public void aKleinStarPaysBeforeTheDust(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		player.getInventory().setItem(1, new ItemStack(Items.GLOWSTONE_DUST));
+		player.getInventory().setItem(20, star(384));
+		Mob cow = target(helper, EntityTypes.COW, 5.5);
+		afterTheShot(helper, player, () -> {
+			check(helper, cow.isRemoved(), "the cow is still there");
+			check(helper, player.getInventory().getItem(1).getCount() == 1, "the dust was taken");
+			check(helper, ItemStack.matches(player.getInventory().getItem(20), new ItemStack(Ee2Klein.KLEIN_STAR_EIN)), "the star is not empty");
+		});
+	}
+
+	@GameTest(maxTicks = 40)
+	public void aSnowGolemCostsTwentyFourTimesAsMuch(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		player.getInventory().setItem(1, star(24 * 384));
+		Mob golem = target(helper, EntityTypes.SNOW_GOLEM, 5.5);
+		afterTheShot(helper, player, () -> {
+			check(helper, golem.isRemoved() && onlyMobNear(helper, golem.position()).getType() == EntityTypes.IRON_GOLEM, "no iron golem");
+			check(helper, KleinStarItem.points(player.getInventory().getItem(1)) == 0, "points are left");
+		});
+	}
+
+	@GameTest(maxTicks = 40)
+	public void aSnowGolemStaysForOnePointLess(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		player.getInventory().setItem(1, star(24 * 384 - 1));
+		Mob golem = target(helper, EntityTypes.SNOW_GOLEM, 5.5);
+		afterTheShot(helper, player, () -> check(helper, !golem.isRemoved() && KleinStarItem.points(player.getInventory().getItem(1)) == 24 * 384 - 1,
+				"paid with too little"));
+	}
+
+	/** Bed, workstation, workstation on the way to it and bell: a removed villager would keep them taken for ever. */
+	@GameTest(maxTicks = 40)
+	public void anOldVillagerFreesItsPlaces(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		player.getInventory().setItem(1, new ItemStack(Items.GLOWSTONE_DUST));
+		Villager villager = (Villager) target(helper, EntityTypes.VILLAGER, 5.5);
+		villager.setVillagerData(villager.getVillagerData().withProfession(helper.getLevel().registryAccess(), VillagerProfession.FARMER));
+		List<BlockPos> places = List.of(new BlockPos(1, 1, 1), new BlockPos(3, 1, 1), new BlockPos(5, 1, 1), new BlockPos(7, 1, 1));
+		helper.setBlock(places.get(0), Blocks.BED.pick(DyeColor.RED).defaultBlockState().setValue(BlockStateProperties.BED_PART, BedPart.HEAD));
+		helper.setBlock(places.get(1), Blocks.COMPOSTER);
+		helper.setBlock(places.get(2), Blocks.LECTERN);
+		helper.setBlock(places.get(3), Blocks.BELL);
+		helper.runAfterDelay(2, () -> {
+			hold(helper, villager, MemoryModuleType.HOME, places.get(0));
+			hold(helper, villager, MemoryModuleType.JOB_SITE, places.get(1));
+			hold(helper, villager, MemoryModuleType.POTENTIAL_JOB_SITE, places.get(2));
+			hold(helper, villager, MemoryModuleType.MEETING_POINT, places.get(3));
+			List<Long> taken = places.stream().map(place -> tickets(helper, place)).toList();
+			afterTheShot(helper, player, () -> {
+				check(helper, villager.isRemoved(), "the villager is still there");
+				for (int i = 0; i < places.size(); i++) {
+					check(helper, tickets(helper, places.get(i)) == taken.get(i) + 1, "still taken: " + helper.getBlockState(places.get(i)));
+				}
+			});
+		});
+	}
+
+	/** Gives the villager the place at {@code pos}, as its own search for one does. */
+	private static void hold(GameTestHelper helper, Villager villager, MemoryModuleType<GlobalPos> memory, BlockPos pos) {
+		BlockPos absolute = helper.absolutePos(pos);
+		check(helper, helper.getLevel().getPoiManager().take(type -> true, (type, at) -> at.equals(absolute), absolute, 1).isPresent(), "no place at " + pos);
+		villager.getBrain().setMemory(memory, GlobalPos.of(helper.getLevel().dimension(), absolute));
+	}
+
+	/** How many more villagers may take the place at {@code pos}. */
+	private static long tickets(GameTestHelper helper, BlockPos pos) {
+		BlockPos absolute = helper.absolutePos(pos);
+		return helper.getLevel().getPoiManager().getInRange(type -> true, absolute, 1, PoiManager.Occupancy.ANY)
+				.filter(place -> place.getPos().equals(absolute)).mapToLong(PoiRecord::getFreeTickets).sum();
+	}
+
+	/** The sword it picked up falls, the helmet it was born with does not. */
+	@GameTest(maxTicks = 40)
+	public void anOldZombieDropsWhatItPickedUp(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		player.getInventory().setItem(1, new ItemStack(Items.GLOWSTONE_DUST));
+		Mob zombie = target(helper, EntityTypes.ZOMBIE, 5.5);
+		ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+		sword.set(DataComponents.CUSTOM_NAME, Component.literal("Sting"));
+		zombie.setItemSlot(EquipmentSlot.MAINHAND, sword.copy());
+		zombie.setGuaranteedDrop(EquipmentSlot.MAINHAND);
+		zombie.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.IRON_HELMET));
+		afterTheShot(helper, player, () -> dropped(helper, zombie, sword));
+	}
+
+	@GameTest(maxTicks = 40)
+	public void anOldPigDropsItsSaddle(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		player.getInventory().setItem(1, new ItemStack(Items.GLOWSTONE_DUST));
+		Mob pig = saddledPig(helper, player);
+		afterTheShot(helper, player, () -> dropped(helper, pig, new ItemStack(Items.SADDLE)));
+	}
+
+	@GameTest(maxTicks = 40)
+	public void anUnpaidShotLeavesTheSaddleOn(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		Mob pig = saddledPig(helper, player);
+		afterTheShot(helper, player, () -> {
+			check(helper, !pig.isRemoved() && pig.getItemBySlot(EquipmentSlot.SADDLE).is(Items.SADDLE), "the pig lost its saddle");
+			check(helper, itemsNear(helper, pig).stream().noneMatch(stack -> stack.is(Items.SADDLE)), "a saddle fell");
+		});
+	}
+
+	@GameTest(maxTicks = 40)
+	public void anOldWolfDropsItsArmor(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		player.getInventory().setItem(1, new ItemStack(Items.GLOWSTONE_DUST));
+		Mob wolf = raised(target(helper, EntityTypes.WOLF, 5.5));
+		wolf.setItemSlot(EquipmentSlot.BODY, new ItemStack(Items.WOLF_ARMOR));
+		wolf.setGuaranteedDrop(EquipmentSlot.BODY);
+		afterTheShot(helper, player, () -> dropped(helper, wolf, new ItemStack(Items.WOLF_ARMOR)));
+	}
+
+	@GameTest(maxTicks = 40)
+	public void anOldCowDropsItsLead(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		player.getInventory().setItem(1, new ItemStack(Items.GLOWSTONE_DUST));
+		Mob cow = target(helper, EntityTypes.COW, 5.5);
+		cow.setLeashedTo(player, true);
+		afterTheShot(helper, player, () -> dropped(helper, cow, new ItemStack(Items.LEAD)));
+	}
+
+	/** A small mob one block up, in the way of a shot fired straight ahead. */
+	private static Mob raised(Mob mob) {
+		mob.snapTo(mob.position().add(0.0, 1.0, 0.0));
+		return mob;
+	}
+
+	private static Mob saddledPig(GameTestHelper helper, ServerPlayer player) {
+		Mob pig = raised(target(helper, EntityTypes.PIG, 5.5));
+		new ItemStack(Items.SADDLE).interactLivingEntity(player, pig, InteractionHand.MAIN_HAND);
+		check(helper, pig.getItemBySlot(EquipmentSlot.SADDLE).is(Items.SADDLE), "the pig has no saddle");
+		return pig;
+	}
+
+	/** The old mob is gone and {@code expected} is the only item in the world around it. */
+	private static void dropped(GameTestHelper helper, Mob old, ItemStack expected) {
+		List<ItemStack> items = itemsNear(helper, old);
+		check(helper, old.isRemoved(), "the old mob is still there");
+		check(helper, items.size() == 1 && ItemStack.matches(items.getFirst(), expected), "items: " + items);
+	}
+
+	private static List<ItemStack> itemsNear(GameTestHelper helper, Mob mob) {
+		return helper.getLevel().getEntitiesOfClass(ItemEntity.class, AABB.ofSize(mob.position(), 5.0, 5.0, 5.0)).stream().map(ItemEntity::getItem).toList();
+	}
+
+	/** As in the original: the block in the way is nearer, and the new mob stands where the old one did, not in the wall. */
+	@GameTest(maxTicks = 40)
+	public void aMobRightBehindAThinWallIsHit(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		player.getInventory().setItem(1, new ItemStack(Items.GLOWSTONE_DUST));
+		helper.setBlock(new BlockPos(5, 1, 3), Blocks.STONE);
+		helper.setBlock(new BlockPos(5, 2, 3), Blocks.STONE);
+		Mob cow = target(helper, EntityTypes.COW, 6.9);
+		afterTheShot(helper, player, () -> {
+			check(helper, cow.isRemoved(), "the cow is still there");
+			onlyMobNear(helper, cow.position());
+		});
+	}
+
+	/** The way before the second tick of flight, almost four blocks, is not looked at. */
+	@GameTest(maxTicks = 100)
+	public void aMobTooNearIsFlownThrough(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		player.getInventory().setItem(1, new ItemStack(Items.GLOWSTONE_DUST));
+		helper.setBlock(new BlockPos(7, 1, 3), Blocks.STONE);
+		helper.setBlock(new BlockPos(7, 2, 3), Blocks.STONE);
+		Mob cow = target(helper, EntityTypes.COW, 2.5);
+		afterTheShot(helper, player, () -> check(helper, !cow.isRemoved(), "the cow was hit"));
+	}
+
+	@GameTest(maxTicks = 100, skyAccess = true)
+	public void theShotEndsAfterSixtyTicksInOpenAir(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		player.setXRot(-90.0F);
+		PhilosopherEssenceEntity shot = fire(helper, player);
+		Vec3 start = shot.position();
+		helper.succeedWhen(() -> {
+			check(helper, shot.isRemoved(), "still flying");
+			leave(player);
+			check(helper, shot.tickCount == PhilosopherEssenceEntity.LIFE && PhilosopherEssenceEntity.LIFE == 60, "it flew " + shot.tickCount + " ticks");
+			check(helper, Math.abs(shot.getY() - start.y - 60 * 1.991) < 0.01, "it flew " + (shot.getY() - start.y) + " blocks");
+		});
+	}
+
+	@GameTest(maxTicks = 40, skyAccess = true)
+	public void theShotGoesWithItsShooter(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		player.setXRot(-90.0F);
+		PhilosopherEssenceEntity shot = fire(helper, player);
+		leave(player);
+		helper.runAfterDelay(3, () -> {
+			check(helper, shot.isRemoved() && shot.tickCount <= 1, "the shot flies on");
+			helper.succeed();
+		});
+	}
+
+	/** A source ahead stops the shot as a block does, from the second tick on; water it is already in ends it at once. */
+	@GameTest(maxTicks = 40)
+	public void waterEndsTheShot(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		walled(helper, new BlockPos(5, 1, 3), Blocks.WATER.defaultBlockState());
+		PhilosopherEssenceEntity ahead = fire(helper, player);
+		helper.runAfterDelay(4, () -> {
+			check(helper, ahead.isRemoved() && ahead.tickCount == 2, "source ahead: " + ahead.tickCount + " ticks");
+			walled(helper, new BlockPos(0, 1, 3), Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 2));
+			PhilosopherEssenceEntity inside = fire(helper, player);
+			helper.runAfterDelay(4, () -> {
+				leave(player);
+				check(helper, inside.isRemoved() && inside.tickCount == 1, "in water: " + inside.tickCount + " ticks");
+				helper.succeed();
+			});
+		});
+	}
+
+	@GameTest
+	public void theNewMobIsWhatTheRuleDrew(GameTestHelper helper) {
+		check(helper, made(helper, "skeleton", 0).getMainHandItem().is(Items.BOW), "a skeleton without its bow");
+		check(helper, made(helper, "zombified_piglin", 0).getMainHandItem().is(Items.GOLDEN_SWORD), "a zombified piglin without its sword");
+		check(helper, made(helper, "zombie", 0).getMainHandItem().isEmpty(), "an armed zombie");
+		check(helper, made(helper, "sheep", 11) instanceof Sheep sheep && sheep.getColor() == DyeColor.byId(11), "the colour of the sheep");
+		check(helper, made(helper, "slime", 4) instanceof AbstractCubeMob slime && slime.getSize() == 4 && slime.getHealth() == 16.0F, "the size of the slime");
+		check(helper, made(helper, "magma_cube", 2) instanceof AbstractCubeMob cube && cube.getSize() == 2, "the size of the magma cube");
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 40)
+	public void theExtraKeyOpensAGridThatNeedsNoTable(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		CraftingMenu menu = openGrid(helper, player);
+		player.snapTo(helper.absoluteVec(new Vec3(100.0, 1.0, 3.5)));
+		menu.getInputGridSlots().get(4).set(new ItemStack(Items.OAK_LOG, 3));
+		helper.runAfterDelay(5, () -> {
+			check(helper, player.containerMenu == menu && menu.stillValid(player), "the grid closed far from where it was opened");
+			check(helper, menu.getResultSlot().getItem().is(Items.OAK_PLANKS), "the grid makes " + menu.getResultSlot().getItem());
+			player.closeContainer();
+			int logs = player.getInventory().countItem(Items.OAK_LOG);
+			leave(player);
+			check(helper, logs == 3, logs + " logs came back");
+			helper.succeed();
+		});
+	}
+
+	@GameTest
+	public void theStoneStaysInTheGridOfTheCoal(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		CraftingMenu menu = openGrid(helper, player);
+		List<Slot> grid = menu.getInputGridSlots();
+		for (int slot = 0; slot < 4; slot++) {
+			grid.get(slot).set(new ItemStack(Items.COAL));
+		}
+		grid.get(8).set(stone(2));
+		menu.clicked(CraftingMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+		ItemStack made = menu.getCarried().copy();
+		boolean stays = ItemStack.matches(grid.get(8).getItem(), stone(0));
+		boolean spent = grid.stream().limit(8).noneMatch(Slot::hasItem);
+		leave(player);
+		check(helper, made.is(Ee2Materials.ALCHEMICAL_COAL) && made.getCount() == 1, "the grid made " + made);
+		check(helper, stays && spent, "in the grid: " + grid.stream().map(Slot::getItem).toList());
+		helper.succeed();
+	}
+
+	/** The player is saved before the grid closes: what is in it stays in the world. */
+	@GameTest
+	public void leavingTheGameDropsTheGrid(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		CraftingMenu menu = openGrid(helper, player);
+		menu.getInputGridSlots().get(4).set(new ItemStack(Items.OAK_LOG, 3));
+		player.disconnect();
+		leave(player);
+		check(helper, player.getInventory().countItem(Items.OAK_LOG) == 0, "the logs went to an inventory already saved");
+		helper.assertItemEntityCountIs(Items.OAK_LOG, new BlockPos(0, 2, 3), 3.0, 3);
+		helper.succeed();
+	}
+
+	private static CraftingMenu openGrid(GameTestHelper helper, ServerPlayer player) {
+		Ee2Power.handle(player, Ee2Power.KEY_EXTRA);
+		check(helper, player.containerMenu instanceof CraftingMenu, "no grid opened");
+		return (CraftingMenu) player.containerMenu;
+	}
+
+	private static Mob made(GameTestHelper helper, String mob, int detail) {
+		return (Mob) PhilosopherEssenceEntity.make(helper.getLevel(), new Outcome("minecraft:" + mob, detail, 1));
+	}
+
+	/** Two blocks of {@code liquid}, one above the other, held by glass. */
+	private static void walled(GameTestHelper helper, BlockPos pos, BlockState liquid) {
+		for (int y = 0; y < 2; y++) {
+			for (Direction side : Direction.Plane.HORIZONTAL) {
+				helper.setBlock(pos.above(y).relative(side), side.getAxis() == Direction.Axis.Z ? Blocks.GLASS : Blocks.AIR);
+			}
+			helper.getLevel().setBlock(helper.absolutePos(pos.above(y)), liquid, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+		}
+	}
+
+	/** A player at the west side who looks east, along the row of the targets, with the stone in the hand and nothing else. */
+	private static ServerPlayer shooter(GameTestHelper helper) {
+		fill(helper, new BlockPos(0, 0, 0), new BlockPos(7, 0, 6), Blocks.STONE);
+		ServerPlayer player = join(helper);
+		player.getInventory().clearContent();
+		player.setItemInHand(InteractionHand.MAIN_HAND, stone(0));
+		player.setNoGravity(true);
+		player.snapTo(helper.absoluteVec(new Vec3(0.5, 1.0, 3.5)), -90.0F, 0.0F);
+		return player;
+	}
+
+	private static Mob target(GameTestHelper helper, EntityType<? extends Mob> type, double x) {
+		Mob mob = helper.spawn(type, new Vec3(x, 1.0, 3.5));
+		mob.setNoAi(true);
+		mob.setNoGravity(true);
+		mob.setPermanentlyInvulnerable(true);
+		return mob;
+	}
+
+	/** Presses the release key and gives the shot it fired. */
+	private static PhilosopherEssenceEntity fire(GameTestHelper helper, ServerPlayer player) {
+		Ee2Power.handle(player, Ee2Power.KEY_RELEASE);
+		List<PhilosopherEssenceEntity> shots = helper.getLevel().getEntitiesOfClass(PhilosopherEssenceEntity.class, player.getBoundingBox().inflate(1.0));
+		check(helper, shots.size() == 1, shots.size() + " shots");
+		return shots.getFirst();
+	}
+
+	/** Fires, and once the shot is gone runs {@code then} and ends the test. */
+	private static void afterTheShot(GameTestHelper helper, ServerPlayer player, Runnable then) {
+		PhilosopherEssenceEntity shot = fire(helper, player);
+		helper.runAfterDelay(8, () -> {
+			leave(player);
+			check(helper, shot.isRemoved() && shot.tickCount <= 4, "the shot did not end: " + shot.tickCount);
+			then.run();
+			helper.succeed();
+		});
+	}
+
+	private static Mob onlyMobNear(GameTestHelper helper, Vec3 pos) {
+		List<Mob> mobs = helper.getLevel().getEntitiesOfClass(Mob.class, AABB.ofSize(pos, 1.0, 1.0, 1.0), Entity::isAlive);
+		check(helper, mobs.size() == 1 && mobs.getFirst().position().distanceTo(pos) < 0.5, "mobs near: " + mobs);
+		return mobs.getFirst();
+	}
+
+	private static ItemStack star(long points) {
+		ItemStack star = new ItemStack(Ee2Klein.KLEIN_STAR_EIN);
+		KleinStarItem.setPoints(star, points);
+		return star;
 	}
 
 	private static ItemStack stone(int charge) {
