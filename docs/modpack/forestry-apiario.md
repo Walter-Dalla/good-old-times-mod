@@ -112,6 +112,24 @@ Usado, abre a sua tela. Os compartimentos ficam na coluna x 172 (`ContainerBeeal
 - O shift-clique leva do inventário ao primeiro compartimento que aceita o item, e de volta a partir do fim do inventário.
 - Ao fechar, o **mel fica** na ferramenta (componente `minecraft:container`) e as **abelhas caem no chão**, também quando o jogador morre ou se desconecta.
 
+### As páginas
+
+Tela de 196 por 238; o visor preto vai de x 8 a 166. Não há botões: só os seis compartimentos, com os números das páginas pintados neles. As linhas citadas são de `GuiBeealyzer.java`. Código: `BeealyzerScreen` e `BeealyzerGeometry`.
+
+| Página | O que mostra |
+|---|---|
+| nenhuma (`90-99`) | em branco: o título em 60, 18; duas linhas de instrução em y 42 e 54; e a lista das quatro páginas, de y 78 em diante, de 12 em 12 |
+| I (`101-206`) | espécie, duração da vida, velocidade, flores, fertilidade (número e um zangão ao lado), área e efeito |
+| II (`208-315`) | temperatura e umidade da espécie, cada uma com a sua tolerância; e se trabalha à noite, na chuva e sem céu |
+| III (`317-349`) | os produtos, a partir de 10, 30, e as especialidades, a partir de 10, 94: ícones de 18 em 18, oito por linha |
+| IV (`351-398`) | as mutações, a partir de 8, 20: sete por coluna, colunas de 53 |
+
+**Páginas I e II:** três colunas, em x 10 (nome da linha, cinza), 60 (alelo ativo) e 113 (inativo), com o cabeçalho em y 18 e linhas de 12 em 12. O alelo **dominante** é vermelho e o **recessivo**, azul; a temperatura e a umidade usam a cor da espécie. A tolerância é um desenho (para baixo, para cima, para os dois lados ou nenhum) e o seu grau entre parênteses.
+
+**Página III:** os produtos são os da espécie ativa e os da inativa; se as duas são espécies diferentes que fazem o mesmo favo, ele aparece duas vezes, como no original. As especialidades são só as da ativa.
+
+**Página IV:** as mutações em que entra uma das duas espécies da abelha. Cada uma é o par, uma seta e o resultado; a seta tem seis cores, pela chance: 20 ou mais, 15, 12, 10, 5 e menos de 5 (`genetics/EnumMutateChance.java:12-24`). A que ainda não aconteceu neste mundo mostra dois pontos de interrogação e a seta, e uma mutação secreta não descoberta não aparece. Quem sabe disso é o registro do mundo (`BeeTracker`), enviado à tela pelo servidor.
+
 ## Diferenças
 
 - **Chuva no Nether e no End:** nunca para as abelhas de lá (decisão do dono, 2026-12-22).
@@ -120,8 +138,11 @@ Usado, abre a sua tela. Os compartimentos ficam na coluna x 172 (`ContainerBeeal
 - **Recarregar:** o original zerava os contadores dos efeitos; aqui eles são salvos (regra do dono, 2026-12-15).
 - **Brilho das abelhas:** as partículas do original somavam a sua cor à do fundo, e as partes escuras do desenho sumiam. Aqui usam a mistura comum das partículas do jogo. Com as partículas em "mínimas" nas opções, nenhuma abelha é desenhada.
 
+- **Analisador, nome científico:** a página I do original terminava com o nome científico da espécie, em y 126 (`GuiBeealyzer.java:200-205`). Ele não é desenhado: esses nomes são textos do original, que não reaproveitamos.
+- **Analisador, nomes curtos:** cada coluna tem 53 pixels. Um nome que não cabe aparece encurtado (chaves `gui.good-old-times.beealyzer.short.*`); o nome inteiro está na descrição da abelha.
+- **Analisador, ordem das mutações:** no original era a de uma tabela de dispersão, sem ordem certa. Aqui vêm as da espécie ativa e depois as da inativa, na ordem da tabela.
 - **Ferramenta de mão aberta:** o original a achava por um número salvo no item, e o jogador podia mudá-la de lugar com a tela aberta. Aqui ela fica presa no seu compartimento enquanto a tela está aberta, como o analisador de plantas do IndustrialCraft. O mel é salvo a cada mudança, não só ao fechar.
 
 ## Testes
 
-`ApiaryRuleTest` cobre a regra inteira sem o jogo. `ForestryApiaryGameTests` cobre o bloco no mundo, com clima, bioma e flores dados pelo teste. **Limite:** o mundo de teste é um mundo normal; as respostas do Nether e do End são conferidas pedindo-as pela chave da dimensão num lugar do mundo normal. As dimensões de verdade ficam para a conferência no jogo, assim como a tela e as partículas.
+`ApiaryRuleTest` cobre a regra inteira sem o jogo. `ForestryApiaryGameTests` cobre o bloco no mundo, com clima, bioma e flores dados pelo teste. **Limite:** o mundo de teste é um mundo normal; as respostas do Nether e do End são conferidas pedindo-as pela chave da dimensão num lugar do mundo normal. As dimensões de verdade ficam para a conferência no jogo, assim como as telas e as partículas. `BeealyzerGeometryTest` mede os textos das duas línguas nas colunas do analisador com as larguras da fonte padrão do jogo.

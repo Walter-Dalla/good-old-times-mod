@@ -39,6 +39,7 @@ public final class ForestryBeesClient {
 		BlockEntityRenderers.register(ClientRegistries.blockEntityRenderers(), ForestryApiary.APIARY_ENTITY,
 				context -> new FactoryMachineRenderer(ForestryApiary.APIARY_ID, Tanks.NONE));
 		MenuScreens.register(ClientRegistries.menuScreens(), ForestryApiary.APIARY_MENU, ApiaryScreen::new);
+		MenuScreens.register(ClientRegistries.menuScreens(), ForestryApiary.BEEALYZER_MENU, BeealyzerScreen::new);
 		ApiaryBlockEntity.drawSwarmsWith(BeeParticle::drawAround);
 	}
 
