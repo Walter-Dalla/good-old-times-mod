@@ -69,7 +69,7 @@ Com o armazenamento cheio, o consumo continua: até 10 materiais por tick viram 
 
 Itens caídos no chão e as trouxas de itens (loot balls) voam até o armazenamento e entram nele (`AttractRule`). Orbes de experiência não são atraídos: a bolsa do original os procura, mas o puxão os ignora.
 
-As medidas partem do canto do bloco: o do baú, ou o do bloco em que está o jogador que leva a bolsa.
+As medidas partem do canto do bloco: o do baú ou, na bolsa, o do bloco em que estão os olhos do jogador que a leva. Os olhos ficam 1,62 bloco acima dos pés, porque no jogo original a altura do jogador era medida ali.
 
 | | Baú | Bolsa |
 |---|---|---|
