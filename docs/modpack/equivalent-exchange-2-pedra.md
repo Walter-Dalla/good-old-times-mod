@@ -134,7 +134,7 @@ Um número de 0 a 99 escolhe a linha: a primeira cujo limite é maior que ele. U
 - **Pacíficas**: ovelha, vaca, porco, galinha, coguvaca, aldeão, jaguatirica, gato e lobo. **Hostis**: creeper, zumbi, esqueleto, aranha, aranha de caverna, enderman, silverfish, slime, ghast, cubo de magma, piglin zumbi e blaze.
 - O golem de neve vira sempre golem de ferro. O golem de ferro nunca muda.
 - "Própria espécie" segue as classes da 1.2.5: a coguvaca é também uma vaca, a aranha de caverna uma aranha, o cubo de magma um slime, o piglin zumbi um zumbi. O contrário não vale: uma vaca pode virar coguvaca. O gato, que na 1.2.5 era a jaguatirica domada, conta como jaguatirica.
-- Um bicho de estimação também é transmutado, e se perde, como na 1.2.5.
+- Um bicho de estimação também é transmutado, e se perde, como na 1.2.5. Vale também para o de outro jogador, para uma criatura com nome e para um aldeão, que perde as trocas.
 - Nenhuma criatura posterior à 1.2.5 muda, nem variantes como o husk e o zumbi aldeão.
 
 A antiga some, e só deixa cair o que um jogador lhe deu ou ela apanhou do chão, a sela e a armadura de lobo entre isso, e a guia. O equipamento com que nasceu some com ela. A nova nasce na mesma posição, simples: sem equipamento sorteado e sem nada da antiga. Toca o som de transmutação (volume 1,0, tom 1,2 dividido por um número entre 0,9 e 1,1) e saem quatro fumaças grandes.
@@ -175,7 +175,7 @@ A mesa de transmutação também a usa: obsidiana nos quatro cantos, pedra nas q
 
 ## Diferenças
 
-- A pedra respeita o que o jogador não pode editar: proteção do ponto inicial, borda do mundo e modo aventura. O original não perguntava.
+- A troca de blocos respeita o que o jogador não pode editar: proteção do ponto inicial, borda do mundo e modo aventura. O original não perguntava. O projétil não pergunta, como no original: também ali ele transmuta.
 - A espera entre usos é guardada como o tempo do jogo em que a pedra volta a funcionar, e não como um contador que muda a cada tick. O jogador vê os mesmos 10 ticks.
 - O projétil apaga sempre que está na água. No original a caixa dele tinha altura zero, e ele só notava a água em cerca de um quinto das alturas.
 - O pagamento só é cobrado, e a criatura antiga só some, depois que a nova entrou no mundo.
