@@ -83,10 +83,13 @@ public final class PortalGunCubes {
 				return true;
 			}), new Item.Properties().stacksTo(1));
 
-	/** Each disc plays the jukebox song of its name, a file in {@code data/good-old-times/jukebox_song/}. */
-	public static final Item CLOSING_SONG_DISC = disc("closing_song");
-	public static final Item RADIO_TUNE_DISC = disc("radio_tune");
-	public static final Item SECOND_CLOSING_SONG_DISC = disc("second_closing_song");
+	/**
+	 * Each disc plays the jukebox song of its own id, a file in {@code data/good-old-times/jukebox_song/}; the songs of
+	 * the first and the third are the music box's.
+	 */
+	public static final Item STILL_ALIVE_DISC = disc("still_alive");
+	public static final Item RADIO_LOOP_DISC = disc("radio_loop");
+	public static final Item WANT_YOU_GONE_DISC = disc("want_you_gone");
 
 	private PortalGunCubes() {
 	}
@@ -98,9 +101,9 @@ public final class PortalGunCubes {
 		}), new Item.Properties().stacksTo(1));
 	}
 
-	private static Item disc(String song) {
-		return CoreItems.register("music_disc_" + song, Item::new, new Item.Properties().stacksTo(1)
-				.jukeboxPlayable(ResourceKey.create(Registries.JUKEBOX_SONG, GoodOldTimes.id(song))));
+	private static Item disc(String path) {
+		return CoreItems.register(path, Item::new, new Item.Properties().stacksTo(1)
+				.jukeboxPlayable(ResourceKey.create(Registries.JUKEBOX_SONG, GoodOldTimes.id(path))));
 	}
 
 	private static CubeVentBlock.VentItem ventItem(String path, Kind kind) {
@@ -144,7 +147,7 @@ public final class PortalGunCubes {
 
 	public static void register() {
 		CoreCreativeTab.add(CoreCreativeTab.Tab.PORTAL_GUN, WEIGHT_CUBE, FRIENDLY_CUBE, PRISM_CUBE, WEIGHT_CUBE_VENT, FRIENDLY_CUBE_VENT,
-				PRISM_CUBE_VENT, RADIO_ITEM, CLOSING_SONG_DISC, RADIO_TUNE_DISC, SECOND_CLOSING_SONG_DISC);
+				PRISM_CUBE_VENT, RADIO_ITEM, STILL_ALIVE_DISC, RADIO_LOOP_DISC, WANT_YOU_GONE_DISC);
 		ServerTickEvents.END_SERVER_TICK.register(PortalGunCubes::healCarriers);
 	}
 

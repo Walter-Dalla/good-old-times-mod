@@ -1,0 +1,8 @@
+{
+  "comparator_output": 2,
+  "description": {
+    "translate": "jukebox_song.good-old-times.radio_loop"
+  },
+  "length_in_seconds": 22.0,
+  "sound_event": "good-old-times:portalgun.disc_radio_loop"
+}

@@ -571,12 +571,13 @@ public class PortalGunCubesGameTests {
 		helper.succeed();
 	}
 
-	/** Each disc, used on a jukebox, goes in and plays its own song, whose comparator signal is 1, 2 or 3. */
+	/** Each disc, used on a jukebox, goes in and plays its own song, with that song's comparator signal. */
 	@GameTest
 	public void discPlaysInAJukebox(GameTestHelper helper) {
 		room(helper);
-		List<Item> discs = List.of(PortalGunCubes.CLOSING_SONG_DISC, PortalGunCubes.RADIO_TUNE_DISC, PortalGunCubes.SECOND_CLOSING_SONG_DISC);
-		List<String> songs = List.of("closing_song", "radio_tune", "second_closing_song");
+		List<Item> discs = List.of(PortalGunCubes.STILL_ALIVE_DISC, PortalGunCubes.RADIO_LOOP_DISC, PortalGunCubes.WANT_YOU_GONE_DISC);
+		List<String> songs = List.of("still_alive", "radio_loop", "want_you_gone");
+		List<Integer> comparators = List.of(1, 2, 1);
 		for (int i = 0; i < discs.size(); i++) {
 			BlockPos cell = new BlockPos(1 + 2 * i, 1, 3);
 			helper.setBlock(cell, Blocks.JUKEBOX);
@@ -588,7 +589,7 @@ public class PortalGunCubesGameTests {
 			JukeboxSong song = jukebox.getSongPlayer().getSong();
 			Identifier id = song == null ? null : helper.getLevel().registryAccess().lookupOrThrow(Registries.JUKEBOX_SONG).getKey(song);
 			check(helper, GoodOldTimes.id(songs.get(i)).equals(id), "it plays " + id + ", not " + songs.get(i));
-			check(helper, song.comparatorOutput() == i + 1, songs.get(i) + ": comparator " + song.comparatorOutput());
+			check(helper, song.comparatorOutput() == comparators.get(i), songs.get(i) + ": comparator " + song.comparatorOutput());
 			jukebox.clearContent();
 		}
 		helper.succeed();

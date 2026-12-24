@@ -176,4 +176,4 @@ Uma caixinha de 0,4 bloco, colocada virada para o jogador: a rotação dele ao p
 
 ## Discos
 
-Três discos para a vitrola: a canção de encerramento, a melodia do rádio e a segunda canção de encerramento. O Cubo Amigo derretido na fornalha dá o primeiro; o primeiro derretido dá o segundo; dois do primeiro, juntos na bancada, dão o terceiro. Nenhum dos dois derretimentos dá experiência: a 1.2.5 não a dava. O rádio leva três barras de ferro sobre ferro, disco da melodia e ferro.
+Três discos para a vitrola, com os títulos do original (exceção decidida pelo dono em 2026-12-23): Still Alive (`still_alive`), Radio Loop (`radio_loop`) e Want You Gone (`want_you_gone`). O primeiro e o terceiro tocam as músicas de mesmo id que a caixa de música já trouxe; só o Radio Loop tem música própria. O comparador lê 1, 2 e 1, nessa ordem: a 1.2.5 não tinha comparador, então os valores são nossos. O Cubo Amigo derretido na fornalha dá o primeiro; o primeiro derretido dá o segundo; dois do primeiro, juntos na bancada, dão o terceiro. Nenhum dos dois derretimentos dá experiência: a 1.2.5 não a dava. O rádio leva três barras de ferro sobre ferro, disco Radio Loop e ferro.

@@ -134,7 +134,7 @@ Regra em `ZoomRule` (estado do cliente); o cliente a liga em `PortalGunZoom`.
 - O ponto de controle guarda o retrato em memória (perde-se ao sair do jogo e ao trocar de dimensão, como no original) e "restaurar dispositivos" fica sempre disponível.
 - O tempo do receptor de feixe é salvo; o original não salvava, e um receptor salvo ativo nunca desligava.
 - Cubos e rádio são desenhados pelos modelos dos seus itens, e a animação da plataforma de salto é um estado do bloco.
-- Os sons são os arquivos originais (decisão do dono, 2026-12-14); os nomes dos eventos e o visual são nossos, e as duas canções de encerramento tocam dos arquivos que a caixa de música já trouxe.
+- Os sons são os arquivos originais (decisão do dono, 2026-12-14); os nomes dos eventos e o visual são nossos, e os discos Still Alive e Want You Gone tocam as músicas que a caixa de música já trouxe.
 - Ids `test_radio`, `test_checkpoint` e `test_turret`: um substantivo solto poderia colidir com outro mod recriado; os nomes mostrados continuam simples.
 - As marcas de queimado da esfera de energia não são desenhadas.
 
@@ -165,7 +165,7 @@ Vocabulário (parte do original, o nosso nome e os ids; blocos `B`, itens `I`, e
 | Rádio | I e E `test_radio` |
 | Ponto de Controle | B, I e BE `test_checkpoint` |
 | Torretas de Guarda, Cantora e com Defeito; bala | I `guard_turret`, `singing_turret`, `faulty_turret`; E `test_turret` (o tipo fica nos dados), E `turret_bullet` |
-| Discos de música e suas canções | I `music_disc_closing_song`, `music_disc_radio_tune`, `music_disc_second_closing_song`; canções de jukebox `closing_song`, `radio_tune`, `second_closing_song` |
+| Discos de música e suas canções | I `still_alive`, `radio_loop`, `want_you_gone`; canção de jukebox `radio_loop` (as outras duas, `still_alive` e `want_you_gone`, são da caixa de música) |
 
 ## Opções do pacote (dispositivos)
 
