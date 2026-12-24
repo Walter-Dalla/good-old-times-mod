@@ -164,7 +164,7 @@ Vale para todo bloco sem regra própria (decisão do dono 1: o original fazia o 
 - **Captura**: o estado, os dados da entidade de bloco e o que o bloco solta ao ser quebrado (sem ferramenta), guardado como requisito.
 - **Válida** onde o mundo tem o mesmo bloco (o estado pode diferir).
 - **Construção**: põe o estado e carrega os dados guardados na entidade de bloco nova, na posição nova. Um baú, barril ou outro recipiente sem regra própria é construído **com o conteúdo** que tinha na captura: o construtor duplica o conteúdo (aceito pelo dono).
-- **Giro à esquerda**: o giro do estado do bloco com `Rotation.CLOCKWISE_90` (um giro do original leva o norte ao leste; conferido com uma fornalha no gametest `oneLeftTurnTurnsAFurnaceFromNorthToEast`). **Diferença**: no original, um bloco sem regra própria não girava; hoje o estado de todo bloco gira.
+- **Giro à esquerda**: o giro do estado do bloco com `Rotation.CLOCKWISE_90` (um giro do original leva o norte ao leste; conferido com uma fornalha no gametest `oneLeftTurnTurnsAFurnaceFromNorthToEast`). **Diferença**: no original, um bloco sem regra própria não girava; hoje o estado de todo bloco gira. O luminador do IC2, que tinha regra própria mas também não girava, gira hoje do mesmo jeito (`buildcraft-ic2.md`). Diferença mantida por decisão do dono (2026-12-23): no original uma planta girada podia sair torta.
 - **Requisitos**: os guardados; se nenhum, um item do próprio bloco; um bloco sem item não custa nada.
 
 Outros mods registram a regra de um bloco com `BlueprintBlockRules.register(bloco, regra)`, ou de uma família com `registerFamily`; a regra própria vence a da família.
@@ -187,7 +187,7 @@ As categorias do BuildCraft 3.1.5, levadas aos blocos de hoje pelo que a regra f
 | Pistão | pistão, pistão grudento | construído recolhido, sem dados; custa o item do bloco |
 | Custo do item | trilho, trilho elétrico, trilho detector, painel de vidro, tocha (de pé e na parede), tocha de redstone (de pé e na parede), escada de mão, trepadeira, alçapão de carvalho, portão de carvalho, alavanca, botão de pedra, repetidor, abóbora de halloween e toda escada (`StairBlock`) | custa o item do bloco (o painel de vidro, a trepadeira e a escada de mão não soltam nada sem ferramenta); o giro do estado faz o que as regras de giro do original faziam |
 
-**Diferenças.** A grama baixa de 1.2.5 incluía a samambaia (mesmo bloco, outro meta): as duas são ignoradas. O caule preso (hoje outro bloco) segue a regra do caule. A placa pendurada não existia; entrou na família das placas. Os trilhos não giravam no original (a regra deles não mexia na direção); hoje giram com o estado. A laje dupla de pedra (custo fixo de 2 lajes no original) é hoje uma laje com tipo duplo, e a regra padrão já cobra as 2 lajes que ela solta.
+**Diferenças.** A grama baixa de 1.2.5 incluía a samambaia (mesmo bloco, outro meta): as duas são ignoradas. O caule preso (hoje outro bloco) segue a regra do caule. A placa pendurada não existia; entrou na família das placas. Os trilhos não giravam no original (a regra deles não mexia na direção); hoje giram com o estado, diferença mantida por decisão do dono (2026-12-23) pelo mesmo motivo da regra padrão. A laje dupla de pedra (custo fixo de 2 lajes no original) é hoje uma laje com tipo duplo, e a regra padrão já cobra as 2 lajes que ela solta.
 
 ### Regras dos blocos do BuildCraft
 
