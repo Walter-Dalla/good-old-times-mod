@@ -14,6 +14,7 @@ public final class WirelessEntitiesClient {
 
 	static void register() {
 		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, WirelessEntities.TRACKER, TrackerRenderer::new);
+		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, WirelessEntities.REP_ENTITY, RepRenderer::new);
 		Registry.register(BuiltInClientRegistries.SPECIAL_MODEL_RENDERER_TYPE, GoodOldTimes.id("wireless_tracker"), TrackerRenderer.Item.Unbaked.MAP_CODEC);
 		Registry.register(BuiltInClientRegistries.ITEM_MODEL_TYPE, GoodOldTimes.id("moving"), TrackerRenderer.Moving.Unbaked.MAP_CODEC);
 	}

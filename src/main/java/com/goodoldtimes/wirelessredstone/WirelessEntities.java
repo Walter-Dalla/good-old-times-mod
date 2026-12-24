@@ -3,6 +3,7 @@ package com.goodoldtimes.wirelessredstone;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
+import com.goodoldtimes.wirelessredstone.ether.RepRule;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
@@ -29,11 +30,22 @@ public final class WirelessEntities {
 	public static final Item WIRELESS_TRACKER = CoreItems.register("wireless_tracker", TrackerItem::new,
 			new Item.Properties().stacksTo(1).component(WirelessFrequency.FREQUENCY, 0));
 
+	private static final ResourceKey<EntityType<?>> REP_KEY = ResourceKey.create(Registries.ENTITY_TYPE, GoodOldTimes.id("rep"));
+	/** The redstone ether pulse in the air, id {@code good-old-times:rep}. */
+	public static final EntityType<RepEntity> REP_ENTITY = Registry.register(BuiltInRegistries.ENTITY_TYPE, REP_KEY,
+			EntityType.Builder.<RepEntity>of(RepEntity::new, MobCategory.MISC)
+					.sized(RepEntity.SIZE, RepEntity.SIZE)
+					.noLootTable()
+					.clientTrackingRange(4)
+					.updateInterval(10)
+					.build(REP_KEY));
+	public static final Item REP = CoreItems.register("rep", RepItem::new, new Item.Properties().stacksTo(RepRule.STACK));
+
 	private WirelessEntities() {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(CoreCreativeTab.Tab.WIRELESS_REDSTONE, WIRELESS_TRACKER);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.WIRELESS_REDSTONE, WIRELESS_TRACKER, REP);
 		// A tracker goes with its target at once: the chunk it is in may not tick again.
 		ServerEntityLevelChangeEvents.AFTER_ENTITY_CHANGE_LEVEL.register((old, entity, origin, level) -> TrackerEntity.bringTo(origin, entity));
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, level) -> TrackerEntity.bringTo(origin, player));

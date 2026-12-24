@@ -35,7 +35,9 @@ class WirelessEntitiesDataTest {
 		return Stream.of(
 				Arguments.of("item.good-old-times.wireless_tracker", "Wireless Tracker", "Rastreador Sem Fio"),
 				Arguments.of("item.good-old-times.wireless_tracker.tuned", "Wireless Tracker %s", "Rastreador Sem Fio %s"),
-				Arguments.of("entity.good-old-times.wireless_tracker", "Wireless Tracker", "Rastreador Sem Fio"));
+				Arguments.of("entity.good-old-times.wireless_tracker", "Wireless Tracker", "Rastreador Sem Fio"),
+				Arguments.of("item.good-old-times.rep", "REP", "REP"),
+				Arguments.of("entity.good-old-times.rep", "REP", "REP"));
 	}
 
 	@ParameterizedTest
@@ -49,7 +51,9 @@ class WirelessEntitiesDataTest {
 	static Stream<Arguments> recipes() {
 		return Stream.of(
 				Arguments.of("wireless_tracker", List.of(" p ", "OOO", " s "),
-						Map.of("p", NS + "rether_pearl", "O", "minecraft:obsidian", "s", "minecraft:slime_ball")));
+						Map.of("p", NS + "rether_pearl", "O", "minecraft:obsidian", "s", "minecraft:slime_ball")),
+				Arguments.of("rep", List.of(" Ot", "OpO", "tO "),
+						Map.of("O", "minecraft:obsidian", "t", NS + "blaze_transceiver", "p", NS + "rether_pearl")));
 	}
 
 	@ParameterizedTest
@@ -77,6 +81,12 @@ class WirelessEntitiesDataTest {
 		JsonObject base = read(ASSETS.resolve("models/item/wireless_tracker.json"));
 		assertTrue(base.getAsJsonObject("display").keySet().containsAll(List.of("gui", "ground", "firstperson_righthand", "thirdperson_righthand")));
 		assertEquals("minecraft:block/obsidian", base.getAsJsonObject("textures").get("particle").getAsString());
+	}
+
+	@Test
+	void theRepItemShowsItsOwnTexture() throws IOException {
+		assertEquals(NS + "item/rep", read(ASSETS.resolve("items/rep.json")).getAsJsonObject("model").get("model").getAsString());
+		assertEquals(NS + "item/rep", read(ASSETS.resolve("models/item/rep.json")).getAsJsonObject("textures").get("layer0").getAsString());
 	}
 
 	private static JsonObject read(Path file) throws IOException {

@@ -1648,5 +1648,7 @@
 	"item.good-old-times.microblock.column_3": "%s Post (6/8)",
 	"item.good-old-times.wireless_tracker": "Wireless Tracker",
 	"item.good-old-times.wireless_tracker.tuned": "Wireless Tracker %s",
-	"entity.good-old-times.wireless_tracker": "Wireless Tracker"
+	"entity.good-old-times.wireless_tracker": "Wireless Tracker",
+	"item.good-old-times.rep": "REP",
+	"entity.good-old-times.rep": "REP"
 }

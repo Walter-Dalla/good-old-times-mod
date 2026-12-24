@@ -18,6 +18,7 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.model.ItemModelUtils;
+import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
@@ -52,6 +53,10 @@ final class WirelessEntitiesData {
 					shaped(RecipeCategory.REDSTONE, WirelessEntities.WIRELESS_TRACKER).pattern(" p ").pattern("OOO").pattern(" s ")
 							.define('p', WirelessItems.RETHER_PEARL).define('O', Items.OBSIDIAN).define('s', Items.SLIME_BALL)
 							.unlockedBy("has_rether_pearl", has(WirelessItems.RETHER_PEARL)).save(output, key("wireless_tracker"));
+					// The original also names redstone and glowstone, which its pattern does not use.
+					shaped(RecipeCategory.REDSTONE, WirelessEntities.REP).pattern(" Ot").pattern("OpO").pattern("tO ")
+							.define('O', Items.OBSIDIAN).define('t', WirelessItems.BLAZE_TRANSCEIVER).define('p', WirelessItems.RETHER_PEARL)
+							.unlockedBy("has_blaze_transceiver", has(WirelessItems.BLAZE_TRANSCEIVER)).save(output, key("rep"));
 				}
 			};
 		}
@@ -77,6 +82,7 @@ final class WirelessEntitiesData {
 
 		@Override
 		public void generateItemModels(ItemModelGenerators generators) {
+			generators.generateFlatItem(WirelessEntities.REP, ModelTemplates.FLAT_ITEM);
 			Identifier base = GoodOldTimes.id("item/wireless_tracker");
 			generators.modelOutput.accept(base, Models::trackerPlacements);
 			generators.itemModelOutput.accept(WirelessEntities.WIRELESS_TRACKER,

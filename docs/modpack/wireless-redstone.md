@@ -262,3 +262,16 @@ Não desenhado: nada. Diferente do original: o giro com o corpo do alvo é suavi
 | `offset_yaw` | `attachedYaw`, só com jogador | o giro do corpo do alvo quando `offset` foi medido |
 
 No original, com o rastreador grudado, `attachCount` era gravado e não servia para nada: a leitura punha 5 no lugar (`:375-377`). Com um bicho, só ficava `attached`, sem dizer em quem. Por isso não há aqui um "grudado" gravado à parte.
+
+### REP no mundo
+
+- **Na mão.** Usar lança um e gasta um fora do criativo, com o mesmo som do rastreador. Com um do jogador no ar, usar de novo o detona ali, sem gastar. O intervalo de 40 tiques é um tempo de recarga próprio, `good-old-times:rep_throw`: com o tempo de recarga do item, o jogo recusaria também o uso que detona.
+- **Voo.** 1,5 bloco por tique, com o pequeno desvio sorteado das coisas lançadas. Perde 1% da velocidade por tique, 20% na água, e cai 0,03 a mais (`WA/EntityREP.java:74`, `:218-235`). Sai 0,02 bloco acima dos olhos e 0,16 para o lado da mão (`:64-67`; os 0,12 a mais têm a causa explicada no rastreador).
+- **Bate** em bloco ou entidade. Planta, tocha e portal também o detonam, porque o traçado do original parava em tudo menos fogo e líquido; a bola de neve de hoje passa por eles.
+- **De onde saem os raios.** Do lugar em que ele estava no começo do tique da batida, um passo antes do obstáculo, como no original, que detonava antes de mover (`:188-197`). Detonado na mão, de onde está.
+- **Alvo do raio numa peça:** o meio do bloco.
+- **Quem lança** também leva raio.
+
+Efeitos de `WA/RenderREP.java`, desenhados por `RepRenderer`: a figura do item, com meio bloco de lado, sempre de frente para a câmera, com um quarto dela abaixo da posição e com a luz do lugar (`:11-32`). Não desenhado: nada. Não há som na detonação, como no original.
+
+Receita: a do original cita também pó de redstone e pedra luminosa, que o desenho dela não usa (`WR-CBE_Addons-Client_1.2.2/WirelessRedstoneAddons.java:87-106`); aqui não são ingredientes.

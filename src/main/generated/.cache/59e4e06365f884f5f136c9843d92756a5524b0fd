@@ -1,3 +1,5 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/Wireless Redstone thrown devices recipes
+e4e2917945d196711897ec1c442bf57f9426db66 data/good-old-times/advancement/recipes/redstone/rep.json
 af3ccaac2649ed9e7cca89ded5068ecfc746f37b data/good-old-times/advancement/recipes/redstone/wireless_tracker.json
+5a6c75ad33c58d163b442d2d4a88c51dcebd0405 data/good-old-times/recipe/rep.json
 3a22abaac168a52eb936cbddce10142af259747e data/good-old-times/recipe/wireless_tracker.json
