@@ -1,0 +1,28 @@
+{
+  "criteria": {
+    "crafted": {
+      "conditions": {
+        "recipes": "good-old-times:scoop"
+      },
+      "trigger": "minecraft:recipe_crafted"
+    }
+  },
+  "display": {
+    "background": "minecraft:block/honeycomb_block",
+    "description": {
+      "translate": "advancements.good-old-times.forestry.bees.craft_scoop.description"
+    },
+    "icon": {
+      "id": "good-old-times:scoop"
+    },
+    "title": {
+      "translate": "advancements.good-old-times.forestry.bees.craft_scoop.title"
+    }
+  },
+  "requirements": [
+    [
+      "crafted"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

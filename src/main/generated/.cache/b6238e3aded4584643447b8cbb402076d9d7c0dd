@@ -1,0 +1,13 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry apiarist recipes
+ba78d65469503fead8bb63c94bd802ca30dee86a data/good-old-times/advancement/recipes/combat/apiarist_boots.json
+48e75edd2c760933c021b08a634dc06d6ca36a28 data/good-old-times/advancement/recipes/combat/apiarist_chestplate.json
+92fb8204d79b53d7a2cfb55e4f2f17e8dc78ce37 data/good-old-times/advancement/recipes/combat/apiarist_helmet.json
+8330344e19d7296bc2c3a160b4a1345a1bcea3ff data/good-old-times/advancement/recipes/combat/apiarist_leggings.json
+1e0db289877a18d6dd6482265613faa12dae712b data/good-old-times/advancement/recipes/misc/apiarist_chest.json
+2022856087ae3ed090edcc97ba6b9b11e7386f82 data/good-old-times/advancement/recipes/tools/apiarist_bag.json
+dc3b391f7daaec3185fd89b69246761fdb1df16f data/good-old-times/recipe/apiarist_bag.json
+9e12b39e28f739f6de91caba0486462bb8997529 data/good-old-times/recipe/apiarist_boots.json
+5a1fc0e92becc1824fd734614e9ce2b553d38444 data/good-old-times/recipe/apiarist_chest.json
+430ff4d0d0341c71802d88a1beaeead1b00021da data/good-old-times/recipe/apiarist_chestplate.json
+920ca87c1d278ecc0b5ff42f1144f654650e3b91 data/good-old-times/recipe/apiarist_helmet.json
+b29a3402267b9923f3d157a75b7af960c64ef20a data/good-old-times/recipe/apiarist_leggings.json

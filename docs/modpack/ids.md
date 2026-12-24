@@ -1120,6 +1120,16 @@ O localizador guarda o alvo no componente de item `good-old-times:habitat_target
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:apiarist_chest` | bloco | `forestry` | forestry-finish |
+| `good-old-times:apiarist_chest` | item | `forestry` | forestry-finish |
+| `good-old-times:apiarist_chest` | entidade de bloco | `forestry` | forestry-finish |
+| `good-old-times:apiarist_chest` | menu | `forestry` | forestry-finish |
+| `good-old-times:apiarist_helmet` | item | `forestry` | forestry-finish |
+| `good-old-times:apiarist_chestplate` | item | `forestry` | forestry-finish |
+| `good-old-times:apiarist_leggings` | item | `forestry` | forestry-finish |
+| `good-old-times:apiarist_boots` | item | `forestry` | forestry-finish |
+
+Conquistas (avanços) não são um tipo desta tabela. A aba das abelhas (forestry-finish) escreve, pelo datagen, `good-old-times:forestry/bees/` + `craft_scoop` (a raiz), `first_bee`, `tropical_bee`, `wintry_bee`, `modest_bee`, `ended_bee`, `valiant_bee`. Como os ids de registro, esses ids não mudam depois do merge: o progresso salvo do jogador os guarda.
 
 ### Forestry: mochilas
 

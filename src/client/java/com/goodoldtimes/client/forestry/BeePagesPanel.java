@@ -19,34 +19,34 @@ final class BeePagesPanel {
 	static final int HEIGHT = 202;
 	private static final Identifier SHEET = GoodOldTimes.id("textures/gui/container/forestry_factory/apiarist_chest.png");
 	private static final String LANG = "gui.good-old-times.bee_pages.";
-	private static final int PREVIOUS_X = 99;
-	private static final int NEXT_X = 179;
-	private static final int BUTTON_Y = 7;
-	private static final int BUTTON_WIDTH = 10;
-	private static final int BUTTON_HEIGHT = 12;
 	private static final int PAGE_X = 120;
 	private static final int PAGE_Y = 10;
 	private static final int COUNTS_X = 10;
 	private static final int COUNTS_Y = 12;
 	private static final int COUNTS_LINE = 16;
-	private static final int WHITE = 0xFFFFFFFF;
+	static final int WHITE = 0xFFFFFFFF;
 
 	private BeePagesPanel() {
 	}
 
 	/** Adds the two buttons to a screen whose panel starts at {@code (left, top)}; {@code press} gets the menu button of a click. */
 	static void addButtons(int left, int top, Consumer<Button> add, IntConsumer press) {
-		add.accept(button("<", left + PREVIOUS_X, top, BeePages.BUTTON_PREVIOUS, press));
-		add.accept(button(">", left + NEXT_X, top, BeePages.BUTTON_NEXT, press));
+		add.accept(button("<", left, top, ApiaristChestGeometry.PREVIOUS, BeePages.BUTTON_PREVIOUS, press));
+		add.accept(button(">", left, top, ApiaristChestGeometry.NEXT, BeePages.BUTTON_NEXT, press));
 	}
 
-	private static Button button(String sign, int x, int top, int menuButton, IntConsumer press) {
+	private static Button button(String sign, int left, int top, ApiaristChestGeometry.Rect place, int menuButton, IntConsumer press) {
 		return Button.builder(Component.literal(sign), button -> press.accept(menuButton))
-				.bounds(x, top + BUTTON_Y, BUTTON_WIDTH, BUTTON_HEIGHT).build();
+				.bounds(left + place.x(), top + place.y(), place.width(), place.height()).build();
 	}
 
 	static void drawSheet(GuiGraphicsExtractor graphics, int left, int top) {
 		graphics.blit(GuiPipeline.TEXTURED, SHEET, left, top, 0.0F, 0.0F, WIDTH, HEIGHT, PeatEngineScreen.TEXTURE_SIZE, PeatEngineScreen.TEXTURE_SIZE);
+	}
+
+	/** A square of 16 pixels of the sheet, in the coordinates of the panel. */
+	static void drawMark(GuiGraphicsExtractor graphics, ApiaristChestGeometry.Point mark, int x, int y) {
+		graphics.blit(GuiPipeline.TEXTURED, SHEET, x, y, mark.x(), mark.y(), 16, 16, PeatEngineScreen.TEXTURE_SIZE, PeatEngineScreen.TEXTURE_SIZE);
 	}
 
 	/** The page, in the coordinates of the panel. */
