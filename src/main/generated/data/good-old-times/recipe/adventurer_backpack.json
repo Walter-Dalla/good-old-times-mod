@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "minecraft:chest",
+    "K": "minecraft:bone",
+    "S": "minecraft:string",
+    "W": "#minecraft:wool"
+  },
+  "pattern": [
+    "SWS",
+    "KCK",
+    "SWS"
+  ],
+  "result": {
+    "id": "good-old-times:adventurer_backpack"
+  }
+}

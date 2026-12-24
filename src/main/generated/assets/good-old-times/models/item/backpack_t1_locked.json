@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "good-old-times:item/backpack_base_locked",
+    "layer1": "good-old-times:item/backpack_t1_locked"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "good-old-times:forestry_carpenter",
+  "amount": 100,
+  "box": "good-old-times:crate",
+  "fluid": "minecraft:water",
+  "key": {
+    "#": "minecraft:soul_sand"
+  },
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "result": {
+    "id": "good-old-times:crated_soul_sand"
+  },
+  "time": 5
+}

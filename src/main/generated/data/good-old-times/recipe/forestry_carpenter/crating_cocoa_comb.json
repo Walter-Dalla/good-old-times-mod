@@ -1,0 +1,18 @@
+{
+  "type": "good-old-times:forestry_carpenter",
+  "amount": 100,
+  "box": "good-old-times:crate",
+  "fluid": "minecraft:water",
+  "key": {
+    "#": "good-old-times:cocoa_comb"
+  },
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "result": {
+    "id": "good-old-times:crated_cocoa_comb"
+  },
+  "time": 5
+}

@@ -1,0 +1,19 @@
+{
+  "type": "good-old-times:forestry_carpenter",
+  "amount": 1000,
+  "fluid": "minecraft:water",
+  "key": {
+    "B": "good-old-times:hunter_backpack",
+    "D": "minecraft:diamond",
+    "S": "good-old-times:woven_silk"
+  },
+  "pattern": [
+    "SDS",
+    "SBS",
+    "SSS"
+  ],
+  "result": {
+    "id": "good-old-times:woven_hunter_backpack"
+  },
+  "time": 200
+}

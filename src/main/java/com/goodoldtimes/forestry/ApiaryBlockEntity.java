@@ -36,7 +36,6 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
@@ -180,16 +179,6 @@ public class ApiaryBlockEntity extends FactoryMachineBlockEntity {
 		};
 	}
 
-	/** The level whose tag holds the biome, or null when none does. */
-	private static <E extends Enum<E>> @Nullable E climate(Map<E, TagKey<Biome>> levels, Holder<Biome> biome) {
-		for (Map.Entry<E, TagKey<Biome>> level : levels.entrySet()) {
-			if (biome.is(level.getValue())) {
-				return level.getKey();
-			}
-		}
-		return null;
-	}
-
 	/** The rule's slots and surroundings. */
 	private final class Host extends Slots implements ApiaryRule.Host {
 		@Override
@@ -216,10 +205,12 @@ public class ApiaryBlockEntity extends FactoryMachineBlockEntity {
 		public BeeRule.World world() {
 			ServerLevel level = server();
 			Holder<Biome> biome = placementBiome();
-			TestPlace test = testPlace;
-			return worldAround(level, worldPosition, level.dimension(), !biome.value().hasPrecipitation(),
-					test == null ? climate(ForestryBees.TEMPERATURE, biome) : test.temperature(),
-					test == null ? climate(ForestryBees.HUMIDITY, biome) : test.humidity());
+			return worldAround(level, worldPosition, level.dimension(), !biome.value().hasPrecipitation(), temperature(),
+					testPlace == null ? ForestryBees.levelOf(ForestryBees.HUMIDITY, biome) : testPlace.humidity());
+		}
+
+		private @Nullable Temperature temperature() {
+			return testPlace == null ? ForestryBees.levelOf(ForestryBees.TEMPERATURE, placementBiome()) : testPlace.temperature();
 		}
 
 		@Override
@@ -237,7 +228,8 @@ public class ApiaryBlockEntity extends FactoryMachineBlockEntity {
 
 		@Override
 		public void effect(Genome queen) {
-			effectTime = BeeEffects.apply(server(), worldPosition, queen.effect(), queen.inactive(Gene.EFFECT), queen.territory(), effectTime);
+			effectTime = BeeEffects.apply(server(), worldPosition, temperature(), queen.effect(), queen.inactive(Gene.EFFECT), queen.territory(),
+					effectTime);
 		}
 
 		/** The day and the month are those of the computer. */

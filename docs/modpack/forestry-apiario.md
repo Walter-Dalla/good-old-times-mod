@@ -59,7 +59,7 @@ O jogo atual responde diferente da 1.2.5 no Nether e no End, então o apiário t
 
 - A abelha que não é noturna pede luz **12 ou mais** (`genetics/Bee.java:193`).
 - A luz e o céu são lidos **no bloco acima** do apiário. No original o céu era lido no próprio apiário, que não tapava a coluna; hoje um bloco com essa forma escurece o próprio lugar, e a resposta seria sempre "tapado".
-- O **bioma** é lido uma vez, ao colocar o bloco, e salvo (`46-52`). Dele saem a temperatura (`good-old-times:bee_temperature/<nível>`), a umidade (`good-old-times:bee_humidity/<nível>`), a dispensa da chuva (todo bioma sem precipitação) e os biomas da 1.2.5 que ele representa para as mutações (`good-old-times:bee_biome/<nome>`; membros em `forestry-colmeias.md`). Num bioma sem temperatura ou sem umidade nenhuma abelha trabalha.
+- O **bioma** é lido uma vez, ao colocar o bloco, e salvo (`46-52`). Dele saem a temperatura (`good-old-times:bee_temperature/<nível>`), a umidade (`good-old-times:bee_humidity/<nível>`), a dispensa da chuva (todo bioma sem precipitação) e os biomas da 1.2.5 que ele representa para as mutações (`good-old-times:bee_biome/<nome>`; membros em `forestry-colmeias.md`). O efeito glacial também usa essa temperatura salva. Num bioma sem temperatura ou sem umidade nenhuma abelha trabalha.
 - O dia e o mês das mutações com data são os do computador.
 
 ## Tela
