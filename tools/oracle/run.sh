@@ -3,7 +3,7 @@
 #   tools/oracle/run.sh <case> <empty work folder> [--reference <dir>] [<argument of the case>...]
 # <case>: a folder of tools/oracle/cases/. The original's code goes only to the work folder.
 # --reference: default <repo>/.reference/ftb-retro; when it is absent, says so and exits 0.
-# armor --faults, bees --faults, backpacks --faults, ee2-charge --faults, ee2-mobs --faults, ee2-stone --faults, ee2-storage --faults, ee2-tablet --faults, portalgun-turret --faults: plants each wrong rule of the case and exits 0 only when all of them are caught.
+# armor --faults, bees --faults, backpacks --faults, ee2-charge --faults, ee2-mobs --faults, ee2-stone --faults, ee2-storage --faults, ee2-tablet --faults, microblocks --faults, portalgun-turret --faults: plants each wrong rule of the case and exits 0 only when all of them are caught.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; root="$(cd "$here/../.." && pwd)"
 usage() { sed -n 2,6p "$0" >&2; exit 2; }
@@ -33,8 +33,37 @@ compile() {
 }
 # run <name of the class folder> <main class> <arguments>...
 run() { local out="$work/$1"; shift; "$JAVA_HOME/bin/java" -Xss64m -cp "$out/classes" "$@"; }
+# planted <our Java file>: the case with a copy of our rule for each entry of its Faults.java, one text changed
+# in each, against a sample; exits 0 only when all of them are caught.
+planted() {
+  local rule="$1" faults="$cases/$name/Faults.java" text old new rest fault count missed=0
+  count="$("$JAVA_HOME/bin/java" "$faults" count)"; text="$(<"$rule")"
+  for ((fault = 1; fault <= count; fault++)); do
+    old="$("$JAVA_HOME/bin/java" "$faults" old "$fault")"; new="$("$JAVA_HOME/bin/java" "$faults" new "$fault")"
+    rest="${text#*"$old"}"
+    [[ "$rest" != "$text" && "$rest" != *"$old"* ]] || { echo "oracle: the text of fault $fault is not once in $rule" >&2; exit 2; }
+    mkdir -p "$work/rule-$fault"; printf '%s\n' "${text/"$old"/"$new"}" >"$work/rule-$fault/${rule##*/}"
+    compile "fault-$fault" "$cases/$name/slice.py" "$cases/$name/Compare.java" "$work/rule-$fault/${rule##*/}"
+  done
+  for ((fault = 1; fault <= count; fault++)); do
+    { status=0; run "fault-$fault" Compare --sample >"$work/fault-$fault.txt" || status=$?; echo "exit=$status" >>"$work/fault-$fault.txt"; } &
+  done
+  wait
+  for ((fault = 1; fault <= count; fault++)); do
+    echo "fault $fault, $("$JAVA_HOME/bin/java" "$faults" what "$fault"): $(grep -m1 -oE 'differences=[1-9][0-9,]*' "$work/fault-$fault.txt" || echo "no difference")"
+    # Caught = exit 1 with differences counted: a crash has no count.
+    { grep -q '^exit=1$' "$work/fault-$fault.txt" && grep -q 'differences=[1-9]' "$work/fault-$fault.txt"; } || { echo "oracle: fault $fault was not caught" >&2; missed=1; }
+  done
+  exit "$missed"
+}
 
 case "$name" in
+  microblocks)
+    rule="$root/src/main/java/com/goodoldtimes/redpower/micro/Micro.java"
+    if [ "${args[*]-}" = --faults ]; then planted "$rule"; fi
+    compile case "$cases/$name/slice.py" "$cases/$name/Compare.java" "$rule"
+    run case Compare ${args[@]+"${args[@]}"}
+    ;;
   redpower-logic)
     compile logic "$cases/$name/build.py" "$cases/$name/Experiments.java" "$cases/$name/JacketMask.java"
     run logic Experiments
