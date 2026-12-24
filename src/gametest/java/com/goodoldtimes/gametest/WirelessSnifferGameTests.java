@@ -128,6 +128,20 @@ public class WirelessSnifferGameTests {
 		helper.succeed();
 	}
 
+	/** The item used again before the first screen shows sends no second one; after the screen closes it opens again. */
+	@GameTest
+	public void anOpenScreenIsNotOpenedAgain(GameTestHelper helper) {
+		Sniffing sniffing = Sniffing.join(helper);
+		sniffing.open(false);
+		sniffing.open(false);
+		check(helper, sniffing.received().stream().filter(Open.class::isInstance).count() == 1, "received " + sniffing.received());
+		sniffing.close();
+		sniffing.open(false);
+		check(helper, sniffing.received().stream().filter(Open.class::isInstance).count() == 2, "it did not open again");
+		sniffing.leave();
+		helper.succeed();
+	}
+
 	/** A jammed player hears nothing; when the jam ends the state goes whole, with what changed meanwhile. */
 	@GameTest(maxTicks = 40)
 	public void aJammedPlayerIsToldSoAndHearsTheStateWhenFreed(GameTestHelper helper) {

@@ -157,8 +157,17 @@ public final class SnifferPayloads {
 		});
 	}
 
-	/** As {@link #open(ServerPlayer, boolean)}, giving what is sent to {@code connection}: a player of the gametests has none that accepts it. */
+	/**
+	 * As {@link #open(ServerPlayer, boolean)}, giving what is sent to {@code connection}: a player of the
+	 * gametests has none that accepts it. Nothing happens while the screen is taken to be open: over a slow
+	 * connection the button held uses the item again before the screen shows, and the {@link Closed} of the
+	 * first screen would silence a second one.
+	 */
 	public static void open(ServerPlayer player, boolean isPrivate, Consumer<CustomPacketPayload> connection) {
+		Watcher old = WATCHERS.get(player.getUUID());
+		if (old != null && old.player == player) {
+			return;
+		}
 		if (heard == null) {
 			heard = EtherState.get(player.level().getServer()).ether();
 			heard.addFrequencyListener(LISTENER);
