@@ -174,7 +174,7 @@ O que cada regra guarda, e a chave que o original usava. Os compartimentos e o r
 | | tempo total (`timePerItem`) | `TimePerItem` |
 | | produtos à espera, na ordem (`pendingProducts`) | `PendingProducts` |
 
-Condições que as portas lógicas do BuildCraft liam no original (os gatilhos ficam para a parte 5):
+Condições que as portas lógicas do BuildCraft liam no original (os gatilhos estão em `buildcraft-portoes.md` § Gatilhos do Forestry):
 
 - **Carpinteira:** tem trabalho quando há receita, o produto cabe na saída e a montagem poderia começar.
 - **Umidificador:** pouco combustível e pouco recurso, com limites de 25 % e 10 %. O combustível é a soma do trigo nos seis compartimentos do estoque sobre 64 por compartimento vazio ou com item da tabela.
@@ -206,7 +206,10 @@ Diferença: a carpinteira e o umidificador esvaziam qualquer item que guarda um 
 
 O clique com shift na carpinteira segue a ordem do original: completa a pilha da caixa e as da grade, depois o compartimento da caixa vazio, depois a grade.
 
-## Adiado
+## Feito na forestry-finish
 
-- **Todas as receitas da centrífuga, da carpinteira com itens de abelha (cápsula de iodo, malha pulsante, seda tecida, analisador de abelhas):** parte 4, execução `forestry-finish`.
-- **Húmus, cargas, caixa de papelão, kits de ferramentas e mochilas de nível 2 na carpinteira, e os gatilhos das portas lógicas:** parte 5, execução `forestry-finish`. As caixas e as suas receitas já estão feitas: `forestry-caixas.md`.
+- **Receitas da centrífuga e seda tecida:** `forestry-produtos.md`. A malha pulsante é uma receita de bancada, no mesmo documento.
+- **Analisador de abelhas:** `forestry-apiario.md` § Analisador.
+- **Húmus, as duas cargas e a pérola do Ender na carpinteira:** `forestry-integracoes.md`, que lista todas as receitas dela.
+- **Caixa de papelão e kits de ferramentas:** `forestry-equipamento.md`. **Mochilas de nível 2:** `forestry-mochilas.md`. **Caixas:** `forestry-caixas.md`.
+- **Gatilhos das portas lógicas:** `buildcraft-portoes.md`.

@@ -1,4 +1,4 @@
-# Forestry: mochilas (modos, coleta, troca com baú, reabastecimento e tela) e caixas
+# Forestry: mochilas (modos, coleta, troca com baú, reabastecimento e tela)
 
 Fonte: **Forestry 1.4.4.5-FTB**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/forestry-client-A-1.4.4.5-FTB/forestry/` (`PickupHandler.java`, `ForestryClient.java`, `utils/Utils.java`, `apiculture/ItemApiaristBackpack.java`, `apiculture/ContainerApiaristInventory.java` e, em `storage/`, `ItemBackpack.java`, `ItemBackpackMiner.java`, `ResupplyHandler.java` e `ContainerBackpack.java`), com o inventário, os espaços de tela e a coleta do Minecraft 1.2.5 (`PlayerInventory.java`, `InventorySlot.java`, `ItemEntity.java`). Este documento descreve o comportamento com as nossas palavras; nada do código nem dos textos originais foi copiado.
 
@@ -150,8 +150,6 @@ Tudo fica na pilha da mochila, em componentes de item, e vai para o cliente.
 | `good-old-times:backpack_resupply` | o contador do reabastecimento, um inteiro de 3 a 40 | só no modo reabastecer; sair do modo o apaga |
 
 A marca de mudança do inventário não é salva: é a contagem de mudanças do próprio inventário do jogo (`Inventory.getTimesChanged()`), que nasce em 0 ao entrar no mundo e ao renascer, como a do original (`PlayerInventory.java:18, 472-479`).
-
-## Caixas
 
 ## Diferenças
 

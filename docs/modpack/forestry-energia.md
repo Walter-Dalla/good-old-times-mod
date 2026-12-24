@@ -197,8 +197,8 @@ Plantas: os motores não têm regra de planta própria; o construtor do BuildCra
 
 Diferença: o original esquecia, ao carregar o mundo, a energia e o progresso do pistão (escrevia com um nome e lia com outro); aqui os dois são salvos e restaurados (decisão do dono do projeto, 2026-12-13).
 
-## Adiado
+## Feito na forestry-finish
 
-- **Solo de pântano × 8 com a célula de água do IndustrialCraft 2:** parte 5, execução `forestry-finish` (integrações).
-- **Receita da turfa betuminosa (com própolis) e cinzas vindas das abelhas:** parte 4, execução `forestry-finish`.
-- **Gatilho de combustível baixo (25 %) dos motores para as portas lógicas do BuildCraft, caixotes, listas das mochilas, conquistas e descrições dos itens:** parte 5, execução `forestry-finish`.
+- **Solo de pântano × 8 com a célula de água do IndustrialCraft 2:** `forestry-integracoes.md`.
+- **Receita da turfa betuminosa (com própolis) e cinzas vindas das abelhas:** `forestry-produtos.md` § Bancada e `forestry-abelhas.md`.
+- **Gatilho de combustível baixo (25 %) para as portas lógicas do BuildCraft**, que só o motor a turfa oferece: `buildcraft-portoes.md` § Gatilhos do Forestry. **Caixas, mochilas e conquistas:** `forestry-caixas.md`, `forestry-mochilas.md` e `forestry-apicultor.md`.
