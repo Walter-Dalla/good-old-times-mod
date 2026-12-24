@@ -1,6 +1,6 @@
 # Forestry: caixas
 
-Fonte: **Forestry 1.4.4.5-FTB**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/forestry-client-A-1.4.4.5-FTB/forestry/` (`ItemCrated.java`, `api/recipes/ItemGenericCrate.java`, `config/ConfigureItems.java`, `config/OreHandler.java`, `factory/MachineCarpenter.java` e `plugins/PluginIC2.java`). Este documento descreve o comportamento com as nossas palavras; nenhum código do mod foi copiado.
+Fonte: **Forestry 1.4.4.5-FTB**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/forestry-client-A-1.4.4.5-FTB/forestry/` (`ItemCrated.java`, `api/recipes/ItemGenericCrate.java`, `config/ConfigureItems.java`, `config/OreHandler.java`, `factory/MachineCarpenter.java`, `plugins/PluginIC2.java` e `utils/ShapedRecipe.java`). Este documento descreve o comportamento com as nossas palavras; nenhum código do mod foi copiado.
 
 Código: `forestry/ForestryCrates` (itens), `forestry/CrateItem` (abrir na mão) e `client/datagen/ForestryCratesData` (receitas e modelos). A lista vem da tabela `tools/tables/forestry-crates.json`; os números, os conteúdos e os desenhos foram extraídos por `tools/extract/forestry-crates.py`. As regras da carpinteira estão em `forestry-oficina.md`.
 
@@ -20,7 +20,7 @@ Desencaixotar não devolve a caixa vazia. Como em toda receita, a carpinteira gu
 
 **Tronco da caixa vazia.** O original compara só o id do bloco (`MachineCarpenter.java:834`), então vale todo tronco: `#minecraft:logs`, como nas outras receitas da carpinteira. A etiqueta tem 48 itens: as doze madeiras do jogo (carvalho, abeto, bétula, selva, acácia, carvalho escuro, carvalho pálido, mangue, cerejeira, álamo, carmesim e distorcida), cada uma em tronco, madeira e as duas formas descascadas. As que não existiam na 1.2.5 também servem.
 
-**Conteúdo.** O original compara id e metadado (`ShapedRecipe.java:63-67` do jogo), então a caixa de tronco e a de muda são só de carvalho. Os lingotes são a exceção: todo item registrado com o nome no dicionário de minérios entra na caixa (`OreHandler.java:20-50`). Hoje isso é a etiqueta `c:ingots/<metal>`. Neste projeto cada uma tem um item só, o mesmo que a caixa devolve; um lingote de outro mod entra e sai como o nosso, como no original.
+**Conteúdo.** O original compara id e metadado (`utils/ShapedRecipe.java:64-70`, a classe do próprio Forestry que a carpinteira usa, `MachineCarpenter.java:21`), então a caixa de tronco e a de muda são só de carvalho. Os lingotes são a exceção: todo item registrado com o nome no dicionário de minérios entra na caixa (`OreHandler.java:20-50`). Hoje isso é a etiqueta `c:ingots/<metal>`. Neste projeto cada uma tem um item só, o mesmo que a caixa devolve; um lingote de outro mod entra e sai como o nosso, como no original.
 
 ## Abrir na mão
 
