@@ -62,14 +62,28 @@ public class MiningLaserRenderer extends EntityRenderer<MiningLaserEntity, Minin
 		super.extractRenderState(entity, state, partialTick);
 		// from the motion: the rotation reaches the client rounded to 1/256 of a turn
 		Vec3 motion = entity.getDeltaMovement();
-		state.yaw = (float) Math.toDegrees(Math.atan2(motion.x, motion.z));
-		state.pitch = (float) Math.toDegrees(Math.atan2(motion.y, Math.sqrt(motion.x * motion.x + motion.z * motion.z)));
+		state.yaw = yaw(motion);
+		state.pitch = pitch(motion);
+	}
+
+	/** The heading of {@code motion} on the ground, in degrees: 0 to the south, 90 to the east. */
+	public static float yaw(Vec3 motion) {
+		return (float) Math.toDegrees(Math.atan2(motion.x, motion.z));
+	}
+
+	/** The slope of {@code motion}, in degrees: 90 straight up. */
+	public static float pitch(Vec3 motion) {
+		return (float) Math.toDegrees(Math.atan2(motion.y, Math.sqrt(motion.x * motion.x + motion.z * motion.z)));
+	}
+
+	/** Whether the beam is drawn: as in 1.2.5, not with no heading, nor level and exactly to the south. */
+	public static boolean drawn(float yaw, float pitch) {
+		return yaw != 0.0F || pitch != 0.0F;
 	}
 
 	@Override
 	public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
-		// as in 1.2.5, a beam with no heading, or level and exactly to the south, is not drawn
-		if (state.yaw != 0.0F || state.pitch != 0.0F) {
+		if (drawn(state.yaw, state.pitch)) {
 			poseStack.pushPose();
 			turn(poseStack, state.yaw, state.pitch);
 			int light = state.lightCoords;

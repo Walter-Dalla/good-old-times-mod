@@ -31,6 +31,8 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 
+import net.minecraft.world.phys.Vec3;
+
 /**
  * Reads the mining laser's data written by {@code runDatagen}, the lang files and the ids doc as
  * plain files: its flat model and texture, every text it shows in both languages, its id row and
@@ -123,6 +125,29 @@ class Ic2LaserDataTest {
 		}
 		assertEquals(-0.675F, back, 1.0E-4F);
 		assertEquals(0.225F, ahead, 1.0E-4F);
+	}
+
+	/** Motion, then the yaw and pitch it gives and whether the beam is drawn: all but level and exactly south. */
+	@ParameterizedTest
+	@CsvSource({
+			"0, 0, 1, 0, 0, false",
+			"0, 0, 0, 0, 0, false",
+			"0.001, 0, 1, 0.0573, 0, true",
+			"-0.001, 0, 1, -0.0573, 0, true",
+			"0, 0.001, 1, 0, 0.0573, true",
+			"1, 0, 0, 90, 0, true",
+			"0, 0, -1, 180, 0, true",
+			"-1, 0, 0, -90, 0, true",
+			"1, 0, 1, 45, 0, true",
+			"0, 1, 0, 0, 90, true",
+			"0, -1, 0, 0, -90, true",
+			"0.6, 0.8, 0, 90, 53.1301, true",
+			"0, -0.8, -0.6, 180, -53.1301, true"})
+	void beamHeadingComesFromTheMotion(double x, double y, double z, float yaw, float pitch, boolean drawn) {
+		Vec3 motion = new Vec3(x, y, z);
+		assertEquals(yaw, MiningLaserRenderer.yaw(motion), 1.0E-3F);
+		assertEquals(pitch, MiningLaserRenderer.pitch(motion), 1.0E-3F);
+		assertEquals(drawn, MiningLaserRenderer.drawn(MiningLaserRenderer.yaw(motion), MiningLaserRenderer.pitch(motion)));
 	}
 
 	private static Set<String> rows(List<float[]> corners) {
