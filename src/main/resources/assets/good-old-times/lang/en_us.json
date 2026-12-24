@@ -1527,5 +1527,6 @@
 	"item.good-old-times.red_matter": "Red Matter",
 	"block.good-old-times.dark_matter_block": "Dark Matter Block",
 	"block.good-old-times.red_matter_block": "Red Matter Block",
-	"item.good-old-times.iron_band": "Iron Band"
+	"item.good-old-times.iron_band": "Iron Band",
+	"tooltip.good-old-times.ee2.emc": "EMC: %s"
 }

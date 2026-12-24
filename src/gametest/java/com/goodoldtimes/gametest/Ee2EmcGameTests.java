@@ -64,6 +64,18 @@ public class Ee2EmcGameTests {
 		helper.succeed();
 	}
 
+	/** The original prints the value of one item, never a total, and a charged Klein star's points instead of its value. */
+	@GameTest
+	public void theTooltipShowsTheValueOfOneItem(GameTestHelper helper) {
+		helper.assertValueEqual(Ee2Emc.tooltipValue(new ItemStack(Items.IRON_INGOT)), 256L, "one ingot");
+		helper.assertValueEqual(Ee2Emc.tooltipValue(new ItemStack(Items.IRON_INGOT, 64)), 256L, "64 ingots");
+		helper.assertValueEqual(Ee2Emc.tooltipValue(new ItemStack(Items.EMERALD)), 0L, "item without a value");
+		helper.assertValueEqual(Ee2Emc.tooltipValue(24576, 0), 24576L, "empty Ein");
+		helper.assertValueEqual(Ee2Emc.tooltipValue(24551, 50000), 50000L, "full Ein");
+		helper.assertValueEqual(Ee2Emc.tooltipValue(0, 49), 0L, "Ein with 49 points, worth 0");
+		helper.succeed();
+	}
+
 	@GameTest
 	public void everyGameItemOfTheTableExists(GameTestHelper helper) throws IOException {
 		List<String> missing = new ArrayList<>();

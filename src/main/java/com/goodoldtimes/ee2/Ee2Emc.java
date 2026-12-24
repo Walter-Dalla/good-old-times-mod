@@ -50,6 +50,18 @@ public final class Ee2Emc {
 		};
 	}
 
+	/** The number the tooltip shows for the stack, however many items it has; 0 = no line. */
+	public static long tooltipValue(ItemStack stack) {
+		long points = kleinCapacity(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString()) > 0
+				? stack.getOrDefault(Ee2Components.KLEIN_POINTS, 0L) : 0;
+		return tooltipValue(of(stack), points);
+	}
+
+	/** A Klein star with points shows them in place of its value; one worth 0 shows nothing, points or not. */
+	public static long tooltipValue(int value, long points) {
+		return value > 0 && points > 0 ? points : value;
+	}
+
 	public static boolean isFuel(ItemStack stack) {
 		return stack.is(FUELS);
 	}

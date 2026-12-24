@@ -1527,5 +1527,6 @@
 	"item.good-old-times.red_matter": "Matéria Vermelha",
 	"block.good-old-times.dark_matter_block": "Bloco de Matéria Escura",
 	"block.good-old-times.red_matter_block": "Bloco de Matéria Vermelha",
-	"item.good-old-times.iron_band": "Anel de Ferro"
+	"item.good-old-times.iron_band": "Anel de Ferro",
+	"tooltip.good-old-times.ee2.emc": "EMC: %s"
 }
