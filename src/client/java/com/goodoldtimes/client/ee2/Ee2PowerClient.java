@@ -3,6 +3,7 @@ package com.goodoldtimes.client.ee2;
 import java.util.List;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.client.ic2.Ic2ItemsClient;
 import com.goodoldtimes.ee2.Ee2KeyItem;
 import com.goodoldtimes.ee2.Ee2Power;
 
@@ -27,8 +28,8 @@ public final class Ee2PowerClient {
 		private final int number;
 		private boolean wasDown;
 
-		private PressedKey(String name, int defaultKey, int number, KeyMapping.Category category) {
-			this.mapping = new KeyMapping("key." + GoodOldTimes.MOD_ID + ".ee2." + name, InputConstants.Type.KEYBOARD, defaultKey, category);
+		private PressedKey(String name, int defaultKey, int number) {
+			this.mapping = new KeyMapping("key." + GoodOldTimes.MOD_ID + ".ee2." + name, InputConstants.Type.KEYBOARD, defaultKey, Ic2ItemsClient.CATEGORY);
 			this.number = number;
 		}
 
@@ -45,14 +46,12 @@ public final class Ee2PowerClient {
 	}
 
 	static void register() {
-		// The object the IndustrialCraft 2 keys registered: the controls screen repeats the title for an equal copy.
-		KeyMapping.Category category = KeyMapping.get("key." + GoodOldTimes.MOD_ID + ".alt").getCategory();
 		// The order the original looks at them, so that two pressed in one tick act in it.
 		List<PressedKey> keys = List.of(
-				new PressedKey("charge", InputConstants.KEY_V, Ee2Power.KEY_CHARGE, category),
-				new PressedKey("release", InputConstants.KEY_R, Ee2Power.KEY_RELEASE, category),
-				new PressedKey("toggle", InputConstants.KEY_G, Ee2Power.KEY_TOGGLE, category),
-				new PressedKey("extra", InputConstants.KEY_C, Ee2Power.KEY_EXTRA, category));
+				new PressedKey("charge", InputConstants.KEY_V, Ee2Power.KEY_CHARGE),
+				new PressedKey("release", InputConstants.KEY_R, Ee2Power.KEY_RELEASE),
+				new PressedKey("toggle", InputConstants.KEY_G, Ee2Power.KEY_TOGGLE),
+				new PressedKey("extra", InputConstants.KEY_C, Ee2Power.KEY_EXTRA));
 		keys.forEach(key -> KeyMappingHelper.registerKeyMapping(key.mapping, KeyMappingContext.IN_GAME));
 		ClientTickEvents.END_CLIENT_TICK.register(minecraft -> tick(minecraft, keys));
 	}
