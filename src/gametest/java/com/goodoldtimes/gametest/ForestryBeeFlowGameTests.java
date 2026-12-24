@@ -1,5 +1,8 @@
 package com.goodoldtimes.gametest;
 
+import java.util.Arrays;
+
+import com.goodoldtimes.forestry.BeeEffects;
 import com.goodoldtimes.forestry.BeeFlowers;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -7,12 +10,26 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.NetherWartBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of the whole way of the bees, from the hive to the products. */
 public class ForestryBeeFlowGameTests {
@@ -107,6 +124,175 @@ public class ForestryBeeFlowGameTests {
 		}
 		check(helper, !grow(helper, provider, 100, here), "grew when ripe");
 		helper.assertBlockProperty(APIARY, age, ages[ages.length - 1]);
+	}
+
+	/** Damage of 4 to the living in the area, once the interval of 40 ticks ends and not before. */
+	@GameTest
+	public void aggressiveEffectHurtsWithoutArmour(GameTestHelper helper) {
+		Cow near = helper.spawnWithNoFreeWill(EntityTypes.COW, APIARY.offset(1, 0, 1));
+		Cow far = helper.spawnWithNoFreeWill(EntityTypes.COW, APIARY.offset(1, 3, 1));
+		int[] state = apply(helper, "effect_aggressive", area(), 38);
+		check(helper, state[0] == 39 && near.getHealth() == near.getMaxHealth(), "it acted a tick early: " + Arrays.toString(state));
+		state = apply(helper, "effect_aggressive", area(), state[0]);
+		check(helper, state[0] == 0, "the count did not start again: " + Arrays.toString(state));
+		check(helper, near.getHealth() == near.getMaxHealth() - 4, "health in the area " + near.getHealth());
+		check(helper, far.getHealth() == far.getMaxHealth(), "health above the area " + far.getHealth());
+		leave(near, far);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void heroicEffectHurtsOnlyMonsters(GameTestHelper helper) {
+		Cow cow = helper.spawnWithNoFreeWill(EntityTypes.COW, APIARY.offset(1, 0, 1));
+		Zombie zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, APIARY.offset(-1, 0, -1));
+		apply(helper, "effect_heroic", area(), 39);
+		check(helper, zombie.getHealth() == zombie.getMaxHealth() - 2, "health of the zombie " + zombie.getHealth());
+		check(helper, cow.getHealth() == cow.getMaxHealth(), "health of the cow " + cow.getHealth());
+		leave(cow, zombie);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void misanthropeEffectHurtsOnlyPlayers(GameTestHelper helper) {
+		Cow cow = helper.spawnWithNoFreeWill(EntityTypes.COW, APIARY.offset(1, 0, 1));
+		ServerPlayer player = playerAtTheApiary(helper);
+		apply(helper, "effect_misanthrope", area(), 19);
+		float health = player.getHealth();
+		leave(helper, player);
+		check(helper, health == 16, "health of the player " + health);
+		check(helper, cow.getHealth() == cow.getMaxHealth(), "health of the cow " + cow.getHealth());
+		leave(cow);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void beatificEffectRegenerates(GameTestHelper helper) {
+		ServerPlayer player = playerAtTheApiary(helper);
+		apply(helper, "effect_beatific", area(), 199);
+		MobEffectInstance regeneration = player.getEffect(MobEffects.REGENERATION);
+		leave(helper, player);
+		check(helper, regeneration != null && regeneration.getDuration() == 100, "regeneration " + regeneration);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void explorationEffectGivesExperience(GameTestHelper helper) {
+		ServerPlayer player = playerAtTheApiary(helper);
+		int before = player.totalExperience;
+		apply(helper, "effect_exploration", area(), 39);
+		int gained = player.totalExperience - before;
+		leave(helper, player);
+		check(helper, gained == 2, "experience " + gained);
+		helper.succeed();
+	}
+
+	/** An area of one block, so that every try falls on it. */
+	@GameTest
+	public void glacialEffectFreezesStillWater(GameTestHelper helper) {
+		int[] here = {1, 1, 1};
+		BlockPos.betweenClosed(APIARY.offset(-1, -1, -1), APIARY.offset(1, 0, 1)).forEach(pos -> helper.setBlock(pos, Blocks.STONE));
+		helper.setBlock(APIARY, Blocks.WATER);
+		helper.setBlock(APIARY.above(), Blocks.STONE);
+		apply(helper, "effect_glacial", here, 199);
+		helper.assertBlockPresent(Blocks.WATER, APIARY);
+		helper.setBlock(APIARY.above(), Blocks.AIR);
+		apply(helper, "effect_glacial", here, 199);
+		helper.assertBlockPresent(Blocks.ICE, APIARY);
+		helper.setBlock(APIARY, Blocks.STONE);
+		helper.succeed();
+	}
+
+	/** One chance in twenty per firing, so it takes a few; the fire is put out in the same tick. */
+	@GameTest
+	public void ignitionEffectBurnsItsTarget(GameTestHelper helper) {
+		Cow cow = helper.spawnWithNoFreeWill(EntityTypes.COW, APIARY.offset(1, 0, 1));
+		for (int i = 0; i < 2000 && cow.getRemainingFireTicks() <= 0; i++) {
+			apply(helper, "effect_ignition", area(), 19);
+		}
+		int burning = cow.getRemainingFireTicks();
+		cow.clearFire();
+		leave(cow);
+		check(helper, burning == 500 * 20, "ticks on fire " + burning);
+		helper.succeed();
+	}
+
+	/**
+	 * Inside a stone box, until nothing more can go: a territory of 2 x 1 x 2 reaches 4 x 2 x 4, from 2 blocks
+	 * before the apiary to 1 after her. What is left there is her column and the bedrock.
+	 */
+	@GameTest
+	public void radioactiveEffectSparesTheApiaryColumn(GameTestHelper helper) {
+		BlockPos bedrock = APIARY.offset(1, 0, 1);
+		BlockPos chest = APIARY.offset(-1, 0, 0);
+		BlockPos low = APIARY.offset(-3, -2, -3);
+		BlockPos high = APIARY.offset(2, 1, 2);
+		BlockPos.betweenClosed(low, high).forEach(pos -> helper.setBlock(pos, Blocks.STONE));
+		helper.setBlock(bedrock, Blocks.BEDROCK);
+		helper.setBlock(chest, Blocks.CHEST);
+		helper.getBlockEntity(chest, ChestBlockEntity.class).setItem(0, new ItemStack(Items.DIAMOND, 5));
+
+		int stone = count(helper, low, high);
+		apply(helper, "effect_radioactive", new int[] {2, 1, 2}, 39);
+		check(helper, count(helper, low, high) == stone - 1, "blocks destroyed at once " + (stone - count(helper, low, high)));
+		for (int i = 0; i < 400; i++) {
+			apply(helper, "effect_radioactive", new int[] {2, 1, 2}, 39);
+		}
+		for (BlockPos pos : BlockPos.betweenClosed(low, high)) {
+			BlockPos from = pos.subtract(APIARY);
+			boolean reached = from.getX() >= -2 && from.getX() <= 1 && from.getY() >= -1 && from.getY() <= 0 && from.getZ() >= -2 && from.getZ() <= 1;
+			boolean column = from.getX() == 0 && from.getZ() == 0;
+			boolean air = helper.getBlockState(pos).isAir();
+			check(helper, air == (reached && !column && !pos.equals(bedrock)), "at " + from + " " + helper.getBlockState(pos));
+		}
+		check(helper, helper.getEntities(EntityTypes.ITEM).isEmpty(), "something dropped");
+		helper.succeed();
+	}
+
+	private static int count(GameTestHelper helper, BlockPos low, BlockPos high) {
+		int blocks = 0;
+		for (BlockPos pos : BlockPos.betweenClosed(low, high)) {
+			blocks += helper.getBlockState(pos).isAir() ? 0 : 1;
+		}
+		return blocks;
+	}
+
+	/** The last interval of a fuse, with a force too small to reach out of the obsidian. */
+	@GameTest
+	public void creeperEffectBreaksBlocksWhenItsFuseEnds(GameTestHelper helper) {
+		BlockPos.betweenClosed(APIARY.offset(-2, -2, -2), APIARY.offset(2, 2, 2)).forEach(pos -> helper.setBlock(pos, Blocks.OBSIDIAN));
+		helper.setBlock(APIARY, Blocks.DIRT);
+		int[] state = BeeEffects.apply(helper.getLevel(), helper.absolutePos(APIARY), "effect_creeper", "effect_none", area(),
+				new int[] {18, 1, 1, 0, 0, 0, 0, 0});
+		helper.assertBlockPresent(Blocks.DIRT, APIARY);
+		state = BeeEffects.apply(helper.getLevel(), helper.absolutePos(APIARY), "effect_creeper", "effect_none", area(), state);
+		helper.assertBlockPresent(Blocks.AIR, APIARY);
+		check(helper, state[0] == 0 && state[1] == 0, "the fuse still burns: " + Arrays.toString(state));
+		helper.getEntities(EntityTypes.ITEM).forEach(ItemEntity::discard);
+		helper.succeed();
+	}
+
+	/** One tick of a pure effect whose count stands at {@code ticks}. */
+	private static int[] apply(GameTestHelper helper, String effect, int[] territory, int ticks) {
+		return BeeEffects.apply(helper.getLevel(), helper.absolutePos(APIARY), effect, "effect_none", territory, new int[] {ticks, 0, 0, 0, 0, 0, 0, 0});
+	}
+
+	/** Leave with {@link #leave(GameTestHelper, ServerPlayer)} in the same tick. */
+	private static ServerPlayer playerAtTheApiary(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+		player.snapTo(helper.absoluteVec(Vec3.atBottomCenterOf(APIARY)));
+		return player;
+	}
+
+	private static void leave(GameTestHelper helper, ServerPlayer player) {
+		helper.getLevel().getServer().getPlayerList().remove(player);
+	}
+
+	private static void leave(LivingEntity... animals) {
+		for (LivingEntity animal : animals) {
+			animal.discard();
+		}
 	}
 
 	private static boolean hasFlower(GameTestHelper helper, String provider) {

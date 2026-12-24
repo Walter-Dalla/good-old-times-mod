@@ -196,6 +196,51 @@ As duas primeiras são uma lista, não a tag do jogo: uma flor pequena de outro 
 
 ## Efeitos
 
+Código: `EffectRule` (a regra) e `BeeEffects` (no mundo). Os arquivos são os `AlleleEffect*.java`, em `apiculture/genetics/`; na tabela, só o fim do nome.
+
+O apiário chama o efeito em todo tick de trabalho (`apiculture/MachineApiary.java:178`). Cada efeito conta os seus ticks e age quando completa o intervalo (`AlleleEffectThrottled.java:21-30`).
+
+| Alelo | Intervalo, em ticks | O que faz | Linhas |
+|---|---|---|---|
+| `effect_none`, `effect_festive_easter` | nunca age | nada | `None.java` |
+| `effect_aggressive` | 40 | 4 de dano a tudo o que vive, com a armadura 3, 2, 1 ou 0 | `Aggressive.java:20`, `41-59` |
+| `effect_heroic` | 40 | 2 de dano aos monstros | `Heroic.java:18`, `39-41` |
+| `effect_misanthrope` | 20 | o dano da agressiva, só aos jogadores | `Misanthrope.java:19`, `40-53` |
+| `effect_beatific` | 200 | Regeneração por 100 ticks, aos jogadores | `Beatific.java:19`, `40-42` |
+| `effect_miasmic` | 50 | 5% de chance por jogador: veneno por 2000 ticks, com a armadura 1400, 800, 400 ou nada | `Miasmic.java:23`, `15`, `44-58` |
+| `effect_exploration` | 40 | 2 de experiência a cada jogador | `Exploration.java:17`, `38-40` |
+| `effect_glacial` | 200 | congela a água | `Glacial.java:17`, `31-55` |
+| `effect_radioactive` | 40 | o dano da agressiva e a destruição de um bloco | `Radioactive.java:20`, `35-74` |
+| `effect_creeper` | 20 | uma explosão no apiário | `Creeper.java:23`, `47-91` |
+| `effect_ignition` | 20 | fogo em tudo o que vive | `Ignition.java:23`, `44-67` |
+
+**A área** é uma caixa do tamanho do território ativo, centrada no apiário como a das flores (`Aggressive.java:35-39`). A da radioativa tem o dobro em cada direção (`Radioactive.java:35`).
+
+**O efeito inativo** só age junto quando os **dois** são combináveis: o radioativo, o creeper e o de ignição (`Bee.java:107-124`). Cada um dos dois tem a sua contagem. Por isso uma abelha pura de creeper ou de ignição age **duas vezes** por intervalo.
+
+**A armadura do apicultor** conta de 0 a 4 peças vestidas (`apiculture/ItemArmorApiarist.java:45-64`), as da tag `good-old-times:apiarist_armor`. O jogador com as quatro não sofre dano, veneno, fogo nem provoca a explosão. A chance e a força do creeper e da ignição também mudam:
+
+| Peças | Chance | Fogo, em segundos | Força da explosão |
+|---|---|---|---|
+| 0 | 5% | 500 | 12 |
+| 1 | 3,5% | 350 | 10 |
+| 2 | 2% | 200 | 8 |
+| 3 | 0,5% | 50 | 6 |
+| 4 | nenhuma | nenhum | não provoca |
+
+As linhas são `Ignition.java:14-15` e `50-67` e `Creeper.java:12-13` e `60-77`. O fogo é mesmo em **segundos**: o original entrega o número a um método que os multiplica por 20 (`Ignition.java:67`; `net/minecraft/entity/Entity.java:333-338`, na 1.2.5).
+
+**Dano:** é o genérico do jogo, que ignora a armadura comum tanto na 1.2.5 (`DamageSource.java:19`) quanto hoje (`minecraft:generic`, na tag `bypasses_armor`).
+
+**Glacial:** 10 lugares ao acaso na área, e cada um que servir congela (`Glacial.java:47-53`). Serve a água parada (a fonte) com ar em cima. Nada congela se o bioma **do apiário** é morno, quente ou infernal (`31-41`).
+
+**Radioativa:** até 20 lugares ao acaso, e o primeiro bloco que não é ar some, um por vez (`Radioactive.java:62-74`).
+
+- Nada cai, e o que um baú ou uma máquina guarda se perde: a entidade do bloco sai antes dele (`67-69`).
+- A coluna do apiário fica, dele para baixo; o que está acima dele, não (`66`).
+- O original não confere a dureza e apaga até a rocha-mãe. Aqui, o que não se quebra (dureza negativa: rocha-mãe, portais, barreira) fica, e a tentativa passa para outro lugar.
+
+**Creeper:** cada jogador na área tem a sua chance. Quando ela sai, ouve-se o creeper ferido (`Creeper.java:76`; `CreeperEntity.java:103`, na 1.2.5) e o pavio dura dois intervalos, 40 ticks; enquanto queima, ninguém mais é sorteado (`47-50`, `84-91`). A explosão nasce no canto do bloco do apiário, quebra blocos e não põe fogo (`World.java:1615-1617`, na 1.2.5). Com vários jogadores, a força é a do **último** olhado, mesmo que outro a tenha provocado, e um com a armadura completa conta como 12 (`61-63`).
 ## Diferenças
 
 São decisões do dono de 2026-12-22, menos a dos biomas das mutações, que é a leitura mais fiel do original.
@@ -205,4 +250,5 @@ São decisões do dono de 2026-12-22, menos a dos biomas das mutações, que é 
 - **Biomas novos:** os que não existiam na 1.2.5 recebem o clima mais próximo. No original, bioma fora da lista ficava sem abelhas.
 - **Biomas das mutações:** contam os que hoje são o mesmo bioma da 1.2.5 ou uma variedade dele. Nether: os cinco. Floresta: a comum, a de flores, a de bétulas (comum e antiga), a salpicada (`dappled_forest`), a escura e o jardim pálido. Deserto: só o deserto. Planície: a comum e a de girassóis. As colinas da floresta e do deserto não existem mais, e nenhum bioma responde por elas. Ficam de fora, entre outros, a floresta de ventania (`windswept_forest`), o prado (`meadow`), a cerejeira (`cherry_grove`) e a planície nevada (`snowy_plains`).
 - **Flores novas:** a flor comum aceita todas as flores pequenas do jogo atual, mas as abelhas continuam plantando só papoula e dente-de-leão. No original, só essas duas serviam.
+- **Rocha-mãe e radiação:** a abelha radioativa não apaga blocos que não se quebram. No original, apaga (`AlleleEffectRadioactive.java:66-71`).
 - **Céu do Nether:** conta sempre como aberto. No original, um bloco opaco posto acima do apiário depois do terreno (pedra luminosa, fortaleza, teto do jogador) parava as abelhas.
