@@ -214,6 +214,22 @@ public class RedPowerBenchGameTests {
 		helper.succeed();
 	}
 
+	/** The slot still has a bottle of honey and the player has no room: the empty bottle falls. */
+	@GameTest
+	public void aContainerWithNowhereToGoFalls(GameTestHelper helper) {
+		ProjectTableBlockEntity table = table(helper);
+		table.setItem(4, new ItemStack(Items.HONEY_BOTTLE, 2));
+		withMenu(helper, table, (player, menu) -> {
+			fillInventory(player);
+			take(menu, player);
+			helper.assertTrue(menu.getCarried().is(Items.SUGAR), "made " + menu.getCarried());
+			assertHolds(helper, table, 4, Items.HONEY_BOTTLE, 1);
+			helper.assertValueEqual(1, count(helper.getEntities(EntityTypes.ITEM), Items.GLASS_BOTTLE), "bottles on the ground");
+			helper.assertValueEqual(0, player.getInventory().countItem(Items.GLASS_BOTTLE), "bottles of the player");
+		});
+		helper.succeed();
+	}
+
 	/** The worn drawplate stays in its slot; the new one of the stock does not take its place. */
 	@GameTest
 	public void aToolThatWearsStaysInItsSlot(GameTestHelper helper) {
