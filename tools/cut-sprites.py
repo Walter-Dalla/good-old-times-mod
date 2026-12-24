@@ -954,7 +954,7 @@ class Sources:
     def layered(self, archive, entry, indexes):
         """The tiles of one sheet composited in order: an opaque pixel covers the ones below, a transparent one shows them."""
         out = [list(row) for row in self.tile(archive, entry, indexes[0])]
-        for index in indexes[1:]:
+        for index in indexes:
             for y, row in enumerate(self.tile(archive, entry, index)):
                 for x, pixel in enumerate(row):
                     if pixel[3] not in (0, 255):
