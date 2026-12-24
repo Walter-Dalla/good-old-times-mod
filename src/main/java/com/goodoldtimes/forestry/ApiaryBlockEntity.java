@@ -230,7 +230,9 @@ public class ApiaryBlockEntity extends FactoryMachineBlockEntity {
 
 		@Override
 		public void growFlower(Genome queen) {
-			BeeFlowers.grow(server(), worldPosition, queen.flowerProvider(), queen.flowering(), queen.territory());
+			if (testPlace == null) {
+				BeeFlowers.grow(server(), worldPosition, queen.flowerProvider(), queen.flowering(), queen.territory());
+			}
 		}
 
 		@Override
