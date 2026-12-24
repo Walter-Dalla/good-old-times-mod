@@ -112,12 +112,14 @@ Em outra altura é sempre um ponto novo. Exemplo, com o atual em (0, 64, 0): (3,
 
 **Morrer e voltar.**
 
-- Se o bloco do ponto ainda está lá e a opção "restaurar jogador" não é "não", os itens que a morte acabou de soltar perto do corpo são removidos: os que estão até 3 blocos para cada lado do corpo e 2 para cima e para baixo, com menos de 10 tiques de vida e que ainda não podem ser recolhidos por mais de 20 tiques.
+- Se o bloco do ponto ainda está lá e a opção "restaurar jogador" não é "não", os itens que a morte acabou de soltar perto do corpo saem do mundo e ficam guardados: os que estão até 3 blocos para cada lado do corpo e 2 para cima e para baixo, com menos de 10 tiques de vida e que ainda não podem ser recolhidos por mais de 20 tiques.
 - Regra nossa, para servidores: só saem os itens que essa morte soltou. Os itens de outro jogador que morre ao lado, ou que outro jogador jogou ali, ficam, embora pareçam itens de morte.
+- Quando o inventário volta com o jogador, os itens guardados deixam de existir. Quando ele não volta, cada pilha reaparece no chão, no lugar e na dimensão em que estava, e qualquer um pode pegá-la. São estes os casos: o jogador renasce em outra dimensão ou sem o bloco do ponto; o bloco é removido antes de ele renascer; o jogador desconecta na tela de morte ou muda de dimensão; o servidor (ou o mundo de um jogador) fecha.
+- Diferença: no original esses itens eram apagados na hora da morte e, nos casos acima, perdiam-se para sempre (decisão do dono, 2026-12-23). Os orbes de experiência e o modo hardcore ficam como estavam.
 - Ao renascer, se o bloco ainda está lá, o jogador volta ao lugar e à rotação guardados. Com "só o inventário", recebe também o inventário guardado; com "tudo", também a vida, a fome, a experiência e os efeitos.
 - Se os portais foram guardados, os abertos se fecham e os guardados reabrem. Se os dispositivos foram guardados, os que existem somem, sem soltar item nem tocar som, e os guardados reaparecem no mesmo tique, cada um com a sua identidade: um duto reconhece os seus cubos. Lançadores, receptores e dutos não fazem parte do que se guarda.
 
-**Esquecer.** O ponto guardado vive só na memória: perde-se ao desconectar, ao mudar de dimensão e quando o bloco é quebrado.
+**Esquecer.** O ponto guardado vive só na memória: perde-se ao desconectar, ao mudar de dimensão e quando o bloco é quebrado. Os itens de morte guardados voltam então ao chão, como dito acima.
 
 O original guardava os dados brutos do jogador num bloco só; aqui se guardam as partes citadas acima, porque a 26.4 restaura um jogador por partes.
 

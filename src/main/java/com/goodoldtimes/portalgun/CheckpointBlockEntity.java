@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -176,9 +177,9 @@ public class CheckpointBlockEntity extends BlockEntity {
 	@Override
 	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
 		super.preRemoveSideEffects(pos, state);
-		if (level != null) {
-			RemovalDrop.drop(level, pos, PortalGunFixtures.TEST_CHECKPOINT_ITEM);
-			Checkpoints.forgetBlock(level, pos);
+		if (level instanceof ServerLevel server) {
+			RemovalDrop.drop(server, pos, PortalGunFixtures.TEST_CHECKPOINT_ITEM);
+			Checkpoints.forgetBlock(server, pos);
 		}
 	}
 

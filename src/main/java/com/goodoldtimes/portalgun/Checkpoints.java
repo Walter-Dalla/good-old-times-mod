@@ -31,6 +31,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
@@ -52,6 +53,8 @@ import net.minecraft.world.phys.Vec3;
  * The checkpoint each player reached last and what it stored
  * ({@code docs/modpack/portal-gun-dispositivos.md}, section "Ponto de controle"). In memory only: lost
  * when the player leaves or changes dimension, when the block is removed and when the server stops.
+ * The drops of a death whose inventory should come back are held meanwhile, and return to the world
+ * where they lay when it does not.
  * The original stored the player's raw save data; this stores the parts {@link Part} names.
  */
 public final class Checkpoints {
@@ -110,6 +113,13 @@ public final class Checkpoints {
 
 	private static final Map<UUID, Stored> STORED = new ConcurrentHashMap<>();
 
+	/** A death drop taken out of the world, and where it lay. */
+	private record Held(ResourceKey<Level> dimension, Vec3 position, ItemStack stack) {
+	}
+
+	/** The death drops of each player who died with a checkpoint that restores the inventory, until the respawn. */
+	private static final Map<UUID, List<Held>> HELD = new ConcurrentHashMap<>();
+
 	/** A player whose death is going on, and the items that came into the world since it began. */
 	private record Dying(UUID player, List<ItemEntity> items) {
 	}
@@ -143,8 +153,11 @@ public final class Checkpoints {
 		ServerPlayerEvents.AFTER_RESPAWN.register((before, player, alive) -> onRespawn(player, alive));
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register(Checkpoints::onLevelChange);
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> forget(handler.getPlayer()));
+		// Before the levels are saved, so the items are in the save.
+		ServerLifecycleEvents.SERVER_STOPPING.register(Checkpoints::giveBackAll);
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
 			STORED.clear();
+			HELD.clear();
 			DYING.clear();
 		});
 	}
@@ -178,8 +191,8 @@ public final class Checkpoints {
 	/**
 	 * {@code player} just died, and {@code drops} came into the world during that death. When their
 	 * checkpoint still stands and gives more than the place back, those that also look like death drops
-	 * go: the inventory comes back with the player. Another player's drops, and an item another player
-	 * threw, stay.
+	 * go: the inventory comes back with the player. They are held until then ({@link #giveBack}). Another
+	 * player's drops, and an item another player threw, stay.
 	 */
 	private static void onDeath(ServerPlayer player, List<ItemEntity> drops) {
 		Stored stored = standing(player);
@@ -187,10 +200,42 @@ public final class Checkpoints {
 			return;
 		}
 		AABB around = player.getBoundingBox().inflate(DROP_REACH, DROP_REACH_VERTICAL, DROP_REACH);
+		List<Held> held = new ArrayList<>();
 		for (ItemEntity item : drops) {
 			if (!item.isRemoved() && around.contains(item.position()) && isDeathDrop(item, player)) {
+				held.add(new Held(item.level().dimension(), item.position(), item.getItem().copy()));
 				item.discard();
 			}
+		}
+		if (!held.isEmpty()) {
+			HELD.computeIfAbsent(player.getUUID(), id -> new ArrayList<>()).addAll(held);
+		}
+	}
+
+	/** The inventory of {@code player} will not come back: the drops held for them return to where they lay. */
+	public static void giveBack(MinecraftServer server, UUID player) {
+		List<Held> held = HELD.remove(player);
+		if (held == null) {
+			return;
+		}
+		for (Held drop : held) {
+			ServerLevel level = server.getLevel(drop.dimension());
+			if (level == null) {
+				continue;
+			}
+			Vec3 at = drop.position();
+			// The chunk may have been unloaded since the death.
+			level.getChunkAt(BlockPos.containing(at));
+			ItemEntity item = new ItemEntity(level, at.x, at.y, at.z, drop.stack(), 0.0, 0.0, 0.0);
+			item.setDefaultPickUpDelay();
+			level.addFreshEntity(item);
+		}
+	}
+
+	/** {@link #giveBack} for every player: the server stops, and what is held is only in memory. */
+	public static void giveBackAll(MinecraftServer server) {
+		for (UUID player : List.copyOf(HELD.keySet())) {
+			giveBack(server, player);
 		}
 	}
 
@@ -204,7 +249,10 @@ public final class Checkpoints {
 		return save((ServerLevel) item.level(), item).getShortOr("PickupDelay", (short) 0);
 	}
 
-	/** {@code player} respawned: they go back to their checkpoint with what it restores, when its block still stands. */
+	/**
+	 * {@code player} respawned: they go back to their checkpoint with what it restores, when its block
+	 * still stands; when it does not, the drops held for them return to the world.
+	 */
 	public static void restore(ServerPlayer player) {
 		restore(player, Scope.whole(player.level()));
 	}
@@ -213,6 +261,7 @@ public final class Checkpoints {
 	public static void restore(ServerPlayer player, Scope scope) {
 		Stored stored = standing(player);
 		if (stored == null) {
+			giveBack(player.level().getServer(), player.getUUID());
 			return;
 		}
 		ServerLevel level = player.level();
@@ -226,6 +275,7 @@ public final class Checkpoints {
 			for (int slot = 0; slot < stored.inventory().size(); slot++) {
 				inventory.setItem(slot, stored.inventory().get(slot).copy());
 			}
+			HELD.remove(player.getUUID());
 		}
 		if (parts.contains(Part.CONDITION) && stored.condition() != null) {
 			restoreCondition(player, stored.condition());
@@ -314,14 +364,20 @@ public final class Checkpoints {
 		return stored != null && stored.dimension().equals(player.level().dimension()) ? stored.pos() : null;
 	}
 
-	/** {@code player} has no checkpoint any more. */
+	/** {@code player} has no checkpoint any more; the drops held for them return to the world. */
 	public static void forget(ServerPlayer player) {
 		STORED.remove(player.getUUID());
+		giveBack(player.level().getServer(), player.getUUID());
 	}
 
-	/** The checkpoint at {@code pos} was removed: nobody has it any more. */
-	static void forgetBlock(Level level, BlockPos pos) {
-		STORED.values().removeIf(stored -> stored.isAt(level, pos));
+	/** The checkpoint at {@code pos} was removed: nobody has it any more, and the drops held for those who had it return to the world. */
+	static void forgetBlock(ServerLevel level, BlockPos pos) {
+		for (Map.Entry<UUID, Stored> entry : STORED.entrySet()) {
+			if (entry.getValue().isAt(level, pos)) {
+				STORED.remove(entry.getKey());
+				giveBack(level.getServer(), entry.getKey());
+			}
+		}
 	}
 
 	private static boolean isCheckpoint(ServerLevel level, PlacementRule.Pos cell) {
