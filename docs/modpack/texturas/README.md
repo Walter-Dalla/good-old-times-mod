@@ -4,18 +4,20 @@
 
 - Onde há original, a textura é o sprite original, recortado por `tools/cut-sprites.py` das linhas do seu próprio dicionário, de `tools/tables/*.json` e de `tools/tables/sprites/*.json` (os Iron Chests, por `tools/import-original-textures.py`).
 - `tools/gen-textures.py` desenha o que não tem original.
-- Exceções: algumas texturas têm original e continuam desenhadas, porque ele é animado, é uma folha com outro layout ou vem do próprio jogo de 2012. São o sabre nano ligado e a folha do laser de mineração (`texa.md`), as folhas da seringueira (`texb.md`), o óleo e o combustível, o corpo e o ímã da refinaria e o robô do construtor (`texbc.md`). O motivo de cada uma está na lista dela.
+- O óleo e o combustível parados e o óleo corrente são tiras animadas com os quadros que os efeitos do próprio original pintam, gravadas por `tools/liquid-frames.py`. O combustível corrente é nosso, por necessidade: o original não o tem (`texbc.md`).
+- As folhas da seringueira não têm textura nossa: são as do próprio jogo, pintadas com a cor da bétula, como na 1.2.5 (`../industrialcraft-2-recursos.md`).
 - O Portal Gun é desenhado por decisão do dono do projeto, menos os dois sprites da borda do portal, `entity/portalgun/portal_rim_top.png` e `portal_rim_bottom.png`, cortados do original.
 
 ## Contagem
 
-Medida em 2026-12-23, no fim da execução `forestry-finish`, com os três comandos `--check` de `docs/harness/checks.md`:
+Medida em 2026-12-24, na execução `pending-061-103`, com os quatro comandos `--check` de `docs/harness/checks.md`:
 
 | Verificação | Resultado |
 |---|---|
-| `tools/gen-textures.py --check` | 168 desenhadas |
-| `tools/cut-sprites.py --check` | 1568 recortadas |
+| `tools/gen-textures.py --check` | 158 desenhadas |
+| `tools/cut-sprites.py --check` | 1640 recortadas |
 | `tools/import-original-textures.py --check` | 15 importadas |
+| `tools/liquid-frames.py --check` | 4 tiras de óleo e combustível |
 
 Das desenhadas, 32 são as posições do ponteiro do localizador de habitat do Forestry (`tools/textures/forestry.py`), que o original desenhava em código, a cada tique.
 
@@ -40,4 +42,4 @@ Para o valor atual, rode os comandos.
 | Portal Gun (`tools/textures/portalgun*.py`) | 80 | Decisão do dono do projeto. |
 | Brilho das lâmpadas do RedPower, `block/<cor>_lamp_glow.png` (`tools/textures/redpower.py`) | 16 | O brilho do original é um efeito do renderizador, não uma textura. As faces das lâmpadas são originais. |
 
-Fora do Portal Gun restam 56 texturas desenhadas: as 16 do brilho das lâmpadas, as 29 das plantas de hoje no crop do IC2 (`texb.md`), o lingote de prata (`texa.md`) e as 10 que têm original e estão em § A regra.
+Fora do Portal Gun restam 78 texturas desenhadas: as 16 do brilho das lâmpadas, as 29 das plantas de hoje no crop do IC2 (`texb.md`), o lingote de prata (`texa.md`) e as 32 posições do ponteiro do localizador de habitat.
