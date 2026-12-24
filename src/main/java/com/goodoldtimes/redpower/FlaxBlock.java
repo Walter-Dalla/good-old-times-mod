@@ -17,6 +17,7 @@ import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
+import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BonemealSource;
@@ -27,6 +28,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
+import net.minecraft.world.level.dimension.DimensionType;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.shapes.CollisionContext;
@@ -135,8 +137,16 @@ public class FlaxBlock extends VegetationBlock implements BonemealableBlock {
 	}
 
 	/** The light above the plant with the night taken off the sky's, as in 1.2.5; the game's own crops do not count the night. */
-	private static int lightAbove(LevelReader level, BlockPos pos) {
-		return level.getRawBrightness(pos.above(), level.getSkyDarken());
+	public static int lightAbove(LevelReader level, BlockPos pos) {
+		return lightAbove(level, pos, level.dimensionType().skybox() == DimensionType.Skybox.END);
+	}
+
+	/**
+	 * With {@code endSky}, only the light of torches and other blocks: the End of 1.2.5 had no sky
+	 * light, and today's is always full.
+	 */
+	public static int lightAbove(LevelReader level, BlockPos pos, boolean endSky) {
+		return endSky ? level.getBrightness(LightLayer.BLOCK, pos.above()) : level.getRawBrightness(pos.above(), level.getSkyDarken());
 	}
 
 	/** The lower block first: the upper half stands only on a lower half. */
