@@ -1655,5 +1655,9 @@
 	"gui.good-old-times.wireless.sniffer.range": "%s - %s",
 	"gui.good-old-times.wireless.sniffer.named": "%s %s",
 	"gui.good-old-times.wireless.sniffer.jammed": "%s (bloqueada)",
-	"item.good-old-times.wireless_map": "Mapa Sem Fio"
+	"item.good-old-times.wireless_map": "Mapa Sem Fio",
+	"item.good-old-times.wireless_remote": "Controle Remoto Sem Fio",
+	"item.good-old-times.wireless_device.tuned": "%s %s",
+	"item.good-old-times.wireless_device.coloured": "%2$s %1$s %3$s",
+	"item.good-old-times.wireless_triangulator": "Triangulador Sem Fio"
 }

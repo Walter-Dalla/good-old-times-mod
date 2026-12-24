@@ -1,10 +1,5 @@
 package com.goodoldtimes.wirelessredstone;
 
-import java.util.Collections;
-import java.util.Map;
-import java.util.WeakHashMap;
-import java.util.function.Function;
-
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.wirelessredstone.ether.Ether;
 import com.mojang.serialization.Codec;
@@ -31,9 +26,6 @@ public final class WirelessFrequency {
 					.persistent(Codec.intRange(Ether.NO_FREQUENCY, Ether.MAX_FREQUENCY))
 					.networkSynchronized(ByteBufCodecs.VAR_INT)
 					.build());
-
-	/** Where a server keeps the names and the colours: in memory, until lane wdevices binds {@code EtherState} here. */
-	private static final Function<MinecraftServer, Names> NAMES = Memory::of;
 
 	private WirelessFrequency() {
 	}
@@ -71,45 +63,38 @@ public final class WirelessFrequency {
 
 	/** The names and the colours of the frequencies of {@code server}. */
 	public static Names names(MinecraftServer server) {
-		return NAMES.apply(server);
+		return new Saved(EtherState.get(server));
 	}
 
 	static void register() {
 		FrequencyPayloads.register();
 	}
 
-	/** Names and colours that last as long as the server runs. */
-	private record Memory(Ether ether) implements Names {
-		private static final Map<MinecraftServer, Memory> OF_SERVER = Collections.synchronizedMap(new WeakHashMap<>());
-
-		static Memory of(MinecraftServer server) {
-			return OF_SERVER.computeIfAbsent(server, key -> new Memory(new Ether()));
-		}
-
+	/** The names and the colours saved with the ether: read from it, changed through what marks the save. */
+	private record Saved(EtherState state) implements Names {
 		@Override
 		public String name(int frequency) {
-			return ether.name(frequency);
+			return state.ether().name(frequency);
 		}
 
 		@Override
 		public int colour(int frequency) {
-			return ether.colour(frequency);
+			return state.ether().colour(frequency);
 		}
 
 		@Override
 		public boolean setName(int frequency, String name) {
-			int holder = ether.findByName(name);
-			return (holder == Ether.NOT_FOUND || holder == frequency) && ether.setName(frequency, name);
+			return state.setName(frequency, name);
 		}
 
 		@Override
 		public void removeName(int frequency) {
-			ether.setName(frequency, "");
+			state.removeName(frequency);
 		}
 
 		@Override
 		public void setColour(int frequency, int colour) {
-			ether.setColour(frequency, colour);
+			state.setColour(frequency, colour);
 		}
 	}
 }

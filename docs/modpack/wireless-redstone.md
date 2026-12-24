@@ -295,3 +295,31 @@ Não desenhado:
 - A camada no mapa posto numa moldura: a 1.2.5 não tem moldura.
 - A troca de centro e escala que o cliente recebia num servidor (`:83-100`): o ponto já vem em pontos do mapa.
 - O desenho do mapa em si (`:75`) é o do jogo atual.
+
+## Controle remoto e triangulador
+
+Os dois aparelhos de mão que não são entidades: `RemoteItem` e `TriangulatorItem`, testados em `WirelessRemoteGameTests` e `WirelessTriangulatorGameTests`. Pilha de 1, com a frequência no componente `good-old-times:wireless_frequency`. Agachar e usar abre a tela da frequência, também sobre um bloco (`WC/ItemWirelessFreq.java`; `WA/RedstoneEtherAddonManager.java`, `openItemGui`).
+
+**Nome.** Com frequência, o nome mostra o número, e antes a cor quando ela tem uma: "Red Wireless Remote 12", "Controle Remoto Sem Fio Vermelho 12" (`WA/ItemWirelessRemote.java` e `WA/ItemWirelessTriangulator.java`, `a(ItemStack)`). As cores só chegam ao cliente, que as entrega em `WirelessDevices.nameColoursWith`; a palavra da cor é a do jogo.
+
+**Controle remoto.**
+
+- Transmite enquanto o botão de usar está apertado (`WA/RedstoneEtherAddonManager.java`, `processRemote`). No éter é um aparelho portátil com o UUID do jogador como chave.
+- Não é o "item em uso" do jogo: com ele ligado o jogador bate, minera, anda sem lentidão, e o botão apertado sobre uma alavanca a vira de novo a cada 4 tiques.
+- O servidor liga no clique e guarda quem está com o controle ligado. O cliente avisa uma vez, com `good-old-times:wireless_remote_release`, quando o botão sobe ou abre uma tela que não é a da frequência (`RemoteGesture`), e repete o aviso se o controle continuar aceso sem botão. As outras causas de desligar são do servidor. Com a opção do jogo de alternar o uso, um clique liga e o seguinte desliga.
+- Não liga com frequência 0 (`WA/ItemWirelessRemote.java`) nem com o jogador bloqueado. Desliga ao soltar, trocar de espaço, abrir qualquer tela que não a da frequência, ser bloqueado, morrer ou sair.
+- Ligado, a tecla de largar não faz nada (`onDroppedByPlayer`).
+- Num bloco cuja peça implementa `RemoteItem.FrequencyHolder`, o clique põe nela a frequência do controle e não liga nada. Em qualquer outro bloco, o controle liga e o bloco também é usado (`onItemUseFirst`).
+- Na tela da frequência, o botão direito liga o controle e soltá-lo o desliga; o clique que abriu a tela não conta (`ticksInGui`). Fechar a tela com o botão apertado o mantém ligado.
+- A frequência transmitida é a do momento em que ligou: mudá-la na tela com o botão apertado só vale no próximo clique, como no original (`WA/Remote.java`).
+- Ligado, a pilha leva o componente `good-old-times:wireless_remote_on`, que o desenho e a tecla de largar leem e que não liga nada. Uma pilha salva acesa, sem ninguém com ela ligada, apaga no próximo tique no inventário (`WA/ItemWirelessRemote.java`, o `a` do tique).
+- Desenho: aceso enquanto ligado, com a parte de baixo tingida pela cor da frequência, branca quando não há cor. O original pintava os 30 ícones ao iniciar (`WA/RemoteTexManager.java`).
+
+**Triangulador.** As regras da agulha estão em "Triangulador", acima; aqui, quem faz o quê.
+
+- A cada tique o servidor lê, para cada frequência que o jogador leva num triangulador (inventário e cursor), a direção no mundo para onde os emissores puxam, e manda só o que mudou: `good-old-times:wireless_needle`, com a frequência, se há agulha e a direção, se houver. Um aparelho portátil entra pela posição da entidade cujo UUID é a chave dele no éter.
+- O cliente desconta o próprio olhar e move a agulha, uma por frequência, com a inércia de `NeedleRule`. O original em rede mandava o ângulo já com o olhar do jogador (`WA/AddonPacketHandler.java`, tipo 55).
+- "Grudado no jogador" é a resposta de `TriangulatorItem.Attached`, que a entidade do rastreador implementa.
+- Diferença: só tem agulha o triangulador cuja frequência o jogador leva. No original, também o que ele via num baú aberto ou na mão de outro.
+
+**Desenho do triangulador.** O modelo do item junta o anel, o degradê tingido pela frequência e um dos 104 desenhos da agulha, escolhido pela propriedade `good-old-times:wireless_needle` (`NeedleProperty`). Cada desenho são duas texturas brancas, a ponta e as costas com as laterais, porque cada parte tem a sua cor. `tools/textures/wirelessredstone.py` as escreve com a mesma conta de `NeedleRule`, e `WirelessDevicesDataTest` compara as duas ponto a ponto. Não existe o limite de 256 trianguladores diferentes que derrubava o original (`WA/TriangTexManager.java`, `processAllTextures`).
