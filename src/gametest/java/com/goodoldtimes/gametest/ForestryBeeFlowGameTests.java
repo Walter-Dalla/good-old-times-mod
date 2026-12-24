@@ -8,9 +8,13 @@ import com.goodoldtimes.forestry.BeeFlowers;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.commands.FillBiomeCommand;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -22,6 +26,8 @@ import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
@@ -205,10 +211,11 @@ public class ForestryBeeFlowGameTests {
 		helper.succeed();
 	}
 
-	/** An area of one block, so that every try falls on it. */
+	/** An area of one block, so that every try falls on it. The test world is a desert, where nothing freezes. */
 	@GameTest
 	public void glacialEffectFreezesStillWater(GameTestHelper helper) {
 		int[] here = {1, 1, 1};
+		setBiome(helper, Biomes.PLAINS);
 		BlockPos.betweenClosed(APIARY.offset(-1, -1, -1), APIARY.offset(1, 0, 1)).forEach(pos -> helper.setBlock(pos, Blocks.STONE));
 		helper.setBlock(APIARY, Blocks.WATER);
 		helper.setBlock(APIARY.above(), Blocks.STONE);
@@ -223,8 +230,20 @@ public class ForestryBeeFlowGameTests {
 		helper.setBlock(APIARY, Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.WATERLOGGED, true));
 		apply(helper, "effect_glacial", here, 199);
 		helper.assertBlockPresent(Blocks.OAK_SLAB, APIARY);
+		helper.setBlock(APIARY, Blocks.WATER);
+		setBiome(helper, Biomes.DESERT);
+		apply(helper, "effect_glacial", here, 199);
+		helper.assertBlockPresent(Blocks.WATER, APIARY);
 		helper.setBlock(APIARY, Blocks.STONE);
 		helper.succeed();
+	}
+
+	/** Around the apiary: the game mixes the biomes of neighbouring cells of 4 blocks. */
+	private static void setBiome(GameTestHelper helper, ResourceKey<Biome> biome) {
+		BlockPos apiary = helper.absolutePos(APIARY);
+		Holder<Biome> holder = helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(biome);
+		FillBiomeCommand.fill(helper.getLevel(), apiary.offset(-4, -4, -4), apiary.offset(4, 4, 4), holder);
+		check(helper, helper.getLevel().getBiome(apiary).is(biome), "biome not set to " + biome.identifier());
 	}
 
 	/** One chance in twenty per firing, so it takes a few; the fire is put out in the same tick. */
