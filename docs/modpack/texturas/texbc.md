@@ -4,10 +4,7 @@ Cada linha: textura (caminho sob `textures/`) e o motivo. As telas (`gui/`) são
 
 ## buildcraft (`tools/textures/buildcraft.py`)
 
-- `block/oil_still.png`: animado no jogo (também no original)
-- `block/oil_flow.png`: animado no jogo
-- `block/fuel_still.png`: animado no jogo
-- `block/fuel_flow.png`: animado no jogo
+Nenhuma: os quadros do óleo e do combustível são os que os efeitos do próprio original pintam, gravados em tiras animadas por `tools/liquid-frames.py`; só o combustível corrente (`block/fuel_flow.png`) é nosso, por necessidade: o original não o tem, e ele repete os quadros do combustível parado.
 
 ## buildcraft_transport (`tools/textures/buildcraft_transport.py`)
 
