@@ -14,6 +14,7 @@ import java.util.SortedMap;
 import java.util.SortedSet;
 import java.util.TreeMap;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
 
 /**
  * The ether of Wireless Redstone, with no game class: which of the 5000 frequencies are on, who
@@ -47,10 +48,10 @@ public final class Ether {
 	/** Ticks a receiver block waits after loading: the last one, so it reads a settled ether. */
 	public static final int RECEIVER_LOAD_TICKS = 6;
 
-	/** The place of a wireless block. */
+	/** The place of a wireless block. In a dimension the highest x comes first, then the highest y, then z: the original tells its receivers so. */
 	public record Node(String dimension, int x, int y, int z) implements Comparable<Node> {
 		private static final Comparator<Node> ORDER = Comparator.comparing(Node::dimension)
-				.thenComparingInt(Node::x).thenComparingInt(Node::y).thenComparingInt(Node::z);
+				.thenComparing(Comparator.comparingInt(Node::x).thenComparingInt(Node::y).thenComparingInt(Node::z).reversed());
 
 		@Override
 		public int compareTo(Node other) {
@@ -92,11 +93,22 @@ public final class Ether {
 		}
 	}
 
+	/** One tuning of a device; compared by identity, so an old one never stands for a newer one. */
+	private static final class Mobile {
+		final Object key;
+		final int frequency;
+
+		Mobile(Object key, int frequency) {
+			this.key = key;
+			this.frequency = frequency;
+		}
+	}
+
 	private static final class Frequency {
 		final int number;
 		final SortedMap<Node, Boolean> emitters = new TreeMap<>();
 		final SortedSet<Node> receivers = new TreeSet<>();
-		final Set<Object> mobiles = new LinkedHashSet<>();
+		final Set<Mobile> mobiles = new LinkedHashSet<>();
 		/** Changes asked for while the receivers were being told, in the order they came. */
 		final Deque<Runnable> queued = new ArrayDeque<>();
 		boolean notifying;
@@ -108,7 +120,7 @@ public final class Ether {
 	}
 
 	private final Frequency[] frequencies = new Frequency[MAX_FREQUENCY + 1];
-	private final Map<Object, Integer> mobiles = new HashMap<>();
+	private final Map<Object, Mobile> mobiles = new HashMap<>();
 	private final SortedMap<Integer, String> names = new TreeMap<>();
 	private final SortedMap<Integer, Integer> colours = new TreeMap<>();
 	private final Set<FrequencyListener> frequencyListeners = new LinkedHashSet<>();
@@ -170,19 +182,29 @@ public final class Ether {
 	 */
 	public void addMobile(Object key, int frequency) {
 		existing(frequency);
-		removeMobile(key);
-		if (frequency != NO_FREQUENCY) {
-			// Known before the receivers are told: one of them may stop the device.
-			mobiles.put(key, frequency);
-			change(frequency, f -> f.mobiles.add(key));
+		if (frequency == NO_FREQUENCY) {
+			removeMobile(key);
+			return;
 		}
+		// Known before the receivers are told: one of them may stop the device, or tune it once more.
+		Mobile mobile = new Mobile(key, frequency);
+		leave(mobiles.put(key, mobile));
+		change(frequency, f -> {
+			// Looked at only now: by the time a queued change runs, the device may have been tuned again or stopped.
+			if (mobiles.get(key) == mobile) {
+				f.mobiles.add(mobile);
+			}
+		});
 	}
 
 	/** Stops a device; nothing happens when it was not transmitting. */
 	public void removeMobile(Object key) {
-		Integer frequency = mobiles.remove(key);
-		if (frequency != null) {
-			change(frequency, f -> f.mobiles.remove(key));
+		leave(mobiles.remove(key));
+	}
+
+	private void leave(Mobile mobile) {
+		if (mobile != null) {
+			change(mobile.frequency, f -> f.mobiles.remove(mobile));
 		}
 	}
 
@@ -196,13 +218,15 @@ public final class Ether {
 			if (f == null) {
 				continue;
 			}
-			f.emitters.forEach((node, on) -> {
-				if (node.dimension().equals(dimension) && node.x() >> 4 == chunkX && node.z() >> 4 == chunkZ && !check.isThere(f.number, node)) {
+			// A copy: taking one out tells receivers, and what they do may change the emitters still to be looked at.
+			for (Node node : List.copyOf(f.emitters.keySet())) {
+				Boolean on = f.emitters.get(node);
+				if (on != null && node.dimension().equals(dimension) && node.x() >> 4 == chunkX && node.z() >> 4 == chunkZ && !check.isThere(f.number, node)) {
 					orphans.add(new Emitter(f.number, node, on));
+					removeTransmitter(f.number, node);
 				}
-			});
+			}
 		}
-		orphans.forEach(orphan -> removeTransmitter(orphan.frequency(), orphan.node()));
 		return orphans;
 	}
 
@@ -221,7 +245,7 @@ public final class Ether {
 	/** The keys of the devices that transmit on the frequency. A copy. */
 	public Set<Object> mobiles(int frequency) {
 		Frequency f = existing(frequency);
-		return f == null ? Set.of() : new LinkedHashSet<>(f.mobiles);
+		return f == null ? Set.of() : f.mobiles.stream().map(mobile -> mobile.key).collect(Collectors.toCollection(LinkedHashSet::new));
 	}
 
 	/** The name of the frequency, empty when it has none. */
