@@ -370,13 +370,17 @@ public class ForestryBeeFlowGameTests {
 		apiary.setItem(ApiaryRule.QUEEN_SLOT, bees.getFirst());
 		apiary.setItem(ApiaryRule.DRONE_SLOT, bees.getLast());
 		BeeTracker tracker = BeeTracker.get(helper.getLevel());
-		int queens = tracker.queens();
 		helper.startSequence().thenIdle(ForestryBeeKit.LIGHT_TICKS)
-				.thenWaitUntil(() -> check(helper, apiary.getItem(ApiaryRule.QUEEN_SLOT).is(ForestryBees.QUEEN), "still no queen"))
+				.thenWaitUntil(() -> check(helper, apiary.rule().breedingTime() == ApiaryRule.BREEDING_TICKS - 1, "still mating"))
 				.thenExecute(() -> {
-					check(helper, helper.getTick() >= ApiaryRule.BREEDING_TICKS, "mated by tick " + helper.getTick());
+					// the last tick of the mating by itself: other tests write in the same record
+					int queens = tracker.queens();
+					ForestryBeeKit.checkSlot(helper, apiary, ApiaryRule.QUEEN_SLOT, ForestryBees.PRINCESS, 1);
+					ForestryBeeKit.ticks(helper, apiary, 1);
+					ForestryBeeKit.checkSlot(helper, apiary, ApiaryRule.QUEEN_SLOT, ForestryBees.QUEEN, 1);
+					check(helper, species(apiary.getItem(ApiaryRule.QUEEN_SLOT)).equals("forest"), "a queen of another species");
 					check(helper, apiary.getItem(ApiaryRule.DRONE_SLOT).isEmpty(), "the drone stayed");
-					check(helper, tracker.queens() > queens, "the queen is not in the record");
+					check(helper, tracker.queens() == queens + 1, "the record has " + (tracker.queens() - queens) + " more queens");
 					ForestryBeeKit.atNoon(helper, () -> workUntilAComb(helper, apiary));
 				}).thenWaitUntil(() -> {
 					centrifuge.mj().setStored(centrifuge.mj().capacity());
@@ -445,7 +449,10 @@ public class ForestryBeeFlowGameTests {
 		check(helper, ForestryBeeKit.products(apiary, ForestryBees.PRINCESS) == 1 && ForestryBeeKit.products(apiary, ForestryBees.DRONE) == born,
 				"young: " + ForestryBeeKit.products(apiary, ForestryBees.PRINCESS) + " and " + ForestryBeeKit.products(apiary, ForestryBees.DRONE));
 		check(helper, tracker.princesses() == princesses + 1 && tracker.drones() == drones + born, "the record of the young");
-		check(helper, tracker.species().contains("forest"), "no forest bee in the record");
+		for (int slot = ApiaryRule.PRODUCT_SLOT; slot < ApiaryRule.SLOTS; slot++) {
+			BeeData young = ForestryBeeKit.beeIn(apiary, slot);
+			check(helper, young == null || young.equals(BeeData.fresh(queen.genome())), "young of other genes: " + young);
+		}
 	}
 
 	/**
