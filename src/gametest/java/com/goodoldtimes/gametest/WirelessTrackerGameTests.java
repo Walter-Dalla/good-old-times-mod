@@ -315,6 +315,30 @@ public class WirelessTrackerGameTests {
 				}).thenSucceed();
 	}
 
+	/** The world is closed and opened again without the player: a mob would have been given up after five ticks. */
+	@GameTest(maxTicks = 60)
+	public void itWaitsForAPlayerWhoIsAwayAfterAReload(GameTestHelper helper) {
+		int frequency = 4617;
+		floor(helper);
+		ServerPlayer player = thrower(helper);
+		TrackerEntity tracker = on(helper, player, frequency);
+		TrackerEntity[] read = new TrackerEntity[1];
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, player.getUUID().equals(tracker.attachedTo()), "it did not hold on"))
+				.thenExecuteAfter(1, () -> {
+					frequencyIs(helper, frequency, true);
+					CompoundTag tag = saved(helper, tracker);
+					tracker.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+					helper.getLevel().getServer().getPlayerList().remove(player);
+					read[0] = read(helper, tag);
+				})
+				.thenExecuteAfter(12, () -> {
+					check(helper, read[0].isAlive() && read[0].tickCount > 10, "it ran " + read[0].tickCount + " ticks only");
+					check(helper, player.getUUID().equals(read[0].attachedTo()), "it let go of a player who is away");
+					frequencyIs(helper, frequency, false);
+				}).thenSucceed();
+	}
+
 	/** A player who dies is waited for where they fell, and followed again once back. */
 	@GameTest(maxTicks = 60)
 	public void itWaitsForAPlayerWhoDied(GameTestHelper helper) {

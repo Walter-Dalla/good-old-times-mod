@@ -58,7 +58,7 @@ import net.minecraft.world.phys.Vec3;
  * UUID), {@code target_is_player}, {@code offset} (from the middle of the target, in blocks) and {@code offset_yaw} (the turn of the
  * target's body the offset was taken at). With no {@code target} it is loose: there is no other mark of it.
  */
-public class TrackerEntity extends Entity {
+public class TrackerEntity extends Entity implements TriangulatorItem.Attached {
 	private static final EntityDataAccessor<Integer> FREQUENCY = SynchedEntityData.defineId(TrackerEntity.class, EntityDataSerializers.INT);
 	private static final EntityDataAccessor<Boolean> ITEM = SynchedEntityData.defineId(TrackerEntity.class, EntityDataSerializers.BOOLEAN);
 	/** The network id of the target while it is there, or {@link #NOBODY}. */
@@ -138,6 +138,7 @@ public class TrackerEntity extends Entity {
 	}
 
 	/** Whom it holds on to, or waits for; null when loose. Server only. */
+	@Override
 	public @Nullable UUID attachedTo() {
 		return state.target();
 	}
