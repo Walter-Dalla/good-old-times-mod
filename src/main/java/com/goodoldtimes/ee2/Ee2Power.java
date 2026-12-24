@@ -9,6 +9,8 @@ import io.netty.buffer.ByteBuf;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
@@ -21,7 +23,7 @@ import net.minecraft.world.item.ItemStack;
 /**
  * The four keys of Equivalent Exchange 2 as the server sees them: the client sends one
  * {@link KeyPayload} per press and the {@link Ee2KeyItem} in the main hand answers it. Any other
- * item, or an empty hand, answers nothing.
+ * item, or an empty hand, answers nothing. Registers the repair with covalence dust too.
  */
 public final class Ee2Power {
 	/** The keys by the number they travel with, which is the original's. */
@@ -47,6 +49,7 @@ public final class Ee2Power {
 	static void register() {
 		PayloadTypeRegistry.serverboundPlay().register(KeyPayload.TYPE, KeyPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(KeyPayload.TYPE, (payload, context) -> handle(context.player(), payload.key()));
+		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, GoodOldTimes.id("ee2_covalence_repair"), CovalenceRepairRecipe.SERIALIZER);
 	}
 
 	/** The receiver of {@link KeyPayload}: a client can send any number, with anything in the hand. */

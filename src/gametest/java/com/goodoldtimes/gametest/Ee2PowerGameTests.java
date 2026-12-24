@@ -3,22 +3,31 @@ package com.goodoldtimes.gametest;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.goodoldtimes.ee2.CovalenceRepairRecipe;
 import com.goodoldtimes.ee2.Ee2Components;
 import com.goodoldtimes.ee2.Ee2KeyItem;
+import com.goodoldtimes.ee2.Ee2Materials;
 import com.goodoldtimes.ee2.Ee2Power;
 import com.goodoldtimes.ee2.charge.ChargeRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.item.enchantment.Enchantments;
 
-/** In-world checks of the keys and the charge of chargeable items of Equivalent Exchange 2. */
+/** In-world checks of the keys, the charge of chargeable items and the repair with covalence dust of Equivalent Exchange 2. */
 public class Ee2PowerGameTests {
 	/** Writes down the hooks it is asked for, and whether each got the stack in the hand. */
 	private static final class RecordingItem implements Ee2KeyItem {
@@ -105,6 +114,34 @@ public class Ee2PowerGameTests {
 		check(helper, !stack.has(Ee2Components.CHARGE) && ItemStack.matches(stack, new ItemStack(Items.STICK)), "an empty charge left " + stack.getComponentsPatch());
 		check(helper, item.calls.isEmpty(), "hooks called: " + item.calls);
 		helper.succeed();
+	}
+
+	/** Asked of the server's recipes, as the crafting table does. */
+	@GameTest
+	public void dustsMakeANewPickaxeOfAWornEnchantedOne(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ItemStack worn = new ItemStack(Items.DIAMOND_PICKAXE);
+		worn.setDamageValue(100);
+		worn.enchant(level.registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.EFFICIENCY), 3);
+		worn.set(DataComponents.CUSTOM_NAME, Component.literal("Old"));
+		CraftingInput input = CraftingInput.of(2, 2, List.of(dust(), worn, dust(), dust()));
+		ItemStack made = level.getServer().getRecipeManager().getRecipeFor(RecipeType.CRAFTING, input, level)
+				.map(recipe -> recipe.value().assemble(input)).orElse(ItemStack.EMPTY);
+		check(helper, ItemStack.matches(made, new ItemStack(Items.DIAMOND_PICKAXE)), "made " + made + " " + made.getComponentsPatch());
+		helper.succeed();
+	}
+
+	@GameTest
+	public void everyItemOfTheRepairTableExists(GameTestHelper helper) {
+		List<String> unknown = CovalenceRepairRecipe.Table.rows().entrySet().stream()
+				.flatMap(row -> List.of(row.getKey(), row.getValue().dust()).stream())
+				.filter(id -> !BuiltInRegistries.ITEM.containsKey(Identifier.parse(id))).toList();
+		check(helper, unknown.isEmpty(), "not registered: " + unknown);
+		helper.succeed();
+	}
+
+	private static ItemStack dust() {
+		return new ItemStack(Ee2Materials.HIGH_COVALENCE_DUST);
 	}
 
 	/** The hooks {@code keys} reach, in order, on an item that writes them down. */
