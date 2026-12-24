@@ -3,25 +3,37 @@ package com.goodoldtimes.forestry;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Consumer;
 
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreEvents;
 import com.goodoldtimes.core.CoreItems;
 
+import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.food.FoodProperties;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.BlockTransformers;
+import net.minecraft.world.item.component.Consumable;
+import net.minecraft.world.item.component.Consumables;
 import net.minecraft.world.item.component.Tool;
+import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.item.consume_effects.ApplyStatusEffectsConsumeEffect;
+import net.minecraft.world.item.consume_effects.ConsumeEffect;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -48,11 +60,19 @@ public final class ForestryGear {
 	public static final KitItem PICKAXE_KIT = CoreItems.register("pickaxe_kit", properties -> new KitItem(properties, FORESTRY_BRONZE_PICKAXE), new Item.Properties());
 	public static final KitItem SHOVEL_KIT = CoreItems.register("shovel_kit", properties -> new KitItem(properties, FORESTRY_BRONZE_SHOVEL), new Item.Properties());
 	public static final Item CARTON = CoreItems.register("carton", Item::new, new Item.Properties());
-	public static final Item HONEYED_SLICE = CoreItems.register("honeyed_slice", Item::new, new Item.Properties());
-	public static final Item HONEY_POT = CoreItems.register("honey_pot", Item::new, new Item.Properties());
-	public static final Item AMBROSIA = CoreItems.register("ambrosia", Item::new, new Item.Properties());
-	public static final Item SHORT_MEAD = CoreItems.register("short_mead", Item::new, new Item.Properties());
-	public static final Item CURATIVE_MEAD = CoreItems.register("curative_mead", Item::new, new Item.Properties());
+	public static final Item HONEYED_SLICE = CoreItems.register("honeyed_slice", Item::new, new Item.Properties().food(food(10, 0.6F).build()));
+	public static final Item HONEY_POT = CoreItems.register("honey_pot", Item::new,
+			new Item.Properties().food(food(2, 0.2F).build(), Consumables.DEFAULT_DRINK));
+	/**
+	 * Drunk at any time, it regenerates for 40 seconds. The original gave level I, which healed every 25 ticks; today
+	 * that is level II.
+	 */
+	public static final Item AMBROSIA = CoreItems.register("ambrosia", Item::new, new Item.Properties()
+			.food(food(8, 0.6F).alwaysEdible().build(), Consumables.defaultDrink()
+					.onConsume(new ApplyStatusEffectsConsumeEffect(new MobEffectInstance(MobEffects.REGENERATION, 800, 1))).build())
+			.component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
+	public static final Item SHORT_MEAD = CoreItems.register("short_mead", Mead::new, mead());
+	public static final Item CURATIVE_MEAD = CoreItems.register("curative_mead", Mead::new, mead());
 	public static final Item INFUSER = CoreItems.register("infuser", Item::new, new Item.Properties());
 
 	/** What a tool leaves when it breaks. */
@@ -60,6 +80,21 @@ public final class ForestryGear {
 			FORESTRY_BRONZE_SHOVEL, BROKEN_BRONZE_SHOVEL);
 
 	private ForestryGear() {
+	}
+
+	/** Hunger points and the saturation modifier, which the game multiplies by twice the points, as 1.2.5 did. */
+	private static FoodProperties.Builder food(int nutrition, float saturationModifier) {
+		return new FoodProperties.Builder().nutrition(nutrition).saturationModifier(saturationModifier);
+	}
+
+	/** A mead, one to a stack, drunk at any time: one time in five it gives 500 ticks of nausea, and only then acts {@code after}. */
+	private static Item.Properties mead(ConsumeEffect... after) {
+		Consumable.Builder drink = Consumables.defaultDrink()
+				.onConsume(new ApplyStatusEffectsConsumeEffect(new MobEffectInstance(MobEffects.NAUSEA, 500, 0), 0.2F));
+		for (ConsumeEffect effect : after) {
+			drink.onConsume(effect);
+		}
+		return new Item.Properties().stacksTo(1).food(food(1, 0.2F).alwaysEdible().build(), drink.build());
 	}
 
 	/** Fast on {@code mineable} but for {@code exceptions}, with the diamond level. The wear is {@link BronzeTool}'s. */
@@ -93,6 +128,18 @@ public final class ForestryGear {
 		public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity miner) {
 			stack.hurtAndBreak(1, miner, EquipmentSlot.MAINHAND);
 			return true;
+		}
+	}
+
+	/** A mead: its tooltip says what it does. */
+	private static final class Mead extends Item {
+		private Mead(Properties properties) {
+			super(properties);
+		}
+
+		@Override
+		public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
+			lines.accept(Component.translatable("mead.good-old-times.alcohol").withStyle(ChatFormatting.GRAY));
 		}
 	}
 }

@@ -1397,5 +1397,6 @@
 	"item.good-old-times.ambrosia": "Ambrosia",
 	"item.good-old-times.short_mead": "Short Mead",
 	"item.good-old-times.curative_mead": "Curative Mead",
-	"item.good-old-times.infuser": "Infuser"
+	"item.good-old-times.infuser": "Infuser",
+	"mead.good-old-times.alcohol": "Makes you drunk"
 }

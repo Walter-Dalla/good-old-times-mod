@@ -1397,5 +1397,6 @@
 	"item.good-old-times.ambrosia": "Ambrosia",
 	"item.good-old-times.short_mead": "Hidromel",
 	"item.good-old-times.curative_mead": "Hidromel Curativo",
-	"item.good-old-times.infuser": "Infusor"
+	"item.good-old-times.infuser": "Infusor",
+	"mead.good-old-times.alcohol": "Embriaga"
 }

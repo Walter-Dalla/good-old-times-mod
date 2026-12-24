@@ -23,6 +23,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.effect.MobEffect;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -30,6 +33,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -275,6 +279,81 @@ public class ForestryGearGameTests {
 		ItemEntity dropped = onlyDrop(helper, tool);
 		check(helper, !dropped.getItem().isDamaged() && !dropped.hasPickUpDelay(), "the kit dropped " + dropped.getItem());
 		check(helper, Math.abs(dropped.getY() - (player.getEyeY() - 0.125)) < 0.001, "the tool is at " + dropped.getY());
+	}
+
+	/** Hunger points and saturation of each food, from an empty saturation; the container is not given back. */
+	@GameTest
+	public void foodFeedsAsTheOriginal(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		checkFeeds(helper, player, ForestryGear.HONEYED_SLICE, 10, 12.0F, 64);
+		checkFeeds(helper, player, ForestryGear.HONEY_POT, 2, 0.8F, 64);
+		checkFeeds(helper, player, ForestryGear.AMBROSIA, 8, 9.6F, 64);
+		checkFeeds(helper, player, ForestryGear.SHORT_MEAD, 1, 0.4F, 1);
+		checkFeeds(helper, player, ForestryGear.CURATIVE_MEAD, 1, 0.4F, 1);
+		helper.succeed();
+	}
+
+	private static void checkFeeds(GameTestHelper helper, Player player, Item food, int points, float saturation, int stackSize) {
+		ItemStack stack = new ItemStack(food);
+		check(helper, stack.getMaxStackSize() == stackSize, "a stack of " + food + " is " + stack.getMaxStackSize());
+		check(helper, stack.getUseDuration(player) == 32, food + " takes " + stack.getUseDuration(player) + " ticks");
+		check(helper, stack.getUseAnimation() == (food == ForestryGear.HONEYED_SLICE ? ItemUseAnimation.EAT : ItemUseAnimation.DRINK),
+				food + " is used as " + stack.getUseAnimation());
+		player.getFoodData().setFoodLevel(5);
+		player.getFoodData().setSaturation(0.0F);
+		check(helper, stack.finishUsingItem(helper.getLevel(), player).isEmpty() && player.getInventory().isEmpty(), food + " left something");
+		check(helper, player.getFoodData().getFoodLevel() == 5 + points, food + " gave " + (player.getFoodData().getFoodLevel() - 5) + " points");
+		check(helper, Math.abs(player.getFoodData().getSaturationLevel() - saturation) < 0.0001F,
+				food + " gave saturation " + player.getFoodData().getSaturationLevel());
+	}
+
+	/** Both meads and the ambrosia go down on a full stomach, the slice and the pot do not; one mead in five gives nausea. */
+	@GameTest
+	public void meadCanAlwaysBeDrunk(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		for (Item food : List.of(ForestryGear.SHORT_MEAD, ForestryGear.CURATIVE_MEAD, ForestryGear.AMBROSIA, ForestryGear.HONEYED_SLICE, ForestryGear.HONEY_POT)) {
+			ItemStack stack = new ItemStack(food);
+			player.setItemInHand(InteractionHand.MAIN_HAND, stack);
+			stack.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+			boolean always = food != ForestryGear.HONEYED_SLICE && food != ForestryGear.HONEY_POT;
+			check(helper, player.isUsingItem() == always, food + " on a full stomach: " + player.isUsingItem());
+			player.stopUsingItem();
+		}
+		int drunk = 0;
+		player.getRandom().setSeed(125);
+		for (int mead = 0; mead < 1000; mead++) {
+			player.removeAllEffects();
+			new ItemStack(ForestryGear.SHORT_MEAD).finishUsingItem(helper.getLevel(), player);
+			MobEffectInstance nausea = player.getEffect(MobEffects.NAUSEA);
+			if (nausea != null) {
+				drunk++;
+				check(helper, nausea.getDuration() == 500 && nausea.getAmplifier() == 0, "the mead gave " + nausea);
+			}
+		}
+		check(helper, drunk > 150 && drunk < 250, drunk + " of 1000 meads gave nausea");
+		helper.succeed();
+	}
+
+	/** 40 seconds of regeneration that heal 32 points in all, one every 25 ticks, as in 1.2.5. */
+	@GameTest
+	public void ambrosiaRegenerates(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack ambrosia = new ItemStack(ForestryGear.AMBROSIA);
+		check(helper, ambrosia.hasFoil(), "the ambrosia does not glint");
+		ambrosia.finishUsingItem(helper.getLevel(), player);
+		MobEffectInstance effect = player.getEffect(MobEffects.REGENERATION);
+		check(helper, effect != null && effect.getDuration() == 800, "the ambrosia gave " + effect);
+		MobEffect regeneration = MobEffects.REGENERATION.value();
+		float healed = 0;
+		for (int left = effect.getDuration(); left > 0; left--) {
+			if (regeneration.shouldApplyEffectTickThisTick(left, effect.getAmplifier())) {
+				player.setHealth(1.0F);
+				regeneration.applyEffectTick(helper.getLevel(), player, effect.getAmplifier());
+				healed += player.getHealth() - 1.0F;
+			}
+		}
+		check(helper, healed == 32.0F, "healed " + healed);
+		helper.succeed();
 	}
 
 	private static ItemStack lastUse(Item tool) {
