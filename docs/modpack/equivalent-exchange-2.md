@@ -48,7 +48,7 @@ Os 22 itens da execução redpower-microblocks ficam todos sem valor, porque nen
 - **peças de aparelhos:** `obsidian_stick`, `stone_bowl`, `rether_pearl`, os dois transceptores e as duas antenas, como já era com o graveto impregnado, as engrenagens e os chipsets;
 - **o microbloco** (`microblock`): é um id só para todas as formas e materiais, a tabela é por id, e o valor de um corte não teria como seguir o do bloco.
 
-A lista é escolhida à mão (`derived`, em `tools/tables/ee2-emc.json`); o valor, não. Ele é o custo da receita mais barata, do jogo ou do projeto:
+A lista dos itens com valor derivado é escolhida à mão (`derived`, em `tools/tables/ee2-emc.json`); o valor, não. Ele é o custo da receita mais barata, do jogo ou do projeto:
 
 - cada ingrediente conta pelo item mais barato que a receita aceita;
 - o balde ou a garrafa que volta não conta;
