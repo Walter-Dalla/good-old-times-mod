@@ -35,3 +35,6 @@ O localizador (tracker) não tem ícone no original: o item é o modelo 3D do pr
 - `entity/wirelessredstone/bolt_glowstone.png`: `core/lightning_glowstone.png`.
 - `entity/wirelessredstone/rep.png`: `addons/REP.png`.
 - `entity/wirelessredstone/hedron.png`: `core/hedronmap.png` (16x32), o icosaedro do rastreador.
+
+## Desenhada por nós
+- `misc/white.png`: toda branca, 2x2 (`tools/textures/wirelessredstone_map.py`). A camada do mapa sem fio a tinge; o original desenha sem textura.

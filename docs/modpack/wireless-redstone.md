@@ -261,3 +261,37 @@ Diferente do original:
 
 - Durante o bloqueio a tela não sabe o que muda. Uma frequência que desligou nesse tempo já aparece apagada quando ele acaba; no original ela podia ainda estar sumindo.
 - Usar o farejador de novo com a tela já aberta para o servidor não faz nada: com a conexão lenta, o botão segurado abriria uma segunda tela.
+
+## Mapa sem fio
+
+O mapa do jogo (decisão do dono, WA7), com uma camada por cima que mostra os emissores ligados. Classe `WirelessMapItem`; item `good-old-times:wireless_map`, uma unidade por pilha.
+
+**Receita** (`WR-CBE_Addons-Client_1.2.2/WirelessRedstoneAddons.java:85-87`). Oito papéis em volta de um triangulador de qualquer frequência.
+
+**Nascimento.** Ao ser fabricado, o mapa fica na escala 3 (8 blocos por ponto), centrado no **bloco de quem o fez** e na dimensão dele (`MC/item/MapItem.java`, `onResult`). O mapa do jogo atual cai numa grade; por isso o centro é trocado na forma gravada de um mapa novo (`MapItemSavedData.CODEC`). Como na 1.2.5, o terreno é desenhado em blocos de 8 a partir de um múltiplo de 8, então o desenho pode ficar até 7 blocos deslocado do centro; os emissores e o jogador, não.
+
+**Mapa que ninguém fabricou** (aba criativa, comando, fabricador automático): nasce no primeiro tique em que alguém o carrega, centrado no x e no z do ponto de nascimento do mundo e na dimensão em que está, como no original (`MC/item/MapItem.java`, `getSavedMapData`).
+
+**O que o jogo faz com ele.** Nada olha para o item `minecraft:filled_map`; tudo olha para o componente `minecraft:map_id` **(jar)**, e a exploração é de `MapItem`. Então valem para o nosso item: segurar com as duas mãos, com a outra livre, ou com uma; a exploração enquanto está na mão; a marca do jogador; o envio do desenho ao cliente; a moldura. Só as receitas de copiar e de ampliar na bancada escolhem por tag (`clonable_maps`, `extendable_maps`), e o mapa sem fio não está nelas: na 1.2.5 não existiam. A mesa de cartografia não o amplia, pela mesma tag, mas o trava com vidro e o copia com um mapa vazio, como a qualquer item com `map_id`.
+
+**Pontos** (`WA/RedstoneEtherAddonManager.java:193-232`; `WC/RedstoneEther.java:948-966`). A cada tique o servidor procura os emissores de quem segura o mapa (`MapNodes`) e manda a lista quando ela muda (`MapNodesPayload`, `good-old-times:wireless_map_nodes`). Entra na lista todo emissor **ligado** na dimensão do mapa e dentro da área dele, as quatro bordas incluídas: os blocos, também os de áreas descarregadas, e os aparelhos portáteis, no lugar exato de quem os leva. Os receptores não entram. A posição vai em pontos do mapa: `(x - centro x) / blocos por ponto + 64`, com a fração; o mesmo para z (`WA/WirelessMapRenderer.java:30-31`, `:50-51`). A lista é vazia para o jogador bloqueado e para quem está em outra dimensão que a do mapa. O cliente desenha a última lista que recebeu, no máximo um tique atrasada.
+
+Diferente do original: vale o mapa em qualquer uma das mãos (a 1.2.5 só tem uma); a chave de um aparelho no éter (`EtherState.addMobile`) tem de ser o UUID de quem o leva, pois o éter não guarda a posição dele.
+
+**Camada** (`WA/WirelessMapRenderer.java`, desenhada por `MapOverlay`, com a conta em `MapOverlayGeometry`). Entra logo depois do desenho do mapa na mão, por `WirelessMapHandMixin`.
+
+Desenhado:
+
+- Cada emissor é um losango que gira: dois quadrados, o de fora com meia diagonal de 0,75 ponto do mapa e metade do brilho, o de dentro com 0,6 e brilho inteiro (`:102-103`).
+- Cor da frequência; **vermelho** `ff0000` quando ela não tem (`:32-35`, `:52-55`), e não o branco dos outros aparelhos.
+- Giro: `(tempo do mundo mod 100000) / 20 × (0,000596 × frequência + 0,02)` voltas, de 0,02 a 3 voltas por segundo (`WC/RedstoneEther.java:1044-1052`). Anda por tique, sem suavizar entre dois, como no original.
+- Por cima de tudo que o mapa mostra, também da marca do jogador, com mistura (`:78-81`). A luz é a do mapa na mão, como no original (`MC/client/render/ItemInHandRenderer.java:199-202`).
+- Só em primeira pessoa (`:111-113`), com uma ou com as duas mãos.
+
+Diferente do original: ele não olhava a profundidade, e a camada cobria também os dedos. O desenho do jogo que recebe a luz (`RenderTypes.text`) olha; por isso a camada fica um pouco à frente do mapa, e o dedo que segura a borda a esconde ali.
+
+Não desenhado:
+
+- A camada no mapa posto numa moldura: a 1.2.5 não tem moldura.
+- A troca de centro e escala que o cliente recebia num servidor (`:83-100`): o ponto já vem em pontos do mapa.
+- O desenho do mapa em si (`:75`) é o do jogo atual.

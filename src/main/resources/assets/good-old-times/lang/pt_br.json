@@ -1654,5 +1654,6 @@
 	"gui.good-old-times.wireless.sniffer.previous": "Anterior",
 	"gui.good-old-times.wireless.sniffer.range": "%s - %s",
 	"gui.good-old-times.wireless.sniffer.named": "%s %s",
-	"gui.good-old-times.wireless.sniffer.jammed": "%s (bloqueada)"
+	"gui.good-old-times.wireless.sniffer.jammed": "%s (bloqueada)",
+	"item.good-old-times.wireless_map": "Mapa Sem Fio"
 }
