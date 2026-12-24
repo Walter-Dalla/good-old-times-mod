@@ -22,6 +22,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
@@ -30,6 +31,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.MapItem;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.saveddata.maps.MapId;
 import net.minecraft.world.level.saveddata.maps.MapItemSavedData;
 import net.minecraft.world.phys.Vec3;
@@ -123,6 +125,33 @@ public class WirelessMapGameTests {
 			nodes.forEach(node -> state.setTransmitter(frequency, node, true));
 			assertPoints(helper, player, map, frequency, "a point on the edge and three off the map", new Point(0.0F, 128.0F, frequency));
 		} finally {
+			nodes.forEach(node -> state.removeTransmitter(frequency, node));
+		}
+		helper.succeed();
+	}
+
+	/** The same place is lit in both dimensions, so only the dimension of the map can empty the list. */
+	@GameTest
+	public void aPlayerInAnotherDimensionSeesNoPoint(GameTestHelper helper) {
+		int frequency = 4504;
+		ServerLevel home = helper.getLevel();
+		ServerLevel nether = home.getServer().getLevel(Level.NETHER);
+		check(helper, nether != null, "the test server has no Nether");
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.snapTo(helper.absoluteVec(new Vec3(5.5, 2.0, 3.5)));
+		ItemStack map = holdMap(player, InteractionHand.MAIN_HAND);
+		EtherState state = state(helper);
+		List<Node> nodes = List.of(WirelessTestKit.node(home, player.blockPosition()), WirelessTestKit.node(nether, player.blockPosition()));
+		try {
+			nodes.forEach(node -> state.setTransmitter(frequency, node, true));
+			assertPoints(helper, player, map, frequency, "the map in its dimension", new Point(64.0F, 64.0F, frequency));
+			player.setServerLevel(nether);
+			assertPoints(helper, player, map, frequency, "a player in another dimension");
+			player.setServerLevel(home);
+			assertPoints(helper, player, map, frequency, "the player back", new Point(64.0F, 64.0F, frequency));
+		} finally {
+			player.setServerLevel(home);
+			home.getServer().getPlayerList().remove(player);
 			nodes.forEach(node -> state.removeTransmitter(frequency, node));
 		}
 		helper.succeed();
