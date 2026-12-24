@@ -1,7 +1,5 @@
 package com.goodoldtimes.forestry;
 
-import java.util.Map;
-
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.forestry.apiculture.ClimateRule;
@@ -15,7 +13,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
-import net.minecraft.tags.TagKey;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -88,17 +85,8 @@ public final class HabitatLocatorMenu extends HoneyToolMenu {
 	}
 
 	private static boolean accepts(Genome genome, Holder<Biome> biome) {
-		return ClimateRule.accepts(genome, climate(ForestryBees.TEMPERATURE, biome), climate(ForestryBees.HUMIDITY, biome));
-	}
-
-	/** The level whose tag holds the biome, or null when none does. */
-	private static <E extends Enum<E>> @Nullable E climate(Map<E, TagKey<Biome>> levels, Holder<Biome> biome) {
-		for (Map.Entry<E, TagKey<Biome>> level : levels.entrySet()) {
-			if (biome.is(level.getValue())) {
-				return level.getKey();
-			}
-		}
-		return null;
+		return ClimateRule.accepts(genome, ForestryBees.levelOf(ForestryBees.TEMPERATURE, biome),
+				ForestryBees.levelOf(ForestryBees.HUMIDITY, biome));
 	}
 
 	/** With no bee read, the locator keeps the target it had. */
