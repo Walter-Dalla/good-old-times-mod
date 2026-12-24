@@ -18,10 +18,12 @@ import com.goodoldtimes.ic2.PersonalSafeBlockEntity;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
+import net.minecraft.advancements.predicates.ItemPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
@@ -29,6 +31,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.LockCode;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -122,11 +125,7 @@ public class ForestryBackpackGameTests {
 		ServerPlayer player = sneaking(helper);
 		for (BlockPos clicked : List.of(CHEST, RIGHT_OF_CHEST)) {
 			BlockPos other = clicked.equals(CHEST) ? RIGHT_OF_CHEST : CHEST;
-			helper.setBlock(CHEST, Blocks.AIR);
-			helper.setBlock(RIGHT_OF_CHEST, Blocks.AIR);
-			var chest = Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH);
-			helper.setBlock(CHEST, chest.setValue(ChestBlock.TYPE, ChestType.LEFT));
-			helper.setBlock(RIGHT_OF_CHEST, chest.setValue(ChestBlock.TYPE, ChestType.RIGHT));
+			doubleChest(helper);
 			ChestBlockEntity near = helper.getBlockEntity(clicked, ChestBlockEntity.class);
 			ChestBlockEntity far = helper.getBlockEntity(other, ChestBlockEntity.class);
 			for (int slot = 1; slot < near.getContainerSize(); slot++) {
@@ -601,6 +600,39 @@ public class ForestryBackpackGameTests {
 		finish(helper, player);
 	}
 
+	/** Locked by the game's lock, alone or in one half of a double chest, whichever half is clicked. */
+	@GameTest
+	public void lockedChestTradesNothing(GameTestHelper helper) {
+		ServerPlayer player = sneaking(helper);
+		lock(chest(helper));
+		checkRefused(helper, player, CHEST);
+		doubleChest(helper);
+		lock(helper.getBlockEntity(RIGHT_OF_CHEST, ChestBlockEntity.class));
+		checkRefused(helper, player, CHEST);
+		checkRefused(helper, player, RIGHT_OF_CHEST);
+		finish(helper, player);
+	}
+
+	/** A click on {@code pos} moves nothing in either direction, nor changes the mode. */
+	private static void checkRefused(GameTestHelper helper, ServerPlayer player, BlockPos pos) {
+		Container chest = helper.getBlockEntity(pos, ChestBlockEntity.class);
+		chest.setItem(0, new ItemStack(Items.COAL, 10));
+		for (Mode mode : List.of(Mode.NORMAL, Mode.RECEIVE)) {
+			ItemStack backpack = hold(player, backpack(mode, new ItemStack(Items.DIAMOND, 3)));
+			rightClick(helper, player, pos);
+			equal(helper, 3, count(backpack, Items.DIAMOND), "diamonds in the backpack, mode " + mode);
+			equal(helper, 1, used(backpack), "slots in use, mode " + mode);
+			equal(helper, 10, chest.countItem(Items.COAL), "coal in the chest, mode " + mode);
+			equal(helper, mode, BackpackItem.mode(backpack), "mode after the click");
+		}
+	}
+
+	private static void lock(Container chest) {
+		ItemStack locked = new ItemStack(Items.CHEST);
+		locked.set(DataComponents.LOCK, new LockCode(ItemPredicate.Builder.item().of(BuiltInRegistries.ITEM, Items.TRIPWIRE_HOOK).build()));
+		((ChestBlockEntity) chest).applyComponentsFromItemStack(locked);
+	}
+
 	/** A miner's backpack that has already waited to refill. */
 	private static ItemStack ready(ItemStack... contents) {
 		ItemStack backpack = backpack(Mode.RESUPPLY, contents);
@@ -674,6 +706,15 @@ public class ForestryBackpackGameTests {
 	private static Container chest(GameTestHelper helper) {
 		helper.setBlock(CHEST, Blocks.CHEST);
 		return helper.getBlockEntity(CHEST, ChestBlockEntity.class);
+	}
+
+	/** A new double chest over {@link #CHEST} and {@link #RIGHT_OF_CHEST}. */
+	private static void doubleChest(GameTestHelper helper) {
+		helper.setBlock(CHEST, Blocks.AIR);
+		helper.setBlock(RIGHT_OF_CHEST, Blocks.AIR);
+		var chest = Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH);
+		helper.setBlock(CHEST, chest.setValue(ChestBlock.TYPE, ChestType.LEFT));
+		helper.setBlock(RIGHT_OF_CHEST, chest.setValue(ChestBlock.TYPE, ChestType.RIGHT));
 	}
 
 	/** A survival player of the server's list, inside the structure. */
