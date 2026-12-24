@@ -31,8 +31,8 @@ import net.minecraft.world.item.enchantment.Enchantment;
  * emerald and sapphire tools, the sickles and the athame. Called from {@link RedPower#register()}.
  */
 public final class RedPowerTools {
-	/** Uses of every gem tool. */
-	private static final int GEM_USES = 500;
+	/** Uses of every gem tool: as every number of uses here, 1.2.5's own plus one, because it broke a tool only past it. */
+	private static final int GEM_USES = 501;
 	/** Digging speed of the gem tools, the diamond's. */
 	private static final float GEM_SPEED = 8.0F;
 
@@ -41,11 +41,11 @@ public final class RedPowerTools {
 	public static final GemTools EMERALD = gemTools("emerald", ConventionalItemTags.EMERALD_GEMS);
 	public static final GemTools SAPPHIRE = gemTools("sapphire", TagKey.create(Registries.ITEM, Identifier.fromNamespaceAndPath("c", "gems/sapphire")));
 
-	public static final SickleItem WOODEN_SICKLE = sickle("wooden_sickle", 59);
-	public static final SickleItem STONE_SICKLE = sickle("stone_sickle", 131);
-	public static final SickleItem IRON_SICKLE = sickle("iron_sickle", 250);
-	public static final SickleItem GOLDEN_SICKLE = sickle("golden_sickle", 32);
-	public static final SickleItem DIAMOND_SICKLE = sickle("diamond_sickle", 1561);
+	public static final SickleItem WOODEN_SICKLE = sickle("wooden_sickle", 60);
+	public static final SickleItem STONE_SICKLE = sickle("stone_sickle", 132);
+	public static final SickleItem IRON_SICKLE = sickle("iron_sickle", 251);
+	public static final SickleItem GOLDEN_SICKLE = sickle("golden_sickle", 33);
+	public static final SickleItem DIAMOND_SICKLE = sickle("diamond_sickle", 1562);
 	public static final SickleItem RUBY_SICKLE = sickle("ruby_sickle", GEM_USES);
 	public static final SickleItem EMERALD_SICKLE = sickle("emerald_sickle", GEM_USES);
 	public static final SickleItem SAPPHIRE_SICKLE = sickle("sapphire_sickle", GEM_USES);
@@ -87,12 +87,12 @@ public final class RedPowerTools {
 	}
 
 	/**
-	 * 100 uses, enchant value 30, 1 of damage in all at the sword's attack speed. A sword by its tag
+	 * 101 uses, enchant value 30, 1 of damage in all at the sword's attack speed. A sword by its tag
 	 * only: it digs everything at the hand's speed, cobweb too, which still drops as with a sword;
 	 * as with a sword, a hit costs one use and a block broken two.
 	 */
 	private static Item.Properties athame() {
-		return new Item.Properties().durability(100).enchantable(30)
+		return new Item.Properties().durability(101).enchantable(30)
 				.attributes(ItemAttributeModifiers.builder()
 						.add(Attributes.ATTACK_DAMAGE, new AttributeModifier(Item.BASE_ATTACK_DAMAGE_ID, 0.0, AttributeModifier.Operation.ADD_VALUE),
 								EquipmentSlotGroup.MAINHAND)

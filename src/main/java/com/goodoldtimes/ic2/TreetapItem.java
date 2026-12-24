@@ -17,14 +17,15 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.state.BlockState;
 
 /**
- * The treetap of IndustrialCraft 2: 16 uses. Used on the hole side of a rubber wood, it drains a
+ * The treetap of IndustrialCraft 2: {@link #USES} uses. Used on the hole side of a rubber wood, it drains a
  * wet hole (1 to 3 sticky resin pop out of that side and the hole turns dry) or, on a dry hole,
  * closes it for good on one chance in {@link #CLOSE_CHANCE} and, rolled apart, gets one resin on
  * one chance in {@link #DRY_RESIN_CHANCE}. Any use on rubber wood wears the tool by one, even on a
  * side with no hole. Each time resin pops out, the treetap sound plays at the block.
  */
 public class TreetapItem extends Item {
-	public static final int USES = 16;
+	/** 1.2.5 declared 16 and broke it only past them. */
+	public static final int USES = 17;
 	/** A dry hole closes for good (the block turns {@link Resin#NATURAL}) on one chance in this many. */
 	public static final int CLOSE_CHANCE = 5;
 	/** A dry hole still gives one resin on one chance in this many. */
