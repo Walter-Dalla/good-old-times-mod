@@ -22,6 +22,7 @@ import com.goodoldtimes.forestry.ForestryBrewing;
 import com.goodoldtimes.forestry.ForestryEnergy;
 import com.goodoldtimes.forestry.ForestryEngineBlockEntity;
 import com.goodoldtimes.forestry.ForestryEngineKind;
+import com.goodoldtimes.forestry.ForestryGear;
 import com.goodoldtimes.forestry.ForestryGenerator;
 import com.goodoldtimes.forestry.ForestryPlanters;
 import com.goodoldtimes.forestry.ForestryResources;
@@ -294,6 +295,38 @@ public class ForestryTriggerGameTests {
 		check(helper, ItemStack.matches(bottler.getItem(BottlerRule.PRODUCT_SLOT), new ItemStack(Ic2Materials.WATER_CELL)),
 				"made " + bottler.getItem(BottlerRule.PRODUCT_SLOT));
 		check(helper, bottler.getItem(BottlerRule.EMPTY_SLOT).isEmpty() && bottler.rule().tank().amount() == 1000, "left " + bottler.rule().tank().amount());
+		helper.succeed();
+	}
+
+	/** The first step takes the cell and the water, ten count it. */
+	@GameTest
+	public void rainTankFillsAnEmptyCell(GameTestHelper helper) {
+		helper.setBlock(MACHINE, ForestryBottling.RAIN_TANK);
+		RainTankBlockEntity tank = helper.getBlockEntity(MACHINE, RainTankBlockEntity.class);
+		tank.rule().tank().fill(WATER, 1000, true);
+		tank.setItem(RainTankRule.EMPTY_SLOT, new ItemStack(Ic2Materials.EMPTY_CELL));
+		for (int step = 0; step < 1 + RainTankRule.STEPS; step++) {
+			check(helper, tank.getItem(RainTankRule.PRODUCT_SLOT).isEmpty(), "a cell before step " + step);
+			check(helper, tank.rule().work(), "step " + step + " did nothing");
+		}
+		check(helper, ItemStack.matches(tank.getItem(RainTankRule.PRODUCT_SLOT), new ItemStack(Ic2Materials.WATER_CELL)),
+				"made " + tank.getItem(RainTankRule.PRODUCT_SLOT));
+		check(helper, tank.getItem(RainTankRule.EMPTY_SLOT).isEmpty() && tank.rule().tank().amount() == 0, "left " + tank.rule().tank().amount());
+		helper.succeed();
+	}
+
+	/** Mead goes into a glass bottle, and the bottle of short mead pours it back and is left. */
+	@GameTest
+	public void bottlerFillsABottleWithMead(GameTestHelper helper) {
+		BottlerBlockEntity bottler = bottler(helper, "good-old-times:mead", new ItemStack(Items.GLASS_BOTTLE));
+		steps(helper, bottler, 5);
+		ItemStack made = bottler.getItem(BottlerRule.PRODUCT_SLOT);
+		check(helper, ItemStack.matches(made, new ItemStack(ForestryGear.SHORT_MEAD)), "made " + made);
+		check(helper, bottler.getItem(BottlerRule.EMPTY_SLOT).isEmpty() && bottler.rule().tank().amount() == 1000, "left " + bottler.rule().tank().amount());
+		bottler.setItem(BottlerRule.INPUT_SLOT, made.copy());
+		bottler.rule().update();
+		check(helper, bottler.rule().tank().amount() == 2000 && bottler.getItem(BottlerRule.INPUT_SLOT).is(Items.GLASS_BOTTLE),
+				"poured to " + bottler.rule().tank().amount() + ", left " + bottler.getItem(BottlerRule.INPUT_SLOT));
 		helper.succeed();
 	}
 

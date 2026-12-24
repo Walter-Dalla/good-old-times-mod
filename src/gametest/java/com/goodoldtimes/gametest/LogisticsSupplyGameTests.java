@@ -670,13 +670,22 @@ public class LogisticsSupplyGameTests {
 	/** A can of water fills one bucket of the tank and is used up, though its fluid storage would give the empty can back. */
 	@GameTest(maxTicks = 600)
 	public void canIsEmptiedIntoTheTankAndNoContainerLeaves(GameTestHelper helper) {
-		Item can = item("forestry_can_water");
+		checkUsedUp(helper, item("forestry_can_water"));
+	}
+
+	/** So is a water cell: no empty cell goes back to the network. */
+	@GameTest(maxTicks = 600)
+	public void cellIsEmptiedIntoTheTankAndNoContainerLeaves(GameTestHelper helper) {
+		checkUsedUp(helper, item("water_cell"));
+	}
+
+	private static void checkUsedUp(GameTestHelper helper, Item can) {
 		MoistenerBlockEntity machine = moistener(helper, can, 1);
 		helper.startSequence().thenWaitUntil(() -> route(helper))
 				.thenExecute(() -> liquid(helper).items().set(0, key(can), 1))
 				.thenWaitUntil(() -> check(helper, machine.rule().tank().amount() == 1000, "the tank holds " + machine.rule().tank().amount()))
 				.thenExecuteFor(80, () -> {
-					check(helper, machine.isEmpty() && pipe(helper, SUPPLIER).items().isEmpty() && pipe(helper, SUPPLIER).waiting().isEmpty(), "something is left of the can");
+					check(helper, machine.isEmpty() && pipe(helper, SUPPLIER).items().isEmpty() && pipe(helper, SUPPLIER).waiting().isEmpty(), "something is left of " + can);
 					check(helper, helper.getEntities(EntityTypes.ITEM).isEmpty(), "something fell: " + helper.getEntities(EntityTypes.ITEM));
 				}).thenSucceed();
 	}
