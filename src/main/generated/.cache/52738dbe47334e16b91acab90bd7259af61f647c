@@ -1,0 +1,13 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry backpacks recipes
+93bfa0e54b4eb33ca536f57b40903f8e8b1cbeeb data/good-old-times/advancement/recipes/tools/adventurer_backpack.json
+3ed85128152423451a79b41ea60699a75b4c56f4 data/good-old-times/advancement/recipes/tools/builder_backpack.json
+9111001071cf7d267221f82f7d99b6568de91989 data/good-old-times/advancement/recipes/tools/digger_backpack.json
+a2bcc8a047b92a961199c087a5dacfeadb5ab1c1 data/good-old-times/advancement/recipes/tools/forester_backpack.json
+2db0b3337cdb3451586af3b03b744e1a167fb445 data/good-old-times/advancement/recipes/tools/hunter_backpack.json
+b00a07031b296106bbb36e1e4802095494436049 data/good-old-times/advancement/recipes/tools/miner_backpack.json
+85ed93032c0b5cbd90fc5a1216227830bae52733 data/good-old-times/recipe/adventurer_backpack.json
+4a6aba7ebd602d4babd1ed4fe7a799b0f1861cab data/good-old-times/recipe/builder_backpack.json
+944badc3d852b357c0c035d9ab1c0aea8625e46d data/good-old-times/recipe/digger_backpack.json
+f73653b8348361c4fe670e326a2f7f9ca9aa328b data/good-old-times/recipe/forester_backpack.json
+13150dddc959c94e86e10a5e915491b123d6f0ce data/good-old-times/recipe/hunter_backpack.json
+9bef4ef128c6451c2b3a10ca5d003b3dfbb05566 data/good-old-times/recipe/miner_backpack.json

@@ -1,0 +1,13 @@
+{
+  "values": [
+    "minecraft:dirt",
+    "minecraft:cobblestone",
+    "minecraft:sand",
+    "minecraft:sandstone",
+    "minecraft:gravel",
+    "minecraft:flint",
+    "minecraft:netherrack",
+    "minecraft:clay_ball",
+    "minecraft:soul_sand"
+  ]
+}
