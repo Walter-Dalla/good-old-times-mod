@@ -9,6 +9,7 @@
 	"entrypoints": {
 		"fabric-gametest": [
 			"com.goodoldtimes.gametest.CoreGameTests",
+			"com.goodoldtimes.gametest.CoreCreativeTabGameTests",
 			"com.goodoldtimes.gametest.IronChestGameTests",
 			"com.goodoldtimes.gametest.Ic2GameTests",
 			"com.goodoldtimes.gametest.Ic2ResourceGameTests",

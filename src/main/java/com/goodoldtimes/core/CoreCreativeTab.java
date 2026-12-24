@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Supplier;
 
 import com.goodoldtimes.GoodOldTimes;
 
@@ -22,9 +23,11 @@ import net.minecraft.world.level.ItemLike;
  * The creative tabs: one for each 1.2.5 mod, or module of a mod, that items here come from
  * ({@link Tab}); none for the whole mod. Other packages list their items with {@link #add(Tab, ItemLike...)}
  * during initialization; a tab shows them in that order and takes its first one as icon.
+ * {@link #addSearchOnly} lists stacks that only the search finds.
  */
 public final class CoreCreativeTab {
 	private static final Map<Tab, List<ItemLike>> TAB_ENTRIES = new EnumMap<>(Tab.class);
+	private static final Map<Tab, List<Supplier<List<ItemStack>>>> SEARCH_ONLY = new EnumMap<>(Tab.class);
 
 	/** One tab per original mod or module, in the order they are registered. */
 	public enum Tab {
@@ -43,6 +46,7 @@ public final class CoreCreativeTab {
 		REDPOWER_CORE("redpower_core"),
 		REDPOWER_WORLD("redpower_world"),
 		REDPOWER_LIGHTING("redpower_lighting"),
+		WIRELESS_REDSTONE("wireless_redstone"),
 		ENDER_STORAGE("enderstorage"),
 		PORTAL_GUN("portalgun"),
 		MUSIC_BOX("musicbox"),
@@ -65,6 +69,14 @@ public final class CoreCreativeTab {
 		entries(tab).addAll(List.of(items));
 	}
 
+	/**
+	 * Adds stacks to the search of {@code tab} and not to its page, after its normal entries. The supplier is
+	 * read each time the tab is built: an {@link ItemStack} cannot be built during initialization.
+	 */
+	public static void addSearchOnly(Tab tab, Supplier<List<ItemStack>> stacks) {
+		searchOnly(tab).add(stacks);
+	}
+
 	/** The registry key of {@code tab}. */
 	public static ResourceKey<CreativeModeTab> key(Tab tab) {
 		return tab.key;
@@ -77,7 +89,7 @@ public final class CoreCreativeTab {
 		add(Tab.REDPOWER_CORE, CoreItems.SILVER_INGOT, CoreItems.TIN_INGOT);
 		add(Tab.REDPOWER_WORLD, CoreItems.TIN_ORE);
 		for (Tab tab : Tab.values()) {
-			register(tab.key, tab.titleKey, entries(tab));
+			register(tab.key, tab.titleKey, entries(tab), searchOnly(tab));
 		}
 	}
 
@@ -85,12 +97,21 @@ public final class CoreCreativeTab {
 		return TAB_ENTRIES.computeIfAbsent(tab, unused -> new ArrayList<>());
 	}
 
-	/** {@code entries} is read when the tab is shown, so items added later still appear. */
-	private static void register(ResourceKey<CreativeModeTab> key, String titleKey, List<ItemLike> entries) {
+	private static List<Supplier<List<ItemStack>>> searchOnly(Tab tab) {
+		return SEARCH_ONLY.computeIfAbsent(tab, unused -> new ArrayList<>());
+	}
+
+	/** Both lists are read when the tab is shown, so what is added later still appears. */
+	private static void register(ResourceKey<CreativeModeTab> key, String titleKey, List<ItemLike> entries,
+			List<Supplier<List<ItemStack>>> searchOnly) {
 		CreativeModeTab tab = FabricCreativeModeTab.builder()
 				.title(Component.translatable(titleKey))
 				.icon(() -> entries.isEmpty() ? ItemStack.EMPTY : new ItemStack(entries.getFirst()))
-				.displayItems((parameters, output) -> entries.forEach(output::accept))
+				.displayItems((parameters, output) -> {
+					entries.forEach(output::accept);
+					searchOnly.forEach(stacks -> stacks.get()
+							.forEach(stack -> output.accept(stack, CreativeModeTab.TabVisibility.SEARCH_TAB_ONLY)));
+				})
 				.build();
 		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, key, tab);
 	}

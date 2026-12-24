@@ -138,7 +138,7 @@ class EntryPointsTest {
 
 	@Test
 	void gametestModListsItsClassesInOrder() throws IOException {
-		List<String> expected = new ArrayList<>(List.of("CoreGameTests", "IronChestGameTests"));
+		List<String> expected = new ArrayList<>(List.of("CoreGameTests", "CoreCreativeTabGameTests", "IronChestGameTests"));
 		MODS.forEach(mod -> expected.add(mod[1] + "GameTests"));
 		expected.addAll(expected.indexOf("Ic2GameTests") + 1, IC2_AREA_GAMETESTS);
 		expected.addAll(expected.indexOf("BuildCraftGameTests") + 1, BUILDCRAFT_AREA_GAMETESTS);
