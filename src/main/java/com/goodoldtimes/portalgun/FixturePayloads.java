@@ -114,12 +114,12 @@ public final class FixturePayloads {
 	 * The receiver of {@link PlateSet}: writes the options in both cells. Ignored whole from a dead,
 	 * spectating or distant player, where there is no plate, or with a strength outside 0 to
 	 * {@link PlateRule#MAX}; a strength the plate does not offer ({@link PlateRule#allowsStrength})
-	 * keeps its old value and the rest is written.
+	 * keeps its old value and the rest is written. Whether the player may build there is not asked, as in
+	 * the original.
 	 */
 	public static void setPlate(PlateSet payload, ServerPlayNetworking.Context context) {
 		ServerPlayer player = context.player();
 		if (!PortalGunActions.canAct(player) || player.distanceToSqr(Vec3.atCenterOf(payload.pos())) > ANSWER_WITHIN_SQR
-				|| !player.mayBuild() || !player.level().mayInteract(player, payload.pos())
 				|| !inRange(payload.horizontal()) || !inRange(payload.vertical())
 				|| !(player.level().getBlockEntity(payload.pos()) instanceof LaunchPlateBlockEntity plate)) {
 			return;

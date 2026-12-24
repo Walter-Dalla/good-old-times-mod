@@ -64,7 +64,7 @@ A plataforma ocupa duas células, como um portal, e arremessa o que encosta nela
 - **Seres vivos no ar.** No original, a gravidade e o atrito do tique agiam depois do contato; agora agem antes. Por isso o arremesso de um ser vivo, jogador incluído, já sai com um tique deles: horizontal × 0,91 e vertical (v − 0,08) × 0,98. Dentro de água ou lava, e para o que não é vivo, vale a velocidade sem esse desconto.
 - **Depois.** Toca o som de arremesso e as duas células mostram a animação por 40 tiques. A distância de queda da entidade é zerada quando ela para de subir.
 - **Redstone.** Com a opção "precisa de redstone" ligada (desligada ao ser colocada), só arremessa se uma das duas células recebe sinal.
-- **Tela.** Clicar sem agachar abre as opções: as duas forças e a de redstone, que valem para as duas células. A força 0 não é oferecida na horizontal de uma plataforma de parede nem na vertical de uma de chão ou teto, onde o botão mostra "-" desativado. As forças de 1 a 5 continuam disponíveis nesses eixos e têm efeito.
+- **Tela.** Clicar sem agachar abre as opções: as duas forças e a de redstone, que valem para as duas células. A força 0 não é oferecida na horizontal de uma plataforma de parede nem na vertical de uma de chão ou teto, onde o botão mostra "-" desativado. As forças de 1 a 5 continuam disponíveis nesses eixos e têm efeito. Qualquer jogador vivo a até 8 blocos pode mudar as opções, também no modo aventura ou em área protegida, como no original, que não conferia permissão (decisão do dono, 2026-12-23).
 - Desligado no pacote: travar as teclas de movimento do jogador durante o voo.
 
 ## Ponto de controle
@@ -84,7 +84,7 @@ Um bloco que guarda o jogador que pisa nele: ao morrer, o jogador volta para ali
 | Mostrar mensagem | sim, não | sim |
 | Gatilho de redstone | desligado, jogadores, criaturas, qualquer entidade | desligado |
 
-A tela abre ao colocar o bloco. Cada clique passa ao valor seguinte e, do último, volta ao primeiro. Com "Ligado" em não, os quatro botões seguintes ficam desativados; o gatilho continua disponível. Um bloco novo copia as opções do primeiro ponto de controle encostado nele, procurando em x + 1, x − 1, z + 1 e z − 1.
+A tela abre ao colocar o bloco. Cada clique passa ao valor seguinte e, do último, volta ao primeiro. Com "Ligado" em não, os quatro botões seguintes ficam desativados; o gatilho continua disponível. Um bloco novo copia as opções do primeiro ponto de controle encostado nele, procurando em x + 1, x − 1, z + 1 e z − 1. Qualquer jogador vivo a até 8 blocos pode mudar as opções, também no modo aventura ou em área protegida, como no original, que não conferia permissão (decisão do dono, 2026-12-23).
 
 **Coluna.** A cada tique o bloco olha as entidades na célula acima dele e, se esta também não tem colisão, na seguinte. Se a célula logo acima tem colisão, ele não olha nada.
 

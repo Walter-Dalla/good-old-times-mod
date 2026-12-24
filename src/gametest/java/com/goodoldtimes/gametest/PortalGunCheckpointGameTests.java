@@ -245,16 +245,17 @@ public class PortalGunCheckpointGameTests {
 		helper.succeed();
 	}
 
-	/** A player who may not change blocks here changes nothing: in adventure mode, or watching as a spectator. */
+	/** A player who may not build, in adventure mode, writes the options like any other; a spectator changes nothing. */
 	@GameTest
-	public void checkpointAnswerFromAnAdventurePlayerIsIgnored(GameTestHelper helper) {
+	public void checkpointAnswerFromAnAdventurePlayerIsWritten(GameTestHelper helper) {
 		place(helper, CHECKPOINT);
-		for (GameType mode : List.of(GameType.ADVENTURE, GameType.SPECTATOR)) {
-			ServerPlayer player = playerAt(helper, CHECKPOINT.east(), mode);
-			answer(helper, player, false, 2, true, true, false, 3);
-			checkOptions(helper, CHECKPOINT, Options.DEFAULT);
-			leave(helper, player);
-		}
+		ServerPlayer player = playerAt(helper, CHECKPOINT.east(), GameType.SPECTATOR);
+		answer(helper, player, false, 2, true, true, false, 3);
+		checkOptions(helper, CHECKPOINT, Options.DEFAULT);
+		player.setGameMode(GameType.ADVENTURE);
+		answer(helper, player, false, 2, true, true, false, 3);
+		checkOptions(helper, CHECKPOINT, new Options(false, Restore.ALL, true, true, false, Trigger.ANY));
+		leave(helper, player);
 		helper.succeed();
 	}
 
