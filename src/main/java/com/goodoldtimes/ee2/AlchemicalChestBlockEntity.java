@@ -4,6 +4,7 @@ import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 
+import com.goodoldtimes.ee2.storage.AttractRule;
 import com.goodoldtimes.ee2.storage.RepairRule;
 import com.goodoldtimes.ee2.storage.StorageAdapter;
 import com.goodoldtimes.ee2.storage.StorageEffects;
@@ -11,6 +12,7 @@ import com.goodoldtimes.ee2.storage.StorageEffects;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -84,6 +86,12 @@ public class AlchemicalChestBlockEntity extends BaseContainerBlockEntity impleme
 		}
 		if (chest.repair.tick(chest.effects().repair())) {
 			StorageAdapter.repair(chest, AlchemicalStorageGeometry.SLOTS);
+		}
+		if (chest.effects().attract() && level instanceof ServerLevel server) {
+			StorageAdapter.attract(server, Vec3.atLowerCornerOf(pos), chest, AttractRule.CHEST);
+		}
+		if (chest.effects().condense()) {
+			StorageAdapter.condense(chest, AlchemicalStorageGeometry.SLOTS);
 		}
 	}
 

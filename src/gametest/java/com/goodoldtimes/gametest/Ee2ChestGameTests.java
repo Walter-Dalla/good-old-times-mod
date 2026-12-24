@@ -1,20 +1,31 @@
 package com.goodoldtimes.gametest;
 
+import java.util.List;
+
 import com.goodoldtimes.ee2.AlchemicalChestBlock;
 import com.goodoldtimes.ee2.AlchemicalChestBlockEntity;
 import com.goodoldtimes.ee2.AlchemicalStorageGeometry;
 import com.goodoldtimes.ee2.AlchemicalStorageMenu;
 import com.goodoldtimes.ee2.Ee2Chest;
+import com.goodoldtimes.ee2.Ee2Components;
 import com.goodoldtimes.ee2.Ee2Klein;
+import com.goodoldtimes.ee2.Ee2Materials;
 import com.goodoldtimes.ee2.Ee2Passive;
 import com.goodoldtimes.ee2.KleinStarItem;
+import com.goodoldtimes.ee2.storage.StorageAdapter;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.EntityTypes;
@@ -22,10 +33,12 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
 
@@ -55,10 +68,7 @@ public class Ee2ChestGameTests {
 		chest.setItem(0, star.copy());
 		chest.setItem(LAST, new ItemStack(Items.APPLE, 13));
 
-		CompoundTag saved = chest.saveWithFullMetadata(helper.getLevel().registryAccess());
-		AlchemicalChestBlockEntity loaded = new AlchemicalChestBlockEntity(helper.absolutePos(CHEST), helper.getBlockState(CHEST));
-		loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
-		helper.getLevel().setBlockEntity(loaded);
+		reload(helper, chest);
 
 		AlchemicalChestBlockEntity again = helper.getBlockEntity(CHEST, AlchemicalChestBlockEntity.class);
 		check(helper, again != chest, "the chest was not loaded again");
@@ -183,6 +193,267 @@ public class Ee2ChestGameTests {
 		helper.setBlock(CHEST, Blocks.AIR);
 		check(helper, !chest.stillValid(player), "usable after it was broken");
 		helper.succeed();
+	}
+
+	/** The numbers of the rule's own test: the ingot comes on the 26th tick, 4 EMC and 40 cobblestone are left. */
+	@GameTest(maxTicks = 60)
+	public void aGemTurnsCobblestoneIntoAnIronIngot(GameTestHelper helper) {
+		AlchemicalChestBlockEntity chest = chest(helper, CHEST);
+		for (int slot = 0; slot < 4; slot++) {
+			chest.setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
+		}
+		chest.setItem(4, new ItemStack(Items.COBBLESTONE, 44));
+		chest.setItem(LAST, new ItemStack(Ee2Passive.GEM_OF_ETERNAL_DENSITY));
+		check(helper, chest.getItem(LAST).getOrDefault(Ee2Components.ACTIVE, false), "the gem was not switched on");
+		helper.runAfterDelay(25, () -> check(helper, chest.countItem(Items.IRON_INGOT) == 0, "an ingot before the 26th tick"));
+		helper.runAfterDelay(26, () -> check(helper, chest.countItem(Items.IRON_INGOT) == 1, "no ingot on the 26th tick"));
+		helper.runAfterDelay(40, () -> {
+			checkGem(helper, chest.getItem(LAST), 4);
+			check(helper, chest.countItem(Items.IRON_INGOT) == 1 && chest.countItem(Items.COBBLESTONE) == 40,
+					chest.countItem(Items.IRON_INGOT) + " ingots, " + chest.countItem(Items.COBBLESTONE) + " cobblestone");
+			helper.succeed();
+		});
+	}
+
+	/** A name and a stored EMC make the gem a stack unlike a new one; it works all the same, and so after a reload. */
+	@GameTest
+	public void aNamedGemWithStoredEmcKeepsCondensing(GameTestHelper helper) {
+		AlchemicalChestBlockEntity chest = chest(helper, CHEST);
+		ItemStack gem = gem(250);
+		gem.set(DataComponents.CUSTOM_NAME, Component.literal("Old Faithful"));
+		chest.setItem(0, gem);
+		chest.setItem(1, new ItemStack(Items.COBBLESTONE, 10));
+		AlchemicalChestBlockEntity loaded = reload(helper, chest);
+		helper.runAfterDelay(3, () -> {
+			checkGem(helper, loaded.getItem(0), 4);
+			check(helper, loaded.getItem(0).has(DataComponents.CUSTOM_NAME), "the gem lost its name");
+			check(helper, loaded.countItem(Items.IRON_INGOT) == 1 && loaded.countItem(Items.COBBLESTONE) == 0, "the ingot was not made");
+			helper.succeed();
+		});
+	}
+
+	@GameTest
+	public void aFullChestMakesNothingAndTheGemKeepsItsEmc(GameTestHelper helper) {
+		AlchemicalChestBlockEntity chest = chest(helper, CHEST);
+		fill(chest);
+		chest.setItem(0, gem(300));
+		helper.runAfterDelay(5, () -> {
+			checkGem(helper, chest.getItem(0), 300);
+			check(helper, chest.countItem(Items.IRON_INGOT) == 0 && chest.countItem(Items.BEDROCK) == 64 * LAST, "the content changed");
+			chest.setItem(7, ItemStack.EMPTY);
+		});
+		helper.runAfterDelay(8, () -> {
+			checkGem(helper, chest.getItem(0), 44);
+			check(helper, ItemStack.matches(chest.getItem(7), new ItemStack(Items.IRON_INGOT)), "slot 7 holds " + chest.getItem(7));
+			helper.succeed();
+		});
+	}
+
+	@GameTest
+	public void theCondenserEatsSigns(GameTestHelper helper) {
+		AlchemicalChestBlockEntity chest = chest(helper, CHEST);
+		chest.setItem(0, gem(0));
+		chest.setItem(1, new ItemStack(Items.OAK_SIGN, 16));
+		helper.runAfterDelay(8, () -> {
+			check(helper, chest.countItem(Items.OAK_SIGN) == 0 && chest.countItem(Items.IRON_INGOT) == 1, "the signs were not condensed");
+			helper.succeed();
+		});
+	}
+
+	/** Told by the original's blocks: the note block and the matter blocks have no block entity today. */
+	@GameTest
+	public void theCondenserSparesWhatHadABlockEntityInTheOriginal(GameTestHelper helper) {
+		AlchemicalChestBlockEntity chest = chest(helper, CHEST);
+		List<Item> kept = List.of(Items.NOTE_BLOCK, Items.CHEST, Items.FURNACE, Ee2Materials.DARK_MATTER_BLOCK_ITEM, Ee2Materials.RED_MATTER_BLOCK_ITEM,
+				Ee2Materials.RED_MATTER, Ee2Klein.KLEIN_STAR_EIN);
+		chest.setItem(0, gem(465_000));
+		for (int i = 0; i < kept.size(); i++) {
+			chest.setItem(i + 1, new ItemStack(kept.get(i)));
+		}
+		helper.runAfterDelay(8, () -> {
+			for (int i = 0; i < kept.size(); i++) {
+				check(helper, chest.getItem(i + 1).is(kept.get(i)), kept.get(i) + " was condensed");
+			}
+			helper.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 120)
+	public void aBandPullsAnItemFourBlocksAwayIntoTheChest(GameTestHelper helper) {
+		for (int x = 0; x < 8; x++) {
+			helper.setBlock(x, 1, 3, Blocks.STONE);
+		}
+		AlchemicalChestBlockEntity chest = chest(helper, CHEST);
+		chest.setItem(0, new ItemStack(Ee2Passive.BLACK_HOLE_BAND));
+		drop(helper, new ItemStack(Items.EMERALD, 5), new Vec3(7.5, 2.0, 3.5));
+		helper.succeedWhen(() -> {
+			check(helper, ItemStack.matches(chest.getItem(1), new ItemStack(Items.EMERALD, 5)), "slot 1 holds " + chest.getItem(1));
+			chest.clearContent();
+		});
+	}
+
+	@GameTest(maxTicks = 40)
+	public void anItemSevenBlocksAwayIsNotMoved(GameTestHelper helper) {
+		AlchemicalChestBlockEntity chest = chest(helper, CHEST);
+		chest.setItem(0, new ItemStack(Ee2Passive.VOID_RING));
+		ItemEntity far = drop(helper, new ItemStack(Items.EMERALD), new Vec3(3.5, 9.5, 3.5));
+		ItemEntity near = drop(helper, new ItemStack(Items.EMERALD), new Vec3(3.5, 7.5, 3.5));
+		far.setNoGravity(true);
+		near.setNoGravity(true);
+		Vec3 start = far.position();
+		double nearStart = near.getY();
+		helper.runAfterDelay(20, () -> {
+			check(helper, far.position().equals(start), "the item 7 blocks away moved to " + far.position());
+			check(helper, near.getY() < nearStart, "the item 5 blocks away did not move");
+			chest.clearContent();
+			helper.succeed();
+		});
+	}
+
+	/** The original deleted the dropped stack here. */
+	@GameTest(maxTicks = 40)
+	public void whatDoesNotFitWholeStaysInTheWorld(GameTestHelper helper) {
+		AlchemicalChestBlockEntity chest = chest(helper, CHEST);
+		fill(chest);
+		chest.setItem(0, new ItemStack(Ee2Passive.BLACK_HOLE_BAND));
+		chest.setItem(1, new ItemStack(Items.EMERALD, 60));
+		ItemEntity entity = drop(helper, new ItemStack(Items.EMERALD, 10), new Vec3(3.5, 3.0, 3.5));
+		helper.runAfterDelay(20, () -> {
+			check(helper, entity.isAlive() && entity.getItem().getCount() == 10, "in the world: " + entity.getItem() + ", alive " + entity.isAlive());
+			check(helper, chest.getItem(1).getCount() == 60, "slot 1 holds " + chest.getItem(1));
+			chest.removeItem(1, 6);
+		});
+		helper.runAfterDelay(30, () -> {
+			check(helper, !entity.isAlive() && chest.getItem(1).getCount() == 64, "slot 1 holds " + chest.getItem(1));
+			chest.clearContent();
+			helper.succeed();
+		});
+	}
+
+	@GameTest
+	public void twoChestsShareNoItemTwice(GameTestHelper helper) {
+		AlchemicalChestBlockEntity first = chest(helper, CHEST);
+		AlchemicalChestBlockEntity second = chest(helper, CHEST.east());
+		first.setItem(0, new ItemStack(Ee2Passive.BLACK_HOLE_BAND));
+		second.setItem(0, new ItemStack(Ee2Passive.BLACK_HOLE_BAND));
+		ItemEntity entity = drop(helper, new ItemStack(Items.EMERALD, 40), new Vec3(4.0, 3.0, 3.5));
+		helper.runAfterDelay(10, () -> {
+			int held = first.countItem(Items.EMERALD) + second.countItem(Items.EMERALD);
+			check(helper, held == 40 && !entity.isAlive(), "the chests hold " + held + ", entity alive " + entity.isAlive());
+			first.clearContent();
+			second.clearContent();
+			helper.succeed();
+		});
+	}
+
+	@GameTest
+	public void aNamedIngotTakesItsOwnSlot(GameTestHelper helper) {
+		AlchemicalChestBlockEntity chest = chest(helper, CHEST);
+		ItemStack named = new ItemStack(Items.IRON_INGOT, 3);
+		named.set(DataComponents.CUSTOM_NAME, Component.literal("Lucky"));
+		chest.setItem(0, new ItemStack(Ee2Passive.BLACK_HOLE_BAND));
+		chest.setItem(1, new ItemStack(Items.IRON_INGOT, 3));
+		drop(helper, named.copy(), new Vec3(3.5, 3.0, 3.5));
+		helper.runAfterDelay(5, () -> {
+			check(helper, ItemStack.matches(chest.getItem(1), new ItemStack(Items.IRON_INGOT, 3)), "slot 1 holds " + chest.getItem(1));
+			check(helper, ItemStack.matches(chest.getItem(2), named), "slot 2 holds " + chest.getItem(2));
+			drop(helper, named.copy(), new Vec3(3.5, 3.0, 3.5));
+		});
+		helper.runAfterDelay(10, () -> {
+			check(helper, ItemStack.matches(chest.getItem(2), named.copyWithCount(6)), "the equal named stack was not joined: " + chest.getItem(2));
+			chest.clearContent();
+			helper.succeed();
+		});
+	}
+
+	/** A stack over the size a slot holds: the original cut it down and lost the rest. */
+	@GameTest
+	public void anOversizedStackLosesNothing(GameTestHelper helper) {
+		AlchemicalChestBlockEntity chest = chest(helper, CHEST);
+		fill(chest);
+		chest.setItem(3, ItemStack.EMPTY);
+		ItemStack pearls = new ItemStack(Items.ENDER_PEARL, 40);
+		check(helper, !StorageAdapter.absorb(chest, pearls), "40 pearls went in one slot");
+		check(helper, chest.getItem(3).getCount() == 16 && pearls.getCount() == 24, chest.getItem(3) + " in, " + pearls + " left");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void pipesReachEverySlotFromEverySide(GameTestHelper helper) {
+		AlchemicalChestBlockEntity chest = chest(helper, CHEST);
+		for (Direction side : Direction.values()) {
+			Storage<ItemVariant> storage = ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(CHEST), side);
+			check(helper, storage != null, "no storage on " + side);
+			try (Transaction transaction = Transaction.openOuter()) {
+				long capacity = 64L * AlchemicalStorageGeometry.SLOTS;
+				long in = storage.insert(ItemVariant.of(Items.APPLE), capacity + 1, transaction);
+				long out = storage.extract(ItemVariant.of(Items.APPLE), capacity + 1, transaction);
+				check(helper, in == capacity && out == capacity, side + " takes " + in + " and gives " + out);
+			}
+		}
+		Storage<ItemVariant> storage = ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(CHEST), Direction.NORTH);
+		try (Transaction transaction = Transaction.openOuter()) {
+			storage.insert(ItemVariant.of(gem(250)), 1, transaction);
+			storage.insert(ItemVariant.of(Items.COBBLESTONE), 10, transaction);
+			transaction.commit();
+		}
+		helper.runAfterDelay(3, () -> {
+			check(helper, chest.countItem(Items.IRON_INGOT) == 1, "a gem that came by pipe does not work");
+			helper.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 60)
+	public void aHopperAboveFillsItAndOneBelowEmptiesIt(GameTestHelper helper) {
+		AlchemicalChestBlockEntity chest = chest(helper, CHEST);
+		helper.setBlock(CHEST.above(), Blocks.HOPPER);
+		helper.getBlockEntity(CHEST.above(), HopperBlockEntity.class).setItem(0, new ItemStack(Items.EMERALD, 2));
+		helper.runAfterDelay(25, () -> {
+			check(helper, chest.countItem(Items.EMERALD) == 2, "the chest holds " + chest.countItem(Items.EMERALD));
+			helper.setBlock(CHEST.below(), Blocks.HOPPER);
+		});
+		helper.runAfterDelay(50, () -> {
+			HopperBlockEntity below = helper.getBlockEntity(CHEST.below(), HopperBlockEntity.class);
+			check(helper, chest.isEmpty() && below.countItem(Items.EMERALD) == 2, "the hopper below holds " + below.countItem(Items.EMERALD));
+			helper.succeed();
+		});
+	}
+
+	private static ItemStack gem(long stored) {
+		ItemStack gem = new ItemStack(Ee2Passive.GEM_OF_ETERNAL_DENSITY);
+		if (stored > 0) {
+			gem.set(Ee2Components.STORED_EMC, stored);
+		}
+		return gem;
+	}
+
+	private static void checkGem(GameTestHelper helper, ItemStack gem, long stored) {
+		check(helper, gem.is(Ee2Passive.GEM_OF_ETERNAL_DENSITY) && gem.getOrDefault(Ee2Components.STORED_EMC, 0L) == stored,
+				gem + " with " + gem.get(Ee2Components.STORED_EMC) + " EMC, expected " + stored);
+	}
+
+	/** Full stacks of bedrock, which has no EMC, in every slot. */
+	private static void fill(AlchemicalChestBlockEntity chest) {
+		for (int slot = 0; slot <= LAST; slot++) {
+			chest.setItem(slot, new ItemStack(Items.BEDROCK, 64));
+		}
+	}
+
+	/** A dropped stack without speed at a position of the structure. */
+	private static ItemEntity drop(GameTestHelper helper, ItemStack stack, Vec3 at) {
+		Vec3 pos = helper.absoluteVec(at);
+		ItemEntity entity = new ItemEntity(helper.getLevel(), pos.x, pos.y, pos.z, stack, 0, 0, 0);
+		helper.getLevel().addFreshEntity(entity);
+		return entity;
+	}
+
+	/** Puts in the chest's place what its saved data gives. */
+	private static AlchemicalChestBlockEntity reload(GameTestHelper helper, AlchemicalChestBlockEntity chest) {
+		CompoundTag saved = chest.saveWithFullMetadata(helper.getLevel().registryAccess());
+		AlchemicalChestBlockEntity loaded = new AlchemicalChestBlockEntity(chest.getBlockPos(), chest.getBlockState());
+		loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
+		helper.getLevel().setBlockEntity(loaded);
+		return loaded;
 	}
 
 	/** An alchemical chest whose front faces east. */
