@@ -4,6 +4,8 @@ import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.BooleanSupplier;
+import java.util.stream.IntStream;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.forestry.ApiaryBlockEntity;
@@ -12,12 +14,15 @@ import com.goodoldtimes.forestry.BeeEffects;
 import com.goodoldtimes.forestry.BeeFlowers;
 import com.goodoldtimes.forestry.BeeTracker;
 import com.goodoldtimes.forestry.CentrifugeBlockEntity;
+import com.goodoldtimes.forestry.ForestryApiary;
 import com.goodoldtimes.forestry.ForestryBeeProducts;
 import com.goodoldtimes.forestry.ForestryBees;
 import com.goodoldtimes.forestry.ForestryWorkshop;
 import com.goodoldtimes.forestry.apiculture.ApiaryRule;
 import com.goodoldtimes.forestry.apiculture.BeeRule;
+import com.goodoldtimes.forestry.apiculture.EffectRule;
 import com.goodoldtimes.forestry.apiculture.Genome;
+import com.goodoldtimes.forestry.apiculture.Genome.Gene;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -38,6 +43,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.zombie.Zombie;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
@@ -431,6 +437,178 @@ public class ForestryBeeFlowGameTests {
 				"young: " + ForestryBeeKit.products(apiary, ForestryBees.PRINCESS) + " and " + ForestryBeeKit.products(apiary, ForestryBees.DRONE));
 		check(helper, tracker.princesses() == princesses + 1 && tracker.drones() == drones + born, "the record of the young");
 		check(helper, tracker.species().contains("forest"), "no forest bee in the record");
+	}
+
+	/**
+	 * Nothing pretended: the biome, its tags, the light and the flowers are the world's. With no flower a cycle gives
+	 * nothing and does not age the queen; with a poppy she works, makes a comb and plants; with every flower gone she stops.
+	 */
+	@GameTest(skyAccess = true, maxTicks = 4 * ForestryBeeKit.LIGHT_TICKS)
+	public void realFlowersKeepTheApiaryWorking(GameTestHelper helper) {
+		helper.setBiome(Biomes.PLAINS);
+		BlockPos.betweenClosed(new BlockPos(0, 1, 0), new BlockPos(7, 1, 7)).forEach(pos -> helper.setBlock(pos, Blocks.GRASS_BLOCK));
+		ApiaryBlockEntity apiary = ForestryBeeKit.apiary(helper, null);
+		Genome forest = ForestryBeeKit.with(Genome.template("forest"), Gene.FLOWERING, "flowering_maximum");
+		helper.runAfterDelay(ForestryBeeKit.LIGHT_TICKS, () -> ForestryBeeKit.atNoon(helper, () -> {
+			cycleOfANewQueen(helper, apiary, forest, BeeRule.Status.NO_FLOWER, 20);
+			check(helper, ForestryBeeKit.products(apiary) == 0 && flowersInTheTerritory(helper).isEmpty(), "work without flowers");
+
+			helper.setBlock(ForestryBeeKit.APIARY.offset(3, 0, -3), Blocks.POPPY);
+			for (int cycle = 0; cycle < MANY_CYCLES && (ForestryBeeKit.products(apiary, ForestryBeeProducts.HONEY_COMB) == 0
+					|| flowersInTheTerritory(helper).size() < 2); cycle++) {
+				cycleOfANewQueen(helper, apiary, forest, BeeRule.Status.OK, 19);
+			}
+			check(helper, ForestryBeeKit.products(apiary, ForestryBeeProducts.HONEY_COMB) > 0, "no comb in " + MANY_CYCLES + " cycles");
+			check(helper, flowersInTheTerritory(helper).size() >= 2, "nothing planted in " + MANY_CYCLES + " cycles");
+
+			flowersInTheTerritory(helper).forEach(pos -> helper.setBlock(pos, Blocks.AIR));
+			int combs = ForestryBeeKit.products(apiary);
+			cycleOfANewQueen(helper, apiary, forest, BeeRule.Status.NO_FLOWER, 20);
+			check(helper, ForestryBeeKit.products(apiary) == combs, "a product without flowers");
+			helper.succeed();
+		}));
+	}
+
+	/** One whole cycle of a queen with 20 cycles to live, and how the apiary and she are after it. */
+	private static void cycleOfANewQueen(GameTestHelper helper, ApiaryBlockEntity apiary, Genome genome, BeeRule.Status status, int health) {
+		apiary.setItem(ApiaryRule.QUEEN_SLOT, ForestryBeeKit.queen(genome, genome, 20));
+		ForestryBeeKit.edit(helper, apiary, tag -> tag.putInt("Throttle", 0));
+		ForestryBeeKit.ticks(helper, apiary, ApiaryRule.CYCLE_TICKS);
+		ForestryBeeKit.checkStatus(helper, apiary, status);
+		BeeData queen = Objects.requireNonNull(ForestryBeeKit.beeIn(apiary, ApiaryRule.QUEEN_SLOT));
+		check(helper, queen.health() == health, "health " + queen.health() + ", not " + health);
+	}
+
+	/** The poppies and dandelions in the 9 x 3 x 9 of the default territory. */
+	private static List<BlockPos> flowersInTheTerritory(GameTestHelper helper) {
+		return BlockPos.betweenClosedStream(ForestryBeeKit.APIARY.offset(-4, -1, -4), ForestryBeeKit.APIARY.offset(4, 1, 4))
+				.filter(pos -> helper.getBlockState(pos).is(Blocks.POPPY) || helper.getBlockState(pos).is(Blocks.DANDELION))
+				.map(BlockPos::immutable).toList();
+	}
+
+	/** Bees that only the climate stops, in the real biome of each and in one of another climate. */
+	@GameTest
+	public void realBiomeDecidesWhichBeesWork(GameTestHelper helper) {
+		checkBeeIn(helper, Biomes.PLAINS, "forest", BeeRule.Status.OK);
+		checkBeeIn(helper, Biomes.PLAINS, "sinister", BeeRule.Status.INVALID_BIOME);
+		checkBeeIn(helper, Biomes.DESERT, "modest", BeeRule.Status.OK);
+		checkBeeIn(helper, Biomes.DESERT, "forest", BeeRule.Status.INVALID_BIOME);
+		checkBeeIn(helper, Biomes.JUNGLE, "tropical", BeeRule.Status.OK);
+		checkBeeIn(helper, Biomes.SNOWY_PLAINS, "wintry", BeeRule.Status.OK);
+		checkBeeIn(helper, Biomes.SNOWY_PLAINS, "tropical", BeeRule.Status.INVALID_BIOME);
+		checkBeeIn(helper, Biomes.NETHER_WASTES, "sinister", BeeRule.Status.OK);
+		checkBeeIn(helper, Biomes.NETHER_WASTES, "wintry", BeeRule.Status.INVALID_BIOME);
+		checkBeeIn(helper, Biomes.THE_END, "ended", BeeRule.Status.OK);
+		helper.succeed();
+	}
+
+	private static void checkBeeIn(GameTestHelper helper, ResourceKey<Biome> biome, String species, BeeRule.Status status) {
+		ApiaryBlockEntity apiary = realApiaryIn(helper, biome);
+		apiary.setItem(ApiaryRule.QUEEN_SLOT, ForestryBeeKit.queen(ForestryBeeKit.hardy(species), null, 20));
+		ForestryBeeKit.ticks(helper, apiary, 1);
+		check(helper, apiary.rule().status() == status, species + " in " + biome.identifier() + ": " + apiary.rule().status());
+		apiary.clearContent();
+	}
+
+	/** A new apiary in this biome, which it reads when placed. */
+	private static ApiaryBlockEntity realApiaryIn(GameTestHelper helper, ResourceKey<Biome> biome) {
+		helper.setBiome(biome);
+		helper.setBlock(ForestryBeeKit.APIARY, Blocks.AIR);
+		check(helper, helper.getLevel().getBiome(helper.absolutePos(ForestryBeeKit.APIARY)).is(biome), "biome not set to " + biome.identifier());
+		return ForestryBeeKit.apiary(helper, null);
+	}
+
+	/** Through the biome tags: sinister young only in the Nether, heroic ones only in a forest. */
+	@GameTest
+	public void realBiomeAllowsItsMutations(GameTestHelper helper) {
+		check(helper, broodsWith(helper, Biomes.NETHER_WASTES, "modest", "cultivated", "sinister") > 0, "no sinister bee in the Nether");
+		check(helper, broodsWith(helper, Biomes.DESERT, "modest", "cultivated", "sinister") == 0, "a sinister bee in a desert");
+		check(helper, broodsWith(helper, Biomes.FOREST, "steadfast", "valiant", "heroic") > 0, "no heroic bee in a forest");
+		check(helper, broodsWith(helper, Biomes.PLAINS, "steadfast", "valiant", "heroic") == 0, "a heroic bee in plains");
+		helper.succeed();
+	}
+
+	/** In how many of 200 broods there is a bee with this species. */
+	private static int broodsWith(GameTestHelper helper, ResourceKey<Biome> biome, String queen, String mate, String species) {
+		ApiaryBlockEntity apiary = realApiaryIn(helper, biome);
+		int found = 0;
+		for (int brood = 0; brood < 200; brood++) {
+			apiary.clearContent();
+			apiary.setItem(ApiaryRule.QUEEN_SLOT, ForestryBeeKit.queen(Genome.template(queen), Genome.template(mate), 0));
+			ForestryBeeKit.ticks(helper, apiary, 1);
+			found += IntStream.range(ApiaryRule.PRODUCT_SLOT, ApiaryRule.SLOTS).mapToObj(slot -> ForestryBeeKit.beeIn(apiary, slot))
+					.anyMatch(bee -> bee != null && bee.genome().asText().contains(species)) ? 1 : 0;
+		}
+		apiary.clearContent();
+		return found;
+	}
+
+	/** The queen at work sets fire to a cow in her territory; put out in the same tick. */
+	@GameTest
+	public void ignitionQueenBurnsACowFromTheApiary(GameTestHelper helper) {
+		ApiaryBlockEntity apiary = ForestryBeeKit.apiary(helper, ForestryBeeKit.MILD);
+		Cow cow = helper.spawnWithNoFreeWill(EntityTypes.COW, ForestryBeeKit.APIARY.offset(2, 0, 2));
+		workWithEffect(helper, apiary, "effect_ignition", () -> cow.getRemainingFireTicks() > 0);
+		int burning = cow.getRemainingFireTicks();
+		cow.clearFire();
+		leave(cow);
+		apiary.clearContent();
+		check(helper, burning == 500 * 20, "ticks on fire " + burning);
+		helper.succeed();
+	}
+
+	/**
+	 * A player near a working creeper queen lights her fuse, and 40 ticks later the apiary blows up and spills the
+	 * queen and the combs once each. Only the force is changed, through a save, to stay inside the obsidian.
+	 */
+	@GameTest
+	public void creeperQueenBlowsUpHerApiary(GameTestHelper helper) {
+		BlockPos.betweenClosed(ForestryBeeKit.APIARY.offset(-2, -2, -2), ForestryBeeKit.APIARY.offset(2, 2, 2))
+				.forEach(pos -> helper.setBlock(pos, Blocks.OBSIDIAN));
+		ApiaryBlockEntity apiary = ForestryBeeKit.apiary(helper, ForestryBeeKit.MILD);
+		ServerPlayer player = playerAtTheApiary(helper);
+		workWithEffect(helper, apiary, "effect_creeper", () -> litFuse(ForestryBeeKit.effects(helper, apiary)) >= 0);
+		leave(helper, player);
+		int[] lit = ForestryBeeKit.effects(helper, apiary);
+		apiary.clearContent();
+		ForestryBeeKit.edit(helper, apiary, tag -> {
+			tag.putIntArray("EffectTime", new int[] {0, 2, 1, 0, 0, 0, 0, 0});
+			tag.putInt("Throttle", 0);
+		});
+		int fuse = litFuse(lit);
+		check(helper, fuse >= 0 && lit[fuse - 1] == 0 && lit[fuse] == 2 && lit[fuse + 1] == 12, "the fuse " + Arrays.toString(lit));
+
+		apiary.setItem(ApiaryRule.QUEEN_SLOT, ForestryBeeKit.queen(pure("effect_creeper"), null, 20));
+		apiary.setItem(ApiaryRule.PRODUCT_SLOT, new ItemStack(ForestryBeeProducts.HONEY_COMB, 3));
+		ForestryBeeKit.ticks(helper, apiary, 39);
+		helper.assertBlockPresent(ForestryApiary.APIARY, ForestryBeeKit.APIARY);
+		ForestryBeeKit.ticks(helper, apiary, 1);
+		helper.assertBlockPresent(Blocks.AIR, ForestryBeeKit.APIARY);
+		List<ItemEntity> fallen = helper.getEntities(EntityTypes.ITEM);
+		List<ItemStack> spilled = fallen.stream().map(entity -> entity.getItem().copy()).toList();
+		fallen.forEach(ItemEntity::discard);
+		for (Item item : List.of(ForestryBees.QUEEN, ForestryBeeProducts.HONEY_COMB, ForestryApiary.APIARY_ITEM)) {
+			int count = spilled.stream().filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
+			check(helper, count == (item == ForestryBeeProducts.HONEY_COMB ? 3 : 1), "spilled " + spilled);
+		}
+		helper.succeed();
+	}
+
+	/** Where the state of the effects has a lit fuse, -1 for none: a pure creeper queen has two, and either may be the first. */
+	private static int litFuse(int[] effects) {
+		return effects[1] > 0 ? 1 : effects[EffectRule.SLOT + 1] > 0 ? EffectRule.SLOT + 1 : -1;
+	}
+
+	/** Runs a pure queen of this effect until it happens, for at most the 550 firings of her life, each with one chance in twenty. */
+	private static void workWithEffect(GameTestHelper helper, ApiaryBlockEntity apiary, String effect, BooleanSupplier happened) {
+		apiary.setItem(ApiaryRule.QUEEN_SLOT, ForestryBeeKit.queen(pure(effect), null, 20));
+		for (int tick = 0; tick < 20 * ApiaryRule.CYCLE_TICKS && !happened.getAsBoolean(); tick++) {
+			ForestryBeeKit.ticks(helper, apiary, 1);
+		}
+	}
+
+	private static Genome pure(String effect) {
+		return ForestryBeeKit.with(ForestryBeeKit.hardy("forest"), Gene.EFFECT, effect);
 	}
 
 	/** One tick of a pure effect whose count stands at {@code ticks}. */
