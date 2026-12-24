@@ -453,8 +453,22 @@ public class ForestryBeeFlowGameTests {
 		check(helper, tracker.princesses() == princesses + 1 && tracker.drones() == drones + born, "the record of the young");
 		for (int slot = ApiaryRule.PRODUCT_SLOT; slot < ApiaryRule.SLOTS; slot++) {
 			BeeData young = ForestryBeeKit.beeIn(apiary, slot);
-			check(helper, young == null || young.equals(BeeData.fresh(queen.genome())), "young of other genes: " + young);
+			check(helper, young == null || young.equals(BeeData.fresh(young.genome())) && isChild(young.genome(), queen.genome(), queen.mate().get()),
+					"not of these parents: " + young);
 		}
+	}
+
+	/** Whether each gene has one allele of each parent, in either order; the hive's two princesses may differ from the drone of the kit. */
+	private static boolean isChild(Genome young, Genome queen, Genome mate) {
+		return Arrays.stream(Gene.values()).allMatch(gene -> {
+			String first = young.pair(gene).primary();
+			String second = young.pair(gene).secondary();
+			return has(queen, gene, first) && has(mate, gene, second) || has(mate, gene, first) && has(queen, gene, second);
+		});
+	}
+
+	private static boolean has(Genome parent, Gene gene, String allele) {
+		return parent.pair(gene).primary().equals(allele) || parent.pair(gene).secondary().equals(allele);
 	}
 
 	/**
