@@ -83,7 +83,7 @@ public class MicroHostBlockEntity extends BlockEntity {
 		return true;
 	}
 
-	/** Takes the part of a place out; null when there is none. */
+	/** Takes the part of a place out, and the block with its last part; null when there is none. */
 	public @Nullable MicroPart remove(int place) {
 		MicroPart part = parts.remove(place);
 		if (part != null) {
@@ -128,12 +128,15 @@ public class MicroHostBlockEntity extends BlockEntity {
 		measure();
 		setChanged();
 		redraw();
+		if (parts.isEmpty() && level != null && !level.isClientSide()) {
+			level.removeBlock(worldPosition, false);
+		}
 		notifyAround();
 	}
 
 	/**
 	 * Tells the 63 blocks up to 3 steps away, this one among them, that the parts changed: a wire diagonal to
-	 * the block connects or not by its covers. An empty block leaves at this notice.
+	 * the block connects or not by its covers.
 	 */
 	private void notifyAround() {
 		if (level == null || level.isClientSide()) {

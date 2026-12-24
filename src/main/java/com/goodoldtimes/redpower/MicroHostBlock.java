@@ -10,6 +10,7 @@ import com.goodoldtimes.wirelessredstone.BoltServer.SpecialResistance;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -50,14 +51,28 @@ public class MicroHostBlock extends BaseEntityBlock implements SpecialResistance
 		return level.getBlockEntity(pos) instanceof MicroHostBlockEntity host ? host.collisionShape() : Shapes.empty();
 	}
 
-	/** A block with no part, which only a command makes, leaves without a drop. */
+	/**
+	 * A block with no part, which only a command makes, leaves without a drop: a tick later, since a builder
+	 * sets the block first and loads its parts after, and a neighbour may answer in between.
+	 */
 	@Override
 	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbour, @Nullable Orientation orientation,
 			boolean movedByPiston) {
 		super.neighborChanged(state, level, pos, neighbour, orientation, movedByPiston);
-		if (!(level.getBlockEntity(pos) instanceof MicroHostBlockEntity host) || host.isEmpty()) {
+		if (isEmpty(level, pos)) {
+			level.scheduleTick(pos, this, 1);
+		}
+	}
+
+	@Override
+	protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
+		if (isEmpty(level, pos)) {
 			level.removeBlock(pos, false);
 		}
+	}
+
+	private static boolean isEmpty(Level level, BlockPos pos) {
+		return !(level.getBlockEntity(pos) instanceof MicroHostBlockEntity host) || host.isEmpty();
 	}
 
 	/** The time of the material's block, for the part the player looks at. */

@@ -54,7 +54,7 @@ Cada clique põe uma peça e gasta uma, menos no criativo. O som é o de colocar
 
 **Avisos.** Cada peça posta ou tirada avisa as 63 posições a até 3 passos, a do bloco incluída (`C/RedPowerLib.java:29-44`, `C/TileCovered.java:57,70`), para que um fio na diagonal saiba. O original avisa duas vezes seguidas; aqui, uma. Chunk não carregado não é avisado.
 
-**Bloco vazio.** Um bloco sem peças some, sem soltar nada, no primeiro aviso (`C/TileCovered.java:27-31`, `C/BlockMultipart.java:19-25`). Quem põe um bloco novo só avisa os vizinhos depois de pôr a peça.
+**Bloco vazio.** Um bloco sem peças some, sem soltar nada, um tique depois do primeiro aviso, se continuar vazio (`C/TileCovered.java:27-31`, `C/BlockMultipart.java:19-25`). O original o tira na hora; aqui espera, porque um construtor põe o bloco e só depois carrega as peças. A última peça tirada leva o bloco na hora. Quem põe um bloco novo só avisa os vizinhos depois de pôr a peça.
 
 ## Mira
 

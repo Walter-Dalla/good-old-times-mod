@@ -50,6 +50,24 @@ final class RedPowerMicroKit {
 	static final Block LISTENER = Registry.register(BuiltInRegistries.BLOCK, LISTENER_ID,
 			new Listener(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, LISTENER_ID))));
 
+	private static final Identifier ANSWERER_ID = Identifier.fromNamespaceAndPath("good-old-times-gametest", "notice_answerer");
+	/** A block that answers each notice at once with one to all its neighbours, as a wire that changes does. */
+	static final Block ANSWERER = Registry.register(BuiltInRegistries.BLOCK, ANSWERER_ID,
+			new Answerer(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, ANSWERER_ID))));
+
+	private static final class Answerer extends Block {
+		private Answerer(Properties properties) {
+			super(properties);
+		}
+
+		@Override
+		protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbour, @Nullable Orientation orientation,
+				boolean movedByPiston) {
+			super.neighborChanged(state, level, pos, neighbour, orientation, movedByPiston);
+			level.updateNeighborsAt(pos, this);
+		}
+	}
+
 	private static final class Listener extends Block {
 		private Listener(Properties properties) {
 			super(properties);

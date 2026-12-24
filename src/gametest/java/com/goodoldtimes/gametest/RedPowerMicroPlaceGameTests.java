@@ -9,27 +9,37 @@ import static com.goodoldtimes.gametest.RedPowerMicroKit.player;
 import static com.goodoldtimes.gametest.RedPowerMicroKit.put;
 import static com.goodoldtimes.gametest.RedPowerMicroKit.stack;
 
+import java.util.List;
 import java.util.Map;
 
+import com.goodoldtimes.buildcraft.BlueprintBlockRules;
+import com.goodoldtimes.redpower.MicroPart;
 import com.goodoldtimes.redpower.RedPowerMicro;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Vec3i;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructurePlaceSettings;
+import net.minecraft.world.level.levelgen.structure.templatesystem.StructureTemplate;
 import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of the placing of microblocks, by the game's own handling of a right click. */
 public class RedPowerMicroPlaceGameTests {
 	private static final BlockPos STONE = new BlockPos(3, 3, 3);
 	private static final BlockPos ABOVE = STONE.above();
+	private static final BlockPos COPY = new BlockPos(5, 3, 3);
 	private static final Vec3 TOP_MIDDLE = new Vec3(0.5, 1.0, 0.5);
 	private static final Vec3 TOP_EAST_EDGE = new Vec3(0.9, 1.0, 0.5);
 	private static final Vec3 TOP_SOUTH_EAST_CORNER = new Vec3(0.9, 1.0, 0.9);
@@ -151,9 +161,69 @@ public class RedPowerMicroPlaceGameTests {
 		helper.setBlock(ABOVE, RedPowerMicro.BLOCK);
 		helper.assertTrue(isHost(helper, ABOVE), "the empty block left at once");
 		helper.setBlock(STONE, Blocks.STONE);
-		helper.assertBlockPresent(Blocks.AIR, ABOVE);
-		helper.assertTrue(RedPowerMicroKit.dropped(helper).isEmpty(), "it dropped " + RedPowerMicroKit.dropped(helper));
-		helper.succeed();
+		helper.runAfterDelay(2, () -> {
+			helper.assertBlockPresent(Blocks.AIR, ABOVE);
+			helper.assertTrue(RedPowerMicroKit.dropped(helper).isEmpty(), "it dropped " + RedPowerMicroKit.dropped(helper));
+			helper.succeed();
+		});
+	}
+
+	/** Two parts at {@code STONE}, to be copied beside a block that answers every notice. */
+	private static Map<Integer, MicroPart> original(GameTestHelper helper) {
+		put(helper, STONE, BOTTOM, part("cover_1", "dirt")).add(TOP, part("cover_2", "stone"));
+		helper.setBlock(COPY.below(), RedPowerMicroKit.ANSWERER);
+		return Map.of(BOTTOM, part("cover_1", "dirt"), TOP, part("cover_2", "stone"));
+	}
+
+	private static void assertCopied(GameTestHelper helper, Map<Integer, MicroPart> parts) {
+		helper.runAfterDelay(3, () -> {
+			helper.assertTrue(isHost(helper, COPY), "the copy is gone");
+			helper.assertValueEqual(host(helper, COPY).parts(), parts, "parts of the copy");
+			helper.succeed();
+		});
+	}
+
+	@GameTest
+	public void aBuilderSetsAMicroblockWithItsParts(GameTestHelper helper) {
+		Map<Integer, MicroPart> parts = original(helper);
+		ServerLevel level = helper.getLevel();
+		BlueprintBlockRules.build(BlueprintBlockRules.capture(level, helper.absolutePos(STONE)), level, helper.absolutePos(COPY));
+		assertCopied(helper, parts);
+	}
+
+	@GameTest
+	public void aStructureSetsAMicroblockWithItsParts(GameTestHelper helper) {
+		Map<Integer, MicroPart> parts = original(helper);
+		ServerLevel level = helper.getLevel();
+		StructureTemplate template = StructureTemplate.createFromWorld(level, helper.absolutePos(STONE), new Vec3i(1, 1, 1), "", false, List.of());
+		BlockPos copy = helper.absolutePos(COPY);
+		template.placeInWorld(level, copy, copy, new StructurePlaceSettings(), level.getRandom(), Block.UPDATE_ALL);
+		assertCopied(helper, parts);
+	}
+
+	@GameTest
+	public void theCloneCommandCopiesTheParts(GameTestHelper helper) {
+		Map<Integer, MicroPart> parts = original(helper);
+		String from = text(helper.absolutePos(STONE));
+		run(helper, "clone " + from + " " + from + " " + text(helper.absolutePos(COPY)));
+		assertCopied(helper, parts);
+	}
+
+	@GameTest
+	public void theSetblockCommandTakesTheParts(GameTestHelper helper) {
+		helper.setBlock(COPY.below(), RedPowerMicroKit.ANSWERER);
+		run(helper, "setblock " + text(helper.absolutePos(COPY))
+				+ " good-old-times:microblock{parts:[{place:0,shape:\"cover_1\",material:\"dirt\"}]}");
+		assertCopied(helper, Map.of(BOTTOM, part("cover_1", "dirt")));
+	}
+
+	private static void run(GameTestHelper helper, String command) {
+		MinecraftServer server = helper.getLevel().getServer();
+		server.getCommands().performPrefixedCommand(server.createCommandSourceStack().withLevel(helper.getLevel()), command);
+	}
+
+	private static String text(BlockPos pos) {
+		return pos.getX() + " " + pos.getY() + " " + pos.getZ();
 	}
 
 	@GameTest
