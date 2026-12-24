@@ -1,12 +1,14 @@
 package com.goodoldtimes.forestry;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -140,6 +142,39 @@ class ForestryBackpacksDataTest {
 
 	private static List<String> values(String tag) throws IOException {
 		return read(DATA.resolve(tag)).getAsJsonArray("values").asList().stream().map(JsonElement::getAsString).toList();
+	}
+
+	/** One item at the sides tells the six recipes of the bench apart. */
+	@Test
+	void eachKindHasItsItemAtTheSides() throws IOException {
+		Map<String, String> sides = Map.of("miner", "minecraft:iron_ingot", "digger", "minecraft:stone", "forester", "#minecraft:logs",
+				"hunter", "minecraft:feather", "adventurer", "minecraft:bone", "builder", "minecraft:clay_ball");
+		for (Map.Entry<String, String> side : sides.entrySet()) {
+			String kind = side.getKey();
+			assertEquals(List.of("minecraft:string", "#minecraft:wool", "minecraft:string", side.getValue(), "minecraft:chest", side.getValue(),
+					"minecraft:string", "#minecraft:wool", "minecraft:string"), grid(read(DATA.resolve("good-old-times/recipe/" + kind + "_backpack.json"))), kind);
+		}
+	}
+
+	/** A bucket of water and 200 units of time turn a backpack into the woven one of its kind. */
+	@Test
+	void wovenBackpackIsMadeFromTheOneOfItsKind() throws IOException {
+		String silk = NS + "woven_silk";
+		for (String kind : KINDS.subList(0, 6)) {
+			JsonObject recipe = read(DATA.resolve("good-old-times/recipe/forestry_carpenter/woven_" + kind + "_backpack.json"));
+			assertEquals(List.of(silk, "minecraft:diamond", silk, silk, NS + kind + "_backpack", silk, silk, silk, silk), grid(recipe), kind);
+			assertEquals("minecraft:water", recipe.get("fluid").getAsString(), kind);
+			assertEquals(1000, recipe.get("amount").getAsInt(), kind);
+			assertEquals(200, recipe.get("time").getAsInt(), kind);
+			assertFalse(recipe.has("box"), kind);
+			assertEquals(NS + "woven_" + kind + "_backpack", recipe.getAsJsonObject("result").get("id").getAsString(), kind);
+		}
+	}
+
+	/** The nine ingredients of a full pattern, row by row. */
+	private static List<String> grid(JsonObject recipe) {
+		return recipe.getAsJsonArray("pattern").asList().stream().flatMap(row -> row.getAsString().chars().mapToObj(Character::toString))
+				.map(sign -> recipe.getAsJsonObject("key").get(sign).getAsString()).toList();
 	}
 
 	private static JsonObject read(Path file) throws IOException {

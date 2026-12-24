@@ -105,6 +105,40 @@ Usar a mochila sem agachar abre a tela (`ItemBackpack.java:53-55`).
 
 ## Itens e receitas
 
+Código: `ForestryBackpacks`, `BackpackItem` e, para os dados, `ForestryBackpacksData`; a tabela é `tools/tables/forestry-backpacks.json`. Original: `config/Config.java:298-323` e `config/ForestryItem.java`.
+
+São 13 itens: `good-old-times:<tipo>_backpack` (nível 1), `good-old-times:woven_<tipo>_backpack` (nível 2) e `good-old-times:apiarist_bag`. O desenho tem duas camadas: o pano, pintado com a cor do tipo, e as alças do nível por cima, sem cor. As duas mudam com o modo.
+
+| Tipo | Id | Cor do pano | Item dos lados na receita |
+|---|---|---|---|
+| Minerador | `miner` | `36187D` | barra de ferro |
+| Escavador | `digger` | `363CC5` | pedra lisa (`minecraft:stone`) |
+| Silvicultor | `forester` | `347427` | qualquer tronco |
+| Caçador | `hunter` | `412215` | pena |
+| Aventureiro | `adventurer` | `7FB8C2` | osso |
+| Construtor | `builder` | `DD3A3A` | bola de argila |
+| Apicultor | `apiarist` | `C4923D` | graveto |
+
+**Nível 1**, na bancada: linha nos quatro cantos, lã no meio de cima e no de baixo, um baú no centro e o item do tipo nos dois lados. **A bolsa do apicultor** tem a mesma forma, com o baú do apicultor no centro (`plugins/PluginForestryApiculture.java:21`).
+
+**Nível 2**, na carpintaria: 1000 mB de água, tempo 200, sem caixa. Um diamante no meio de cima, a mochila de nível 1 no centro e seda tecida nos outros sete espaços.
+
+### O que cada uma guarda
+
+Cada tipo aceita a etiqueta `good-old-times:backpack/<tipo>`: a lista do original, com o nome que cada item tem hoje, mais as famílias marcadas com `#`.
+
+| Tipo | Itens | Famílias |
+|---|---|---|
+| Minerador | obsidiana; carvão, diamante, redstone, lápis-lazúli, pó de pedra luminosa; barras de ouro, ferro, cobre, estanho e bronze; os minérios da 1.2.5; urânio do IC2 (`uranium_drop`) | `#c:ores`, `#c:gems`, `#c:ingots`, `#c:raw_materials`, `#c:ores/apatite`, `#c:gems/apatite` |
+| Escavador | terra, pedregulho, areia, arenito, cascalho, sílex, netherrack, bola de argila, areia das almas | |
+| Silvicultor | cogumelos vermelho e marrom, sementes de trigo, cacto, grama, samambaia, arbusto morto, trepadeira, maçã, maçã dourada, muda e folhas de seringueira | `#minecraft:logs`, `#minecraft:saplings`, `#minecraft:leaves`, `#minecraft:small_flowers` |
+| Caçador | pena, pólvora, pó e vara de blaze, osso, linha, carne podre, lágrima de ghast, pepita de ouro, flecha, carnes cruas de porco, vaca e galinha, couro, ovo, pérola do ender, olho de aranha, bola de slime, bolsa de tinta | `#minecraft:wool` |
+| Aventureiro | nada, como no original | |
+| Construtor | tocha, os quatro tijolos de pedra, pedra, tijolos, tijolos do Nether e a sua cerca, lajes de pedra e de pedra lisa, escadas de pedregulho, tijolo, tijolo do Nether e tijolo de pedra, vidro, painel de vidro, barras de ferro; tábuas, escadas, cercas e portões de carvalho, pinheiro, bétula e selva | |
+| Apicultor | | `#good-old-times:bees` |
+
+O carvão vegetal não entra na do minerador: na 1.2.5 ele era uma variação do carvão, e a lista só tinha o mineral. Os ovos marrom e azul contam como o ovo. Das madeiras, o construtor guarda as quatro que existiam.
+
 ## Dados salvos
 
 Tudo fica na pilha da mochila, em componentes de item, e vai para o cliente.
@@ -131,6 +165,7 @@ A marca de mudança do inventário não é salva: é a contagem de mudanças do 
 
 ## Manias mantidas
 
+- Fazer a mochila de nível 2 na carpintaria **apaga o que está na de nível 1**, o nome e o modo também: a carpintaria entrega sempre uma mochila nova (`factory/MachineCarpenter.java`).
 - Uma mochila travada ainda se esvazia num baú (decisão do dono, 2026-12-22).
 - Na troca com um baú, o primeiro espaço vazio ganha de uma pilha igual mais adiante, então a troca pode deixar duas pilhas incompletas do mesmo item.
 - A marca de mudança do inventário, uma vez ligada, nunca é desligada: o reabastecimento passa a rodar em todo tique, não só quando algo muda.
