@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "good-old-times:black_hole_band",
+    "good-old-times:gem_of_eternal_density",
+    "good-old-times:red_matter",
+    "good-old-times:red_matter"
+  ],
+  "result": {
+    "id": "good-old-times:void_ring"
+  }
+}

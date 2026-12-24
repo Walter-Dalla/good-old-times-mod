@@ -17,6 +17,19 @@ Um efeito fica ligado enquanto o item que o liga está num dos 104 espaços vis�
 - Toda gema, todo Void Ring e toda Black Hole Band do armazenamento passam ao estado ativo, não só o que guarda o EMC. O talismã não tem estado ativo.
 - Ordem em cada tick: no baú, tampa, reparo, atração e condensação; na bolsa, reparo, condensação e atração.
 
+## Os quatro itens
+
+Por enquanto eles só agem dentro de um baú ou de uma bolsa; o que fazem na mão ou no inventário do jogador chega numa execução posterior. Não empilham. A gema, a banda e o Void Ring têm uma segunda textura, que aparece enquanto estão ativos. A tabela que gera registro, nomes, receitas e testes é `tools/tables/ee2-passive.json`.
+
+| Resultado | Receita |
+|---|---|
+| Talisman of Repair | pós de covalência baixa, média e alta numa fileira; linha, papel, linha; os três pós na ordem inversa. A versão espelhada também vale |
+| Gem of Eternal Density | diamante nos quatro cantos; no meio, ou Dark Matter no centro e nos lados com obsidiana em cima e embaixo, ou diamante no centro com Dark Matter em cima e embaixo e obsidiana nos lados |
+| Black Hole Band | uma fileira de linha; Dark Matter, Iron Band, Dark Matter; outra fileira de linha |
+| Void Ring | sem forma: uma Black Hole Band, uma Gem of Eternal Density e duas Red Matter |
+
+Nenhum dos ingredientes fica na bancada. No original, só a pedra filosofal, o Evertide, o Volcanite e três anéis (Harvest, Zero e Arcane) ficam. O Void Ring, portanto, consome a banda e a gema, e o EMC guardado na gema se perde.
+
 ## Reparo
 
 A cada 20 ticks, cada item danificado do armazenamento perde 1 ponto de dano, sem gastar nada (`RepairRule`).
