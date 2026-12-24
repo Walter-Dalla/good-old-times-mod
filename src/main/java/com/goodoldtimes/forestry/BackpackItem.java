@@ -11,6 +11,7 @@ import com.goodoldtimes.forestry.storage.BackpackRule;
 import com.goodoldtimes.forestry.storage.BackpackRule.Mode;
 import com.goodoldtimes.forestry.storage.BackpackRule.Pack;
 import com.goodoldtimes.forestry.storage.ResupplyRule;
+import com.goodoldtimes.ic2.PersonalSafeBlockEntity;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -112,7 +113,7 @@ public final class BackpackItem extends Item {
 		return stack.getOrDefault(ForestryBackpacks.MODE, Mode.NORMAL);
 	}
 
-	/** Sneaking, on a chest it {@link #chest serves}: trades with it. On anything else the click goes on to {@link #use}. */
+	/** Sneaking, on a chest it {@link #chest serves} and the player may open: trades with it. On anything else the click goes on to {@link #use}. */
 	@Override
 	public InteractionResult useOn(UseOnContext context) {
 		Player player = context.getPlayer();
@@ -128,7 +129,7 @@ public final class BackpackItem extends Item {
 		if (!level.isClientSide()) {
 			if (level.getBlockEntity(pos) instanceof BaseContainerBlockEntity locked && !locked.canOpen(player)) {
 				BaseContainerBlockEntity.sendChestLockedNotifications(context.getClickLocation(), player, locked.getDisplayName());
-			} else {
+			} else if (!(level.getBlockEntity(pos) instanceof PersonalSafeBlockEntity safe) || safe.canAccess(player)) {
 				exchange(context.getItemInHand(), chest);
 			}
 		}

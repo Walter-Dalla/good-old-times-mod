@@ -13,6 +13,8 @@ import com.goodoldtimes.forestry.ForestryBees;
 import com.goodoldtimes.forestry.ForestryBrewing;
 import com.goodoldtimes.forestry.storage.BackpackRule.Mode;
 import com.goodoldtimes.forestry.storage.ResupplyRule;
+import com.goodoldtimes.ic2.Ic2Personal;
+import com.goodoldtimes.ic2.PersonalSafeBlockEntity;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -543,6 +545,38 @@ public class ForestryBackpackGameTests {
 			equal(helper, 10, count(backpack, Items.COAL), "coal in the backpack");
 			finish(helper, player);
 		});
+	}
+
+	/** A personal safe trades only with whom it opens for; like opening it, a trade with a new one makes its owner. */
+	@GameTest
+	public void personalSafeTradesOnlyWithItsOwner(GameTestHelper helper) {
+		ServerPlayer owner = sneaking(helper);
+		ServerPlayer other = sneaking(helper);
+		helper.setBlock(CHEST, Ic2Personal.PERSONAL_SAFE);
+		PersonalSafeBlockEntity safe = helper.getBlockEntity(CHEST, PersonalSafeBlockEntity.class);
+		ItemStack full = hold(owner, backpack(Mode.NORMAL, new ItemStack(Items.COAL, 10)));
+		rightClick(helper, owner, CHEST);
+		equal(helper, owner.getUUID(), safe.owner(), "owner of the safe");
+		equal(helper, 0, used(full), "slots in use in the owner's backpack");
+		equal(helper, 10, safe.countItem(Items.COAL), "coal in the safe");
+
+		ItemStack receiving = hold(other, backpack(Mode.RECEIVE));
+		rightClick(helper, other, CHEST);
+		equal(helper, 0, used(receiving), "slots in use in the other player's receiving backpack");
+		equal(helper, Mode.RECEIVE, BackpackItem.mode(receiving), "mode of the refused backpack");
+		ItemStack giving = hold(other, backpack(Mode.NORMAL, new ItemStack(Items.DIAMOND, 3)));
+		rightClick(helper, other, CHEST);
+		equal(helper, 3, count(giving, Items.DIAMOND), "diamonds in the other player's backpack");
+		equal(helper, 0, safe.countItem(Items.DIAMOND), "diamonds in the safe");
+		equal(helper, 10, safe.countItem(Items.COAL), "coal in the safe after the other player");
+		equal(helper, owner.getUUID(), safe.owner(), "owner of the safe after the other player");
+
+		ItemStack own = hold(owner, backpack(Mode.RECEIVE));
+		rightClick(helper, owner, CHEST);
+		equal(helper, 10, count(own, Items.COAL), "coal back in the owner's backpack");
+		check(helper, safe.isEmpty(), "something stays in the safe");
+		helper.getLevel().getServer().getPlayerList().remove(other);
+		finish(helper, owner);
 	}
 
 	/** A miner's backpack that has already waited to refill. */
