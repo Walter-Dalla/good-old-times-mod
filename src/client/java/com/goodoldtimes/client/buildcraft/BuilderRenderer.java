@@ -106,7 +106,7 @@ public class BuilderRenderer implements BlockEntityRenderer<BuilderBlockEntity, 
 		return LayerDefinition.create(mesh, SHEET_WIDTH, SHEET_HEIGHT).bakeRoot();
 	}
 
-	private static ModelPart robotBox() {
+	static ModelPart robotBox() {
 		MeshDefinition mesh = new MeshDefinition();
 		mesh.getRoot().addOrReplaceChild("robot", CubeListBuilder.create().texOffs(0, 0).addBox(-4.0F, -4.0F, -4.0F, 8.0F, 8.0F, 8.0F),
 				PartPose.ZERO);

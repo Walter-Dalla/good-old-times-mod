@@ -90,6 +90,13 @@ class QuarryRenderGeometryTest {
 		}
 	}
 
+	/** The robot's model is as wide as the path rules take it, centred, on the corner of its 64 x 32 sheet. */
+	@Test
+	void theRobotIsTheOriginalBox() {
+		assertEquals(QuarryRenderGeometry.ROBOT * 16, 8.0, EPSILON);
+		RefineryRendererTest.assertBox(BuilderRenderer.robotBox(), 0, 0, new float[] {-4, -4, -4}, new float[] {8, 8, 8});
+	}
+
 	/** One frame action every 18 ticks (25 MJ, so 1.39 MJ a tick) keeps the laser at its weakest texture; twice that does not. */
 	@Test
 	void theRobotsLaserStaysAtItsWeakestOnAFewEngines() {

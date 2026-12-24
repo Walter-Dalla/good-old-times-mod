@@ -80,7 +80,7 @@ public class RefineryRenderer implements BlockEntityRenderer<RefineryBlockEntity
 	public RefineryRenderer(BlockEntityRendererProvider.Context context) {
 	}
 
-	private static ModelPart magnet(int row) {
+	static ModelPart magnet(int row) {
 		MeshDefinition mesh = new MeshDefinition();
 		mesh.getRoot().addOrReplaceChild("magnet", CubeListBuilder.create().texOffs(MAGNET_U, row * MAGNET_ROW)
 				.addBox(MAGNET_X0 * PIXELS, 0.0F, 0.0F, (MAGNET_X1 - MAGNET_X0) * PIXELS, MAGNET_SIZE * PIXELS, MAGNET_SIZE * PIXELS),
