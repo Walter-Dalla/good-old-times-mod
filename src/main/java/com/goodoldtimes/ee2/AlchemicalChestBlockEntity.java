@@ -11,6 +11,7 @@ import com.goodoldtimes.ee2.storage.StorageEffects;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponentGetter;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvent;
@@ -46,7 +47,7 @@ public class AlchemicalChestBlockEntity extends BaseContainerBlockEntity impleme
 
 	private final RepairRule repair = new RepairRule();
 	private NonNullList<ItemStack> items = NonNullList.withSize(AlchemicalStorageGeometry.SLOTS, ItemStack.EMPTY);
-	/** What the content does; null until it is read, on the first tick or change after the chest is made or loaded. */
+	/** What the content does; null when it has to be read again, by the next tick. */
 	private @Nullable StorageEffects effects;
 	private float lid;
 	private float previousLid;
@@ -170,6 +171,26 @@ public class AlchemicalChestBlockEntity extends BaseContainerBlockEntity impleme
 		}
 	}
 
+	// The game changes the content in the ways below without calling setChanged: the next tick reads the effects again.
+
+	@Override
+	public ItemStack removeItemNoUpdate(int slot) {
+		effects = null;
+		return super.removeItemNoUpdate(slot);
+	}
+
+	@Override
+	public void clearContent() {
+		super.clearContent();
+		effects = null;
+	}
+
+	@Override
+	protected void applyImplicitComponents(DataComponentGetter components) {
+		super.applyImplicitComponents(components);
+		effects = null;
+	}
+
 	@Override
 	public int getContainerSize() {
 		return AlchemicalStorageGeometry.SLOTS;
@@ -193,6 +214,7 @@ public class AlchemicalChestBlockEntity extends BaseContainerBlockEntity impleme
 	@Override
 	protected void setItems(NonNullList<ItemStack> items) {
 		this.items = items;
+		effects = null;
 	}
 
 	@Override
