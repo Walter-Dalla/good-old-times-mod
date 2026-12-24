@@ -2,7 +2,9 @@ package com.goodoldtimes.gametest;
 
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 
+import java.lang.reflect.Field;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 
 import com.goodoldtimes.wirelessredstone.JamServer;
@@ -191,6 +193,32 @@ public class WirelessSnifferGameTests {
 			dead.leave();
 			stays.leave();
 		}).thenSucceed();
+	}
+
+	/** The tests beside may have a screen open too, so this waits for the last one of all to close. */
+	@GameTest(maxTicks = 200)
+	public void theEtherIsHeardOnlyWhileAScreenIsOpen(GameTestHelper helper) {
+		Sniffing sniffing = Sniffing.join(helper);
+		sniffing.open(false);
+		check(helper, isHeard(helper), "a screen is open and the ether is not heard");
+		sniffing.close();
+		sniffing.leave();
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, !isHeard(helper), "every screen closed and the ether is still heard"))
+				.thenSucceed();
+	}
+
+	/** Whether the listener of the sniffers is in the ether: by reflection, since one that stayed would change nothing else to see. */
+	private static boolean isHeard(GameTestHelper helper) {
+		try {
+			Field listeners = Ether.class.getDeclaredField("frequencyListeners");
+			Field listener = SnifferPayloads.class.getDeclaredField("LISTENER");
+			listeners.setAccessible(true);
+			listener.setAccessible(true);
+			return ((Collection<?>) listeners.get(WirelessTestKit.state(helper).ether())).contains(listener.get(null));
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
 	}
 
 	@GameTest
