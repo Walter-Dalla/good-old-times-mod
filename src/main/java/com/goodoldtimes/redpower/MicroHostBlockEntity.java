@@ -44,6 +44,9 @@ public class MicroHostBlockEntity extends BlockEntity {
 	/** The whole box of each part, by place. */
 	private SortedMap<Integer, MicroGeometry.Box> boxes = Collections.emptySortedMap();
 	private VoxelShape shape = Shapes.empty();
+	private boolean fillsBlock;
+	/** Made once for each change of the parts: every build of the section asks for it. */
+	private @Nullable RenderData renderData;
 
 	/** What the model draws: a copy, since the section is built on another thread. */
 	public record RenderData(SortedMap<Integer, MicroPart> parts) {
@@ -120,6 +123,11 @@ public class MicroHostBlockEntity extends BlockEntity {
 		return shape;
 	}
 
+	/** Whether {@link #collisionShape} is the whole block. */
+	public boolean fillsBlock() {
+		return fillsBlock;
+	}
+
 	private static boolean belongs(int place, Micro.Shape shape) {
 		return place >= 0 && place < Micro.PLACES && shape.family() == Micro.familyAt(place, shape.family() == Micro.Family.HOLLOW);
 	}
@@ -159,6 +167,8 @@ public class MicroHostBlockEntity extends BlockEntity {
 		}
 		boxes = each;
 		shape = all;
+		fillsBlock = Block.isShapeFullBlock(collisionShape());
+		renderData = null;
 	}
 
 	/** On the server, sends the parts to the players who see the block; on the client, rebuilds its section. */
@@ -170,7 +180,10 @@ public class MicroHostBlockEntity extends BlockEntity {
 
 	@Override
 	public Object getRenderData() {
-		return new RenderData(Collections.unmodifiableSortedMap(new TreeMap<>(parts)));
+		if (renderData == null) {
+			renderData = new RenderData(Collections.unmodifiableSortedMap(new TreeMap<>(parts)));
+		}
+		return renderData;
 	}
 
 	@Override

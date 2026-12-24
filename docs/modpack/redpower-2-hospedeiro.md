@@ -145,7 +145,20 @@ Uma face no lado do bloco que o vizinho tapa não é desenhada; o original a des
 | Montagem das 49 seções, mediana | 51,9 ms | 174,0 ms | **3,35** |
 | Do preenchimento até tudo montado, mediana | 147 ms | 246 ms | 1,67 |
 
-O limite é 2. **Não passou, e a medida não é válida**: outro processo carregou a máquina e uma rodada dos microblocos saiu do dobro ao triplo das outras. Uma segunda execução, com a máquina ainda mais cheia, também não vale (0,98, 4,23 e 0,92). Nas dez rodadas das duas, porém, a montagem dos microblocos nunca ficou abaixo de 2,5 vezes a das grades da mesma rodada. A conta das peças (`MicroGeometry.pieces`) leva cerca de 10 ms por 10.000 blocos, medida à parte; o resto não foi medido. A decisão está aberta.
+O limite é 2. **Não passou, e a medida não é válida**: outro processo carregou a máquina e uma rodada dos microblocos saiu do dobro ao triplo das outras. Uma segunda execução, com a máquina ainda mais cheia, também não vale (0,98, 4,23 e 0,92). Nas dez rodadas das duas, porém, a montagem dos microblocos nunca ficou abaixo de 2,5 vezes a das grades da mesma rodada. Esses números são de antes da montagem mais barata, descrita abaixo.
+
+**Montagem mais barata.** Um perfil da montagem numa thread só, com as mesmas 10.000 posições, mostrou para onde iam os 193 ms: 47 na luz das faces do próprio microbloco e 16 nos vértices, que ficam; 32 em perguntar a forma de colisão para a sombra dos vizinhos, 25 em calcular caixas, cantos e texturas e 10 em copiar a lista de peças, que saíram. O que mudou, sem mudar o desenho:
+
+- o modelo guarda pronto o desenho de cada combinação de peças (até 4.096; passando disso, refaz todas) e o perde quando os recursos são recarregados;
+- a entidade de bloco guarda a cópia das peças que o modelo lê, até a próxima mudança;
+- a entidade de bloco já sabe se as peças enchem o bloco inteiro, a única coisa que a sombra pergunta.
+
+| Perfil, **não é a medida que decide** | Grades | Microblocos | Razão |
+|---|---|---|---|
+| Antes | 64 ms | 193 ms | 3,0 |
+| Depois | 60 ms | 115 ms | 1,9 |
+
+A medida que decide, com a máquina quieta e o limite de 2, ainda não foi refeita **(a verificar no cliente)**.
 
 ## Nomes e busca
 

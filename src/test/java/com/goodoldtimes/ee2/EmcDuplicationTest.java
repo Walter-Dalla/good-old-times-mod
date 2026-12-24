@@ -76,6 +76,8 @@ class EmcDuplicationTest {
 			"minecraft:crafting_special_shielddecoration",
 			"minecraft:smithing_trim",
 			"good-old-times:ee2_klein_merge", // gives a star: Ee2KleinDataTest compares its value with the four that make it
+			// Cuts and joins pieces of one block: RedPowerCuttingDataTest.nothingComesOutBiggerThanItWentIn.
+			"good-old-times:microblock_crafting",
 			// The same item, repaired: what it gains over a worn one is the original's.
 			"good-old-times:ee2_covalence_repair",
 			"good-old-times:ender_chest_dye",

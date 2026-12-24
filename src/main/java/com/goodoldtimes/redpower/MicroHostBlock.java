@@ -51,6 +51,12 @@ public class MicroHostBlock extends BaseEntityBlock implements SpecialResistance
 		return level.getBlockEntity(pos) instanceof MicroHostBlockEntity host ? host.collisionShape() : Shapes.empty();
 	}
 
+	/** Asked for every face shaded near this block: the block entity knows the answer already. */
+	@Override
+	protected boolean isCollisionShapeFullBlock(BlockState state, BlockGetter level, BlockPos pos) {
+		return level.getBlockEntity(pos) instanceof MicroHostBlockEntity host && host.fillsBlock();
+	}
+
 	/**
 	 * A block with no part, which only a command makes, leaves without a drop: a tick later, since a builder
 	 * sets the block first and loads its parts after, and a neighbour may answer in between.

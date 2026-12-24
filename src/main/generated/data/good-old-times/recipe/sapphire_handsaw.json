@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "G": "#c:gems/sapphire",
+    "I": "minecraft:iron_ingot",
+    "W": "minecraft:stick"
+  },
+  "pattern": [
+    "WWW",
+    " II",
+    " GG"
+  ],
+  "result": {
+    "id": "good-old-times:sapphire_handsaw"
+  }
+}

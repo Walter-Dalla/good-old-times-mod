@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "W": "minecraft:stick"
+  },
+  "pattern": [
+    "WWW",
+    " II",
+    " II"
+  ],
+  "result": {
+    "id": "good-old-times:iron_handsaw"
+  }
+}

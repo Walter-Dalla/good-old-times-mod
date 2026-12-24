@@ -1645,5 +1645,7 @@
 	"item.good-old-times.microblock.strip_7": "Tira de %s (7/8)",
 	"item.good-old-times.microblock.column_1": "Coluna de %s (2/8)",
 	"item.good-old-times.microblock.column_2": "Coluna de %s (4/8)",
-	"item.good-old-times.microblock.column_3": "Coluna de %s (6/8)"
+	"item.good-old-times.microblock.column_3": "Coluna de %s (6/8)",
+	"advancements.good-old-times.redpower.saw.title": "Um Corte Mais Fino",
+	"advancements.good-old-times.redpower.saw.description": "Faça uma serra de diamante"
 }

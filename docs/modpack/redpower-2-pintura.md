@@ -50,4 +50,4 @@ A lata de cor, a carda e a trefila não são consumidas pela receita: ficam na g
 
 A lata azul aceita qualquer corante azul, o índigo incluído.
 
-**Adiado.** A receita da própria trefila usa microblocos e chega com eles. Até lá a trefila, e com ela os fios finos e a carda de lã, só existem no modo criativo.
+A receita da própria trefila usa microblocos: ver `redpower-2-serras.md`.
