@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -153,13 +154,12 @@ public class CheckpointBlockEntity extends BlockEntity {
 	/**
 	 * The receiver of {@link FixturePayloads.CheckpointSet}: writes the options. Ignored whole from a
 	 * dead, spectating or distant player, with an ordinal that names nothing, or where there is no
-	 * checkpoint.
+	 * checkpoint. Whether the player may build there is not asked, as in the original.
 	 */
 	public static void answer(FixturePayloads.CheckpointSet payload, ServerPlayNetworking.Context context) {
 		ServerPlayer player = context.player();
 		// The distance goes before the block: a far position must not load its chunk.
 		if (!PortalGunActions.canAct(player) || player.distanceToSqr(Vec3.atCenterOf(payload.pos())) > ANSWER_WITHIN_SQR
-				|| !player.mayBuild() || !player.level().mayInteract(player, payload.pos())
 				|| !names(Restore.values(), payload.restore()) || !names(Trigger.values(), payload.trigger())
 				|| !(player.level().getBlockEntity(payload.pos()) instanceof CheckpointBlockEntity checkpoint)) {
 			return;
@@ -176,9 +176,9 @@ public class CheckpointBlockEntity extends BlockEntity {
 	@Override
 	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
 		super.preRemoveSideEffects(pos, state);
-		if (level != null) {
-			RemovalDrop.drop(level, pos, PortalGunFixtures.TEST_CHECKPOINT_ITEM);
-			Checkpoints.forgetBlock(level, pos);
+		if (level instanceof ServerLevel server) {
+			RemovalDrop.drop(server, pos, PortalGunFixtures.TEST_CHECKPOINT_ITEM);
+			Checkpoints.forgetBlock(server, pos);
 		}
 	}
 

@@ -64,7 +64,7 @@ A plataforma ocupa duas células, como um portal, e arremessa o que encosta nela
 - **Seres vivos no ar.** No original, a gravidade e o atrito do tique agiam depois do contato; agora agem antes. Por isso o arremesso de um ser vivo, jogador incluído, já sai com um tique deles: horizontal × 0,91 e vertical (v − 0,08) × 0,98. Dentro de água ou lava, e para o que não é vivo, vale a velocidade sem esse desconto.
 - **Depois.** Toca o som de arremesso e as duas células mostram a animação por 40 tiques. A distância de queda da entidade é zerada quando ela para de subir.
 - **Redstone.** Com a opção "precisa de redstone" ligada (desligada ao ser colocada), só arremessa se uma das duas células recebe sinal.
-- **Tela.** Clicar sem agachar abre as opções: as duas forças e a de redstone, que valem para as duas células. A força 0 não é oferecida na horizontal de uma plataforma de parede nem na vertical de uma de chão ou teto, onde o botão mostra "-" desativado. As forças de 1 a 5 continuam disponíveis nesses eixos e têm efeito.
+- **Tela.** Clicar sem agachar abre as opções: as duas forças e a de redstone, que valem para as duas células. A força 0 não é oferecida na horizontal de uma plataforma de parede nem na vertical de uma de chão ou teto, onde o botão mostra "-" desativado. As forças de 1 a 5 continuam disponíveis nesses eixos e têm efeito. Qualquer jogador vivo a até 8 blocos, menos o espectador, pode mudar as opções, também no modo aventura: o bloco não confere a permissão de construir, como no original (decisão do dono, 2026-12-23).
 - Desligado no pacote: travar as teclas de movimento do jogador durante o voo.
 
 ## Ponto de controle
@@ -84,7 +84,7 @@ Um bloco que guarda o jogador que pisa nele: ao morrer, o jogador volta para ali
 | Mostrar mensagem | sim, não | sim |
 | Gatilho de redstone | desligado, jogadores, criaturas, qualquer entidade | desligado |
 
-A tela abre ao colocar o bloco. Cada clique passa ao valor seguinte e, do último, volta ao primeiro. Com "Ligado" em não, os quatro botões seguintes ficam desativados; o gatilho continua disponível. Um bloco novo copia as opções do primeiro ponto de controle encostado nele, procurando em x + 1, x − 1, z + 1 e z − 1.
+A tela abre ao colocar o bloco. Cada clique passa ao valor seguinte e, do último, volta ao primeiro. Com "Ligado" em não, os quatro botões seguintes ficam desativados; o gatilho continua disponível. Um bloco novo copia as opções do primeiro ponto de controle encostado nele, procurando em x + 1, x − 1, z + 1 e z − 1. Qualquer jogador vivo a até 8 blocos, menos o espectador, pode mudar as opções, também no modo aventura: o bloco não confere a permissão de construir, como no original (decisão do dono, 2026-12-23).
 
 **Coluna.** A cada tique o bloco olha as entidades na célula acima dele e, se esta também não tem colisão, na seguinte. Se a célula logo acima tem colisão, ele não olha nada.
 
@@ -112,12 +112,14 @@ Em outra altura é sempre um ponto novo. Exemplo, com o atual em (0, 64, 0): (3,
 
 **Morrer e voltar.**
 
-- Se o bloco do ponto ainda está lá e a opção "restaurar jogador" não é "não", os itens que a morte acabou de soltar perto do corpo são removidos: os que estão até 3 blocos para cada lado do corpo e 2 para cima e para baixo, com menos de 10 tiques de vida e que ainda não podem ser recolhidos por mais de 20 tiques.
+- Se o bloco do ponto ainda está lá e a opção "restaurar jogador" não é "não", os itens que a morte acabou de soltar perto do corpo saem do mundo e ficam guardados: os que estão até 3 blocos para cada lado do corpo e 2 para cima e para baixo, com menos de 10 tiques de vida e que ainda não podem ser recolhidos por mais de 20 tiques.
 - Regra nossa, para servidores: só saem os itens que essa morte soltou. Os itens de outro jogador que morre ao lado, ou que outro jogador jogou ali, ficam, embora pareçam itens de morte.
+- Quando o inventário volta com o jogador, os itens guardados deixam de existir. Quando ele não volta, cada pilha reaparece no chão, no lugar e na dimensão em que estava, e qualquer um pode pegá-la. São estes os casos: o jogador renasce em outra dimensão ou sem o bloco do ponto; o bloco é removido antes de ele renascer; o jogador desconecta na tela de morte ou muda de dimensão; o servidor (ou o mundo de um jogador) fecha.
+- Diferença: no original esses itens eram apagados na hora da morte e, nos casos acima, perdiam-se para sempre (decisão do dono, 2026-12-23). Os orbes de experiência e o modo hardcore ficam como estavam.
 - Ao renascer, se o bloco ainda está lá, o jogador volta ao lugar e à rotação guardados. Com "só o inventário", recebe também o inventário guardado; com "tudo", também a vida, a fome, a experiência e os efeitos.
 - Se os portais foram guardados, os abertos se fecham e os guardados reabrem. Se os dispositivos foram guardados, os que existem somem, sem soltar item nem tocar som, e os guardados reaparecem no mesmo tique, cada um com a sua identidade: um duto reconhece os seus cubos. Lançadores, receptores e dutos não fazem parte do que se guarda.
 
-**Esquecer.** O ponto guardado vive só na memória: perde-se ao desconectar, ao mudar de dimensão e quando o bloco é quebrado.
+**Esquecer.** O ponto guardado vive só na memória: perde-se ao desconectar, ao mudar de dimensão e quando o bloco é quebrado. Os itens de morte guardados voltam então ao chão, como dito acima.
 
 O original guardava os dados brutos do jogador num bloco só; aqui se guardam as partes citadas acima, porque a 26.4 restaura um jogador por partes.
 

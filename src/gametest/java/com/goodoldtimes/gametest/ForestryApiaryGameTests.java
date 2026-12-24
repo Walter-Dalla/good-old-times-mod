@@ -335,7 +335,7 @@ public class ForestryApiaryGameTests {
 		ForestryBeeKit.apiary(helper, ForestryBeeKit.MILD);
 		helper.setBlock(ForestryBeeKit.APIARY.above(2), Blocks.STONE);
 		helper.runAfterDelay(ForestryBeeKit.LIGHT_TICKS, () -> {
-			checkWorking(helper, "sinister", Level.OVERWORLD, BeeRule.Status.NO_SKY);
+			ForestryBeeKit.atNoon(helper, () -> checkWorking(helper, "sinister", Level.OVERWORLD, BeeRule.Status.NO_SKY));
 			checkWorking(helper, "ended", Level.NETHER, BeeRule.Status.NOT_DAY);
 			inAStorm(helper, () -> checkWorking(helper, "sinister", Level.NETHER, BeeRule.Status.OK));
 			helper.succeed();

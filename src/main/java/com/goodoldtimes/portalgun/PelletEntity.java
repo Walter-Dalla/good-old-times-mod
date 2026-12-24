@@ -64,7 +64,7 @@ public class PelletEntity extends Entity {
 
 	/** The fade counter, for the renderer. */
 	private static final EntityDataAccessor<Integer> FADE = SynchedEntityData.defineId(PelletEntity.class, EntityDataSerializers.INT);
-	/** {@link #bounces} as of its last bounce, for the renderer; not saved, so 0 after a reload until it bounces again. */
+	/** {@link #bounces}, for the renderer: written wherever that changes. */
 	private static final EntityDataAccessor<Integer> SHOWN_BOUNCES = SynchedEntityData.defineId(PelletEntity.class, EntityDataSerializers.INT);
 
 	private @Nullable BlockPos launcher;
@@ -105,7 +105,7 @@ public class PelletEntity extends Entity {
 		return bounces;
 	}
 
-	/** How many times the pellet turned back, as of its last bounce since it was loaded; known to the client. */
+	/** {@link #bounces()}, known to the client. */
 	public int shownBounces() {
 		return entityData.get(SHOWN_BOUNCES);
 	}
@@ -117,7 +117,7 @@ public class PelletEntity extends Entity {
 
 	/** It crossed a portal pair: its bounces are counted from 0 again. */
 	void leftAPortal() {
-		bounces = 0;
+		setBounces(0);
 	}
 
 	/** The pellet goes back the way it came, which counts as a bounce. */
@@ -265,14 +265,18 @@ public class PelletEntity extends Entity {
 
 	private void bounced(Vec3 velocity) {
 		setDeltaMovement(velocity);
-		bounces++;
-		entityData.set(SHOWN_BOUNCES, bounces);
+		setBounces(bounces + 1);
 		play(PortalGunSounds.PELLET_BOUNCE, PortalGunSounds.VOLUME_PELLET_BOUNCE, randomPitch());
 	}
 
 	/** From the corner of the launcher's cell, as the original measures it; 0 for a pellet of no launcher. */
 	private double distanceFromLauncher() {
 		return launcher == null ? 0.0 : position().distanceTo(Vec3.atLowerCornerOf(launcher));
+	}
+
+	private void setBounces(int bounces) {
+		this.bounces = bounces;
+		entityData.set(SHOWN_BOUNCES, bounces);
 	}
 
 	private void setFade(PelletRule.Fade fade) {
@@ -358,7 +362,7 @@ public class PelletEntity extends Entity {
 	@Override
 	protected void readAdditionalSaveData(ValueInput input) {
 		launcher = input.read(LAUNCHER, BlockPos.CODEC).orElse(null);
-		bounces = input.getIntOr(BOUNCES, 0);
+		setBounces(input.getIntOr(BOUNCES, 0));
 		hum = Math.clamp(input.getIntOr(HUM, 1), 1, PelletRule.HUM_PIECES);
 	}
 

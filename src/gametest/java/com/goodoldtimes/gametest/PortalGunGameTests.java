@@ -1413,19 +1413,16 @@ public class PortalGunGameTests {
 		helper.succeed();
 	}
 
-	/** A player in adventure mode changes nothing; the same answer in survival is written. */
+	/** A player who may not build, in adventure mode, writes the choice like any other. */
 	@GameTest
-	public void spawnerAnswerFromAnAdventurePlayerIsIgnored(GameTestHelper helper) {
+	public void spawnerAnswerFromAnAdventurePlayerIsWritten(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		standInside(helper, player);
 		try {
-			spawner(helper, 2, new ChannelKey(PortalChannel.SELF, "spawnerAnswerFromAnAdventurePlayerIsIgnored"), PortalColour.BLUE, true);
+			spawner(helper, 2, new ChannelKey(PortalChannel.SELF, "spawnerAnswerFromAnAdventurePlayerIsWritten"), PortalColour.BLUE, true);
 			BlockPos top = new BlockPos(2, 2, 2);
 			PortalSpawnerPayloads.Set answer = new PortalSpawnerPayloads.Set(helper.absolutePos(top), false, 4);
 			player.setGameMode(GameType.ADVENTURE);
-			PortalSpawnerPayloads.set(answer, context(helper, player));
-			checkSpawner(helper, top, PortalColour.BLUE, PortalChannel.SELF, true);
-			player.setGameMode(GameType.SURVIVAL);
 			PortalSpawnerPayloads.set(answer, context(helper, player));
 			checkSpawner(helper, top, PortalColour.ORANGE, PortalChannel.DEF, false);
 		} finally {

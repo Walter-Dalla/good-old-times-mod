@@ -759,15 +759,12 @@ public class PortalGunFixturesGameTests {
 		helper.succeed();
 	}
 
-	/** A player in adventure mode changes nothing; the same answer in survival is written. */
+	/** A player who may not build, in adventure mode, writes the options like any other. */
 	@GameTest
-	public void plateAnswerFromAnAdventurePlayerIsIgnored(GameTestHelper helper) {
+	public void plateAnswerFromAnAdventurePlayerIsWritten(GameTestHelper helper) {
 		BlockPos clicked = wallPlate(helper);
 		ServerPlayer player = playerAt(helper, clicked);
 		player.setGameMode(GameType.ADVENTURE);
-		answer(helper, player, clicked, 5, 1, true);
-		checkOptions(helper, clicked, 3, 3, false);
-		player.setGameMode(GameType.SURVIVAL);
 		answer(helper, player, clicked, 5, 1, true);
 		checkOptions(helper, clicked, 5, 1, true);
 		helper.getLevel().getServer().getPlayerList().remove(player);

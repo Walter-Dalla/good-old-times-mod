@@ -68,6 +68,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -244,16 +245,20 @@ public class PortalGunCheckpointGameTests {
 		helper.succeed();
 	}
 
-	/** A player who may not change blocks here changes nothing: in adventure mode, or watching as a spectator. */
+	/** A player who may not build, in adventure mode, writes the options like any other; a spectator changes nothing. */
 	@GameTest
-	public void checkpointAnswerFromAnAdventurePlayerIsIgnored(GameTestHelper helper) {
+	public void checkpointAnswerFromAnAdventurePlayerIsWritten(GameTestHelper helper) {
 		place(helper, CHECKPOINT);
-		for (GameType mode : List.of(GameType.ADVENTURE, GameType.SPECTATOR)) {
-			ServerPlayer player = playerAt(helper, CHECKPOINT.east(), mode);
-			answer(helper, player, false, 2, true, true, false, 3);
-			checkOptions(helper, CHECKPOINT, Options.DEFAULT);
-			leave(helper, player);
-		}
+		// The mock of playerAt says it is in creative whatever its mode; this one says its own.
+		ServerPlayer spectator = (ServerPlayer) helper.makeMockServerPlayer(GameType.SPECTATOR);
+		spectator.setPos(helper.absoluteVec(Vec3.atBottomCenterOf(CHECKPOINT.east())));
+		answer(helper, spectator, false, 2, true, true, false, 3);
+		checkOptions(helper, CHECKPOINT, Options.DEFAULT);
+		ServerPlayer player = playerAt(helper, CHECKPOINT.east(), GameType.ADVENTURE);
+		check(helper, !player.mayBuild(), "the player in adventure mode may build");
+		answer(helper, player, false, 2, true, true, false, 3);
+		checkOptions(helper, CHECKPOINT, new Options(false, Restore.ALL, true, true, false, Trigger.ANY));
+		leave(helper, player);
 		helper.succeed();
 	}
 
@@ -671,6 +676,195 @@ public class PortalGunCheckpointGameTests {
 		check(helper, player.getInventory().getItem(0).isEmpty(), "the player died with the diamonds");
 		leave(helper, player);
 		return takeItems(helper, Items.DIAMOND);
+	}
+
+	/** The checkpoint broken while the player is dead: the drops lie again where they were, and the respawn adds none. */
+	@GameTest
+	public void heldDropsComeBackWhenTheBlockIsBroken(GameTestHelper helper) {
+		ServerPlayer player = deadWithHeldDrops(helper);
+		helper.setBlock(CHECKPOINT, Blocks.AIR);
+		checkGivenBack(helper);
+		Checkpoints.onRespawn(player, false);
+		checkNothingHeld(helper);
+		check(helper, player.getInventory().isEmpty(), "the inventory came back too");
+		leave(helper, player);
+		helper.succeed();
+	}
+
+	/**
+	 * The player leaves from the death screen, which the network thread tells: the checkpoint is gone at
+	 * once, and the drops come back on the server thread, once.
+	 */
+	@GameTest
+	public void heldDropsComeBackWhenThePlayerLeaves(GameTestHelper helper) {
+		ServerPlayer player = deadWithHeldDrops(helper);
+		disconnectOffTheServerThread(helper, player);
+		checkCurrent(helper, player, null);
+		check(helper, takeItems(helper, Items.DIAMOND) == 0 && takeItems(helper, Items.EMERALD) == 0, "the drops came on the network thread");
+		helper.runAfterDelay(2, () -> {
+			checkGivenBack(helper);
+			checkNothingHeld(helper);
+			leave(helper, player);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * The server stops before the drops of a player who left are back: it gives them back itself, and
+	 * what the disconnection left to do adds none.
+	 */
+	@GameTest
+	public void aStopBeforeTheDisconnectionIsDoneGivesTheDropsBackOnce(GameTestHelper helper) {
+		ServerPlayer player = deadWithHeldDrops(helper);
+		disconnectOffTheServerThread(helper, player);
+		Checkpoints.giveBackAll(helper.getLevel().getServer());
+		checkGivenBack(helper);
+		helper.runAfterDelay(2, () -> {
+			check(helper, takeItems(helper, Items.DIAMOND) == 0 && takeItems(helper, Items.EMERALD) == 0, "the drops came twice");
+			leave(helper, player);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A player back before the disconnection is done respawns, which gives the drops back, and reaches the
+	 * checkpoint: it stays theirs, and no drop comes twice.
+	 */
+	@GameTest
+	public void aQuickReturnKeepsTheNewCheckpoint(GameTestHelper helper) {
+		ServerPlayer player = deadWithHeldDrops(helper);
+		disconnectOffTheServerThread(helper, player);
+		Checkpoints.onRespawn(player, false);
+		checkGivenBack(helper);
+		// Alive again, with the same UUID, which is all a checkpoint knows of a player.
+		player.setHealth(20.0F);
+		player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 3));
+		player.getInventory().setItem(9, new ItemStack(Items.EMERALD, 4));
+		set(helper, player, CHECKPOINT);
+		helper.runAfterDelay(2, () -> {
+			checkCurrent(helper, player, CHECKPOINT);
+			Checkpoints.forget(player);
+			checkNothingHeld(helper);
+			leave(helper, player);
+			helper.succeed();
+		});
+	}
+
+	/** Tells {@link Checkpoints} that {@code player} left as the network does, from another thread, and waits for that call only. */
+	private static void disconnectOffTheServerThread(GameTestHelper helper, ServerPlayer player) {
+		MinecraftServer server = helper.getLevel().getServer();
+		Thread network = new Thread(() -> Checkpoints.onDisconnect(server, player.getUUID()), "a disconnection");
+		network.start();
+		try {
+			network.join();
+		} catch (InterruptedException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	/** The server stops while the player is dead: every stack is back in the world, once. */
+	@GameTest
+	public void heldDropsComeBackWhenTheServerStops(GameTestHelper helper) {
+		ServerPlayer player = deadWithHeldDrops(helper);
+		Checkpoints.giveBackAll(helper.getLevel().getServer());
+		checkGivenBack(helper);
+		checkNothingHeld(helper);
+		Checkpoints.forget(player);
+		leave(helper, player);
+		helper.succeed();
+	}
+
+	/** The player changes level with the drops still held: they come back, once. */
+	@GameTest
+	public void heldDropsComeBackWhenThePlayerChangesLevel(GameTestHelper helper) {
+		ServerPlayer player = deadWithHeldDrops(helper);
+		Checkpoints.onLevelChange(player, helper.getLevel(), helper.getLevel());
+		checkCurrent(helper, player, null);
+		checkGivenBack(helper);
+		checkNothingHeld(helper);
+		leave(helper, player);
+		helper.succeed();
+	}
+
+	/** The player respawns in another dimension than the checkpoint's: the drops come back where the death was. */
+	@GameTest
+	public void heldDropsComeBackAfterARespawnInAnotherDimension(GameTestHelper helper) {
+		ServerPlayer player = deadWithHeldDrops(helper);
+		ServerLevel nether = Objects.requireNonNull(helper.getLevel().getServer().getLevel(Level.NETHER));
+		player.setServerLevel(nether);
+		Checkpoints.onRespawn(player, false);
+		player.setServerLevel(helper.getLevel());
+		checkGivenBack(helper);
+		checkNothingHeld(helper);
+		Checkpoints.forget(player);
+		leave(helper, player);
+		helper.succeed();
+	}
+
+	/** The inventory came back with the player, so its drops never do. */
+	@GameTest
+	public void restoredInventoryLeavesNothingHeld(GameTestHelper helper) {
+		ServerPlayer player = deadWithHeldDrops(helper);
+		restore(helper, player, new PortalNetwork());
+		check(helper, player.getInventory().getItem(0).is(Items.DIAMOND) && player.getInventory().getItem(9).is(Items.EMERALD),
+				"the inventory did not come back");
+		checkNothingHeld(helper);
+		Checkpoints.forget(player);
+		checkNothingHeld(helper);
+		leave(helper, player);
+		helper.succeed();
+	}
+
+	/** A checkpoint that restores only the place takes no drop at the death, so none is held or lost by the respawn. */
+	@GameTest
+	public void aDeathWithoutTheInventoryOptionHoldsNothing(GameTestHelper helper) {
+		place(helper, CHECKPOINT).setOptions(restoring(Restore.NONE, false, false));
+		ServerPlayer player = deadWithDrops(helper);
+		check(helper, takeItems(helper, Items.DIAMOND) == 3 && takeItems(helper, Items.EMERALD) == 4, "the death took the drops");
+		checkNothingHeld(helper);
+		restore(helper, player, new PortalNetwork());
+		checkNothingHeld(helper);
+		leave(helper, player);
+		helper.succeed();
+	}
+
+	/** A player who died over a checkpoint that restores the inventory; none of the drops is in the world. */
+	private static ServerPlayer deadWithHeldDrops(GameTestHelper helper) {
+		place(helper, CHECKPOINT).setOptions(restoring(Restore.INVENTORY, false, false));
+		ServerPlayer player = deadWithDrops(helper);
+		check(helper, takeItems(helper, Items.DIAMOND) == 0 && takeItems(helper, Items.EMERALD) == 0, "the death left its drops");
+		return player;
+	}
+
+	/** Kills a player who has the checkpoint and carries 3 diamonds and 4 emeralds. */
+	private static ServerPlayer deadWithDrops(GameTestHelper helper) {
+		ServerPlayer player = playerAt(helper, new BlockPos(5, 3, 5), GameType.SURVIVAL);
+		player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 3));
+		player.getInventory().setItem(9, new ItemStack(Items.EMERALD, 4));
+		set(helper, player, CHECKPOINT);
+		kill(helper, player);
+		check(helper, !player.isAlive() && player.getInventory().isEmpty(), "the player did not die, or kept the items");
+		return player;
+	}
+
+	/** The two stacks of {@link #deadWithDrops} lie by the body, one entity each, free for anybody; takes them. */
+	private static void checkGivenBack(GameTestHelper helper) {
+		Vec3 body = helper.absoluteVec(Vec3.atBottomCenterOf(new BlockPos(5, 3, 5)));
+		AABB around = new AABB(body, body).inflate(3.0);
+		List<ItemEntity> items = helper.getLevel().getEntitiesOfClass(ItemEntity.class, around,
+				item -> item.getItem().is(Items.DIAMOND) || item.getItem().is(Items.EMERALD));
+		check(helper, items.size() == 2 && items.stream().allMatch(item -> item.getOwner() == null && item.hasPickUpDelay()), "back came " + items);
+		int diamonds = takeItems(helper, Items.DIAMOND);
+		int emeralds = takeItems(helper, Items.EMERALD);
+		check(helper, diamonds == 3 && emeralds == 4, "back came " + diamonds + " diamonds and " + emeralds + " emeralds");
+	}
+
+	/** What the stop of the server would give back adds nothing to this test. */
+	private static void checkNothingHeld(GameTestHelper helper) {
+		Checkpoints.giveBackAll(helper.getLevel().getServer());
+		int diamonds = takeItems(helper, Items.DIAMOND);
+		int emeralds = takeItems(helper, Items.EMERALD);
+		check(helper, diamonds == 0 && emeralds == 0, diamonds + " diamonds and " + emeralds + " emeralds were still held");
 	}
 
 	/** Two players die in the same tick side by side; only the one whose checkpoint restores loses the drops. */
