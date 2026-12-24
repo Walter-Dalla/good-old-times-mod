@@ -162,7 +162,7 @@ O original guarda os produtos num mapa sem ordem (`AlleleBeeSpecies.java:21-22`)
 
 ## Flores
 
-Código: `FlowerRule`. Linhas de `Bee.java`, quando não há outro arquivo.
+Código: `FlowerRule` (a regra) e `BeeFlowers` (no mundo). Linhas de `Bee.java`, quando não há outro arquivo.
 
 Cada alelo de flor aceita uma família de blocos e sabe fazer uma coisa para ela crescer (`FlowerProvider*.java`, em `apiculture/`):
 
@@ -178,19 +178,82 @@ Cada alelo de flor aceita uma família de blocos e sabe fazer uma coisa para ela
 
 As idades do fungo (0 a 3) e do trigo (0 a 7) são os metadados da 1.2.5 e têm hoje os mesmos números na propriedade `age` dos dois blocos. Os blocos aceitos são as tags `good-old-times:bee_flowers/<nome>`, com o nome do alelo sem o `flowers_`.
 
+| Tag | Membros |
+|---|---|
+| `vanilla`, `snow` | os 17 de `#minecraft:small_flowers` na 26.4 (`dandelion`, `golden_dandelion`, `poppy`, `blue_orchid`, `allium`, `azure_bluet`, as quatro tulipas, `oxeye_daisy`, `cornflower`, `lily_of_the_valley`, `wither_rose`, `torchflower`, `open_eyeblossom`, `closed_eyeblossom`) e a flor índigo do RedPower, que este mod põe na mesma tag |
+| `nether` | `nether_wart` |
+| `wheat` | `wheat` |
+| `cacti` | `cactus` |
+| `end` | `dragon_egg` |
+| `jungle` | `vine` e `fern` |
+| `mushrooms` | `brown_mushroom` e `red_mushroom` |
+
+As duas primeiras são uma lista, não a tag do jogo: uma flor pequena de outro mod não entra sozinha. A samambaia da 1.2.5 era o mato (*tall grass*) de metadado 2, só a pequena (`FlowerProviderJungle.java:14`); a samambaia grande não existia e não serve.
+
 **Onde ela procura** (`235-274`): uma caixa do tamanho do território ativo, centrada no apiário (metade para cada lado, com divisão de inteiros). Vai primeiro em z, depois em x, depois em y, de baixo para cima, e para na primeira flor. **O canto de onde parte nunca é olhado:** o original anda antes de olhar. No território padrão, de 9 × 3 × 9, são 242 lugares, e o que falta é (-4, -1, -4). Uma flor só nesse canto não serve.
 
-**Como ela planta** (`502-519`), depois dos produtos de um ciclo com flor: o gene de polinização é a chance em 100. Se passa, são até 10 lugares ao acaso na mesma caixa, o canto incluído, e a primeira vez que algo cresce encerra. Com cacto, ovo do dragão, trepadeira ou cogumelo, a primeira tentativa já conta e nada muda.
+**Como ela planta** (`502-519`), depois dos produtos de um ciclo com flor: o gene de polinização é a chance em 100. Se passa, são até 10 lugares ao acaso na mesma caixa, o canto incluído, e a primeira vez que algo cresce encerra. O território é o mesmo da procura. A papoula e o dente-de-leão têm a mesma chance (`FlowerProviderVanilla.java:38-39`), e o chão é só a terra comum ou o bloco de grama (`33-34`): a terra grossa, o podzol e as outras terras de hoje não existiam e não servem. Com cacto, ovo do dragão, trepadeira ou cogumelo, a primeira tentativa já conta e nada muda.
 
 ## Efeitos
 
+Código: `EffectRule` (a regra) e `BeeEffects` (no mundo). Os arquivos são os `AlleleEffect*.java`, em `apiculture/genetics/`; na tabela, só o fim do nome.
+
+O apiário chama o efeito em todo tick de trabalho (`apiculture/MachineApiary.java:178`). Cada efeito conta os seus ticks e age quando completa o intervalo (`AlleleEffectThrottled.java:21-30`).
+
+| Alelo | Intervalo, em ticks | O que faz | Linhas |
+|---|---|---|---|
+| `effect_none`, `effect_festive_easter` | nunca age | nada | `None.java` |
+| `effect_aggressive` | 40 | 4 de dano a tudo o que vive, com a armadura 3, 2, 1 ou 0 | `Aggressive.java:20`, `41-59` |
+| `effect_heroic` | 40 | 2 de dano aos monstros | `Heroic.java:18`, `39-41` |
+| `effect_misanthrope` | 20 | o dano da agressiva, só aos jogadores | `Misanthrope.java:19`, `40-53` |
+| `effect_beatific` | 200 | Regeneração por 100 ticks, que cura 4 de vida, aos jogadores | `Beatific.java:19`, `40-42` |
+| `effect_miasmic` | 50 | 5% de chance por jogador: veneno por 2000 ticks, com a armadura 1400, 800, 400 ou nada | `Miasmic.java:23`, `15`, `44-58` |
+| `effect_exploration` | 40 | 2 de experiência a cada jogador | `Exploration.java:17`, `38-40` |
+| `effect_glacial` | 200 | congela a água | `Glacial.java:17`, `31-55` |
+| `effect_radioactive` | 40 | o dano da agressiva e a destruição de um bloco | `Radioactive.java:20`, `35-74` |
+| `effect_creeper` | 20 | uma explosão no apiário | `Creeper.java:23`, `47-91` |
+| `effect_ignition` | 20 | fogo em tudo o que vive | `Ignition.java:23`, `44-67` |
+
+**A área** é uma caixa do tamanho do território ativo, centrada no apiário como a das flores (`Aggressive.java:35-39`). A da radioativa tem o dobro em cada direção (`Radioactive.java:35`).
+
+**O efeito inativo** só age junto quando os **dois** são combináveis: o radioativo, o creeper e o de ignição (`Bee.java:107-124`). Cada um dos dois tem a sua contagem, que passa de uma rainha para a seguinte; a rainha com `effect_none` ou `effect_festive_easter` ativo zera a do ativo e apaga o pavio aceso (`None.java:15-17`). Por isso uma abelha pura de creeper ou de ignição age **duas vezes** por intervalo.
+
+**A armadura do apicultor** conta de 0 a 4 peças vestidas (`apiculture/ItemArmorApiarist.java:45-64`), as da tag `good-old-times:apiarist_armor`. O jogador com as quatro não sofre dano, veneno, fogo nem provoca a explosão. A chance e a força do creeper e da ignição também mudam:
+
+| Peças | Chance | Fogo, em segundos | Força da explosão |
+|---|---|---|---|
+| 0 | 5% | 500 | 12 |
+| 1 | 3,5% | 350 | 10 |
+| 2 | 2% | 200 | 8 |
+| 3 | 0,5% | 50 | 6 |
+| 4 | nenhuma | nenhum | não provoca |
+
+As linhas são `Ignition.java:14-15` e `50-67` e `Creeper.java:12-13` e `60-77`. O fogo é mesmo em **segundos**: o original entrega o número a um método que os multiplica por 20 (`Ignition.java:67`; `net/minecraft/entity/Entity.java:333-338`, na 1.2.5).
+
+**Dano:** é o genérico do jogo, que ignora a armadura comum tanto na 1.2.5 (`DamageSource.java:19`) quanto hoje (`minecraft:generic`, na tag `bypasses_armor`).
+
+**Beatífica:** o ícone mostra Regeneração **II**. O original dá o nível I, que na 1.2.5 curava 1 de vida a cada 25 ticks (`StatusEffect.java:114-117`, na 1.2.5): 4 em 100 ticks. O nível I de hoje cura a cada 50, só 2; é o II que cura a cada 25.
+
+**Glacial:** 10 lugares ao acaso na área, e cada um que servir congela (`Glacial.java:47-53`). Serve o bloco de água de qualquer nível, a fonte ou a corrente, com ar em cima: o original só olha o id da água assentada (`52`), e na 1.2.5 a corrente que para de se mover fica com esse id (`FlowingLiquidBlock.java:19`). Um bloco apenas alagado (*waterlogged*) não congela. Nada congela se o bioma **do apiário** é morno, quente ou infernal (`31-41`).
+
+**Radioativa:** até 20 lugares ao acaso, e o primeiro bloco que não é ar some, um por vez (`Radioactive.java:62-74`).
+
+- Nada cai, e o que um baú ou uma máquina guarda se perde: a entidade do bloco sai antes dele (`67-69`).
+- A coluna do apiário fica, dele para baixo; o que está acima dele, não (`66`).
+- O original não confere a dureza e apaga até a rocha-mãe. Aqui, o que não se quebra (dureza negativa: rocha-mãe, portais, barreira) fica, e a tentativa passa para outro lugar.
+
+**Creeper:** cada jogador na área tem a sua chance. Quando ela sai, ouve-se o creeper ferido (`Creeper.java:76`; `CreeperEntity.java:103`, na 1.2.5) e o pavio dura dois intervalos, 40 ticks; enquanto queima, ninguém mais é sorteado (`47-50`, `84-91`). A explosão nasce no canto do bloco do apiário, quebra blocos e não põe fogo (`World.java:1615-1617`, na 1.2.5). Com vários jogadores, a força é a do **último** olhado, mesmo que outro a tenha provocado, e um com a armadura completa conta como 12 (`61-63`).
+
 ## Diferenças
 
-São decisões do dono de 2026-12-22, menos a dos biomas das mutações, que é a leitura mais fiel do original.
+São decisões do dono de 2026-12-22, menos a dos biomas das mutações, que é a leitura mais fiel do original, e as três marcadas com **(O)**, que são do orquestrador, de 2026-12-23, à espera da revisão do dono.
 
 - **Chuva no Nether e no End:** as abelhas nunca param por chuva ali. No original, se chovia no mundo normal quando a dimensão carregava, a chuva ficava presa nela.
 - **Biomas sem chuva:** todo bioma em que não chove nem neva dispensa a conferência da chuva. No original, só o deserto e as colinas dele (`Bee.java:189`).
 - **Biomas novos:** os que não existiam na 1.2.5 recebem o clima mais próximo. No original, bioma fora da lista ficava sem abelhas.
 - **Biomas das mutações:** contam os que hoje são o mesmo bioma da 1.2.5 ou uma variedade dele. Nether: os cinco. Floresta: a comum, a de flores, a de bétulas (comum e antiga), a salpicada (`dappled_forest`), a escura e o jardim pálido. Deserto: só o deserto. Planície: a comum e a de girassóis. As colinas da floresta e do deserto não existem mais, e nenhum bioma responde por elas. Ficam de fora, entre outros, a floresta de ventania (`windswept_forest`), o prado (`meadow`), a cerejeira (`cherry_grove`) e a planície nevada (`snowy_plains`).
 - **Flores novas:** a flor comum aceita todas as flores pequenas do jogo atual, mas as abelhas continuam plantando só papoula e dente-de-leão. No original, só essas duas serviam.
+- **Regeneração da abelha beatífica (O):** aparece como nível II, para curar o mesmo que o nível I da 1.2.5.
+- **Blocos da explosão da abelha creeper (O):** cada bloco quebrado cai com chance de 1 dividido pela força, de 8% a 17%, como nas explosões de hoje. No original, 30% (`Explosion.java:154`, na 1.2.5).
+- **Rocha-mãe e radiação (O):** a abelha radioativa não apaga blocos que não se quebram. No original, apaga (`AlleleEffectRadioactive.java:66-71`).
 - **Céu do Nether:** conta sempre como aberto. No original, um bloco opaco posto acima do apiário depois do terreno (pedra luminosa, fortaleza, teto do jogador) parava as abelhas.
