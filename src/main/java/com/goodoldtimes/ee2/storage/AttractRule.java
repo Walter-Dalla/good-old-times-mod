@@ -13,7 +13,7 @@ public final class AttractRule {
 	public static final Params CHEST = new Params(-0.5, 1.25, 2);
 	/**
 	 * Around the block the eyes of the player who carries the bag are in: {@code floor(x), floor(y + 1.62),
-	 * floor(z)} from the position of the feet, sneaking or not. The y of the original's player was the eye.
+	 * floor(z)} from the position of the feet. The y of the original's player was the eye.
 	 */
 	public static final Params BAG = new Params(-0.55, 0.55, 1);
 
