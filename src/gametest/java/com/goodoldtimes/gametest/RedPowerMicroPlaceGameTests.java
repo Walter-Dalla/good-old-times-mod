@@ -191,11 +191,17 @@ public class RedPowerMicroPlaceGameTests {
 		});
 	}
 
+	/** The packet gives its place as a float, and a test may run millions of blocks out, where a float has no eighths. */
+	private static boolean isNear(double sound, double middle) {
+		return Math.abs(sound - middle) < 0.2 + Math.ulp((float) middle);
+	}
+
 	private static void assertPlacingSound(GameTestHelper helper, EmbeddedChannel sent, String material, Direction face, float pitch) {
 		helper.assertTrue(isHost(helper, STONE.relative(face)), "no cover of " + material);
 		Vec3 middle = Vec3.atCenterOf(helper.absolutePos(STONE.relative(face)));
 		List<ClientboundSoundPacket> sounds = sent.outboundMessages().stream().filter(ClientboundSoundPacket.class::isInstance)
-				.map(ClientboundSoundPacket.class::cast).filter(sound -> middle.distanceTo(new Vec3(sound.getX(), sound.getY(), sound.getZ())) < 0.2).toList();
+				.map(ClientboundSoundPacket.class::cast).filter(sound -> isNear(sound.getX(), middle.x) && isNear(sound.getY(), middle.y)
+						&& isNear(sound.getZ(), middle.z)).toList();
 		helper.assertValueEqual(sounds.size(), 1, "sounds of a cover of " + material);
 		ClientboundSoundPacket sound = sounds.getFirst();
 		helper.assertValueEqual(sound.getSound().value().location(), Identifier.withDefaultNamespace("block.stone.place"), "sound of " + material);
