@@ -158,7 +158,15 @@ O limite é 2. **Não passou, e a medida não é válida**: outro processo carre
 | Antes | 64 ms | 193 ms | 3,0 |
 | Depois | 60 ms | 115 ms | 1,9 |
 
-A medida que decide, com a máquina quieta e o limite de 2, ainda não foi refeita **(a verificar no cliente)**.
+A medida que decide, refeita com a máquina quieta e o código final (o limite é 2):
+
+| Medida, desenho por software (llvmpipe), 24/12/2026 | Grades | Microblocos | Razão |
+|---|---|---|---|
+| Quadro, mediana | 37,7 ms | 40,2 ms | 1,07 |
+| Montagem das 49 seções, mediana | 46,6 ms | 96,9 ms | **2,08** |
+| Do preenchimento até tudo montado, mediana | 175 ms | 277 ms | 1,58 |
+
+**Ainda não passou, por pouco.** As rodadas da montagem são firmes (1% e 7% entre a menor e a maior); as de quadro das grades não (49%, com as duas primeiras mais lentas), e só isso já invalida a execução. Os testes de piscar, do item e da quebra passaram nela. A decisão está aberta.
 
 ## Contrato do núcleo
 
