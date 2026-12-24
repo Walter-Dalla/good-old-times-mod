@@ -152,7 +152,7 @@ public final class Checkpoints {
 		ServerTickEvents.END_SERVER_TICK.register(server -> DYING.clear());
 		ServerPlayerEvents.AFTER_RESPAWN.register((before, player, alive) -> onRespawn(player, alive));
 		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register(Checkpoints::onLevelChange);
-		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> forget(handler.getPlayer()));
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> onDisconnect(server, handler.getPlayer().getUUID()));
 		// Before the levels are saved, so the items are in the save.
 		ServerLifecycleEvents.SERVER_STOPPING.register(Checkpoints::giveBackAll);
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
@@ -174,6 +174,22 @@ public final class Checkpoints {
 	/** {@code player} went to another dimension, which forgets the checkpoint. */
 	public static void onLevelChange(ServerPlayer player, ServerLevel origin, ServerLevel destination) {
 		forget(player);
+	}
+
+	/**
+	 * {@code player} left: the checkpoint is gone at once, and the drops held for them return to the world
+	 * on the server thread, as this may be called on the network thread. Until then they stay held, so a
+	 * server that stops first gives them back itself.
+	 */
+	public static void onDisconnect(MinecraftServer server, UUID player) {
+		STORED.remove(player);
+		server.execute(() -> {
+			// A server that is stopping runs the task on the thread that asked for it. And a player already
+			// back with a new checkpoint has had these drops since the respawn: what is held now is of a new death.
+			if (server.isSameThread() && !STORED.containsKey(player)) {
+				giveBack(server, player);
+			}
+		});
 	}
 
 	/** The items that came into the world while {@code player} was dying, and the end of that death. */
@@ -212,7 +228,7 @@ public final class Checkpoints {
 		}
 	}
 
-	/** The inventory of {@code player} will not come back: the drops held for them return to where they lay. */
+	/** The inventory of {@code player} will not come back: the drops held for them return to where they lay. Server thread only. */
 	public static void giveBack(MinecraftServer server, UUID player) {
 		List<Held> held = HELD.remove(player);
 		if (held == null) {

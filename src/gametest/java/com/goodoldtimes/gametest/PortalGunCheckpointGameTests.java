@@ -691,16 +691,75 @@ public class PortalGunCheckpointGameTests {
 		helper.succeed();
 	}
 
-	/** The player leaves from the death screen: the drops come back, once. */
+	/**
+	 * The player leaves from the death screen, which the network thread tells: the checkpoint is gone at
+	 * once, and the drops come back on the server thread, once.
+	 */
 	@GameTest
 	public void heldDropsComeBackWhenThePlayerLeaves(GameTestHelper helper) {
 		ServerPlayer player = deadWithHeldDrops(helper);
-		Checkpoints.forget(player);
+		disconnectOffTheServerThread(helper, player);
+		checkCurrent(helper, player, null);
+		check(helper, takeItems(helper, Items.DIAMOND) == 0 && takeItems(helper, Items.EMERALD) == 0, "the drops came on the network thread");
+		helper.runAfterDelay(2, () -> {
+			checkGivenBack(helper);
+			checkNothingHeld(helper);
+			leave(helper, player);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * The server stops before the drops of a player who left are back: it gives them back itself, and
+	 * what the disconnection left to do adds none.
+	 */
+	@GameTest
+	public void aStopBeforeTheDisconnectionIsDoneGivesTheDropsBackOnce(GameTestHelper helper) {
+		ServerPlayer player = deadWithHeldDrops(helper);
+		disconnectOffTheServerThread(helper, player);
+		Checkpoints.giveBackAll(helper.getLevel().getServer());
 		checkGivenBack(helper);
-		Checkpoints.forget(player);
-		checkNothingHeld(helper);
-		leave(helper, player);
-		helper.succeed();
+		helper.runAfterDelay(2, () -> {
+			check(helper, takeItems(helper, Items.DIAMOND) == 0 && takeItems(helper, Items.EMERALD) == 0, "the drops came twice");
+			leave(helper, player);
+			helper.succeed();
+		});
+	}
+
+	/**
+	 * A player back before the disconnection is done respawns, which gives the drops back, and reaches the
+	 * checkpoint: it stays theirs, and no drop comes twice.
+	 */
+	@GameTest
+	public void aQuickReturnKeepsTheNewCheckpoint(GameTestHelper helper) {
+		ServerPlayer player = deadWithHeldDrops(helper);
+		disconnectOffTheServerThread(helper, player);
+		Checkpoints.onRespawn(player, false);
+		checkGivenBack(helper);
+		// Alive again, with the same UUID, which is all a checkpoint knows of a player.
+		player.setHealth(20.0F);
+		player.getInventory().setItem(0, new ItemStack(Items.DIAMOND, 3));
+		player.getInventory().setItem(9, new ItemStack(Items.EMERALD, 4));
+		set(helper, player, CHECKPOINT);
+		helper.runAfterDelay(2, () -> {
+			checkCurrent(helper, player, CHECKPOINT);
+			Checkpoints.forget(player);
+			checkNothingHeld(helper);
+			leave(helper, player);
+			helper.succeed();
+		});
+	}
+
+	/** Tells {@link Checkpoints} that {@code player} left as the network does, from another thread, and waits for that call only. */
+	private static void disconnectOffTheServerThread(GameTestHelper helper, ServerPlayer player) {
+		MinecraftServer server = helper.getLevel().getServer();
+		Thread network = new Thread(() -> Checkpoints.onDisconnect(server, player.getUUID()), "a disconnection");
+		network.start();
+		try {
+			network.join();
+		} catch (InterruptedException e) {
+			throw new IllegalStateException(e);
+		}
 	}
 
 	/** The server stops while the player is dead: every stack is back in the world, once. */
