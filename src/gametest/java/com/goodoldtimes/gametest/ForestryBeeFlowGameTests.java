@@ -1,9 +1,23 @@
 package com.goodoldtimes.gametest;
 
 import java.util.Arrays;
+import java.util.Comparator;
+import java.util.List;
+import java.util.Objects;
 
+import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.forestry.ApiaryBlockEntity;
+import com.goodoldtimes.forestry.BeeData;
 import com.goodoldtimes.forestry.BeeEffects;
 import com.goodoldtimes.forestry.BeeFlowers;
+import com.goodoldtimes.forestry.BeeTracker;
+import com.goodoldtimes.forestry.CentrifugeBlockEntity;
+import com.goodoldtimes.forestry.ForestryBeeProducts;
+import com.goodoldtimes.forestry.ForestryBees;
+import com.goodoldtimes.forestry.ForestryWorkshop;
+import com.goodoldtimes.forestry.apiculture.ApiaryRule;
+import com.goodoldtimes.forestry.apiculture.BeeRule;
+import com.goodoldtimes.forestry.apiculture.Genome;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -16,6 +30,7 @@ import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.commands.FillBiomeCommand;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityTypes;
@@ -313,6 +328,109 @@ public class ForestryBeeFlowGameTests {
 		check(helper, state[0] == 0 && state[1] == 0, "the fuse still burns: " + Arrays.toString(state));
 		helper.getEntities(EntityTypes.ITEM).forEach(ItemEntity::discard);
 		helper.succeed();
+	}
+
+	/** Ticks the light, the mating, the hopper and the centrifuge take together, with room to spare. */
+	private static final int WHOLE_FLOW_TICKS = 600;
+	/** Cycles given to a chance of about one in eight; all of them miss once in 10^23. */
+	private static final int MANY_CYCLES = 400;
+
+	/**
+	 * What a player does, in the real world of a forest: a hive broken with the scoop, its bees in an apiary with a
+	 * poppy near, and the comb through a hopper into a centrifuge. The mating, the hopper and the centrifuge go at the
+	 * game's own pace; only the cycles of the queen are run at once.
+	 */
+	@GameTest(skyAccess = true, maxTicks = WHOLE_FLOW_TICKS)
+	public void hiveToCentrifuge(GameTestHelper helper) {
+		BlockPos hopper = ForestryBeeKit.APIARY.below();
+		helper.setBiome(Biomes.FOREST);
+		helper.setBlock(hopper.below(), ForestryWorkshop.CENTRIFUGE);
+		CentrifugeBlockEntity centrifuge = helper.getBlockEntity(hopper.below(), CentrifugeBlockEntity.class);
+		helper.setBlock(hopper, Blocks.HOPPER);
+		BlockPos flower = ForestryBeeKit.APIARY.offset(2, 0, -2);
+		helper.setBlock(flower.below(), Blocks.GRASS_BLOCK);
+		helper.setBlock(flower, Blocks.POPPY);
+		ApiaryBlockEntity apiary = ForestryBeeKit.apiary(helper, null);
+		List<ItemStack> bees = forestBeesFromAHive(helper);
+		apiary.setItem(ApiaryRule.QUEEN_SLOT, bees.getFirst());
+		apiary.setItem(ApiaryRule.DRONE_SLOT, bees.getLast());
+		BeeTracker tracker = BeeTracker.get(helper.getLevel());
+		int queens = tracker.queens();
+		helper.startSequence().thenIdle(ForestryBeeKit.LIGHT_TICKS)
+				.thenWaitUntil(() -> check(helper, apiary.getItem(ApiaryRule.QUEEN_SLOT).is(ForestryBees.QUEEN), "still no queen"))
+				.thenExecute(() -> {
+					check(helper, helper.getTick() >= ApiaryRule.BREEDING_TICKS, "mated by tick " + helper.getTick());
+					check(helper, apiary.getItem(ApiaryRule.DRONE_SLOT).isEmpty(), "the drone stayed");
+					check(helper, tracker.queens() > queens, "the queen is not in the record");
+					ForestryBeeKit.atNoon(helper, () -> workUntilAComb(helper, apiary));
+				}).thenWaitUntil(() -> {
+					centrifuge.mj().setStored(centrifuge.mj().capacity());
+					check(helper, centrifuge.countItem(ForestryBeeProducts.BEESWAX) > 0, "no beeswax yet");
+				}).thenExecute(() -> {
+					helper.setBlock(hopper, Blocks.STONE);
+					diesIntoForestBees(helper, apiary, tracker);
+				}).thenSucceed();
+	}
+
+	/**
+	 * Breaks forest hives with a scoop until one gives forest bees, as some have valiant ones. The first of the
+	 * list is a princess and the last a drone.
+	 */
+	private static List<ItemStack> forestBeesFromAHive(GameTestHelper helper) {
+		BlockPos hive = new BlockPos(1, 2, 1);
+		ServerPlayer player = playerAtTheApiary(helper);
+		List<ItemStack> bees = List.of();
+		for (int tries = 0; tries < 50 && (bees.isEmpty() || !species(bees.getFirst()).equals("forest")); tries++) {
+			helper.setBlock(hive, ForestryBees.hive("forest"));
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ForestryBees.SCOOP));
+			boolean broken = player.gameMode.destroyBlock(helper.absolutePos(hive));
+			List<ItemEntity> fallen = helper.getEntities(EntityTypes.ITEM, hive, 2.0);
+			bees = fallen.stream().map(entity -> entity.getItem().copy())
+					.sorted(Comparator.comparing(bee -> !bee.is(ForestryBees.PRINCESS))).toList();
+			fallen.forEach(ItemEntity::discard);
+			if (!broken || bees.size() != 2 || !bees.getFirst().is(ForestryBees.PRINCESS)) {
+				leave(helper, player);
+				throw helper.assertionException(Component.literal("broken " + broken + ", dropped " + bees));
+			}
+		}
+		leave(helper, player);
+		check(helper, species(bees.getFirst()).equals("forest"), "no forest bee out of 50 hives");
+		if (bees.getLast().is(ForestryBees.DRONE)) {
+			return bees;
+		}
+		GoodOldTimes.LOGGER.info("hiveToCentrifuge: the hive gave two princesses, the drone is one of the kit");
+		return List.of(bees.getFirst(), ForestryBeeKit.bee(ForestryBees.DRONE, Genome.template("forest")));
+	}
+
+	private static String species(ItemStack bee) {
+		return Objects.requireNonNull(bee.get(ForestryBees.BEE)).genome().species();
+	}
+
+	/** Whole cycles, with a queen who does not age, until there is a honey comb. */
+	private static void workUntilAComb(GameTestHelper helper, ApiaryBlockEntity apiary) {
+		ItemStack queen = apiary.getItem(ApiaryRule.QUEEN_SLOT).copy();
+		for (int cycle = 0; cycle < MANY_CYCLES && ForestryBeeKit.products(apiary, ForestryBeeProducts.HONEY_COMB) == 0; cycle++) {
+			apiary.setItem(ApiaryRule.QUEEN_SLOT, queen.copy());
+			ForestryBeeKit.ticks(helper, apiary, ApiaryRule.CYCLE_TICKS);
+			ForestryBeeKit.checkStatus(helper, apiary, BeeRule.Status.OK);
+		}
+		check(helper, ForestryBeeKit.products(apiary, ForestryBeeProducts.HONEY_COMB) > 0, "no comb in " + MANY_CYCLES + " cycles");
+	}
+
+	/** The last cycle of the queen the flow made, then her death. */
+	private static void diesIntoForestBees(GameTestHelper helper, ApiaryBlockEntity apiary, BeeTracker tracker) {
+		BeeData queen = Objects.requireNonNull(ForestryBeeKit.beeIn(apiary, ApiaryRule.QUEEN_SLOT));
+		check(helper, queen.mate().isPresent(), "the queen has no mate");
+		apiary.setItem(ApiaryRule.QUEEN_SLOT, ForestryBeeKit.queen(queen.genome(), queen.mate().get(), 1));
+		int princesses = tracker.princesses();
+		int drones = tracker.drones();
+		ForestryBeeKit.atNoon(helper, () -> ForestryBeeKit.ticks(helper, apiary, ApiaryRule.CYCLE_TICKS + 1));
+		check(helper, apiary.getItem(ApiaryRule.QUEEN_SLOT).isEmpty(), "the queen stayed");
+		int born = queen.genome().fertility();
+		check(helper, ForestryBeeKit.products(apiary, ForestryBees.PRINCESS) == 1 && ForestryBeeKit.products(apiary, ForestryBees.DRONE) == born,
+				"young: " + ForestryBeeKit.products(apiary, ForestryBees.PRINCESS) + " and " + ForestryBeeKit.products(apiary, ForestryBees.DRONE));
+		check(helper, tracker.princesses() == princesses + 1 && tracker.drones() == drones + born, "the record of the young");
+		check(helper, tracker.species().contains("forest"), "no forest bee in the record");
 	}
 
 	/** One tick of a pure effect whose count stands at {@code ticks}. */
