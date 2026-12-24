@@ -1,7 +1,9 @@
 package com.goodoldtimes.gametest;
 
 import com.goodoldtimes.redpower.CraftToolItem;
+import com.goodoldtimes.redpower.RedPowerMaterials;
 import com.goodoldtimes.redpower.RedPowerMicro;
+import com.goodoldtimes.redpower.RedPowerPaint;
 import com.goodoldtimes.redpower.RedPowerSaws;
 import com.goodoldtimes.redpower.micro.Micro;
 import com.goodoldtimes.redpower.micro.MicroMaterials;
@@ -170,6 +172,52 @@ public class RedPowerSawGameTests {
 			checkGives(helper, NONE, 2, worn(saw, 10), worn(saw, 10));
 			check(helper, !worn(saw, 10).has(DataComponents.MAX_DAMAGE), saw + " can be repaired");
 		}
+		helper.succeed();
+	}
+
+	/** Four iron strips of 2 eighths around a diamond cover of 2; one piece of another thickness, shape or material spoils it. */
+	@GameTest
+	public void theDrawplateTakesItsPiecesOnly(GameTestHelper helper) {
+		ItemStack strip = piece("strip_2", "iron");
+		ItemStack panel = piece("cover_2", "diamond");
+		checkGives(helper, new ItemStack(RedPowerPaint.DIAMOND_DRAWPLATE), 3, NONE, strip, NONE, strip, panel, strip, NONE, strip, NONE);
+		for (ItemStack wrong : List.of(piece("strip_1", "iron"), piece("strip_4", "iron"), piece("cover_2", "iron"), piece("strip_2", "gold"))) {
+			checkGives(helper, NONE, 3, NONE, wrong, NONE, strip, panel, strip, NONE, strip, NONE);
+		}
+		for (ItemStack wrong : List.of(piece("cover_1", "diamond"), piece("cover_4", "diamond"), piece("cover_2", "iron"))) {
+			checkGives(helper, NONE, 3, NONE, strip, NONE, strip, wrong, strip, NONE, strip, NONE);
+		}
+		helper.succeed();
+	}
+
+	/** A diamond saw, new or worn, gives sixteen wafers and stays with one use less; no other saw does it. */
+	@GameTest
+	public void onlyTheDiamondSawCutsWafers(GameTestHelper helper) {
+		ItemStack boule = new ItemStack(RedPowerMaterials.SILICON_BOULE);
+		for (int damage : new int[] {0, 700}) {
+			ItemStack saw = worn(RedPowerSaws.DIAMOND_HANDSAW, damage);
+			checkGives(helper, new ItemStack(RedPowerMaterials.SILICON_WAFER, 16), 2, boule, saw);
+			List<ItemStack> left = leftBy(helper, 2, boule, saw);
+			check(helper, left.get(0).isEmpty(), "the boule left " + left.get(0));
+			check(helper, ItemStack.matches(left.get(1), worn(RedPowerSaws.DIAMOND_HANDSAW, damage + 1)), "the saw became " + left.get(1));
+		}
+		for (Item saw : List.of(RedPowerSaws.IRON_HANDSAW, RedPowerSaws.RUBY_HANDSAW, RedPowerSaws.EMERALD_HANDSAW, RedPowerSaws.SAPPHIRE_HANDSAW)) {
+			checkGives(helper, NONE, 2, boule, saw(saw));
+		}
+		helper.succeed();
+	}
+
+	/** One thin piece of diamond or iron alone gives its material back; a thicker one does not. */
+	@GameTest
+	public void thinPiecesGiveTheirMaterialBack(GameTestHelper helper) {
+		checkGives(helper, new ItemStack(Items.DIAMOND, 2), 1, piece("cover_2", "diamond"));
+		checkGives(helper, new ItemStack(Items.DIAMOND), 1, piece("cover_1", "diamond"));
+		checkGives(helper, new ItemStack(Items.IRON_INGOT, 2), 1, piece("cover_2", "iron"));
+		checkGives(helper, new ItemStack(Items.IRON_INGOT), 1, piece("cover_1", "iron"));
+		checkGives(helper, NONE, 1, piece("cover_4", "diamond"));
+		checkGives(helper, NONE, 1, piece("cover_1", "gold"));
+		// Two of them are a join, not two ways back.
+		checkGives(helper, piece("cover_2", "diamond"), 2, piece("cover_1", "diamond"), piece("cover_1", "diamond"));
 		helper.succeed();
 	}
 

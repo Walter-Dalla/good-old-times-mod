@@ -1,7 +1,6 @@
 package com.goodoldtimes.redpower;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -46,12 +45,6 @@ class RedPowerPaintDataTest {
 	void theWoolCardIsAColumnOfWirePlanksAndStick() throws IOException {
 		assertShaped("wool_card", List.of("W", "P", "S"),
 				Map.of("W", NS + "fine_iron_wire", "P", "#minecraft:planks", "S", "minecraft:stick"));
-	}
-
-	/** Its recipe takes microblocks, which are not here yet. */
-	@Test
-	void theDrawplateHasNoRecipe() {
-		assertFalse(Files.exists(RECIPES.resolve("diamond_drawplate.json")));
 	}
 
 	@ParameterizedTest

@@ -6,10 +6,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 import org.jspecify.annotations.Nullable;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -30,6 +35,54 @@ class RedPowerCuttingDataTest {
 	@Test
 	void theRecipeOfTheGridHasOnlyItsType() throws IOException {
 		assertEquals(JsonParser.parseString("{\"type\": \"" + NS + "microblock_crafting\"}"), read("microblock_crafting"));
+	}
+
+	/** Iron strips of 2 eighths around a diamond cover of 2. */
+	@Test
+	void theDrawplateIsAPanelOfDiamondAmongStripsOfIron() throws IOException {
+		JsonObject recipe = read("diamond_drawplate");
+		assertEquals("minecraft:crafting_shaped", recipe.get("type").getAsString());
+		List<String> pattern = new ArrayList<>();
+		recipe.getAsJsonArray("pattern").forEach(row -> pattern.add(row.getAsString()));
+		assertEquals(List.of(" I ", "IDI", " I "), pattern);
+		assertEquals(2, recipe.getAsJsonObject("key").size());
+		assertPiece("strip_2", "iron", recipe.getAsJsonObject("key").get("I"));
+		assertPiece("cover_2", "diamond", recipe.getAsJsonObject("key").get("D"));
+		assertResult(recipe, NS + "diamond_drawplate", 1);
+	}
+
+	/** Only the diamond saw, whatever its wear. */
+	@Test
+	void aBouleAndTheDiamondSawGiveSixteenWafers() throws IOException {
+		JsonObject recipe = read("silicon_wafer");
+		assertEquals("minecraft:crafting_shapeless", recipe.get("type").getAsString());
+		List<String> ingredients = new ArrayList<>();
+		recipe.getAsJsonArray("ingredients").forEach(ingredient -> ingredients.add(ingredient.getAsString()));
+		assertEquals(List.of(NS + "silicon_boule", NS + "diamond_handsaw"), ingredients);
+		assertResult(recipe, NS + "silicon_wafer", 16);
+	}
+
+	@ParameterizedTest
+	@CsvSource({"diamonds_from_panel, cover_2, diamond, minecraft:diamond, 2", "diamond_from_cover, cover_1, diamond, minecraft:diamond, 1",
+			"iron_ingots_from_panel, cover_2, iron, minecraft:iron_ingot, 2", "iron_ingot_from_cover, cover_1, iron, minecraft:iron_ingot, 1"})
+	void aThinPieceGivesItsMaterialBack(String file, String shape, String material, String item, int count) throws IOException {
+		JsonObject recipe = read(file);
+		assertEquals("minecraft:crafting_shapeless", recipe.get("type").getAsString());
+		assertEquals(1, recipe.getAsJsonArray("ingredients").size());
+		assertPiece(shape, material, recipe.getAsJsonArray("ingredients").get(0));
+		assertResult(recipe, item, count);
+	}
+
+	private static void assertPiece(String shape, String material, JsonElement ingredient) {
+		assertEquals(JsonParser.parseString("""
+				{"fabric:type": "fabric:components", "base": "good-old-times:microblock",
+				 "components": {"good-old-times:microblock": {"shape": "%s", "material": "%s"}}}""".formatted(shape, material)), ingredient);
+	}
+
+	private static void assertResult(JsonObject recipe, String item, int count) {
+		JsonObject result = recipe.getAsJsonObject("result");
+		assertEquals(item, result.get("id").getAsString());
+		assertEquals(count, result.has("count") ? result.get("count").getAsInt() : 1);
 	}
 
 	/** Neither a cut, nor a turn, nor a join of any number of pieces gives more of the block than it took. */

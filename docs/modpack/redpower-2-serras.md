@@ -52,3 +52,28 @@ G G G
 - **Sem conserto.** Duas serras gastas não se juntam, nem na grade, nem na bigorna, nem no rebolo. O item não tem `minecraft:max_damage`; a barra de desgaste é desenhada por `CraftToolItem`.
 - **Na mão.** A serra é segurada como ferramenta e virada ao contrário, como a vara de pesca: na 1.2.5 as duas pediam o mesmo giro de meia volta (`isFlippedWhenWielded`). O jogo atual dá esse giro à vara com o modelo `item/handheld_rod`, e as serras usam o mesmo.
 - **Conquista.** "Um Corte Mais Fino" (`redpower/saw`) vem de ter uma serra de diamante. No original ela pendia da conquista dos diamantes do jogo (`RedPowerBase.java:300`, `:307`); aqui fica na aba RedPower 2, abaixo da raiz.
+
+## Receitas com microblocos
+
+Fonte: `RedPowerBase.java:347`, `:351-354` e `:361-364`. O original dá cada peça por um número: o byte de cima é a forma e o de baixo, o material (`C/CoverLib.java:116` em diante). A forma sai de `damageToCoverData`, onde os bits a partir do 20 são a família (0 cobertura, 16 tira) e os quatro seguintes, os oitavos. O material sai de `tools/tables/redpower-covers.json`.
+
+| Número | Em hexadecimal | Valor da forma em `damageToCoverData` | Forma | Material |
+|---|---|---|---|---|
+| 5649 | `0x1611` | 22: 16908544 = `0x1020200`, família 16, 2 oitavos | `strip_2` | 17, `iron` |
+| 4115 | `0x1013` | 16: 131328 = `0x20100`, família 0, 2 oitavos | `cover_2` | 19, `diamond` |
+| 19 | `0x0013` | 0: 65536 = `0x10000`, família 0, 1 oitavo | `cover_1` | 19, `diamond` |
+| 4113 | `0x1011` | 16: 131328 = `0x20100`, família 0, 2 oitavos | `cover_2` | 17, `iron` |
+| 17 | `0x0011` | 0: 65536 = `0x10000`, família 0, 1 oitavo | `cover_1` | 17, `iron` |
+
+- **Trefila de Diamante** (`diamond_drawplate`): quatro tiras de ferro de 2 oitavos em cruz, com uma cobertura de diamante de 2 oitavos no meio. Nenhuma outra espessura serve.
+- **Pastilha de Silício** (`silicon_wafer`): um Tarugo de Silício e uma serra de diamante, em qualquer lugar da grade, dão 16. Só a de diamante, com qualquer desgaste; ela fica com um uso a menos.
+- **De volta ao material**, uma peça sozinha na grade:
+
+| Peça | Dá | Arquivo |
+|---|---|---|
+| cobertura de diamante de 2 oitavos | 2 diamantes | `diamonds_from_panel` |
+| cobertura de diamante de 1 oitavo | 1 diamante | `diamond_from_cover` |
+| cobertura de ferro de 2 oitavos | 2 barras de ferro | `iron_ingots_from_panel` |
+| cobertura de ferro de 1 oitavo | 1 barra de ferro | `iron_ingot_from_cover` |
+
+Um bloco cortado em coberturas de 1 oitavo devolve 8 dos 9 diamantes ou barras de que foi feito.
