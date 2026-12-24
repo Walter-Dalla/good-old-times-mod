@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "D": "minecraft:diamond",
+    "M": "good-old-times:dark_matter",
+    "O": "minecraft:obsidian"
+  },
+  "pattern": [
+    "DOD",
+    "MDM",
+    "DOD"
+  ],
+  "result": {
+    "id": "good-old-times:gem_of_eternal_density"
+  }
+}

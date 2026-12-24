@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "good-old-times:iron_band",
+    "M": "good-old-times:dark_matter",
+    "S": "minecraft:string"
+  },
+  "pattern": [
+    "SSS",
+    "MBM",
+    "SSS"
+  ],
+  "result": {
+    "id": "good-old-times:black_hole_band"
+  }
+}

@@ -1,0 +1,96 @@
+# Equivalent Exchange 2: armazenamento
+
+O que o baú alquímico e a bolsa alquímica do Equivalent Exchange 2 (versão 1.4.6.7, a do FTB Retro SSP) fazem com o próprio conteúdo. As regras são as mesmas nos dois e ficam em `com.goodoldtimes.ee2.storage`, sem nenhuma classe do jogo; o baú e a bolsa só as acionam.
+
+## Efeitos
+
+Um efeito fica ligado enquanto o item que o liga está num dos 104 espaços visíveis (`StorageEffects`).
+
+| Item | Repara | Condensa | Atrai |
+|---|---|---|---|
+| Talisman of Repair | sim | | |
+| Gem of Eternal Density | | sim | |
+| Black Hole Band | | | sim |
+| Void Ring | | sim | sim |
+
+- O EMC da condensação fica guardado na gema ou no anel. Com mais de um, vale o último na ordem dos espaços.
+- Toda gema, todo Void Ring e toda Black Hole Band do armazenamento passam ao estado ativo, não só o que guarda o EMC. O talismã não tem estado ativo.
+- Ordem em cada tick: no baú, tampa, reparo, atração e condensação; na bolsa, reparo, condensação e atração.
+
+## Os quatro itens
+
+Por enquanto eles só agem dentro de um baú ou de uma bolsa; o que fazem na mão ou no inventário do jogador chega numa execução posterior. Não empilham. A gema, a Black Hole Band e o Void Ring têm uma segunda textura, que aparece enquanto estão ativos. A tabela que gera registro, nomes, receitas e testes é `tools/tables/ee2-passive.json`.
+
+| Resultado | Receita |
+|---|---|
+| Talisman of Repair | pós de covalência baixa, média e alta numa fileira; linha, papel, linha; os três pós na ordem inversa. A versão espelhada também vale |
+| Gem of Eternal Density | diamante nos quatro cantos; no meio, ou Dark Matter no centro e nos lados com obsidiana em cima e embaixo, ou diamante no centro com Dark Matter em cima e embaixo e obsidiana nos lados |
+| Black Hole Band | uma fileira de linha; Dark Matter, Iron Band, Dark Matter; outra fileira de linha |
+| Void Ring | sem forma: uma Black Hole Band, uma Gem of Eternal Density e duas Red Matter |
+
+Nenhum dos ingredientes fica na bancada. No original, só a pedra filosofal, o Evertide, o Volcanite e três anéis (Harvest, Zero e Arcane) ficam. O Void Ring, portanto, consome o anel e a gema, e o EMC guardado na gema se perde, como no original.
+
+A receita aceita a gema e o anel (Black Hole Band) ativos. O original só os aceitava inativos, e o jogador podia desligá-los. Aqui nada os desliga por enquanto, e exigir os inativos deixaria sem uso na receita um item que já passou por um baú.
+
+## Reparo
+
+A cada 20 ticks, cada item danificado do armazenamento perde 1 ponto de dano, sem gastar nada (`RepairRule`).
+
+- O primeiro reparo vem no 21º tick com o efeito ligado; os seguintes, no 41º, no 61º e assim por diante.
+- Com o efeito desligado o contador para onde está. Ele não é salvo: recomeça do zero quando o armazenamento é carregado.
+- Os itens carregáveis do próprio mod ficam de fora: no original, o "dano" deles era a barra de carga.
+
+## Condensação
+
+Itens baratos viram EMC, e o EMC vira o produto mais caro que ele paga (`CondenseRule`).
+
+A cadeia de produtos, do mais caro ao mais barato:
+
+| Produto | EMC |
+|---|---|
+| Red Matter | 466944 |
+| Dark Matter | 139264 |
+| Diamante | 8192 |
+| Lingote de ouro | 2048 |
+| Lingote de ferro | 256 |
+
+Em cada tick:
+
+1. Os produtos são tentados do mais caro ao mais barato, só enquanto o material mais barato do armazenamento vale menos do que o produto. Um armazenamento só com lingotes de ferro, portanto, não os transforma em ferro.
+2. Para cada produto somam-se os materiais que valem menos do que ele e o EMC já guardado. O primeiro produto que essa soma paga fica com o tick, mesmo que não termine nele.
+3. Até 10 itens são consumidos, um a um, na ordem dos espaços (não do mais barato ao mais caro), e o valor deles vai para o EMC guardado.
+4. Se o EMC guardado já paga o produto e há lugar, uma unidade é feita e o valor é descontado. É no máximo um produto por tick.
+
+Enquanto a soma não paga nem um lingote de ferro, nada é consumido: 10 pedregulhos ficam como estão. Com 300 pedregulhos, o lingote de ferro sai no 26º tick, sobram 4 de EMC guardados e 40 pedregulhos intactos.
+
+Nunca são consumidos: item sem valor, estrela de Klein, Red Matter e bloco que guarda conteúdo.
+
+Com o armazenamento cheio, o consumo continua: até 10 materiais por tick viram EMC guardado, embora nenhum produto saia. Nada se perde; o EMC paga os produtos assim que houver um espaço.
+
+## Atração
+
+Itens caídos no chão e as trouxas de itens (loot balls) voam até o armazenamento e entram nele (`AttractRule`). Orbes de experiência não são atraídos: a bolsa do original os procura, mas o puxão os ignora.
+
+As medidas partem do canto do bloco: o do baú ou, na bolsa, o do bloco em que estão os olhos do jogador que a leva. Os olhos ficam 1,62 bloco acima dos pés, porque no jogo original a altura do jogador era medida ali.
+
+| | Baú | Bolsa |
+|---|---|---|
+| Procura, em cada eixo | -10 a +10 | -10 a +10 |
+| Ponto para onde puxa | +0,5 em cada eixo | +0,5 em cada eixo |
+| Alcance do puxão | 6 blocos | 6 blocos |
+| Caixa de recolher, em cada eixo | -0,5 a +1,25 | -0,55 a +0,55 |
+| Puxões por tick numa loot ball | 2 | 1 |
+
+- O item é recolhido quando a caixa dele, de 0,25 bloco de lado, entra na caixa de recolher: basta o centro estar a menos de 0,125 bloco dela.
+- O puxão soma velocidade ao item, mais forte quanto mais perto, com o limite de 0,12 bloco por tick em cada eixo. A 5 blocos soma cerca de 0,041.
+- No jogo original a posição de um item caído é o centro dele; no atual é a base. A conta usa o centro.
+- A pilha entra inteira no primeiro espaço vazio ou com o mesmo item e lugar para ela toda, o que vier antes. Ela nunca é dividida.
+
+## Correções
+
+Pela decisão do dono de corrigir os defeitos que apagam ou prendem itens, quatro pontos diferem do original:
+
+- **Produto fora da vista.** O original tem 113 espaços e mostra 104; um produto que caísse num dos 9 escondidos se perdia. Aqui o produto só vai para um espaço visível; sem lugar, ele não é feito e o EMC continua guardado.
+- **Pilha que não cabe.** O original apagava o item caído mesmo quando nenhum espaço o recebia. Aqui ele fica no mundo, inteiro.
+- **Item no centro exato.** O puxão do original dividia por zero quando o item estava no ponto exato para onde é puxado. Aqui ele não recebe velocidade nesse caso.
+- **Pilhas que não são iguais.** O original só comparava o item e o dano ao juntar pilhas. Aqui só se juntam pilhas iguais em tudo: um item com nome ou encantamento não se mistura a um simples, nem um produto novo entra numa pilha com nome.

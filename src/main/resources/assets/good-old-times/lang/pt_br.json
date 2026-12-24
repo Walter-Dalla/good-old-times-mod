@@ -1537,5 +1537,9 @@
 	"key.good-old-times.ee2.extra": "EE2: função extra",
 	"key.good-old-times.ee2.charge": "EE2: carregar",
 	"key.good-old-times.ee2.toggle": "EE2: alternar modo",
-	"key.good-old-times.ee2.release": "EE2: liberar carga"
+	"key.good-old-times.ee2.release": "EE2: liberar carga",
+	"item.good-old-times.talisman_of_repair": "Talismã de Reparo",
+	"item.good-old-times.gem_of_eternal_density": "Gema da Densidade Eterna",
+	"item.good-old-times.black_hole_band": "Anel do Buraco Negro",
+	"item.good-old-times.void_ring": "Anel do Vácuo"
 }

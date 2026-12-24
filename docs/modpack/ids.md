@@ -1638,6 +1638,10 @@ Payload da área: `good-old-times:ee2_key` (uma das quatro teclas do Equivalent 
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:talisman_of_repair` | item | `ee2` | ee2-transmutation |
+| `good-old-times:gem_of_eternal_density` | item | `ee2` | ee2-transmutation |
+| `good-old-times:black_hole_band` | item | `ee2` | ee2-transmutation |
+| `good-old-times:void_ring` | item | `ee2` | ee2-transmutation |
 
 ### Equivalent Exchange 2: mesa de transmutação
 
