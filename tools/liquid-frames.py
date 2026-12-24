@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the animated oil textures from the frames the original's own effects paint.
+"""Writes the animated oil and fuel textures from the frames the original's own effects paint.
 
 The original has no image for these liquids: a class per liquid paints the sprite again every tick. This
 tool cuts those classes out of .reference/ into a throwaway folder, compiles them there beside
@@ -56,6 +56,7 @@ SOURCES = {
     CORE + "TextureLiquidsFX.java": 1,  # file -> calls of Math.random() in it
     ENERGY + "TextureOilFX.java": 0,
     ENERGY + "TextureOilFlowFX.java": 1,
+    ENERGY + "TextureFuelFX.java": 0,
 }
 
 # texture -> (effect class, times the frame is repeated on each side). The game's fluid renderer samples the
@@ -63,6 +64,9 @@ SOURCES = {
 OUTPUTS = {
     "block/oil_still.png": ("buildcraft.energy.TextureOilFX", 1),
     "block/oil_flow.png": ("buildcraft.energy.TextureOilFlowFX", 2),
+    "block/fuel_still.png": ("buildcraft.energy.TextureFuelFX", 1),
+    # The original has no flowing fuel (never a block in the world); the game asks for the sprite all the same.
+    "block/fuel_flow.png": ("buildcraft.energy.TextureFuelFX", 2),
 }
 
 
@@ -89,9 +93,9 @@ public class DynamicTexture {{
     put(out, "buildcraft/energy/BuildCraftEnergy.java", """package buildcraft.energy;
 public class BuildCraftEnergy {
   public static class Liquid implements forge.ITextureProvider {
-    public int sprite; public String getTextureFile() { return ""; }
+    public int sprite; public int getSprite(int metadata) { return 0; } public String getTextureFile() { return ""; }
   }
-  public static final Liquid oilStill = new Liquid(), oilMoving = new Liquid();
+  public static final Liquid oilStill = new Liquid(), oilMoving = new Liquid(), fuel = new Liquid();
 }""")
 
 

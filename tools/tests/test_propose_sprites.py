@@ -143,11 +143,12 @@ def tables(options, folder):
 
 
 def todo(options, folder):
-    """`todo` lists what is still drawn: the lamps' glow, not the oil (tools/liquid-frames.py) nor the Portal Gun."""
+    """`todo` lists what is still drawn: the lamps' glow, not the liquids (tools/liquid-frames.py) nor the Portal Gun."""
     need_reference(options)
     printed = run(PROPOSE, "todo", "redpower", "buildcraft", "portalgun", "--rows", "--reference", options.reference)
     lines = printed.splitlines()
-    for path, wanted in (("block/white_lamp_glow.png", 1), ("block/oil_still.png", 0), ("block/oil_flow.png", 0)):
+    for path, wanted in (("block/white_lamp_glow.png", 1), ("block/oil_still.png", 0), ("block/oil_flow.png", 0),
+                         ("block/fuel_still.png", 0), ("block/fuel_flow.png", 0)):
         expect(f"rows of {path}", len([line for line in lines if f" {path} " in line]), wanted)
     expect("line of the portalgun group", [line for line in lines if "portalgun" in line], ["== portalgun: no texture to replace"])
 

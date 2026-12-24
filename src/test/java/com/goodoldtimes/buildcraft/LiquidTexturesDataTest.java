@@ -26,7 +26,7 @@ class LiquidTexturesDataTest {
 	private static final int FRAMES = 32;
 
 	@ParameterizedTest
-	@CsvSource({"oil_still, 16", "oil_flow, 32"})
+	@CsvSource({"oil_still, 16", "oil_flow, 32", "fuel_still, 16", "fuel_flow, 32"})
 	void stripHasThirtyTwoSquareFrames(String name, int side) throws IOException {
 		BufferedImage image = ImageIO.read(TEXTURES.resolve(name + ".png").toFile());
 		assertNotNull(image, name);
@@ -35,7 +35,7 @@ class LiquidTexturesDataTest {
 	}
 
 	@ParameterizedTest
-	@CsvSource({"oil_still", "oil_flow"})
+	@CsvSource({"oil_still", "oil_flow", "fuel_still", "fuel_flow"})
 	void stripPlaysOneFramePerTick(String name) throws IOException {
 		Path path = TEXTURES.resolve(name + ".png.mcmeta");
 		assertTrue(Files.isRegularFile(path), "missing " + path);
