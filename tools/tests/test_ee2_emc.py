@@ -80,7 +80,11 @@ def main():
     for item, listed in LISTED.items():
         check(item + " listed", table[item]["listed"], listed)
     check("no entry left with an original name", [item for item in table if item.startswith("ee2:")], [])
-    check("entries left for a later run", len(awaiting), 13)
+    mapped = json.loads(tool.read(tool.TABLE))["ee2"].values()
+    present = tool.registered()
+    check("entries left for a later run", sorted(awaiting), sorted(item for item in mapped if item not in present))
+    check("an unregistered id is not written", [item for item in awaiting if item in table], [])
+    unregistered(reference, mapped)
     check("keys are sorted", list(table), sorted(table))
     check("one order per entry", len({tuple(entry["order"]) for entry in table.values()}), len(table))
 
@@ -92,6 +96,19 @@ def main():
 
     print("FAILED: %d" % len(failures) if failures else "EMC pack table OK: %d entries" % len(table))
     return 1 if failures else 0
+
+
+def unregistered(reference, mapped):
+    """An entry of the original is written only once the project registers its id."""
+    real, present, torch = tool.registered, tool.registered(), G + "interdiction_torch"
+    try:
+        for what, items, written in (("registered", present | set(mapped), True), ("not registered", present - {torch}, False)):
+            tool.registered = lambda: items
+            entries, awaiting = tool.pack_table(reference, tool.default_jar(reference), json.loads(tool.read(tool.TABLE)))
+            check("a %s id is written" % what, torch in entries, written)
+            check("a %s id waits" % what, torch in awaiting, not written)
+    finally:
+        tool.registered = real
 
 
 def refused(what, reference, curated, old, new):

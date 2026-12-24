@@ -33,7 +33,7 @@ Cinco contas do original leem uma entrada que ainda não foi escrita, e somam ze
 - **Oito valores baixaram.** Receitas da 26.4 rendem mais do que as da 1.2.5, e comprar os ingredientes para vender o produto criaria EMC sem fim: porta de ferro 1536 → 512, porta de carvalho 48 → 16, placa de carvalho 52 → 17, pedregulho musgoso 145 → 9, escada de tijolos 96 → 64, escada de tijolos do Nether 6 → 4, cerca de tijolos do Nether 4 → 3, botão de pedra 2 → 1.
 - **A esmeralda e as seis ferramentas de esmeralda não têm valor.** No pacote, a esmeralda era uma gema do RedPower achada na mina; hoje os aldeões a vendem.
 - **O suporte de poções não tem valor.** O original deu o valor ao bloco, e o item que o jogador segurava era outro, sem entrada.
-- **Entradas à espera.** Treze blocos do original (coletores, relés, condensador, fornalhas, pedestal, tocha e novas) ainda não existem no projeto. A ferramenta lista os seus nomes ao rodar e não os escreve.
+- **Entradas à espera.** Os treze blocos do original (coletores, relés, condensador, fornalhas, pedestal, tocha e novas) já têm o id do projeto na tabela e cada um entra quando o bloco é registrado. Até lá a ferramenta lista o id ao rodar e não o escreve.
 
 ## Itens do projeto sem valor no pacote
 
