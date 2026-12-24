@@ -166,7 +166,7 @@ A medida que decide, com a máquina quieta e o limite de 2, ainda não foi refei
 
 **Um núcleo novo** traz, nos arquivos da sua própria execução:
 
-- um bloco que estende `MicroHostBlock` (com `MicroHostBlock.LIGHT` se a luz muda, e `coreTicker` se o núcleo roda por tique);
+- um bloco que estende `MicroHostBlock`, com `dynamicShape()` e `noOcclusion()` nas propriedades: sem o primeiro, o jogo guarda para sempre a forma que o estado tem sem block entity; sem o segundo, esconde as faces dos vizinhos (e com `MicroHostBlock.LIGHT` se a luz muda, e `coreTicker` se o núcleo roda por tique);
 - uma entidade de bloco que estende `MicroHostBlockEntity` e cria o núcleo em `newCore()`;
 - o núcleo, que implementa `HostCore`;
 - o item, que o coloca com `MicroHostSwap.place` depois de conferir o apoio, e o desenho, registrado com `MicroModels.registerCore`. O blockstate do bloco pede o modelo `good-old-times:microblock`.
@@ -189,7 +189,7 @@ Os testes são de `RedPowerHostGameTests`, e os marcados com (M), de `RedPowerHo
 | 8 | Mira e colisão são listas separadas | `HostCore.aimBoxes`, `collisionBoxes` | `line08AimAndCollisionAreApart` |
 | 9 | O clique, o tempo de quebra, o item e o botão do meio recebem a parte atingida | `HostCore.use`, `destroyTime`, `drops` | `line09TheClickTheTimeAndTheItemAreOfThePart` |
 | 10 | A chave de fenda gira a parte mirada; a cobertura não gira | `Rotatable`, em `MicroHostBlockEntity`; `HostCore.rotate` | `line10TheScrewdriverTurnsThePartAimedAt` |
-| 11 | O redstone é perguntado por lado e por borda, fraco e forte em separado, e o pó pergunta se liga | `HostCore.weakPower`, `strongPower`, `connectsRedstone` | `line11RedstoneIsAskedBySideAndByEdge` |
+| 11 | O redstone é perguntado por lado e por borda, fraco e forte em separado, e o pó pergunta se liga, no servidor e no cliente | `HostCore.weakPower`, `strongPower`, `connectsRedstone` | `line11RedstoneIsAskedBySideAndByEdge` |
 | 12 | Classe de conexão por lado: 0 redstone, 18 cabo, 66 fita | `HostCore.connectClass` | `line12TheClassOfConnectionIsBySide` |
 | 13 | Um núcleo pode ser várias coisas e ter várias redes: cada comportamento é uma interface que ele também implementa, e o vizinho pergunta por ela em `core()`; duas redes iguais se distinguem pelo lado e pela borda | javadoc de `HostCore` | compila em `RedPowerHostKit.TwoNetworksCore` |
 | 14 | O núcleo ouve cada cobertura que entra ou sai e cada aviso ao bloco; as 63 posições em volta são avisadas a cada mudança de cobertura, e a pedido do núcleo | `HostCore.coverChanged`, `neighbourChanged`; `notifyAround` | `line14TheCoreHearsOfTheCoversAndMayTellAround`, `aCoreThatLostTheBlockBelowLeavesTheCovers` |

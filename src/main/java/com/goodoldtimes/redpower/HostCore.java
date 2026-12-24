@@ -18,7 +18,8 @@ import net.minecraft.world.level.storage.ValueOutput;
  *
  * <p><b>A new kind of core</b> brings a block that extends {@link MicroHostBlock}, a block entity that
  * extends {@link MicroHostBlockEntity} and makes the core in {@code newCore()}, and this interface; no class
- * here is edited. Its item places it with {@link MicroHostSwap#place}.
+ * here is edited. The properties of the block have {@code dynamicShape()}, or the game keeps for good the shape that
+ * the state has with no block entity, and {@code noOcclusion()}, or it hides the faces of the blocks around. Its item places it with {@link MicroHostSwap#place}.
  *
  * <p><b>Who owns what.</b> A core belongs to one block entity, given to {@link #attach} before any other hook
  * but {@link #entersCoveredBlock}, {@link #occupied}, {@link #wires}, {@link #jacket}, {@link #acceptsCover},
@@ -28,8 +29,9 @@ import net.minecraft.world.level.storage.ValueOutput;
  * changes its boxes, its light or its drawing calls it.
  *
  * <p><b>Where it runs.</b> On the server's thread, or the client's for what both ask: the boxes,
- * {@link #destroyTime}, {@link #maxRotation}, {@link #use}, {@link #renderData}, {@link #load}. The notices, the
- * redstone and {@link #tick} are the server's alone.
+ * {@link #destroyTime}, {@link #maxRotation}, {@link #use}, {@link #renderData}, {@link #load} and
+ * {@link #connectsRedstone}, by which the client too turns the dust. The notices, the signals and {@link #tick} are the
+ * server's alone.
  *
  * <p><b>More than one behaviour.</b> A core may be several things at once: a redstone tube is a tube and a wire.
  * Each behaviour is an interface of its own that the core also implements, and a neighbour asks
@@ -150,7 +152,7 @@ public interface HostCore {
 	/** As {@link #weakPower}, the signal that goes through a solid block. */
 	int strongPower(Direction side, int edge);
 
-	/** Whether the game's dust beside this side of the block turns to it. */
+	/** Whether the game's dust beside this side of the block turns to it. Asked on both sides: answer from what {@link #save} sends. */
 	boolean connectsRedstone(Direction side);
 
 	/** What connects to a side: {@link #REDSTONE}, {@link #CABLE}, {@link #RIBBON} or a number of the family's own. */
