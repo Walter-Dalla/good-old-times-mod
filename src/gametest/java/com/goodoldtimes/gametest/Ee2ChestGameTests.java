@@ -312,12 +312,29 @@ public class Ee2ChestGameTests {
 			item.setDeltaMovement(Vec3.ZERO);
 		});
 		helper.runAfterDelay(9, () -> check(helper, item.getDeltaMovement().equals(Vec3.ZERO), "the band pulls after it was taken out"));
+		// The two ways of the game to take content out without telling the chest.
+		helper.runAfterDelay(10, () -> chest.setItem(0, new ItemStack(Ee2Passive.BLACK_HOLE_BAND)));
+		helper.runAfterDelay(12, () -> {
+			check(helper, item.getDeltaMovement().y < 0, "the band does not pull again");
+			chest.removeItemNoUpdate(0);
+			item.setDeltaMovement(Vec3.ZERO);
+		});
+		helper.runAfterDelay(14, () -> check(helper, item.getDeltaMovement().equals(Vec3.ZERO), "the band pulls after removeItemNoUpdate"));
 		helper.runAfterDelay(30, () -> {
 			check(helper, chest.getItem(LAST).getDamageValue() == 9, "damage with the talisman: " + chest.getItem(LAST).getDamageValue());
 			chest.removeItem(1, 1);
 		});
 		helper.runAfterDelay(75, () -> {
 			check(helper, chest.getItem(LAST).getDamageValue() == 9, "damage without the talisman: " + chest.getItem(LAST).getDamageValue());
+			chest.setItem(0, new ItemStack(Ee2Passive.BLACK_HOLE_BAND));
+		});
+		helper.runAfterDelay(77, () -> {
+			check(helper, item.getDeltaMovement().y < 0, "the band does not pull a third time");
+			chest.clearContent();
+			item.setDeltaMovement(Vec3.ZERO);
+		});
+		helper.runAfterDelay(79, () -> {
+			check(helper, item.getDeltaMovement().equals(Vec3.ZERO), "a cleared chest pulls");
 			helper.succeed();
 		});
 	}
