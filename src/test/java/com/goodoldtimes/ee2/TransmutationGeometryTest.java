@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import org.junit.jupiter.api.Test;
 
@@ -36,6 +37,28 @@ class TransmutationGeometryTest {
 		assertEquals(List.of(228, 202), List.of(TransmutationGeometry.WIDTH, TransmutationGeometry.HEIGHT));
 		assertEquals(List.of(35, 123, 181, 18), List.of(TransmutationGeometry.INVENTORY_X, TransmutationGeometry.INVENTORY_Y,
 				TransmutationGeometry.HOTBAR_Y, TransmutationGeometry.SLOT_STEP));
+	}
+
+	/** {@code GuiTransmutation.java:25-35}. */
+	@Test
+	void theLabelsAreWhereTheOriginalWritesThem() {
+		assertEquals(new Position(28, 6), TransmutationGeometry.TITLE);
+		assertEquals(new Position(110, 6), TransmutationGeometry.LOCK);
+		assertEquals(new Position(6, 106), TransmutationGeometry.ENERGY);
+		assertEquals(new Position(98, 36), TransmutationGeometry.learned(0, 8));
+	}
+
+	/** {@code GuiTransmutation.java:36-44}: the last of the eight is 2 pixels further right than its step. */
+	@Test
+	void theLearnedWordGoesDownwards() {
+		assertEquals(List.of(new Position(98, 36), new Position(99, 44), new Position(100, 52), new Position(101, 60),
+				new Position(102, 68), new Position(103, 76), new Position(104, 84), new Position(107, 92)), learned(8));
+		assertEquals(List.of(new Position(98, 36), new Position(99, 44), new Position(100, 52), new Position(101, 60),
+				new Position(104, 68)), learned(5));
+	}
+
+	private static List<Position> learned(int length) {
+		return IntStream.range(0, length).mapToObj(index -> TransmutationGeometry.learned(index, length)).toList();
 	}
 
 	@Test

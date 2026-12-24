@@ -1663,6 +1663,8 @@ Dados salvos do mundo, fora da tabela: `good-old-times:ee2_transmutation` (a ene
 
 Componente de dados da pedra, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:ee2_stone_ready` (o tempo do jogo a partir do qual ela pode ser usada de novo; ausente, já pode; `Ee2Stone.READY`), pacote `ee2`, execução ee2-transmutation.
 
+Entidade da área: `good-old-times:philosopher_essence` (o projétil que transmuta criaturas, não salvo com o mundo; `Ee2Stone.PHILOSOPHER_ESSENCE`), pacote `ee2`, execução ee2-transmutation.
+
 ### Equivalent Exchange 2: baú alquímico
 
 | Id | Tipo | Pacote | Execução |
@@ -1676,3 +1678,24 @@ Componente de dados da pedra, fora da tabela pelo mesmo motivo dos do laser: `go
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:white_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:orange_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:magenta_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:light_blue_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:yellow_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:lime_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:pink_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:gray_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:light_gray_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:cyan_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:purple_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:blue_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:brown_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:green_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:red_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:black_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:loot_ball` | item | `ee2` | ee2-transmutation |
+
+Dado salvo com o mundo, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:ee2_alchemy_bags` (o conteúdo das bolsas alquímicas, por jogador e cor; `AlchemyBagState`), pacote `ee2`, execução ee2-transmutation.
+
+Tipo de entidade: `good-old-times:loot_ball` (`Ee2Bag.LOOT_BALL_ENTITY`). Componente de dados do item `loot_ball`: `good-old-times:ee2_loot` (a lista das pilhas que ele carrega; `Ee2Bag.LOOT`). Ambos: pacote `ee2`, execução ee2-transmutation.

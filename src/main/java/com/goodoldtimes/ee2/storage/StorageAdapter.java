@@ -10,6 +10,8 @@ import com.goodoldtimes.ee2.Ee2Emc;
 import com.goodoldtimes.ee2.Ee2KeyItem;
 import com.goodoldtimes.ee2.Ee2Materials;
 import com.goodoldtimes.ee2.KleinStarItem;
+import com.goodoldtimes.ee2.LootBallEntity;
+import com.goodoldtimes.ee2.LootBallItem;
 import com.goodoldtimes.ee2.storage.AttractRule.Params;
 import com.goodoldtimes.ee2.storage.AttractRule.Piece;
 import com.goodoldtimes.ee2.storage.CondenseRule.Eaten;
@@ -107,8 +109,9 @@ public final class StorageAdapter {
 	}
 
 	/**
-	 * One tick of attraction ({@link AttractRule}): the dropped items in reach gain speed towards the storage, and
-	 * those that touch the grab box go in. A stack that no slot takes whole stays in the world.
+	 * One tick of attraction ({@link AttractRule}): the dropped items and the loot balls in reach gain speed towards
+	 * the storage, and those that touch the grab box go in, a loot ball stack by stack. A stack that no slot takes
+	 * whole stays in the world, or in its ball.
 	 *
 	 * @param corner the lowest corner of the block the storage is in, from which {@code params} measures
 	 */
@@ -116,11 +119,43 @@ public final class StorageAdapter {
 		AABB search = new AABB(corner.add(Params.SEARCH_MIN, Params.SEARCH_MIN, Params.SEARCH_MIN),
 				corner.add(Params.SEARCH_MAX, Params.SEARCH_MAX, Params.SEARCH_MAX));
 		List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, search, ItemEntity::isAlive);
+		List<LootBallEntity> balls = level.getEntitiesOfClass(LootBallEntity.class, search, LootBallEntity::isAlive);
 		for (ItemEntity item : items) {
 			pull(item, corner, params);
 		}
+		for (LootBallEntity ball : balls) {
+			for (int i = 0; i < params.lootBallPulls(); i++) {
+				if (pull(ball, corner, params)) {
+					ball.markPulled();
+				}
+			}
+		}
+		// As in the original: the chest empties the loot balls before it takes the items, the bag after.
+		if (params == AttractRule.CHEST) {
+			emptyBalls(balls, corner, storage, params);
+			takeItems(items, corner, storage, params);
+		} else {
+			takeItems(items, corner, storage, params);
+			emptyBalls(balls, corner, storage, params);
+		}
+	}
+
+	private static void emptyBalls(List<LootBallEntity> balls, Vec3 corner, Container storage, Params params) {
+		for (LootBallEntity ball : balls) {
+			if (touches(ball, corner, params)) {
+				ball.empty(stack -> absorb(storage, stack));
+			}
+		}
+	}
+
+	private static void takeItems(List<ItemEntity> items, Vec3 corner, Container storage, Params params) {
 		for (ItemEntity item : items) {
-			if (touches(item, corner, params)) {
+			if (!touches(item, corner, params)) {
+				continue;
+			}
+			if (item.getItem().getItem() instanceof LootBallItem) {
+				unpack(item, storage);
+			} else {
 				ItemStack stack = item.getItem().copy();
 				if (absorb(storage, stack)) {
 					item.discard();
@@ -131,9 +166,28 @@ public final class StorageAdapter {
 		}
 	}
 
+	/** Takes in what a loot ball lying as an item holds; with stacks left over it stays, with those. */
+	private static void unpack(ItemEntity item, Container storage) {
+		List<ItemStack> contents = LootBallItem.contents(item.getItem());
+		int before = count(contents);
+		contents.forEach(stack -> absorb(storage, stack));
+		if (contents.stream().allMatch(ItemStack::isEmpty)) {
+			item.discard();
+		} else if (count(contents) != before) { // a stack set again is sent again to every player near
+			ItemStack ball = item.getItem().copy();
+			LootBallItem.setContents(ball, contents);
+			item.setItem(ball);
+		}
+	}
+
+	private static int count(List<ItemStack> stacks) {
+		return stacks.stream().mapToInt(ItemStack::getCount).sum();
+	}
+
 	/**
 	 * Puts a stack in the first slot that takes it whole ({@link AttractRule#fit}). A stack is split only when it is
-	 * larger than a slot can ever hold: then what is over stays in {@code stack}.
+	 * larger than a slot can ever hold: then what is over stays in {@code stack}. What the storage refuses
+	 * ({@link Container#canPlaceItem}) stays out.
 	 *
 	 * @param stack the caller's; emptied when it goes in, untouched when no slot takes it
 	 * @return whether nothing is left of it
@@ -144,7 +198,7 @@ public final class StorageAdapter {
 			int most = storage.getMaxStackSize(stack);
 			int slot = AttractRule.fit(slots(storage, visible, held -> full(storage, visible, held)),
 					new Piece(mergeKey(storage, visible, stack), Math.min(stack.getCount(), most), most), visible);
-			if (slot < 0) {
+			if (slot < 0 || !storage.canPlaceItem(slot, stack)) {
 				return false;
 			}
 			place(storage, slot, stack.split(most));
@@ -152,13 +206,15 @@ public final class StorageAdapter {
 		return true;
 	}
 
-	private static void pull(Entity entity, Vec3 corner, Params params) {
+	/** Whether the entity was in reach. */
+	private static boolean pull(Entity entity, Vec3 corner, Params params) {
 		Vec3 offset = entity.getBoundingBox().getCenter().subtract(corner);
 		AttractRule.Vec speed = params.pull(offset.x, offset.y, offset.z);
 		if (speed != null) {
 			entity.addDeltaMovement(speed.x(), speed.y(), speed.z());
 			entity.needsSync = true;
 		}
+		return speed != null;
 	}
 
 	private static boolean touches(Entity entity, Vec3 corner, Params params) {

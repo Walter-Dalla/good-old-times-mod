@@ -86,7 +86,11 @@ final class Ee2ChestData {
 		}
 	}
 
-	/** The block's model has only its particle: the chest is drawn by its renderer. The item is a cube with the chest's faces. */
+	/**
+	 * The block's model has only its particle: the chest is drawn by its renderer. The item is a full cube, as in the
+	 * original, which never drew the chest's shape in a slot or in the hand: the front, the top, and the side on every
+	 * other face, the bottom included.
+	 */
 	static final class Models extends FabricModelProvider {
 		Models(FabricPackOutput output) {
 			super(output);
@@ -96,10 +100,12 @@ final class Ee2ChestData {
 		public void generateBlockStateModels(BlockModelGenerators generators) {
 			Block chest = Ee2Chest.ALCHEMICAL_CHEST;
 			TextureMapping particle = new TextureMapping().put(TextureSlot.PARTICLE, TextureMapping.getBlockTexture(chest, "_side"));
+			TextureMapping cube = TextureMapping.orientableCubeOnlyTop(chest)
+					.put(TextureSlot.BOTTOM, TextureMapping.getBlockTexture(chest, "_side"));
 			generators.blockStateOutput.accept(BlockModelGenerators.createSimpleBlock(chest,
 					BlockModelGenerators.plainVariant(ModelTemplates.PARTICLE_ONLY.create(chest, particle, generators.modelOutput))));
-			generators.registerSimpleItemModel(chest, ModelTemplates.CUBE_ORIENTABLE.createWithSuffix(chest, "_item",
-					TextureMapping.orientableCubeOnlyTop(chest), generators.modelOutput));
+			generators.registerSimpleItemModel(chest, ModelTemplates.CUBE_ORIENTABLE_TOP_BOTTOM.createWithSuffix(chest, "_item",
+					cube, generators.modelOutput));
 		}
 
 		@Override

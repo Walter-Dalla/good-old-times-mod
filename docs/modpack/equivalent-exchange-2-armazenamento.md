@@ -115,3 +115,50 @@ Pela decisão do dono de corrigir os defeitos que apagam ou prendem itens, seis 
 - **Pilhas que não são iguais.** O original só comparava o item e o dano ao juntar pilhas. Aqui só se juntam pilhas iguais em tudo: um item com nome ou encantamento não se mistura a um simples, nem um produto novo entra numa pilha com nome.
 - **Pilha maior que um espaço.** O original cortava a pilha no tamanho máximo e apagava o resto. Aqui entra o que cabe, e o resto continua no mundo.
 - **Atração depois de recarregar.** O original não salvava que a atração estava ligada: depois de recarregar o mundo, o baú só voltava a atrair quando o conteúdo mudasse. Aqui ela volta sozinha.
+
+## Bolsa alquímica
+
+São 16 bolsas, uma por cor de corante (`AlchemyBagItem`, tabela `tools/tables/ee2-bags.json`). Cada uma abre 104 espaços iguais aos do baú, na mesma tela.
+
+- **De quem é o conteúdo:** do jogador e da cor, não do item. Todas as bolsas vermelhas de um jogador mostram o mesmo conteúdo; a bolsa vermelha de outro jogador mostra o dele. Perder, dar ou destruir a bolsa não mexe no conteúdo: basta fazer outra da mesma cor (`AlchemyBagState`, salvo com o mundo).
+- **Abrir:** clique direito, no ar ou num bloco que não faça nada por si, ou a tecla de função extra com a bolsa na mão. O título é o nome da bolsa.
+- **Fechar sozinha:** a tela fecha quando o jogador deixa de levar uma bolsa daquela cor; a que está no cursor conta. No original ela nunca fechava. Quem morre com a tela aberta só a fecha ao renascer, e a pilha que estava no cursor cai no mundo.
+- **Receita:** três pós de covalência alta; lã da cor, baú alquímico, lã da cor; três lãs da cor.
+- **Trocar de cor:** qualquer bolsa e um corante dão a bolsa da cor do corante. O conteúdo não vai junto: o da cor antiga continua guardado com ela, e a bolsa nova mostra o que o jogador já tinha na cor nova. O nome dado à bolsa se perde, como no original.
+- Não empilha.
+- **Correção: a bolsa recusa bolsas da própria cor.** O original aceitava, e como a tela nunca fechava o jogador a tirava de volta. Aqui a tela fecha sem uma bolsa da cor, e a última guardada em si mesma só se recuperaria com outra. Por isso nem clique, nem shift-clique, nem troca com a barra rápida ou com a outra mão, nem a atração a põem lá dentro: ela fica onde estava. Bolsas de outras cores entram normalmente. Uma que já esteja lá dentro pode ser tirada.
+
+### Efeitos da bolsa
+
+O conteúdo só trabalha enquanto uma bolsa daquela cor está no inventário do jogador, com a tela aberta ou fechada (`ItemAlchemyBag.java:73-89` do original). Uma bolsa guardada num baú, caída no chão ou presa no cursor não faz nada.
+
+- **Ordem em cada tick** (`AlchemyBagData.java:42-92`): reparo, condensação, atração. As regras são as das seções acima; muda só a ordem em relação ao baú.
+- **Duas bolsas da mesma cor** no inventário fazem tudo duas vezes por tick, sobre o mesmo conteúdo: repara no dobro do ritmo, condensa até 20 materiais e puxa com o dobro da força. O original é assim, porque cada bolsa roda a sequência inteira.
+- **Uma cor atrai por vez.** Entre as cores que o jogador leva e que têm uma Black Hole Band ou um Void Ring dentro, só a primeira na ordem dos corantes (branca, laranja, magenta…) atrai. As outras continuam a reparar e a condensar.
+- **O que não cabe** inteiro em nenhum espaço fica no mundo. O original apagava o item (`AlchemyBagData.java:594-595`).
+- **Orbes de experiência** não são puxados: o original os procura (`:518-532`), mas o puxão os ignora (`:535-536`).
+- O contador do reparo é do conteúdo, não do item, e não é salvo.
+- Um espectador não atrai nada.
+
+## Loot ball
+
+Uma loot ball é uma trouxa de itens caídos: em vez de muitos itens no chão, uma entidade só (`LootBallEntity`), ou um item só (`LootBallItem`), com a lista das pilhas dentro. Nada a cria no jogo por enquanto; as ferramentas de uma execução posterior a criam. O item não aparece em nenhuma aba criativa, como no original.
+
+**A entidade** (`EntityLootBall.java` do original):
+
+- Mede 0,25 bloco de lado e é desenhada como um quadrado de 0,5 bloco virado para a câmera, com a figura inteira, sem girar nem balançar.
+- Nasce com um pequeno salto (0,2 para cima e até 0,1 para cada lado). Cai 0,04 por tick; o atrito é 0,98 no ar e, no chão, o do bloco vezes 0,98.
+- Não sofre dano. Some, com o que ainda tiver, ao completar 12000 ticks.
+- O jogador que a toca recebe cada pilha que cabe inteira num espaço só (vazio, ou com o mesmo item e lugar para todas), com o som de pegar item a volume 0,2. O resto fica na bola, que só some vazia.
+- Um baú ou uma bolsa que atrai a puxa e, quando ela toca a caixa de recolher, guarda pilha por pilha, com a mesma regra dos itens caídos. Se os dois estão ao alcance, o baú esvazia as bolas antes de recolher os itens, e a bolsa faz o contrário, como no original.
+- Ela não se junta a outras nem passa pelas mochilas do Forestry.
+
+**O item** guarda a lista no componente `good-old-times:ee2_loot`. Ao entrar no inventário de um jogador ele se desfaz: cada pilha é oferecida às mochilas do Forestry, depois vai para o inventário, e o que não cabe cai no mundo. O jogo não avisa quando um item é pego, então isso acontece no primeiro tick do item no inventário. Uma mochila que receba a própria bola a guarda fechada; ela se desfaz quando for para o inventário, e nada se perde. Se a bola cai perto de um baú ou de uma bolsa que atrai, a lista entra no armazenamento pilha por pilha.
+
+Três defeitos do original que apagavam ou prendiam itens foram corrigidos:
+
+- **Bola meio vazia ao recarregar.** O original criava tantos lugares quantas pilhas havia e perdia as que estavam depois disso. Aqui a lista inteira é salva.
+- **Bola puxada por um armazenamento cheio.** No original, o primeiro puxão a marcava para sempre, e nenhum jogador podia mais pegá-la. Aqui a marca vale só no tick do puxão, e nem isso depois que o armazenamento tocou a bola e não conseguiu esvaziá-la.
+- **Item de loot ball recolhido por um armazenamento cheio.** O original apagava o que não cabia. Aqui o resto continua no item.
+
+Quem esvazia a bola tira as pilhas da lista antes de entregá-las: dois que a toquem no mesmo tick não recebem a mesma pilha.

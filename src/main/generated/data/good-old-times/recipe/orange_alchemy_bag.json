@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "good-old-times:alchemical_chest",
+    "H": "good-old-times:high_covalence_dust",
+    "W": "minecraft:orange_wool"
+  },
+  "pattern": [
+    "HHH",
+    "WCW",
+    "WWW"
+  ],
+  "result": {
+    "id": "good-old-times:orange_alchemy_bag"
+  }
+}

@@ -55,6 +55,18 @@ class Ee2ChestDataTest {
 		assertTrue(Files.isRegularFile(RESOURCES.resolve("textures/" + particle.substring(particle.indexOf(':') + 1) + ".png")), particle);
 	}
 
+	/** The full cube of mod_EE.java:510-542, with the faces of TileAlchChest.java:812-818; the game's parent puts "side" on the other three. */
+	@Test
+	void theItemIsACubeWithTheSideUnderneath() throws IOException {
+		assertEquals(JsonParser.parseString("{\"type\": \"minecraft:model\", \"model\": \"good-old-times:block/alchemical_chest_item\"}"),
+				read(ASSETS.resolve("items/alchemical_chest.json")).get("model"));
+		JsonObject model = read(ASSETS.resolve("models/block/alchemical_chest_item.json"));
+		assertEquals("minecraft:block/orientable_with_bottom", model.get("parent").getAsString());
+		assertEquals(JsonParser.parseString("""
+				{"front": "good-old-times:block/alchemical_chest_front", "top": "good-old-times:block/alchemical_chest_top",
+				"side": "good-old-times:block/alchemical_chest_side", "bottom": "good-old-times:block/alchemical_chest_side"}"""), model.get("textures"));
+	}
+
 	private static JsonObject read(Path file) throws IOException {
 		assertTrue(Files.isRegularFile(file), "missing " + file);
 		return JsonParser.parseString(Files.readString(file)).getAsJsonObject();

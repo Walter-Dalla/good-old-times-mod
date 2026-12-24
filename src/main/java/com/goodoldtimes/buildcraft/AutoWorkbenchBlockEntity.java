@@ -43,7 +43,7 @@ public class AutoWorkbenchBlockEntity extends BlockEntity implements WoodSpecial
 	/** Columns and rows of the pattern grid. */
 	public static final int GRID_SIDE = 3;
 
-	/** Item facts the rule asks: stack size and the crafting remainder of one item. */
+	/** Item facts the rule asks: stack size and the crafting remainder of one item, which may depend on its wear. */
 	private static final AutoWorkbenchRule.Items<ItemVariant> ITEMS = new AutoWorkbenchRule.Items<>() {
 		@Override
 		public int maxStack(ItemVariant item) {
@@ -52,7 +52,7 @@ public class AutoWorkbenchBlockEntity extends BlockEntity implements WoodSpecial
 
 		@Override
 		public @Nullable ItemVariant remainder(ItemVariant item) {
-			ItemStackTemplate remainder = item.getItem().getCraftingRemainder();
+			ItemStackTemplate remainder = item.toStack().getCraftingRemainder();
 			if (remainder == null) {
 				return null;
 			}
