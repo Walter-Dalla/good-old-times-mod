@@ -22,6 +22,9 @@ import com.goodoldtimes.redpower.micro.MicroMaterials;
 import com.mojang.serialization.MapCodec;
 
 import net.fabricmc.fabric.api.client.model.loading.v1.CustomUnbakedBlockStateModel;
+import net.fabricmc.fabric.api.client.renderer.v1.Renderer;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.Mesh;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableMesh;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
 
@@ -58,6 +61,9 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
  */
 public final class MicroModels {
 	private static final int FACES = 6;
+
+	/** Different blocks kept ready to draw, at most: past it, they are all made again. */
+	private static final int MOST_READY = 4096;
 
 	private static volatile boolean shrink = true;
 
@@ -168,9 +174,33 @@ public final class MicroModels {
 		return Minecraft.getInstance().getModelManager().getBlockStateModelSet().missingModel().particleMaterial();
 	}
 
+	/** What a combination of parts draws. */
+	private record Ready(Mesh mesh, int flags) {
+	}
+
 	/** Reads only the block entity's data, so it draws at any position; without it, nothing. */
 	private static final class BlockModel implements BlockStateModel {
 		private final Sprites sprites = new Sprites();
+		/** By parts; shared by the threads that build sections, and gone with this model at a reload of the resources. */
+		private final Map<SortedMap<Integer, MicroPart>, Ready> ready = new ConcurrentHashMap<>();
+
+		private Ready ready(SortedMap<Integer, MicroPart> parts) {
+			Ready known = ready.get(parts);
+			if (known == null) {
+				known = new Ready(mesh(parts), parts.values().stream().anyMatch(MicroModels::isTransparent) ? BakedQuad.FLAG_TRANSLUCENT : 0);
+				if (ready.size() >= MOST_READY) {
+					ready.clear();
+				}
+				ready.put(parts, known);
+			}
+			return known;
+		}
+
+		private Mesh mesh(SortedMap<Integer, MicroPart> parts) {
+			MutableMesh mesh = Renderer.get().mutableMesh();
+			emitParts(mesh.emitter(), parts, sprites);
+			return mesh.immutableCopy();
+		}
 
 		private static @Nullable SortedMap<Integer, MicroPart> parts(BlockAndTintGetter level, BlockPos pos) {
 			return level.getBlockEntityRenderData(pos) instanceof MicroHostBlockEntity.RenderData data ? data.parts() : null;
@@ -180,7 +210,12 @@ public final class MicroModels {
 		public void emitQuads(QuadEmitter out, BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random,
 				Predicate<@Nullable Direction> cull) {
 			SortedMap<Integer, MicroPart> parts = parts(level, pos);
-			if (parts != null) {
+			if (parts == null) {
+				return;
+			}
+			if (shrink) {
+				ready(parts).mesh.outputTo(out);
+			} else {
 				emitParts(out, parts, sprites);
 			}
 		}
@@ -206,7 +241,7 @@ public final class MicroModels {
 		@Override
 		public int materialFlags(BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random) {
 			SortedMap<Integer, MicroPart> parts = parts(level, pos);
-			return parts != null && parts.values().stream().anyMatch(MicroModels::isTransparent) ? BakedQuad.FLAG_TRANSLUCENT : 0;
+			return parts == null ? 0 : ready(parts).flags;
 		}
 
 		@Override

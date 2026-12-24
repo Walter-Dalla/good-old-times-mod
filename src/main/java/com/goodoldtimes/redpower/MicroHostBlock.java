@@ -30,6 +30,12 @@ public class MicroHostBlock extends BaseEntityBlock {
 		return level.getBlockEntity(pos) instanceof MicroHostBlockEntity host ? host.collisionShape() : Shapes.empty();
 	}
 
+	/** Asked for every face shaded near this block: the block entity knows the answer already. */
+	@Override
+	protected boolean isCollisionShapeFullBlock(BlockState state, BlockGetter level, BlockPos pos) {
+		return level.getBlockEntity(pos) instanceof MicroHostBlockEntity host && host.fillsBlock();
+	}
+
 	/** Light passes, whatever the parts are: the state does not know them. */
 	@Override
 	protected boolean propagatesSkylightDown(BlockState state) {
