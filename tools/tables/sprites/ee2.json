@@ -48,5 +48,9 @@
   "block/transmutation_tablet_top.png": {"from": ["EE2ClientV1.4.6.7.jar", "ee/art/sprites/eqexterra.png"], "tile": 27},
   "block/alchemical_chest_front.png": {"from": ["EE2ClientV1.4.6.7.jar", "ee/art/sprites/eqexterra.png"], "tile": 0},
   "block/alchemical_chest_side.png": {"from": ["EE2ClientV1.4.6.7.jar", "ee/art/sprites/eqexterra.png"], "tile": 1},
-  "block/alchemical_chest_top.png": {"from": ["EE2ClientV1.4.6.7.jar", "ee/art/sprites/eqexterra.png"], "tile": 2}
+  "block/alchemical_chest_top.png": {"from": ["EE2ClientV1.4.6.7.jar", "ee/art/sprites/eqexterra.png"], "tile": 2},
+  "gui/ee2/transmutation.png": {"from": ["EE2ClientV1.4.6.7.jar", "ee/art/gui/transmute.png"], "whole": true},
+  "gui/ee2/alchemical_chest.png": {"from": ["EE2ClientV1.4.6.7.jar", "ee/art/gui/alchest.png"], "whole": true},
+  "entity/ee2/loot_ball.png": {"from": ["EE2ClientV1.4.6.7.jar", "ee/art/sprites/itemball.png"], "whole": true},
+  "entity/ee2/philosopher_essence.png": {"from": ["EE2ClientV1.4.6.7.jar", "ee/art/sprites/philessence.png"], "whole": true}
 }
