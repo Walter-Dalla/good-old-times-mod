@@ -1542,5 +1542,6 @@
 	"item.good-old-times.gem_of_eternal_density": "Gem of Eternal Density",
 	"item.good-old-times.black_hole_band": "Black Hole Band",
 	"item.good-old-times.void_ring": "Void Ring",
-	"tooltip.good-old-times.ee2.emc": "EMC: %s"
+	"tooltip.good-old-times.ee2.emc": "EMC: %s",
+	"block.good-old-times.alchemical_chest": "Alchemical Chest"
 }

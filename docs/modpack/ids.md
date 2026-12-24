@@ -1657,6 +1657,9 @@ Payload da área: `good-old-times:ee2_key` (uma das quatro teclas do Equivalent 
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:alchemical_chest` | bloco | `ee2` | ee2-transmutation |
+| `good-old-times:alchemical_chest` | item | `ee2` | ee2-transmutation |
+| `good-old-times:alchemical_chest` | entidade de bloco | `ee2` | ee2-transmutation |
 
 ### Equivalent Exchange 2: bolsas alquímicas
 
