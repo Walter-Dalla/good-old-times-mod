@@ -7,6 +7,8 @@ import java.util.TreeMap;
 import org.jspecify.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderGetter;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -14,12 +16,24 @@ import net.minecraft.world.level.block.state.BlockState;
 
 /**
  * A core enters a block of covers, or leaves one: the block becomes another and the covers go along, in memory,
- * inside one tick. Nothing drops, and the neighbours hear only when the new block has all it holds.
+ * inside one tick. Nothing drops, and the neighbours hear only when the new block has all it holds. A block is taken up
+ * and put down elsewhere, as a frame does, in the same order.
  * Spec: {@code docs/modpack/redpower-2-hospedeiro.md} § Contrato do núcleo.
  */
 public final class MicroHostSwap {
 	/** The clients learn of the block; no neighbour does, and the old block entity leaves without its notice of a break. */
 	private static final int QUIETLY = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SKIP_BLOCK_ENTITY_SIDEEFFECTS;
+
+	/**
+	 * A block of covers, with a core or not, taken up from the level: its state and what {@link MicroHostBlockEntity}
+	 * saves, which has no position. Whoever lifted it owns it, and saves both if it outlives the tick.
+	 */
+	public record Lifted(BlockState state, CompoundTag data) {
+		/** What {@link MicroHostBlockEntity#getRenderData} gave, for who draws the block out of its place; asks no level. */
+		public Object renderData(HolderGetter.Provider registries) {
+			return MicroHostBlockEntity.renderData(state, data, registries);
+		}
+	}
 
 	private MicroHostSwap() {
 	}
@@ -77,6 +91,39 @@ public final class MicroHostSwap {
 		}
 		leaving.removed();
 		tellNeighbours(level, pos, host.getBlockState().getBlock());
+	}
+
+	/** {@link MicroHostBlockEntity#lift}. */
+	static Lifted lift(MicroHostBlockEntity host, Level level) {
+		BlockPos pos = host.getBlockPos();
+		Lifted lifted = new Lifted(host.getBlockState(), host.saveCustomOnly(level.registryAccess()));
+		HostCore leaving = host.releaseCore();
+		level.setBlock(pos, Blocks.AIR.defaultBlockState(), QUIETLY);
+		if (leaving != null) {
+			leaving.lifted();
+		}
+		tellNeighbours(level, pos, lifted.state.getBlock());
+		return lifted;
+	}
+
+	/**
+	 * Puts down what was lifted, here or elsewhere, in the place of a replaceable block; false, with nothing changed, when
+	 * there is another. On the server alone. The core is asked at once whether it stays, so what holds it lands first.
+	 */
+	public static boolean land(Level level, BlockPos pos, Lifted lifted) {
+		if (level.isClientSide() || !level.isInWorldBounds(pos) || !level.getBlockState(pos).canBeReplaced()) {
+			return false;
+		}
+		MicroHostBlockEntity down = set(level, pos, lifted.state);
+		if (down == null) {
+			return false;
+		}
+		down.receive(lifted.data);
+		if (down.core() != null) {
+			down.core().landed();
+		}
+		tellNeighbours(level, pos, lifted.state.getBlock());
+		return true;
 	}
 
 	private static @Nullable MicroHostBlockEntity set(Level level, BlockPos pos, BlockState state) {

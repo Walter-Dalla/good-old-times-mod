@@ -23,6 +23,7 @@ import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -31,6 +32,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.BlockHitResult;
@@ -62,6 +64,8 @@ public class MicroHostBlockEntity extends BlockEntity implements Rotatable {
 	private boolean fillsBlock;
 	/** Made once for each change of what is drawn: every build of the section asks for it. */
 	private @Nullable Object renderData;
+	/** While it reads what was lifted, which is a landing and not a load. */
+	private boolean landing;
 
 	/** What the model draws: a copy, since the section is built on another thread. */
 	public record RenderData(SortedMap<Integer, MicroPart> parts) {
@@ -366,6 +370,39 @@ public class MicroHostBlockEntity extends BlockEntity implements Rotatable {
 		redraw();
 	}
 
+	/** Takes what was lifted, before anyone is told of this block. */
+	void receive(CompoundTag lifted) {
+		landing = true;
+		read(lifted, level.registryAccess());
+		landing = false;
+		setChanged();
+		redraw();
+	}
+
+	private void read(CompoundTag data, HolderGetter.Provider registries) {
+		try (ProblemReporter.ScopedCollector reporter = new ProblemReporter.ScopedCollector(problemPath(), GoodOldTimes.LOGGER)) {
+			loadCustomOnly(TagValueInput.create(reporter, registries, data));
+		}
+	}
+
+	/** What the model draws of a block with that saved data, wherever it is. */
+	static Object renderData(BlockState state, CompoundTag data, HolderGetter.Provider registries) {
+		MicroHostBlockEntity host = (MicroHostBlockEntity) ((MicroHostBlock) state.getBlock()).newBlockEntity(BlockPos.ZERO, state);
+		host.read(data, registries);
+		return host.getRenderData();
+	}
+
+	/**
+	 * Takes the whole block up, with its covers and its core, to land elsewhere: nothing drops, and the core is told that it
+	 * was lifted, not removed. Only on the server. This block entity is over after it.
+	 */
+	public MicroHostSwap.Lifted lift() {
+		if (level == null || level.isClientSide()) {
+			throw new IllegalStateException("lifted out of a server's level: " + worldPosition);
+		}
+		return MicroHostSwap.lift(this, level);
+	}
+
 	/** A break of the whole block, by whatever it is. A swap and a lift do not come here, nor an unload. */
 	@Override
 	public void preRemoveSideEffects(BlockPos pos, BlockState state) {
@@ -496,7 +533,7 @@ public class MicroHostBlockEntity extends BlockEntity implements Rotatable {
 	@Override
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
-		boolean live = level != null && !level.isClientSide();
+		boolean live = level != null && !level.isClientSide() && !landing;
 		if (live && core != null) {
 			core.unloaded();
 		}
