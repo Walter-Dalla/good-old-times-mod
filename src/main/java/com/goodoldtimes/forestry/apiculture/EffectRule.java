@@ -104,17 +104,25 @@ public final class EffectRule {
 	}
 
 	/**
-	 * One tick of work. The inactive effect runs too only when both are combinable, even if they are the same
-	 * one: a pure creeper bee acts twice per interval. {@code state} may have any length, what is missing
+	 * The effects that run for these two alleles, the active one first. The inactive one runs too only when both
+	 * are combinable, even if they are the same one: a pure creeper bee acts twice per interval.
+	 */
+	public static List<Effect> running(String active, String inactive) {
+		Effect first = effect(active);
+		Effect second = effect(inactive);
+		return first.combinable() && second.combinable() ? List.of(first, second) : List.of(first);
+	}
+
+	/**
+	 * One tick of work of the {@link #running} effects. {@code state} may have any length, what is missing
 	 * counts as 0; it is left as it is, and a new one of {@link #STATE} numbers comes back.
 	 */
 	public static int[] tick(String active, String inactive, int[] state, Fire fire) {
 		int[] next = Arrays.copyOf(state, STATE);
-		Effect first = effect(active);
-		Effect second = effect(inactive);
-		run(first, next, 0, fire);
-		if (first.combinable() && second.combinable()) {
-			run(second, next, SLOT, fire);
+		int slot = 0;
+		for (Effect effect : running(active, inactive)) {
+			run(effect, next, slot, fire);
+			slot += SLOT;
 		}
 		return next;
 	}

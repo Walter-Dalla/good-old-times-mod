@@ -206,7 +206,7 @@ class ApiaryRuleTest {
 		host.set(ApiaryRule.QUEEN_SLOT, Kind.DRONE, BeeData.fresh(FOREST));
 		tick(1);
 		assertEquals(Status.NO_QUEEN, rule.status());
-		assertEquals(0, rule.maxLife());
+		assertEquals(0, rule.barFull());
 		assertEquals(0, host.effects);
 	}
 
@@ -228,8 +228,8 @@ class ApiaryRuleTest {
 		tick(99);
 		assertEquals(Status.OK, rule.status());
 		assertEquals(Kind.PRINCESS, host.kindAt(ApiaryRule.QUEEN_SLOT));
-		assertEquals(99, rule.life());
-		assertEquals(100, rule.maxLife());
+		assertEquals(99, rule.barValue());
+		assertEquals(100, rule.barFull());
 		assertEquals(List.of(), host.events);
 		tick(1);
 		assertEquals(Kind.QUEEN, host.kindAt(ApiaryRule.QUEEN_SLOT));
@@ -263,7 +263,7 @@ class ApiaryRuleTest {
 		host.remove(ApiaryRule.QUEEN_SLOT, 1);
 		tick(5);
 		assertEquals(60, rule.breedingTime());
-		assertEquals(0, rule.life());
+		assertEquals(0, rule.barValue());
 	}
 
 	@Test
@@ -273,7 +273,7 @@ class ApiaryRuleTest {
 		tick(549);
 		assertEquals(549, rule.throttle());
 		assertEquals(List.of(), host.events);
-		assertEquals(20, rule.life());
+		assertEquals(20, rule.barValue());
 		tick(1);
 		assertEquals(0, rule.throttle());
 		assertEquals(List.of("look", "grow"), host.events);
@@ -281,8 +281,8 @@ class ApiaryRuleTest {
 		assertEquals(1, host.countAt(2));
 		assertNull(host.itemAt(3));
 		assertEquals(queen(19), host.beeAt(ApiaryRule.QUEEN_SLOT));
-		assertEquals(19, rule.life());
-		assertEquals(20, rule.maxLife());
+		assertEquals(19, rule.barValue());
+		assertEquals(20, rule.barFull());
 		assertEquals(550, host.effects);
 		assertEquals(Status.OK, rule.status());
 	}
@@ -317,7 +317,7 @@ class ApiaryRuleTest {
 		tick(550);
 		assertEquals(Status.NO_FLOWER, rule.status());
 		assertEquals(List.of("look"), host.events);
-		assertEquals(20, rule.life());
+		assertEquals(20, rule.barValue());
 		assertNull(host.itemAt(2));
 		host.flower = true;
 		tick(549);
@@ -326,7 +326,7 @@ class ApiaryRuleTest {
 		assertEquals(1099, host.effects);
 		tick(1);
 		assertEquals(Status.OK, rule.status());
-		assertEquals(19, rule.life());
+		assertEquals(19, rule.barValue());
 		assertEquals(COMB, host.itemAt(2));
 	}
 
@@ -354,7 +354,7 @@ class ApiaryRuleTest {
 		assertEquals(64, host.countAt(4));
 		cycleWithAComb();
 		assertEquals(64, host.countAt(4));
-		assertEquals(18, rule.life(), "she ages all the same");
+		assertEquals(18, rule.barValue(), "she ages all the same");
 		assertEquals(Status.OK, rule.status());
 		assertEquals(List.of(), rule.pending());
 	}
@@ -448,7 +448,7 @@ class ApiaryRuleTest {
 		couple();
 		tick(100 + 20 * 550);
 		assertEquals(Kind.QUEEN, host.kindAt(ApiaryRule.QUEEN_SLOT));
-		assertEquals(0, rule.life());
+		assertEquals(0, rule.barValue());
 		tick(1);
 		assertNull(host.itemAt(ApiaryRule.QUEEN_SLOT));
 		assertEquals(Kind.PRINCESS, host.kindAt(5));
@@ -478,10 +478,10 @@ class ApiaryRuleTest {
 			working.tick();
 		}
 		assertEquals(Status.NO_FLOWER, working.status());
-		assertEquals(20, working.life());
+		assertEquals(20, working.barValue());
 		working.tick();
 		assertEquals(Status.OK, working.status());
-		assertEquals(19, working.life());
+		assertEquals(19, working.barValue());
 	}
 
 	@Test

@@ -7,16 +7,16 @@ import net.minecraft.world.entity.player.Inventory;
 /**
  * The screen slots of the apiary, at the original's places: the queen or princess, the drone and the
  * three rows of products. As in the original, the player puts anything in any of them. Its own values
- * are the two of the life bar.
+ * are the two of the bar.
  */
 public final class ApiaryMenu extends FactoryMenu {
-	private static final int LIFE = 0;
-	private static final int MAX_LIFE = 1;
+	private static final int BAR_VALUE = 0;
+	private static final int BAR_FULL = 1;
 	private static final int SLOT_SIDE = 18;
 	private static final Layout LAYOUT = layout();
 
 	private ApiaryMenu(int containerId, Inventory inventory, ApiaryBlockEntity apiary) {
-		super(ForestryApiary.APIARY_MENU, containerId, inventory, LAYOUT, apiary, apiary.rule()::life, apiary.rule()::maxLife);
+		super(ForestryApiary.APIARY_MENU, containerId, inventory, LAYOUT, apiary, apiary.rule()::barValue, apiary.rule()::barFull);
 	}
 
 	private ApiaryMenu(int containerId, Inventory inventory) {
@@ -44,12 +44,12 @@ public final class ApiaryMenu extends FactoryMenu {
 	}
 
 	/** The queen's health, or the ticks a princess has been with the drone. */
-	public int life() {
-		return ownValue(LIFE);
+	public int barValue() {
+		return ownValue(BAR_VALUE);
 	}
 
-	/** The {@link #life} of a full bar; 0 with no queen and no princess. */
-	public int maxLife() {
-		return ownValue(MAX_LIFE);
+	/** The {@link #barValue} of a full bar; 0 with no queen and no princess. */
+	public int barFull() {
+		return ownValue(BAR_FULL);
 	}
 }

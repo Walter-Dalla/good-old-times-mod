@@ -7,7 +7,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
-/** The life bar of the apiary against the 1.2.5 one: the numbers stepped in jshell from its draw statements. */
+/** The bar of the apiary against the 1.2.5 one: the numbers stepped in jshell from its draw statements. */
 class ApiaryScreenGeometryTest {
 	@ParameterizedTest
 	@CsvSource({
@@ -22,20 +22,20 @@ class ApiaryScreenGeometryTest {
 		"20, 20, 19, 196, 92, 16",
 		"17, 20, 22, 191, 95, 13",
 		"3, 20, 33, 181, 106, 2"})
-	void theBarHasTheHeightAndTheColourOfTheLifeLeft(int life, int maxLife, int y, int u, int v, int height) {
-		assertEquals(new Part(54, y, u, v, 5, height), ApiaryScreenGeometry.life(life, maxLife));
+	void theBarHasTheHeightAndTheColourOfTheLifeLeft(int value, int full, int y, int u, int v, int height) {
+		assertEquals(new Part(54, y, u, v, 5, height), ApiaryScreenGeometry.bar(value, full));
 	}
 
 	@Test
 	void thereIsNoBarBelowOnePixelOrWithoutABee() {
-		assertEquals(Part.NOTHING, ApiaryScreenGeometry.life(0, 0));
-		assertEquals(Part.NOTHING, ApiaryScreenGeometry.life(0, 20));
-		assertEquals(Part.NOTHING, ApiaryScreenGeometry.life(6, 100));
-		assertEquals(Part.NOTHING, ApiaryScreenGeometry.life(1, 20));
+		assertEquals(Part.NOTHING, ApiaryScreenGeometry.bar(0, 0));
+		assertEquals(Part.NOTHING, ApiaryScreenGeometry.bar(0, 20));
+		assertEquals(Part.NOTHING, ApiaryScreenGeometry.bar(6, 100));
+		assertEquals(Part.NOTHING, ApiaryScreenGeometry.bar(1, 20));
 	}
 
 	@Test
 	void aLifeAheadOfItsFullMarkFillsTheBar() {
-		assertEquals(new Part(54, 19, 196, 92, 5, 16), ApiaryScreenGeometry.life(99, 20));
+		assertEquals(new Part(54, 19, 196, 92, 5, 16), ApiaryScreenGeometry.bar(99, 20));
 	}
 }

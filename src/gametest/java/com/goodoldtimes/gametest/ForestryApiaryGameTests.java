@@ -29,6 +29,7 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -142,6 +143,27 @@ public class ForestryApiaryGameTests {
 		helper.succeed();
 	}
 
+	/** Placed in a desert that then becomes plains, a glacial queen still works as in the desert: her water does not freeze. */
+	@GameTest
+	public void effectsUseTheBiomeOfThePlacement(GameTestHelper helper) {
+		helper.setBiome(Biomes.DESERT);
+		ApiaryBlockEntity apiary = ForestryBeeKit.apiary(helper, null);
+		ForestryBeeKit.ticks(helper, apiary, 1);
+		helper.setBiome(Biomes.PLAINS);
+		BlockPos pool = ForestryBeeKit.APIARY.above();
+		BlockPos.betweenClosed(pool.offset(-1, 0, -1), pool.offset(1, 0, 1)).forEach(pos -> helper.setBlock(pos, Blocks.STONE));
+		helper.setBlock(pool, Blocks.WATER);
+		Genome glacial = ForestryBeeKit.with(ForestryBeeKit.hardy("modest"), Gene.EFFECT, "effect_glacial");
+		apiary.setItem(ApiaryRule.QUEEN_SLOT, ForestryBeeKit.queen(glacial, null, 20));
+		// ten spots in each interval of 200 ticks: in plains the water would be all but sure to freeze
+		ForestryBeeKit.ticks(helper, apiary, 200 * 500);
+		ForestryBeeKit.checkStatus(helper, apiary, BeeRule.Status.NO_FLOWER);
+		helper.assertBlockPresent(Blocks.WATER, pool);
+		helper.setBlock(pool, Blocks.STONE);
+		apiary.clearContent();
+		helper.succeed();
+	}
+
 	/** What is no bee, left by hand in the two bee slots, only keeps the apiary from working: nothing uses it up. */
 	@GameTest
 	public void itemsLeftInTheBeeSlotsAreNotLost(GameTestHelper helper) {
@@ -175,7 +197,7 @@ public class ForestryApiaryGameTests {
 		helper.succeed();
 	}
 
-	/** The screen's menu reads back both values of the life bar, for a princess and for a queen, and each error. */
+	/** The screen's menu reads back both values of the bar, for a princess and for a queen, and each error. */
 	@GameTest
 	public void apiaryMenuValuesAreReadBack(GameTestHelper helper) {
 		ApiaryBlockEntity apiary = ForestryBeeKit.apiary(helper, ForestryBeeKit.MILD);
@@ -197,8 +219,8 @@ public class ForestryApiaryGameTests {
 		helper.succeed();
 	}
 
-	private static void checkBar(GameTestHelper helper, ApiaryMenu menu, int life, int maxLife) {
-		ForestryBeeKit.check(helper, menu.life() == life && menu.maxLife() == maxLife, "life " + menu.life() + " of " + menu.maxLife());
+	private static void checkBar(GameTestHelper helper, ApiaryMenu menu, int value, int full) {
+		ForestryBeeKit.check(helper, menu.barValue() == value && menu.barFull() == full, "bar " + menu.barValue() + " of " + menu.barFull());
 	}
 
 	/** By hand anything goes in any slot, the products' too, and a shift-click fills them in order. */
@@ -372,7 +394,7 @@ public class ForestryApiaryGameTests {
 		ForestryBeeKit.checkSlot(helper, apiary, 6, ForestryBeeProducts.HONEY_COMB, 64);
 		ForestryBeeKit.checkSlot(helper, apiary, 5, Items.COBBLESTONE, 1);
 		ForestryBeeKit.checkStatus(helper, apiary, BeeRule.Status.OK);
-		ForestryBeeKit.check(helper, apiary.rule().life() == 1 && apiary.rule().pending().isEmpty(), "life " + apiary.rule().life());
+		ForestryBeeKit.check(helper, apiary.rule().barValue() == 1 && apiary.rule().pending().isEmpty(), "bar " + apiary.rule().barValue());
 		helper.succeed();
 	}
 
@@ -394,9 +416,9 @@ public class ForestryApiaryGameTests {
 		apiary = ForestryBeeKit.reloaded(helper, apiary, ForestryBeeKit.MILD);
 		ForestryBeeKit.check(helper, apiary.rule().throttle() == 300, "throttle " + apiary.rule().throttle());
 		ForestryBeeKit.ticks(helper, apiary, 249);
-		ForestryBeeKit.check(helper, apiary.rule().life() == 20, "aged before the end of the cycle");
+		ForestryBeeKit.check(helper, apiary.rule().barValue() == 20, "aged before the end of the cycle");
 		ForestryBeeKit.ticks(helper, apiary, 1);
-		ForestryBeeKit.check(helper, apiary.rule().life() == 19, "life " + apiary.rule().life());
+		ForestryBeeKit.check(helper, apiary.rule().barValue() == 19, "bar " + apiary.rule().barValue());
 
 		for (int slot = ApiaryRule.PRODUCT_SLOT; slot < ApiaryRule.SLOTS; slot++) {
 			apiary.setItem(slot, new ItemStack(Items.COBBLESTONE));
