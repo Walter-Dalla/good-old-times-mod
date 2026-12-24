@@ -1,0 +1,22 @@
+{
+  "class": "Ee2Klein",
+  "package": "ee2",
+  "label": "the Klein stars of Equivalent Exchange 2",
+  "section": "### Equivalent Exchange 2: estrelas de Klein",
+  "run": "ee2-transmutation",
+  "rows": [
+    {"id": "klein_star_ein", "kind": "item", "en": "Klein Star Ein", "pt": "Estrela de Klein Ein", "tab": "EQUIVALENT_EXCHANGE",
+     "class": "KleinStarItem", "args": ["1"], "properties": ["stacksTo(1)"],
+     "recipe": {"type": "shaped", "count": 1, "pattern": ["FFF", "FDF", "FFF"], "key": {"F": "good-old-times:mobius_fuel", "D": "minecraft:diamond"}}},
+    {"id": "klein_star_zwei", "kind": "item", "en": "Klein Star Zwei", "pt": "Estrela de Klein Zwei", "tab": "EQUIVALENT_EXCHANGE",
+     "class": "KleinStarItem", "args": ["2"], "properties": ["stacksTo(1)"]},
+    {"id": "klein_star_drei", "kind": "item", "en": "Klein Star Drei", "pt": "Estrela de Klein Drei", "tab": "EQUIVALENT_EXCHANGE",
+     "class": "KleinStarItem", "args": ["3"], "properties": ["stacksTo(1)"]},
+    {"id": "klein_star_vier", "kind": "item", "en": "Klein Star Vier", "pt": "Estrela de Klein Vier", "tab": "EQUIVALENT_EXCHANGE",
+     "class": "KleinStarItem", "args": ["4"], "properties": ["stacksTo(1)"]},
+    {"id": "klein_star_sphere", "kind": "item", "en": "Klein Star Sphere", "pt": "Estrela de Klein Sphere", "tab": "EQUIVALENT_EXCHANGE",
+     "class": "KleinStarItem", "args": ["5"], "properties": ["stacksTo(1)"]},
+    {"id": "klein_star_omega", "kind": "item", "en": "Klein Star Omega", "pt": "Estrela de Klein Omega", "tab": "EQUIVALENT_EXCHANGE",
+     "class": "KleinStarItem", "args": ["6"], "properties": ["stacksTo(1)"]}
+  ]
+}
