@@ -57,7 +57,7 @@ public class GeneratorMenu extends AbstractContainerMenu {
 			addSlot(new Slot(container, index, positions[index][0], positions[index][1], section) {
 				@Override
 				public boolean mayPlace(ItemStack stack) {
-					return GeneratorBlockEntity.acceptsInSlot(slotIndex, stack);
+					return GeneratorBlockEntity.acceptsInSlot(kind, slotIndex, stack) && container.canPlaceItem(slotIndex, stack);
 				}
 			});
 		}
@@ -129,7 +129,7 @@ public class GeneratorMenu extends AbstractContainerMenu {
 		return container.stillValid(player);
 	}
 
-	/** Out of the generator: to the inventory. Into it: an electric item it can charge to the charge slot, anything else to the fuel slot. */
+	/** Out of the generator: to the inventory. Into it: an electric item it can charge to the charge slot, what it burns or drinks to the fuel slot. */
 	@Override
 	public ItemStack quickMoveStack(Player player, int slotIndex) {
 		Slot slot = slots.get(slotIndex);
@@ -142,7 +142,7 @@ public class GeneratorMenu extends AbstractContainerMenu {
 			if (!moveItemStackTo(stack, slotCount, slots.size(), true)) {
 				return ItemStack.EMPTY;
 			}
-		} else if (GeneratorBlockEntity.acceptsInSlot(GeneratorBlockEntity.CHARGE_SLOT, stack)) {
+		} else if (GeneratorBlockEntity.acceptsInSlot(kind, GeneratorBlockEntity.CHARGE_SLOT, stack)) {
 			if (!moveItemStackTo(stack, GeneratorBlockEntity.CHARGE_SLOT, GeneratorBlockEntity.CHARGE_SLOT + 1, false)) {
 				return ItemStack.EMPTY;
 			}

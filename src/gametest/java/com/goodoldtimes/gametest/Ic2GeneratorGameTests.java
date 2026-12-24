@@ -7,6 +7,7 @@ import com.goodoldtimes.ic2.EuStorageBlock;
 import com.goodoldtimes.ic2.EuStorageBlockEntity;
 import com.goodoldtimes.ic2.GeneratorBlock;
 import com.goodoldtimes.ic2.GeneratorBlockEntity;
+import com.goodoldtimes.ic2.GeneratorMenu;
 import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Electric;
 import com.goodoldtimes.ic2.Ic2ElectricItems;
@@ -37,11 +38,13 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.clock.ClockTimeMarkers;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
 import net.minecraft.world.item.alchemy.Potions;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.material.Fluids;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -167,11 +170,11 @@ public class Ic2GeneratorGameTests {
 	 */
 	@GameTest
 	public void generatorRefusesACrystal(GameTestHelper helper) {
-		check(helper, !GeneratorBlockEntity.acceptsInSlot(GeneratorBlockEntity.CHARGE_SLOT, new ItemStack(Ic2ElectricItems.ENERGY_CRYSTAL)),
+		check(helper, !GeneratorBlockEntity.acceptsInSlot(GeneratorKind.GENERATOR, GeneratorBlockEntity.CHARGE_SLOT, new ItemStack(Ic2ElectricItems.ENERGY_CRYSTAL)),
 				"the charge slot takes the crystal");
-		check(helper, GeneratorBlockEntity.acceptsInSlot(GeneratorBlockEntity.CHARGE_SLOT, new ItemStack(Ic2Tools.MINING_DRILL)),
+		check(helper, GeneratorBlockEntity.acceptsInSlot(GeneratorKind.GENERATOR, GeneratorBlockEntity.CHARGE_SLOT, new ItemStack(Ic2Tools.MINING_DRILL)),
 				"the charge slot refuses a drill");
-		check(helper, !GeneratorBlockEntity.acceptsInSlot(GeneratorBlockEntity.CHARGE_SLOT, new ItemStack(Items.COAL)),
+		check(helper, !GeneratorBlockEntity.acceptsInSlot(GeneratorKind.GENERATOR, GeneratorBlockEntity.CHARGE_SLOT, new ItemStack(Items.COAL)),
 				"the charge slot takes coal");
 		GeneratorBlockEntity generator = generator(helper, A, GeneratorKind.GENERATOR);
 		generator.buffer().setStored(1000);
@@ -576,6 +579,61 @@ public class Ic2GeneratorGameTests {
 		ItemStack slot = generator.getItem(GeneratorBlockEntity.FUEL_SLOT);
 		check(helper, ItemStack.matches(slot, container), kind.id() + " turned " + container + " into " + slot);
 		check(helper, generator.fuel() == 0, kind.id() + " took " + generator.fuel() + " from " + container);
+	}
+
+	/**
+	 * The fuel slot takes only what its generator uses, by hand, on shift-click and by the bottom face
+	 * alike; what an older save left there stays and can be taken out.
+	 */
+	@GameTest
+	public void fuelSlotTakesOnlyFuel(GameTestHelper helper) {
+		Item lavaCan = ForestryContainers.filled(ForestryContainers.CAN, Fluids.LAVA);
+		Item waterCan = ForestryContainers.filled(ForestryContainers.CAN, Fluids.WATER);
+		checkFuelSlot(helper, GeneratorKind.GENERATOR, List.of(Items.COAL, Items.OAK_PLANKS, Ic2Materials.SCRAP),
+				List.of(Items.COBBLESTONE, Items.LAVA_BUCKET, Items.BUCKET));
+		checkFuelSlot(helper, GeneratorKind.GEOTHERMAL, List.of(Items.LAVA_BUCKET, Ic2Materials.LAVA_CELL, lavaCan),
+				List.of(Items.COAL, Items.WATER_BUCKET, Items.BUCKET, Ic2Materials.WATER_CELL, waterCan));
+		checkFuelSlot(helper, GeneratorKind.WATER_MILL, List.of(Items.WATER_BUCKET, Ic2Materials.WATER_CELL, waterCan),
+				List.of(Items.COAL, Items.LAVA_BUCKET, Items.BUCKET, Ic2Materials.LAVA_CELL, lavaCan));
+		for (GeneratorKind kind : List.of(GeneratorKind.SOLAR_PANEL, GeneratorKind.WIND_MILL)) {
+			check(helper, !GeneratorBlockEntity.acceptsInSlot(kind, GeneratorBlockEntity.FUEL_SLOT, new ItemStack(Items.COAL)),
+					kind.id() + " takes coal");
+		}
+		GeneratorBlockEntity older = emptyGenerator(helper, GeneratorKind.GENERATOR);
+		older.setItem(GeneratorBlockEntity.FUEL_SLOT, new ItemStack(Items.COBBLESTONE, 3));
+		tick(helper, older);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		GeneratorMenu menu = GeneratorMenu.server(0, player.getInventory(), older);
+		check(helper, menu.getSlot(GeneratorBlockEntity.FUEL_SLOT).mayPickup(player), "the old cobblestone cannot be picked up");
+		menu.quickMoveStack(player, GeneratorBlockEntity.FUEL_SLOT);
+		check(helper, older.getItem(GeneratorBlockEntity.FUEL_SLOT).isEmpty() && player.getInventory().countItem(Items.COBBLESTONE) == 3,
+				"the old cobblestone did not come out");
+		helper.succeed();
+	}
+
+	private static void checkFuelSlot(GameTestHelper helper, GeneratorKind kind, List<Item> taken, List<Item> refused) {
+		GeneratorBlockEntity generator = emptyGenerator(helper, kind);
+		for (Item item : taken) {
+			checkFuelSlot(helper, generator, new ItemStack(item), true);
+		}
+		for (Item item : refused) {
+			checkFuelSlot(helper, generator, new ItemStack(item), false);
+		}
+	}
+
+	private static void checkFuelSlot(GameTestHelper helper, GeneratorBlockEntity generator, ItemStack stack, boolean taken) {
+		int slot = GeneratorBlockEntity.FUEL_SLOT;
+		String what = generator.kind().id() + " with " + stack + ": ";
+		check(helper, GeneratorBlockEntity.acceptsInSlot(generator.kind(), slot, stack) == taken, what + "the rule says " + !taken);
+		check(helper, generator.canPlaceItemThroughFace(slot, stack, Direction.DOWN) == taken, what + "the bottom face says " + !taken);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.getInventory().setItem(0, stack.copy());
+		GeneratorMenu menu = GeneratorMenu.server(0, player.getInventory(), generator);
+		check(helper, menu.getSlot(slot).mayPlace(stack) == taken, what + "the screen's slot says " + !taken);
+		// after the two slots of the generator and the 27 of the inventory: the first of the hotbar
+		menu.quickMoveStack(player, 2 + 27);
+		check(helper, generator.getItem(slot).is(stack.getItem()) == taken, what + "after a shift-click the slot holds " + generator.getItem(slot));
+		generator.setItem(slot, ItemStack.EMPTY);
 	}
 
 	/** A new generator at {@link #A}, in place of the one before. */
