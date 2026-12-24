@@ -134,3 +134,12 @@ Regra `RepRule`, testada em `RepRuleTest`. As linhas sem arquivo são de `WA/Ent
 - Nenhum raio é acrescentado quando já há mais de 50. Como a conta é "menor ou igual", o último alvo pode passar do limite: até 52 com criaturas, até 51 com peças.
 - Mira nos pés das criaturas e, em jogadores, na altura dos olhos, porque a posição do jogador na 1.2.5 era a dos olhos (`:254`; `CodeChickenCore-Client_0.5.3/codechicken/core/Vector3.java`, `fromEntity`).
 - Bloqueia peças sem bloqueador por perto; no fim do prazo elas se liberam sozinhas (ver "Interferência").
+
+## Tela da frequência
+
+O que a tela pede e o que o servidor aceita: `FrequencyPayloads`, testado em `WirelessFrequencyGameTests`. O cliente só pede; quem decide é o servidor, que ignora por inteiro um pedido fora dos limites ou feito por jogador morto ou espectador.
+
+- **Frequência do aparelho.** Guardada na pilha, no componente `good-old-times:wireless_frequency`, de 0 (nenhuma) a 5000. Só muda num item que nasce com o componente; nos outros o pedido é recusado. No original a frequência era o dano do item (`WC/ItemWirelessFreq.java`, `setFreq`).
+- **Nome.** De 1 a 20 letras, numa frequência de 1 a 5000. Um nome que outra frequência já tem é recusado; no original o botão ficava apagado (`WC/GuiRedstoneWireless.java:187-196`).
+- **Cor.** O pedido diz em que lugar do inventário está o lumar, dos 36 do jogador, e gasta um. O branco tira a cor e também é gasto. Lumar preto, outro item ou a cor que a frequência já tem: nada é gasto. **No criativo o lumar também é gasto**: o original diminui a pilha sem olhar o modo de jogo (`WC/GuiInvItemSlot.java`, `decrementCurrentStack`).
+- **Tabela de nomes e cores.** Vai inteira para o jogador ao entrar e para todos a cada mudança, só com as frequências que têm nome ou cor.
