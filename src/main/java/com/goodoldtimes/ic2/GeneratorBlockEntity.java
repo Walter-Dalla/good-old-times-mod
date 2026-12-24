@@ -503,7 +503,7 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 	 * The fuel slot of a tank (geothermal generator, water mill), for the generator's own fluid: a
 	 * bucket of it becomes an empty bucket, a cell of it is consumed (the empty cell is not given
 	 * back, as in 1.2.5). Any other item that gives exactly one bucket of the fluid counts as a cell:
-	 * Forestry's cans and capsules are used up too, as in 1.2.5, and the rest leave what
+	 * the rows of {@link LiquidContainers} that are no bucket are used up too, as in 1.2.5, and the rest leave what
 	 * {@link FluidContainers#poured} says.
 	 */
 	private final class FluidSlot implements TankSlot {
@@ -544,8 +544,8 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 
 		/**
 		 * What the slot holds after one other container of {@code stack} gave a bucket of the fluid, or
-		 * null when it cannot. Forestry's cans and capsules leave nothing, though their own fluid
-		 * storage would hand the empty one back.
+		 * null when it cannot. The rows of {@link LiquidContainers} that are no bucket (cans, capsules,
+		 * cells) leave nothing, though their own fluid storage would hand the empty one back.
 		 */
 		private @Nullable ItemStack poured(ItemStack stack) {
 			ItemStack left = FluidContainers.poured(stack, fluid, FluidConstants.BUCKET);

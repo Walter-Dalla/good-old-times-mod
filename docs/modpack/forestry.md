@@ -221,5 +221,6 @@ Mantidas do original:
 - **As partículas das abelhas** usam a mistura comum e somem com as partículas em "mínimas" (`forestry-apiario.md`).
 - **A armadura do apicultor se conserta com seda tecida, se encanta e recebe enfeites** (`forestry-apicultor.md`).
 - **Células do IndustrialCraft 2 esvaziadas numa máquina são gastas**, como na 1.2.5; antes desta execução voltavam vazias (`forestry-integracoes.md`).
+- **O clique com uma célula cheia num tanque ou numa refinaria do BuildCraft ainda devolve a célula vazia;** na 1.2.5 ela era gasta. Fica assim, ou passa a ser gasta como nas máquinas? (`forestry-integracoes.md`)
 
 Limite dos testes: o mundo de teste é um mundo normal, então as dimensões de verdade do Nether e do End ficam para a conferência no jogo (`forestry-apiario.md` § Testes).
