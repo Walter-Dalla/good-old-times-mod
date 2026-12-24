@@ -81,7 +81,7 @@ Termos do projeto e o nome que cada um tem no código. A coluna "Código" usa os
 | biomassa | `biomass` (`ForestryFluids.BIOMASS`) | Líquido sem bloco no mundo, só em balde e tanque |
 | biocombustível | `biofuel` (`ForestryFluids.BIOFUEL`) | Líquido sem bloco no mundo. A `biofuel_cell` é do IC2, outro item |
 | máquina de fábrica do Forestry | `FactoryMachineBlockEntity`, `FactoryMenu`, `FactoryScreen` | Base das oito máquinas da parte 2. Não é a "máquina de processamento" do IC2 |
-| recipiente de líquido | `LiquidContainers`, `LiquidContainerItem` | Balde, garrafa, lata ou cápsula da tabela; sempre 1000 unidades |
+| recipiente de líquido | `LiquidContainers`, `LiquidContainerItem` | Balde, garrafa, lata, cápsula ou célula da tabela; sempre 1000 unidades. A lata de combustível do IC2 só é engarrafada (`LiquidContainers.BOTTLED`), não conta como recipiente |
 | tanque de chuva | `rain_tank` (`RainTankRule`) | Junta água da chuva. Não é o `tank` do BuildCraft |
 | alambique | `still` (`StillRule`) | Biomassa vira biocombustível. "destilaria" |
 | carpinteira | `carpenter` (`CarpenterRule`) | Receita em grade com líquido. "carpinteiro" |
@@ -107,6 +107,7 @@ Termos do projeto e o nome que cada um tem no código. A coluna "Código" usa os
 | modo da mochila | `BackpackRule.Mode`, `ResupplyRule` | Comum, trancada, receber e reabastecer |
 | caixa | `crate`, `crated_*` (`CrateItem`, `ForestryCrates`) | Nove de um item em um. Não é o baú, nem a caixa de papelão (`carton`) |
 | infusor, antídoto | `infuser` (`InfuserRule`), `good-old-times:antidote` | Mistura o hidromel curativo; o antídoto é a força da cura |
+| hidromel engarrafado, hidromel curativo | `short_mead`, `curative_mead` | O curativo sai do infusor e dá o antídoto |
 | kit de ferramenta | `KitItem` (`pickaxe_kit`, `shovel_kit`) | Vira a ferramenta de bronze ao usar |
 
 ## Logistics Pipes

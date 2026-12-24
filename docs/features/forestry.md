@@ -1,5 +1,5 @@
 ---
-aliases: [forestry, motor a turfa, motor a biogás, motor elétrico, biogerador, turfa, terra de pântano, fermentador, alambique, engarrafadora, tanque de chuva, carpinteira, umidificador, centrífuga, espremedor, lata, cápsula, óleo de sementes, suco de maçã, hidromel, plantador, colhedor, arboreto, lenhador, colheitadeira, turfeira, silvicultor, fazedor de chuva, moinho de seiva, húmus, muda de fazenda, abelha, rainha, princesa, zangão, apiário, colmeia, favo, coletor, genoma, mutação, mochila, caixa, hidromel curativo, infusor, kit, gatilho]
+aliases: [forestry, motor a turfa, motor a biogás, motor elétrico, biogerador, turfa, terra de pântano, fermentador, alambique, engarrafadora, tanque de chuva, carpinteira, umidificador, centrífuga, espremedor, lata, cápsula, óleo de sementes, suco de maçã, hidromel, plantador, colhedor, arboreto, lenhador, colheitadeira, turfeira, silvicultor, fazedor de chuva, moinho de seiva, húmus, muda de fazenda, abelha, rainha, princesa, zangão, apiário, colmeia, favo, coletor, genoma, mutação, mochila, caixa, hidromel curativo, infusor, kit, gatilho, bolsa do apicultor, antídoto, analisador de abelhas, localizador de habitat, armadura do apicultor, catalisador, kit de ferramenta, gatilho do Forestry]
 ---
 
 # Forestry
