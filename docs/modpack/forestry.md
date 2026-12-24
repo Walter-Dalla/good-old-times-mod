@@ -141,7 +141,7 @@ A parte 3 traz as fazendas que trabalham sozinhas, com o MJ do BuildCraft. Um pl
 - **Nove colhedores** (`forestry-colhedores.md`): lenhador, colheitadeira, turfeira, colheitadeira infernal e os de abóboras, cactos, cogumelos, cana-de-açúcar e borracha. O lenhador também corta seringueiras e recolhe do chão as mudas delas e a resina.
 - **Três moinhos** (`forestry-moinhos.md`): o silvicultor faz crescer uma planta por catalisador, o fazedor de chuva liga ou desliga a chuva e o moinho de seiva tira resina das seringueiras. O fazedor de chuva é o único que não usa MJ.
 
-A plantação de seringueiras e o colhedor de borracha não têm receita: só vêm da lista do criativo. Na sobrevivência, quem planta a muda de seringueira é o arboreto, e quem corta a árvore é o lenhador.
+A plantação de seringueiras e o colhedor de borracha não têm receita: só aparecem na lista do criativo. Na sobrevivência, quem planta a muda de seringueira é o arboreto, e quem corta a árvore é o lenhador.
 
 O silvicultor se faz na bancada com diamante nos quatro cantos, vidro no meio de cada lado e qualquer um dos sete plantadores (`#good-old-times:planters`) no centro. O original tinha uma segunda receita, com o diamante industrial do IC2, que não existe aqui.
 
