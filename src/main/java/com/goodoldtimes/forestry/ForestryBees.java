@@ -16,9 +16,12 @@ import com.goodoldtimes.forestry.apiculture.BeeTables;
 import com.goodoldtimes.forestry.apiculture.ClimateRule;
 import com.goodoldtimes.forestry.apiculture.Genome;
 
+import com.mojang.serialization.MapCodec;
+
 import io.netty.buffer.ByteBuf;
 
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderSet;
@@ -43,6 +46,12 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.MapColor;
 import net.minecraft.world.level.material.PushReaction;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.functions.SetComponentsFunction;
+import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 
 /** Registration of the three bee items, their component, the hives, the scoop and the tracker. */
 public final class ForestryBees {
@@ -77,6 +86,16 @@ public final class ForestryBees {
 			biomeTags(ClimateRule.Temperature.class, "bee_temperature/");
 	/** The biomes of each humidity, {@code good-old-times:bee_humidity/<level>}, from the driest. */
 	public static final Map<ClimateRule.Humidity, TagKey<Biome>> HUMIDITY = biomeTags(ClimateRule.Humidity.class, "bee_humidity/");
+
+	/** The feature type of {@link HiveFeature}, {@code good-old-times:beehive}. */
+	public static final MapCodec<HiveFeature> HIVE_TYPE = Registry.register(BuiltInRegistries.FEATURE_TYPE, GoodOldTimes.id("beehive"),
+			HiveFeature.CODEC);
+
+	/**
+	 * Chance that a dungeon chest has the steadfast drone. In the pack each of the 8 draws of a chest gave it 0.1 in
+	 * 9.71, in one of 27 slots that a later draw could overwrite: 7.02 in 100 chests kept one.
+	 */
+	public static final float DUNGEON_DRONE_CHANCE = 0.07F;
 
 	private ForestryBees() {
 	}
@@ -145,6 +164,20 @@ public final class ForestryBees {
 		CoreCreativeTab.add(CoreCreativeTab.Tab.FORESTRY, SCOOP);
 		CreativeModeTabEvents.modifyOutputEvent(CoreCreativeTab.key(CoreCreativeTab.Tab.FORESTRY))
 				.register(output -> output.insertAfter(SCOOP, creativeBees()));
+		LootTableEvents.MODIFY.register((key, table, source, registries) -> {
+			if (source.isBuiltin() && key.equals(BuiltInLootTables.SIMPLE_DUNGEON)) {
+				table.withPool(steadfastDrone());
+			}
+		});
+	}
+
+	/** A pool apart from the game's: no hive has this species, only the dungeons do. */
+	private static LootPool.Builder steadfastDrone() {
+		return LootPool.lootPool()
+				.setRolls(ContextIntProviders.exactly(1))
+				.when(LootItemRandomChanceCondition.randomChance(DUNGEON_DRONE_CHANCE))
+				.add(LootItem.lootTableItem(DRONE)
+						.apply(SetComponentsFunction.setComponent(BEE, BeeData.fresh(Genome.template("steadfast")))));
 	}
 
 	/** Wears by itself, so its tool component costs nothing: the game spares a tool on blocks that break at once. */

@@ -1080,6 +1080,24 @@ Payloads da área: `good-old-times:logistics_open_order` (abrir a tela de pedido
 | `good-old-times:beehive_end` | item | `forestry` | forestry-finish |
 | `good-old-times:beehive_snow` | bloco | `forestry` | forestry-finish |
 | `good-old-times:beehive_snow` | item | `forestry` | forestry-finish |
+| `good-old-times:beehive_forest` | feature | `forestry` | forestry-finish |
+| `good-old-times:beehive_jungle` | feature | `forestry` | forestry-finish |
+| `good-old-times:beehive_meadows` | feature | `forestry` | forestry-finish |
+| `good-old-times:beehive_desert` | feature | `forestry` | forestry-finish |
+| `good-old-times:beehive_end` | feature | `forestry` | forestry-finish |
+| `good-old-times:beehive_snow` | feature | `forestry` | forestry-finish |
+| `good-old-times:beehive_forest` | placed feature | `forestry` | forestry-finish |
+| `good-old-times:beehive_jungle` | placed feature | `forestry` | forestry-finish |
+| `good-old-times:beehive_meadows` | placed feature | `forestry` | forestry-finish |
+| `good-old-times:beehive_desert` | placed feature | `forestry` | forestry-finish |
+| `good-old-times:beehive_end` | placed feature | `forestry` | forestry-finish |
+| `good-old-times:beehive_snow` | placed feature | `forestry` | forestry-finish |
+| `good-old-times:add_beehive_forest` | modificador de bioma | `forestry` | forestry-finish |
+| `good-old-times:add_beehive_jungle` | modificador de bioma | `forestry` | forestry-finish |
+| `good-old-times:add_beehive_meadows` | modificador de bioma | `forestry` | forestry-finish |
+| `good-old-times:add_beehive_desert` | modificador de bioma | `forestry` | forestry-finish |
+| `good-old-times:add_beehive_end` | modificador de bioma | `forestry` | forestry-finish |
+| `good-old-times:add_beehive_snow` | modificador de bioma | `forestry` | forestry-finish |
 
 Rainha, princesa e zangão guardam a abelha no componente de item `good-old-times:bee` (genoma, par, vida e se foi analisada; salvo com a pilha e enviado ao cliente; `forestry-abelhas-itens.md`). Tag de item: `good-old-times:bees`, com os três.
 
