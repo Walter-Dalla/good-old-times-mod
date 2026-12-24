@@ -49,8 +49,8 @@ final class PortalGunCubesData {
 		pack.addProvider(Recipes::new);
 		pack.addProvider(Models::new);
 		pack.addProvider(Loot::new);
-		CoreData.itemTag(ConventionalItemTags.MUSIC_DISCS, PortalGunCubes.CLOSING_SONG_DISC, PortalGunCubes.RADIO_TUNE_DISC,
-				PortalGunCubes.SECOND_CLOSING_SONG_DISC);
+		CoreData.itemTag(ConventionalItemTags.MUSIC_DISCS, PortalGunCubes.STILL_ALIVE_DISC, PortalGunCubes.RADIO_LOOP_DISC,
+				PortalGunCubes.WANT_YOU_GONE_DISC);
 	}
 
 	/** Nothing: the vent drops its item by itself, whatever removes it. */
@@ -93,14 +93,14 @@ final class PortalGunCubesData {
 					vent(PortalGunCubes.WEIGHT_CUBE_VENT, PortalGunCubes.WEIGHT_CUBE, "weight_cube");
 					vent(PortalGunCubes.FRIENDLY_CUBE_VENT, PortalGunCubes.FRIENDLY_CUBE, "friendly_cube");
 					vent(PortalGunCubes.PRISM_CUBE_VENT, PortalGunCubes.PRISM_CUBE, "prism_cube");
-					smeltToDisc(PortalGunCubes.FRIENDLY_CUBE, "friendly_cube", PortalGunCubes.CLOSING_SONG_DISC, "music_disc_closing_song");
-					smeltToDisc(PortalGunCubes.CLOSING_SONG_DISC, "closing_song", PortalGunCubes.RADIO_TUNE_DISC, "music_disc_radio_tune");
-					shapeless(RecipeCategory.MISC, PortalGunCubes.SECOND_CLOSING_SONG_DISC).requires(PortalGunCubes.CLOSING_SONG_DISC, 2)
-							.unlockedBy("has_closing_song", has(PortalGunCubes.CLOSING_SONG_DISC))
-							.save(output, key("music_disc_second_closing_song"));
+					smeltToDisc(PortalGunCubes.FRIENDLY_CUBE, "friendly_cube", PortalGunCubes.STILL_ALIVE_DISC, "still_alive");
+					smeltToDisc(PortalGunCubes.STILL_ALIVE_DISC, "still_alive", PortalGunCubes.RADIO_LOOP_DISC, "radio_loop");
+					shapeless(RecipeCategory.MISC, PortalGunCubes.WANT_YOU_GONE_DISC).requires(PortalGunCubes.STILL_ALIVE_DISC, 2)
+							.unlockedBy("has_still_alive", has(PortalGunCubes.STILL_ALIVE_DISC))
+							.save(output, key("want_you_gone"));
 					shaped(RecipeCategory.DECORATIONS, PortalGunCubes.RADIO_ITEM).pattern("III").pattern("IDI")
-							.define('I', Items.IRON_INGOT).define('D', PortalGunCubes.RADIO_TUNE_DISC)
-							.unlockedBy("has_radio_tune", has(PortalGunCubes.RADIO_TUNE_DISC))
+							.define('I', Items.IRON_INGOT).define('D', PortalGunCubes.RADIO_LOOP_DISC)
+							.unlockedBy("has_radio_loop", has(PortalGunCubes.RADIO_LOOP_DISC))
 							.save(output, key("test_radio"));
 				}
 
@@ -176,7 +176,7 @@ final class PortalGunCubesData {
 			cube(generators, PortalGunCubes.FRIENDLY_CUBE, "friendly_cube", "friendly_cube");
 			cube(generators, PortalGunCubes.PRISM_CUBE, "prism_cube", "prism_cube_lens");
 			for (Item item : List.of(PortalGunCubes.WEIGHT_CUBE_VENT, PortalGunCubes.FRIENDLY_CUBE_VENT, PortalGunCubes.PRISM_CUBE_VENT,
-					PortalGunCubes.CLOSING_SONG_DISC, PortalGunCubes.RADIO_TUNE_DISC, PortalGunCubes.SECOND_CLOSING_SONG_DISC)) {
+					PortalGunCubes.STILL_ALIVE_DISC, PortalGunCubes.RADIO_LOOP_DISC, PortalGunCubes.WANT_YOU_GONE_DISC)) {
 				generators.generateFlatItem(item, ModelTemplates.FLAT_ITEM);
 			}
 			model(generators, PortalGunCubes.RADIO_ITEM, "test_radio", radio());

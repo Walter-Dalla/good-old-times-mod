@@ -140,16 +140,7 @@ class PortalGunSoundsDataTest {
 			new Event("radio_21", List.of("radioloop21a"), "Radio plays", "Rádio toca"),
 			new Event("radio_22", List.of("radioloop22a"), "Radio plays", "Rádio toca"),
 			new Event("turret_serenade", List.of("music/turret_song"), "Turrets sing", "Torretas cantam"),
-			new Event("disc_radio_tune", List.of("music/radio_tune"), null, null),
-			new Event("disc_closing_song", List.of("good-old-times:musicbox/still_alive"), null, null),
-			new Event("disc_second_closing_song", List.of("good-old-times:musicbox/want_you_gone"), null, null));
-
-	/** The two disc events that name the music box's files, kept whole. */
-	private static final Map<String, String> DISC_EVENTS = Map.of(
-			"disc_closing_song", "good-old-times:musicbox/still_alive",
-			"disc_second_closing_song", "good-old-times:musicbox/want_you_gone");
-
-	private static final String MUSIC_BOX = "good-old-times:musicbox/";
+			new Event("disc_radio_loop", List.of("music/radio_loop"), null, null));
 
 	private static JsonObject read(Path file) throws IOException {
 		assertTrue(Files.isRegularFile(file), "missing " + file);
@@ -168,11 +159,6 @@ class PortalGunSoundsDataTest {
 			List<String> files = new ArrayList<>();
 			for (JsonElement sound : event.getValue().getAsJsonObject().getAsJsonArray("sounds")) {
 				String name = sound.isJsonObject() ? sound.getAsJsonObject().get("name").getAsString() : sound.getAsString();
-				if (DISC_EVENTS.containsKey(event.getKey().substring("portalgun.".length()))) {
-					assertEquals(DISC_EVENTS.get(event.getKey().substring("portalgun.".length())), name);
-					files.add(name);
-					continue;
-				}
 				assertTrue(name.startsWith(PREFIX), event.getKey() + " names " + name + " outside " + PREFIX);
 				files.add(name.substring(PREFIX.length()));
 			}
@@ -191,27 +177,19 @@ class PortalGunSoundsDataTest {
 		assertEquals(expected, events());
 	}
 
-	/** The file a sound name points at: under sounds/portalgun/, or sounds/musicbox/ for the two discs. */
-	private static Path fileOf(String name) {
-		if (name.startsWith(MUSIC_BOX)) {
-			return ASSETS.resolve("sounds/musicbox").resolve(name.substring(MUSIC_BOX.length()) + ".ogg");
-		}
-		return SOUNDS.resolve(name + ".ogg");
-	}
-
 	@Test
 	void everyNamedFileExists() throws IOException {
 		for (List<String> files : events().values()) {
 			for (String file : files) {
-				assertTrue(Files.isRegularFile(fileOf(file)), "missing " + file + ".ogg");
+				assertTrue(Files.isRegularFile(SOUNDS.resolve(file + ".ogg")), "missing " + file + ".ogg");
 			}
 		}
 	}
 
 	@Test
 	void theFolderHoldsExactlyTheNamedFiles() throws IOException {
-		Set<String> named = events().values().stream().flatMap(List::stream).filter(name -> !name.startsWith(MUSIC_BOX))
-				.map(name -> name + ".ogg").collect(Collectors.toCollection(TreeSet::new));
+		Set<String> named = events().values().stream().flatMap(List::stream).map(name -> name + ".ogg")
+				.collect(Collectors.toCollection(TreeSet::new));
 		try (Stream<Path> walk = Files.walk(SOUNDS)) {
 			Set<String> files = walk.filter(Files::isRegularFile).map(path -> SOUNDS.relativize(path).toString().replace('\\', '/'))
 					.collect(Collectors.toCollection(TreeSet::new));
@@ -247,19 +225,16 @@ class PortalGunSoundsDataTest {
 	}
 
 	@Test
-	void discsReuseTheMusicBoxFiles() throws IOException {
-		Map<String, List<String>> events = events();
-		assertEquals(List.of("good-old-times:musicbox/still_alive"), events.get("disc_closing_song"));
-		assertEquals(List.of("good-old-times:musicbox/want_you_gone"), events.get("disc_second_closing_song"));
+	void onlyTheRadioLoopDiscHasItsOwnSound() throws IOException {
+		assertEquals(Set.of("disc_radio_loop"),
+				events().keySet().stream().filter(name -> name.startsWith("disc_")).collect(Collectors.toSet()));
 		try (Stream<Path> list = Files.list(SOUNDS.resolve("music"))) {
-			assertEquals(new TreeSet<>(List.of("radio_tune.ogg", "turret_song.ogg")),
+			assertEquals(new TreeSet<>(List.of("radio_loop.ogg", "turret_song.ogg")),
 					list.map(path -> path.getFileName().toString()).collect(Collectors.toCollection(TreeSet::new)));
 		}
 		JsonObject sounds = read(ASSETS.resolve("sounds.json"));
-		for (String disc : List.of("disc_closing_song", "disc_radio_tune", "disc_second_closing_song")) {
-			for (JsonElement sound : sounds.getAsJsonObject("portalgun." + disc).getAsJsonArray("sounds")) {
-				assertTrue(sound.getAsJsonObject().get("stream").getAsBoolean(), disc);
-			}
+		for (JsonElement sound : sounds.getAsJsonObject("portalgun.disc_radio_loop").getAsJsonArray("sounds")) {
+			assertTrue(sound.getAsJsonObject().get("stream").getAsBoolean());
 		}
 	}
 

@@ -1,7 +1,7 @@
 {
   "type": "minecraft:crafting_shaped",
   "key": {
-    "D": "good-old-times:music_disc_radio_tune",
+    "D": "good-old-times:radio_loop",
     "I": "minecraft:iron_ingot"
   },
   "pattern": [

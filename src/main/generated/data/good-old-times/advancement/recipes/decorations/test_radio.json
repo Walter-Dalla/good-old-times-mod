@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_radio_tune": {
+    "has_radio_loop": {
       "conditions": {
         "items": [
           {
-            "items": "good-old-times:music_disc_radio_tune"
+            "items": "good-old-times:radio_loop"
           }
         ]
       },
@@ -21,7 +21,7 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_radio_tune"
+      "has_radio_loop"
     ]
   ],
   "rewards": {

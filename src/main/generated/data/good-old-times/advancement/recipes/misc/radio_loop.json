@@ -1,11 +1,11 @@
 {
   "parent": "minecraft:recipes/root",
   "criteria": {
-    "has_friendly_cube": {
+    "has_still_alive": {
       "conditions": {
         "items": [
           {
-            "items": "good-old-times:friendly_cube"
+            "items": "good-old-times:still_alive"
           }
         ]
       },
@@ -13,7 +13,7 @@
     },
     "has_the_recipe": {
       "conditions": {
-        "recipes": "good-old-times:music_disc_closing_song"
+        "recipes": "good-old-times:radio_loop"
       },
       "trigger": "minecraft:recipe_unlocked"
     }
@@ -21,12 +21,12 @@
   "requirements": [
     [
       "has_the_recipe",
-      "has_friendly_cube"
+      "has_still_alive"
     ]
   ],
   "rewards": {
     "recipes": [
-      "good-old-times:music_disc_closing_song"
+      "good-old-times:radio_loop"
     ]
   }
 }

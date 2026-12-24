@@ -132,12 +132,8 @@ public final class PortalGunSounds {
 	public static final SoundEvent SINGING_VOICE_CHATTER = register("singing_voice_chatter");
 	/** Four singing turrets sing the song. */
 	public static final SoundEvent TURRET_SERENADE = register("turret_serenade");
-	/** The radio tune disc plays in a jukebox. */
-	public static final SoundEvent DISC_RADIO_TUNE = register("disc_radio_tune");
-	/** The closing song disc plays in a jukebox. */
-	public static final SoundEvent DISC_CLOSING_SONG = register("disc_closing_song");
-	/** The second closing song disc plays in a jukebox. */
-	public static final SoundEvent DISC_SECOND_CLOSING_SONG = register("disc_second_closing_song");
+	/** The radio loop disc plays in a jukebox. */
+	public static final SoundEvent DISC_RADIO_LOOP = register("disc_radio_loop");
 	/** The pellet's hum pieces, played in order. */
 	public static final List<SoundEvent> PELLET_HUM = registerAll("pellet_hum_", 17);
 	/** The radio's pieces, played in order. */
