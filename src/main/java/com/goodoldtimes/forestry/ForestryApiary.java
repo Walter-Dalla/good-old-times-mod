@@ -45,6 +45,13 @@ public final class ForestryApiary {
 	public static final MenuType<ApiaryMenu> APIARY_MENU = Registry.register(BuiltInRegistries.MENU, GoodOldTimes.id(APIARY_ID),
 			new MenuType<>(ApiaryMenu::client, FeatureFlags.VANILLA_SET));
 
+	/** The id of the beealyzer's item and menu. */
+	public static final String BEEALYZER_ID = "beealyzer";
+
+	public static final Item BEEALYZER = CoreItems.register(BEEALYZER_ID, BeealyzerMenu.Beealyzer::new, new Item.Properties().stacksTo(1));
+	public static final MenuType<BeealyzerMenu> BEEALYZER_MENU = Registry.register(BuiltInRegistries.MENU, GoodOldTimes.id(BEEALYZER_ID),
+			new MenuType<>(BeealyzerMenu::client, FeatureFlags.VANILLA_SET));
+
 	/** The biomes each name of {@link BreedingRule#BIOMES_125} stands for, {@code good-old-times:bee_biome/<name>}. */
 	public static final Map<String, TagKey<Biome>> BIOMES_125 = BreedingRule.BIOMES_125.stream().collect(Collectors.toUnmodifiableMap(
 			Function.identity(), name -> TagKey.create(Registries.BIOME, GoodOldTimes.id("bee_biome/" + name))));
@@ -53,7 +60,7 @@ public final class ForestryApiary {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(CoreCreativeTab.Tab.FORESTRY, APIARY_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.FORESTRY, APIARY_ITEM, BEEALYZER);
 		// The apiary uses no MJ, so engines and power pipes must not find a receiver in it.
 		ItemStorage.SIDED.registerForBlockEntity(ContainerStorage::of, APIARY_ENTITY);
 	}

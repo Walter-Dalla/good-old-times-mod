@@ -1171,6 +1171,7 @@
 	"item.good-old-times.bee_drone": "Zangão",
 	"item.good-old-times.scoop": "Coletor de Abelhas",
 	"tag.item.good-old-times.bees": "Abelhas",
+	"item.good-old-times.beealyzer": "Analisador de Abelhas",
 	"bee.good-old-times.name": "%2$s %1$s",
 	"bee.good-old-times.unknown": "de Espécie Desconhecida",
 	"bee.good-old-times.tooltip.unknown_genome": "Genes ainda não analisados",

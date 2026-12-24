@@ -1,10 +1,15 @@
 package com.goodoldtimes.client.datagen;
 
+import java.util.Map;
+import java.util.Optional;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.core.CoreTags;
+import com.goodoldtimes.forestry.CarpenterRecipe;
 import com.goodoldtimes.forestry.ForestryApiary;
 import com.goodoldtimes.forestry.ForestryItems;
+import com.goodoldtimes.forestry.ForestryRecipes;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
@@ -15,14 +20,19 @@ import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.item.crafting.ShapedRecipePattern;
+import net.minecraft.world.level.material.Fluids;
 
 /** Data of Forestry's apiary. Called from {@link ForestryData#addProviders}. */
 final class ForestryApiaryData {
@@ -65,6 +75,7 @@ final class ForestryApiaryData {
 
 		@Override
 		public void generateItemModels(ItemModelGenerators generators) {
+			generators.generateFlatItem(ForestryApiary.BEEALYZER, ModelTemplates.FLAT_ITEM);
 		}
 
 		@Override
@@ -73,7 +84,10 @@ final class ForestryApiaryData {
 		}
 	}
 
-	/** A sturdy machine in the middle, glass on its four sides and tin gears in the corners. */
+	/**
+	 * The apiary: a sturdy machine in the middle, glass on its four sides and tin gears in the corners. The
+	 * beealyzer comes from the carpenter, with two buckets of water and no box.
+	 */
 	static final class Recipes extends FabricRecipeProvider {
 		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 			super(output, registries);
@@ -89,6 +103,12 @@ final class ForestryApiaryData {
 							.define('#', Items.GLASS).define('X', ForestryData.TIN_GEARS).define('Y', ForestryItems.STURDY_MACHINE)
 							.unlockedBy("has_sturdy_machine", has(ForestryItems.STURDY_MACHINE))
 							.save(output, ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(ForestryApiary.APIARY_ID)));
+					Map<Character, Ingredient> key = Map.of('X', tag(CoreTags.TIN_INGOTS), '#', Ingredient.of(Items.GLASS_PANE),
+							'R', Ingredient.of(Items.REDSTONE), 'D', Ingredient.of(Items.DIAMOND));
+					output.accept(ResourceKey.create(Registries.RECIPE,
+							GoodOldTimes.id(CarpenterRecipe.ID.getPath() + "/" + ForestryApiary.BEEALYZER_ID)),
+							new CarpenterRecipe(100, Optional.of(new ForestryRecipes.FluidAmount(Fluids.WATER, 2000)), Optional.empty(),
+									ShapedRecipePattern.of(key, "X#X", "X#X", "RDR"), new ItemStackTemplate(ForestryApiary.BEEALYZER)), null);
 				}
 			};
 		}

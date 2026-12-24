@@ -38,6 +38,16 @@ class ForestryApiaryDataTest {
 		assertEquals(JsonParser.parseString("{\"id\": \"good-old-times:apiary\"}"), json.get("result"));
 	}
 
+	/** Made in the carpenter with two buckets of water, no box. */
+	@Test
+	void beealyzerRecipe() throws IOException {
+		assertEquals(JsonParser.parseString("""
+				{"type": "good-old-times:forestry_carpenter", "time": 100, "fluid": "minecraft:water", "amount": 2000,
+				"pattern": ["X#X", "X#X", "RDR"], "key": {"X": "#c:ingots/tin", "#": "minecraft:glass_pane",
+				"R": "minecraft:redstone", "D": "minecraft:diamond"}, "result": {"id": "good-old-times:beealyzer"}}
+				"""), ForestryDataTest.read(DATA.resolve("recipe/forestry_carpenter/beealyzer.json")));
+	}
+
 	/** One model with no elements for every facing, as the renderer draws the machine; the item shows it whole. */
 	@Test
 	void modelsUseTheSheetsOfTheApiary() throws IOException {
@@ -76,6 +86,12 @@ class ForestryApiaryDataTest {
 		JsonObject lang = ForestryDataTest.read(LANG.resolve(language + ".json"));
 		assertEquals(name, lang.get("block.good-old-times.apiary").getAsString());
 		assertEquals(name, lang.get("container.good-old-times.apiary").getAsString());
+	}
+
+	@ParameterizedTest
+	@CsvSource({"en_us, beealyzer, Beealyzer", "pt_br, beealyzer, Analisador de Abelhas"})
+	void bothLanguagesHaveTheNamesOfTheTools(String language, String id, String name) throws IOException {
+		assertEquals(name, ForestryDataTest.read(LANG.resolve(language + ".json")).get("item.good-old-times." + id).getAsString());
 	}
 
 	@ParameterizedTest

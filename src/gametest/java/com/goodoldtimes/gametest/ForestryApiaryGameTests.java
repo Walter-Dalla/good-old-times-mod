@@ -1,10 +1,13 @@
 package com.goodoldtimes.gametest;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
+import java.util.function.Consumer;
+import java.util.function.Function;
 
 import com.goodoldtimes.buildcraft.BuildCraftEnergy;
 import com.goodoldtimes.forestry.ApiaryBlockEntity;
@@ -12,6 +15,8 @@ import com.goodoldtimes.forestry.ApiaryBlockEntity.TestPlace;
 import com.goodoldtimes.forestry.ApiaryMenu;
 import com.goodoldtimes.forestry.BeeData;
 import com.goodoldtimes.forestry.BeeTracker;
+import com.goodoldtimes.forestry.BeealyzerMenu;
+import com.goodoldtimes.forestry.ForestryApiary;
 import com.goodoldtimes.forestry.ForestryBeeProducts;
 import com.goodoldtimes.forestry.ForestryBees;
 import com.goodoldtimes.forestry.ForestryError;
@@ -31,23 +36,33 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.Direction;
 import net.minecraft.core.RegistryAccess;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.inventory.ContainerSynchronizer;
+import net.minecraft.world.inventory.RemoteSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.Vec3;
 
 /**
- * In-world checks of the apiary. The climate, the biome and the flowers are those the test gives it. The test
+ * In-world checks of the apiary and of the beekeeper's hand tools. The climate, the biome and the flowers are those the test gives it. The test
  * level is an overworld, so the answers of the Nether and of the End are asked by their dimension key.
  */
 public class ForestryApiaryGameTests {
@@ -439,6 +454,206 @@ public class ForestryApiaryGameTests {
 		checkEffects(helper, ForestryBeeKit.loaded(helper, apiary, tag, ForestryBeeKit.MILD), 3, 2, 6, 0, 4, 1, 12, 0);
 		apiary.clearContent();
 		helper.succeed();
+	}
+
+	/** The beealyzer's menu over a new beealyzer in the player's hand, with this honey and this bee put in. */
+	private static BeealyzerMenu beealyzer(Player player, ItemStack honey, ItemStack bee) {
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ForestryApiary.BEEALYZER));
+		BeealyzerMenu menu = beealyzer(player);
+		menu.getSlot(BeealyzerMenu.HONEY).set(honey);
+		menu.getSlot(BeealyzerMenu.SPECIMEN).set(bee);
+		menu.broadcastChanges();
+		return menu;
+	}
+
+	/** The menu over the beealyzer in the player's hand. */
+	private static BeealyzerMenu beealyzer(Player player) {
+		return BeealyzerMenu.server(1, player.getInventory(), InteractionHand.MAIN_HAND, (ServerLevel) player.level());
+	}
+
+	private static ItemStack analyzed(Genome genome) {
+		ItemStack bee = new ItemStack(ForestryBees.DRONE);
+		bee.set(ForestryBees.BEE, new BeeData(genome, Optional.empty(), 7, true));
+		return bee;
+	}
+
+	/** A bee not analyzed costs one drop, keeps its genes and life, and moves to the first page. A second one waits. */
+	@GameTest
+	public void beealyzerSpendsOneDropOnAnUnknownBee(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		Genome forest = Genome.template("forest");
+		// the drops were one item in 1.2.5, and the honeydew serves as well
+		for (Item honey : List.of(ForestryBeeProducts.HONEY_DROP, ForestryBeeProducts.CHARGED_DROP, ForestryBeeProducts.OMEGA_DROP,
+				ForestryBeeProducts.HONEYDEW)) {
+			BeealyzerMenu menu = beealyzer(player, new ItemStack(honey, 3), ForestryBeeKit.bee(ForestryBees.PRINCESS, forest));
+			ForestryBeeKit.check(helper, menu.getSlot(BeealyzerMenu.HONEY).getItem().getCount() == 2, "honey left of " + honey);
+			ForestryBeeKit.check(helper, !menu.getSlot(BeealyzerMenu.SPECIMEN).hasItem(), "the bee did not move");
+			ForestryBeeKit.check(helper, new BeealyzerMenu.Page(1, new BeeData(forest, Optional.empty(), forest.lifespan(), true)).equals(menu.page()),
+					"shows " + menu.page());
+			menu.getSlot(BeealyzerMenu.SPECIMEN).set(ForestryBeeKit.bee(ForestryBees.DRONE, forest));
+			menu.broadcastChanges();
+			ForestryBeeKit.check(helper, menu.getSlot(BeealyzerMenu.SPECIMEN).hasItem() && menu.getSlot(BeealyzerMenu.HONEY).getItem().getCount() == 2,
+					"the second bee did not wait");
+		}
+		helper.succeed();
+	}
+
+	/** An analyzed bee costs nothing, with honey or without. The slot it is in is the page shown, the first one if there are more. */
+	@GameTest
+	public void beealyzerIsFreeForAnAnalyzedBee(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		Genome forest = Genome.template("forest");
+		BeealyzerMenu menu = beealyzer(player, new ItemStack(ForestryBeeProducts.HONEY_DROP, 3), analyzed(forest));
+		ForestryBeeKit.check(helper, menu.getSlot(BeealyzerMenu.HONEY).getItem().getCount() == 3, "honey spent");
+		menu = beealyzer(player, ItemStack.EMPTY, analyzed(forest));
+		BeealyzerMenu.Page first = menu.page();
+		ForestryBeeKit.check(helper, first != null && first.number() == 1 && first.bee().health() == 7, "shows " + first);
+		menu.getSlot(BeealyzerMenu.READ).set(ItemStack.EMPTY);
+		for (int page = BeealyzerMenu.PAGES; page >= 1; page--) {
+			menu.getSlot(BeealyzerMenu.READ + page - 1).set(analyzed(forest));
+			BeealyzerMenu.Page shown = menu.page();
+			ForestryBeeKit.check(helper, shown != null && shown.number() == page, "page " + page + " shows " + shown);
+		}
+		helper.succeed();
+	}
+
+	/** Without honey a bee not analyzed stays where it is and as it is, and put on a page by hand it shows nothing. */
+	@GameTest
+	public void beealyzerWithoutHoneyAnalyzesNothing(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		ItemStack bee = ForestryBeeKit.bee(ForestryBees.DRONE, Genome.template("forest"));
+		BeealyzerMenu menu = beealyzer(player, ItemStack.EMPTY, bee.copy());
+		ForestryBeeKit.check(helper, ItemStack.matches(menu.getSlot(BeealyzerMenu.SPECIMEN).getItem(), bee), "the bee changed or moved");
+		menu.getSlot(BeealyzerMenu.READ + 1).set(bee.copy());
+		ForestryBeeKit.check(helper, menu.page() == null, "shows " + menu.page());
+		ForestryBeeKit.check(helper, !menu.getSlot(BeealyzerMenu.HONEY).mayPlace(new ItemStack(ForestryBeeProducts.HONEY_COMB)), "a comb is no honey");
+		ForestryBeeKit.check(helper, !menu.getSlot(BeealyzerMenu.SPECIMEN).mayPlace(new ItemStack(Items.COBBLESTONE)), "a stone is no bee");
+		helper.succeed();
+	}
+
+	/** No click moves the beealyzer while its screen is open; a shift-click puts bee and honey in their slots. */
+	@GameTest
+	public void beealyzerStaysInTheHand(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		BeealyzerMenu menu = beealyzer(player, ItemStack.EMPTY, ItemStack.EMPTY);
+		int hotbar = BeealyzerMenu.READ + BeealyzerMenu.PAGES + 27;
+		int held = player.getInventory().getSelectedSlot();
+		for (ContainerInput input : List.of(ContainerInput.PICKUP, ContainerInput.QUICK_MOVE, ContainerInput.THROW)) {
+			menu.clicked(hotbar + held, 0, input, player);
+		}
+		menu.clicked(hotbar + held + 1, held, ContainerInput.SWAP, player);
+		ForestryBeeKit.check(helper, player.getMainHandItem().is(ForestryApiary.BEEALYZER) && menu.stillValid(player), "the beealyzer moved");
+		player.getInventory().setItem(3, new ItemStack(ForestryBeeProducts.HONEY_DROP, 5));
+		player.getInventory().setItem(4, ForestryBeeKit.bee(ForestryBees.DRONE, Genome.template("forest")));
+		menu.clicked(hotbar + 3, 0, ContainerInput.QUICK_MOVE, player);
+		menu.clicked(hotbar + 4, 0, ContainerInput.QUICK_MOVE, player);
+		menu.broadcastChanges();
+		ForestryBeeKit.check(helper, menu.page() != null && menu.getSlot(BeealyzerMenu.HONEY).getItem().getCount() == 4, "bee and honey not taken");
+		player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+		ForestryBeeKit.check(helper, !menu.stillValid(player), "open with the beealyzer gone");
+		helper.succeed();
+	}
+
+	/** The client reads the known mutations back from data slots of 16 signed bits, the last bit of each included. */
+	@GameTest
+	public void beealyzerMenuReadsTheKnownMutationsBack(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		BeeTracker tracker = BeeTracker.get(helper.getLevel());
+		tracker.registerMutation(BeeTables.MUTATIONS.get(15).id());
+		tracker.registerMutation(BeeTables.MUTATIONS.get(32).id());
+		BeealyzerMenu menu = beealyzer(player, ItemStack.EMPTY, ItemStack.EMPTY);
+		BeealyzerMenu client = BeealyzerMenu.client(1, player.getInventory());
+		menu.setSynchronizer(new DataWire(client));
+		ForestryBeeKit.check(helper, client.slots.size() == menu.slots.size(), "the client has other slots");
+		Set<String> known = tracker.mutations();
+		for (BeeTables.Mutation mutation : BeeTables.MUTATIONS) {
+			ForestryBeeKit.check(helper, client.knows(mutation) == known.contains(mutation.id()), "reads " + mutation.id() + " wrong");
+		}
+		helper.succeed();
+	}
+
+	/** Hands the data slots of a server menu to a client one as the packets carry them, in 16 signed bits. */
+	private record DataWire(AbstractContainerMenu client) implements ContainerSynchronizer {
+		@Override
+		public void sendInitialData(AbstractContainerMenu menu, List<ItemStack> items, ItemStack carried, int[] data) {
+			for (int i = 0; i < data.length; i++) {
+				client.setData(i, (short) data[i]);
+			}
+		}
+
+		@Override
+		public void sendSlotChange(AbstractContainerMenu menu, int slot, ItemStack stack) {
+		}
+
+		@Override
+		public void sendCarriedChange(AbstractContainerMenu menu, ItemStack stack) {
+		}
+
+		@Override
+		public void sendDataChange(AbstractContainerMenu menu, int id, int value) {
+			client.setData(id, (short) value);
+		}
+
+		@Override
+		public RemoteSlot createSlot() {
+			return RemoteSlot.PLACEHOLDER;
+		}
+	}
+
+	/** Closed, by the player's death or by a disconnection, the beealyzer throws each bee once and keeps its honey. */
+	@GameTest
+	public void beealyzerThrowsItsBeesOnce(GameTestHelper helper) {
+		checkClosing(helper, ForestryApiary.BEEALYZER, ForestryApiaryGameTests::beealyzer);
+		helper.succeed();
+	}
+
+	/**
+	 * Opens the tool with two honey drops and two bees in it, one of them read for one drop, ends the screen in each way it
+	 * can end, and counts the bees, the tools and the honey left in the world and on the player.
+	 */
+	private static void checkClosing(GameTestHelper helper, Item tool, Function<Player, AbstractContainerMenu> opener) {
+		Consumer<ServerPlayer> leave = player -> helper.getLevel().getServer().getPlayerList().remove(player);
+		checkClosing(helper, tool, opener, ServerPlayer::closeContainer, leave);
+		checkClosing(helper, tool, opener, player -> player.die(helper.getLevel().damageSources().genericKill()), leave);
+		checkClosing(helper, tool, opener, leave, player -> {
+		});
+	}
+
+	private static void checkClosing(GameTestHelper helper, Item tool, Function<Player, AbstractContainerMenu> opener,
+			Consumer<ServerPlayer> end, Consumer<ServerPlayer> after) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		player.snapTo(helper.absoluteVec(new Vec3(4.5, 2, 4.5)));
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(tool));
+		AbstractContainerMenu menu = opener.apply(player);
+		player.containerMenu = menu;
+		menu.getSlot(BeealyzerMenu.HONEY).set(new ItemStack(ForestryBeeProducts.HONEY_DROP, 2));
+		menu.getSlot(BeealyzerMenu.SPECIMEN).set(ForestryBeeKit.bee(ForestryBees.PRINCESS, Genome.template("forest")));
+		menu.broadcastChanges();
+		menu.getSlot(BeealyzerMenu.SPECIMEN).set(ForestryBeeKit.bee(ForestryBees.DRONE, Genome.template("forest")));
+		menu.broadcastChanges();
+		end.accept(player);
+		if (player.hasContainerOpen()) {
+			player.closeContainer();
+		}
+		// what a save of the player holds; the tool is there or on the ground, never in both
+		ItemStack kept = player.getMainHandItem().copy();
+		after.accept(player);
+		List<ItemStack> thrown = new ArrayList<>();
+		for (ItemEntity entity : helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.getBounds().inflate(4))) {
+			thrown.add(entity.getItem().copy());
+			entity.discard();
+		}
+		for (Item bee : List.of(ForestryBees.PRINCESS, ForestryBees.DRONE)) {
+			ForestryBeeKit.check(helper, thrown.stream().filter(stack -> stack.is(bee)).count() == 1, bee + " in " + thrown);
+		}
+		if (!kept.isEmpty()) {
+			thrown.add(kept);
+		}
+		List<ItemStack> tools = thrown.stream().filter(stack -> stack.is(tool)).toList();
+		ForestryBeeKit.check(helper, tools.size() == 1 && thrown.size() == 3, "left " + thrown);
+		ItemStack honey = tools.getFirst().getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyOne();
+		ForestryBeeKit.check(helper, honey.is(ForestryBeeProducts.HONEY_DROP) && honey.getCount() == 1, "the tool kept " + honey);
 	}
 
 	private static void checkEffects(GameTestHelper helper, ApiaryBlockEntity apiary, int... expected) {

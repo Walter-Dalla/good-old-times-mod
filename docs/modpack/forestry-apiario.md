@@ -93,6 +93,25 @@ O servidor manda ao cliente só a cor e os efeitos, quando mudam. Nada do origin
 
 O `TotalTime` do original é sempre 100, e o `IsValidBiome`, sempre verdadeiro: os dois são constantes aqui. Ao recarregar o mundo, o apiário continua de onde parou, no meio do cruzamento, do ciclo ou da espera por espaço.
 
+## Analisador
+
+O `beealyzer` é uma ferramenta de mão (pilha de 1) que lê os genes de uma abelha. Fonte: `ItemBeealyzer.java`, `ContainerBeealyzer.java` e `GuiBeealyzer.java`. Código: `forestry/HoneyToolMenu` (o que ele divide com o localizador) e `forestry/BeealyzerMenu`.
+
+Receita, na carpinteira (`factory/MachineCarpenter.java:676-682`): 100 de tempo, 2.000 mB de água, sem caixa; lingotes de estanho nos lados das duas linhas de cima, com painel de vidro no meio, e embaixo redstone, diamante, redstone.
+
+Usado, abre a sua tela. Os compartimentos ficam na coluna x 172 (`ContainerBeealyzer.java:17-22`):
+
+| Compartimento | y | O que aceita |
+|---|---|---|
+| mel | 8 | gota de mel, gota carregada, gota ômega ou melada (o original compara só o id do item, e as três gotas eram um item só) |
+| abelha a ler | 32 | qualquer abelha |
+| páginas I a IV | 75, 93, 111 e 129 | qualquer abelha |
+
+- Com as **quatro páginas vazias**, a abelha a ler passa para a página I (`ItemBeealyzer.java`, `tryAnalyze`). Se ainda não foi analisada, isso gasta **um mel** e a marca como analisada; sem mel, ela fica onde está. Uma abelha já analisada passa de graça.
+- A tela mostra a página do primeiro compartimento, de I a IV, com uma abelha **analisada**. Para trocar de página o jogador muda a abelha de compartimento.
+- O shift-clique leva do inventário ao primeiro compartimento que aceita o item, e de volta a partir do fim do inventário.
+- Ao fechar, o **mel fica** na ferramenta (componente `minecraft:container`) e as **abelhas caem no chão**, também quando o jogador morre ou se desconecta.
+
 ## Diferenças
 
 - **Chuva no Nether e no End:** nunca para as abelhas de lá (decisão do dono, 2026-12-22).
@@ -100,6 +119,8 @@ O `TotalTime` do original é sempre 100, e o `IsValidBiome`, sempre verdadeiro: 
 - **Céu no Nether:** no original um bloco opaco posto depois do terreno (teto do jogador, fortaleza, pedra luminosa) tapava o céu. Aqui ele é sempre aberto (decisão do dono, 2026-12-22).
 - **Recarregar:** o original zerava os contadores dos efeitos; aqui eles são salvos (regra do dono, 2026-12-15).
 - **Brilho das abelhas:** as partículas do original somavam a sua cor à do fundo, e as partes escuras do desenho sumiam. Aqui usam a mistura comum das partículas do jogo. Com as partículas em "mínimas" nas opções, nenhuma abelha é desenhada.
+
+- **Ferramenta de mão aberta:** o original a achava por um número salvo no item, e o jogador podia mudá-la de lugar com a tela aberta. Aqui ela fica presa no seu compartimento enquanto a tela está aberta, como o analisador de plantas do IndustrialCraft. O mel é salvo a cada mudança, não só ao fechar.
 
 ## Testes
 

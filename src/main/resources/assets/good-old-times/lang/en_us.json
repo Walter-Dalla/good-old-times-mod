@@ -1171,6 +1171,7 @@
 	"item.good-old-times.bee_drone": "Drone",
 	"item.good-old-times.scoop": "Scoop",
 	"tag.item.good-old-times.bees": "Bees",
+	"item.good-old-times.beealyzer": "Beealyzer",
 	"bee.good-old-times.name": "%1$s %2$s",
 	"bee.good-old-times.unknown": "Unknown",
 	"bee.good-old-times.tooltip.unknown_genome": "Genes not analyzed yet",
