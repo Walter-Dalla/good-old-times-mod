@@ -231,3 +231,19 @@ O mapa do jogo (decisão do dono, WA7), com uma camada por cima que mostra os em
 **Pontos** (`WA/RedstoneEtherAddonManager.java:193-232`; `WC/RedstoneEther.java:948-966`). A cada tique o servidor procura os emissores de quem segura o mapa (`MapNodes`) e manda a lista quando ela muda (`MapNodesPayload`, `good-old-times:wireless_map_nodes`). Entra na lista todo emissor **ligado** na dimensão do mapa e dentro da área dele, as quatro bordas incluídas: os blocos, também os de áreas descarregadas, e os aparelhos portáteis, no lugar exato de quem os leva. Os receptores não entram. A posição vai em pontos do mapa: `(x - centro x) / blocos por ponto + 64`, com a fração; o mesmo para z (`WA/WirelessMapRenderer.java:30-31`, `:50-51`). A lista é vazia para o jogador bloqueado e para quem está em outra dimensão que a do mapa. O cliente desenha a última lista que recebeu, no máximo um tique atrasada.
 
 Diferente do original: vale o mapa em qualquer uma das mãos (a 1.2.5 só tem uma); a chave de um aparelho no éter (`EtherState.addMobile`) tem de ser o UUID de quem o leva, pois o éter não guarda a posição dele.
+
+**Camada** (`WA/WirelessMapRenderer.java`, desenhada por `MapOverlay`, com a conta em `MapOverlayGeometry`). Entra logo depois do desenho do mapa na mão, por `WirelessMapHandMixin`.
+
+Desenhado:
+
+- Cada emissor é um losango que gira: dois quadrados, o de fora com meia diagonal de 0,75 ponto do mapa e metade do brilho, o de dentro com 0,6 e brilho inteiro (`:102-103`).
+- Cor da frequência; **vermelho** `ff0000` quando ela não tem (`:32-35`, `:52-55`), e não o branco dos outros aparelhos.
+- Giro: `(tempo do mundo mod 100000) / 20 × (0,000596 × frequência + 0,02)` voltas, de 0,02 a 3 voltas por segundo (`WC/RedstoneEther.java:1044-1052`). Anda por tique, sem suavizar entre dois, como no original.
+- Por cima de tudo que o mapa mostra, também da marca do jogador, sem olhar a profundidade e com mistura (`:78-81`). A luz é a do mapa na mão.
+- Só em primeira pessoa (`:111-113`), com uma ou com as duas mãos.
+
+Não desenhado:
+
+- A camada no mapa posto numa moldura: a 1.2.5 não tem moldura.
+- A troca de centro e escala que o cliente recebia num servidor (`:83-100`): o ponto já vem em pontos do mapa.
+- O desenho do mapa em si (`:75`) é o do jogo atual.

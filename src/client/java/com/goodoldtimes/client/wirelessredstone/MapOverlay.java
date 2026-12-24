@@ -1,0 +1,80 @@
+package com.goodoldtimes.client.wirelessredstone;
+
+import java.util.List;
+
+import com.goodoldtimes.client.wirelessredstone.MapOverlayGeometry.Corner;
+import com.goodoldtimes.client.wirelessredstone.MapOverlayGeometry.Square;
+import com.goodoldtimes.wirelessredstone.MapNodesPayload;
+import com.goodoldtimes.wirelessredstone.MapNodesPayload.Layer;
+import com.goodoldtimes.wirelessredstone.MapNodesPayload.Point;
+import com.goodoldtimes.wirelessredstone.WirelessMaps;
+import com.goodoldtimes.wirelessredstone.ether.Ether;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.saveddata.maps.MapId;
+
+/** Draws the emitters over a wireless map held in first person: two turning squares for each. */
+public final class MapOverlay {
+	/** A texture of the game that is white all over: the render type asks for one. */
+	private static final Identifier WHITE = Identifier.withDefaultNamespace("textures/block/lightning_rod_on.png");
+	/** Above the drawing of the map and its marks, order 0, and the names of the marks, order 1. */
+	private static final int FIRST_ORDER = 2;
+	private static final float HEIGHT = -0.2F;
+
+	private static List<Layer> layers = List.of();
+
+	private MapOverlay() {
+	}
+
+	static void register() {
+		ClientPlayNetworking.registerGlobalReceiver(MapNodesPayload.TYPE, (payload, context) -> layers = payload.layers());
+		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> client.execute(() -> layers = List.of()));
+	}
+
+	/**
+	 * Draws the layer of the map in a hand, in the pixels of the map; called by {@code WirelessMapHandMixin}.
+	 *
+	 * @param held what that hand holds; anything but a wireless map has no layer
+	 */
+	public static void submit(ItemStack held, PoseStack poseStack, SubmitNodeCollector collector, int light) {
+		ClientLevel level = Minecraft.getInstance().level;
+		MapId map = held.is(WirelessMaps.WIRELESS_MAP) ? held.get(DataComponents.MAP_ID) : null;
+		if (level == null || map == null) {
+			return;
+		}
+		long time = level.getGameTime();
+		for (Layer layer : layers) {
+			if (!layer.map().equals(map)) {
+				continue;
+			}
+			// One order for each square: within one the game sorts by distance, and both are at the same place.
+			for (Square square : Square.values()) {
+				collector.order(FIRST_ORDER + square.ordinal()).submitCustomGeometry(poseStack, RenderTypes.textSeeThrough(WHITE),
+						(pose, out) -> layer.points().forEach(point -> draw(pose, out, square, point, time, light)));
+			}
+		}
+	}
+
+	private static void draw(PoseStack.Pose pose, VertexConsumer out, Square square, Point point, long time, int light) {
+		int colour = MapOverlayGeometry.shade(square, colour(point.frequency()));
+		float angle = MapOverlayGeometry.spin(time, point.frequency());
+		for (Corner corner : MapOverlayGeometry.corners(square, point.x(), point.z(), angle)) {
+			out.addVertex(pose, corner.x(), corner.z(), HEIGHT).setColor(colour).setUv(0.5F, 0.5F).setLight(light);
+		}
+	}
+
+	private static int colour(int frequency) {
+		return WirelessFrequencyClient.colour(frequency) == Ether.NO_COLOUR ? MapOverlayGeometry.NO_COLOUR : WirelessFrequencyClient.argb(frequency);
+	}
+}
