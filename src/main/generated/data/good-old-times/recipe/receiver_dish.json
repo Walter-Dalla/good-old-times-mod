@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "b": "good-old-times:stone_bowl",
+    "t": "good-old-times:wireless_transceiver"
+  },
+  "pattern": [
+    "t",
+    "b"
+  ],
+  "result": {
+    "id": "good-old-times:receiver_dish"
+  }
+}
