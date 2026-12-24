@@ -48,7 +48,7 @@ public final class OrderPayloads {
 	/** Payloads a player may send at once. A click in the screen sends two at most, so only a client that is not ours runs out. */
 	private static final int BUDGET = 10;
 	/** Ticks until a player may send one payload more. */
-	private static final int REFILL_TICKS = 4;
+	private static final int REFILL_TICKS = 1;
 
 	/** The pipe whose screen was opened last for each player, by the player's id. Used on the server thread only. */
 	private static final Map<UUID, Opened> OPENED = new HashMap<>();
@@ -178,11 +178,16 @@ public final class OrderPayloads {
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> OPENED.clear());
 	}
 
+	/** The full budget of a player who opens an order screen for the first time. Public for the tests. */
+	public static RateBucket newBudget() {
+		return new RateBucket(BUDGET, REFILL_TICKS);
+	}
+
 	/** Opens the order screen of a pipe for a player, who from now on may ask that pipe and no other. Public for the gametests. */
 	public static void open(ServerPlayer player, BlockPos pos, boolean history) {
 		GlobalPos pipe = GlobalPos.of(player.level().dimension(), pos);
 		// Opening a screen again gives no new budget.
-		OPENED.compute(player.getUUID(), (id, before) -> new Opened(pipe, before == null ? new RateBucket(BUDGET, REFILL_TICKS) : before.budget()));
+		OPENED.compute(player.getUUID(), (id, before) -> new Opened(pipe, before == null ? newBudget() : before.budget()));
 		sender.accept(player, new OpenOrder(pos, history));
 	}
 
