@@ -25,6 +25,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.flag.FeatureFlags;
@@ -195,6 +196,23 @@ public class CoreGameTests {
 			use(helper, player);
 			assertColumn(helper, player, new ItemStack(Items.SNOWBALL, 5), ItemStack.EMPTY, ItemStack.EMPTY, ItemStack.EMPTY);
 		});
+	}
+
+	/**
+	 * A chestplate put on by a right-click leaves the hand empty without being spent: the one above
+	 * stays in its row. The player of {@link #withPlayer} answers that it is in creative mode, where
+	 * the hand keeps the armour, so this one is made in survival.
+	 */
+	@GameTest
+	public void equippingArmourDoesNotPullTheSpareDown(GameTestHelper helper) {
+		ServerPlayer player = (ServerPlayer) helper.makeMockServerPlayer(GameType.SURVIVAL);
+		player.getInventory().setSelectedSlot(COLUMN);
+		ItemStack chestplate = new ItemStack(Items.IRON_CHESTPLATE);
+		column(player, chestplate.copy(), chestplate, ItemStack.EMPTY, ItemStack.EMPTY);
+		use(helper, player);
+		assertStack(helper, chestplate, player.getItemBySlot(EquipmentSlot.CHEST), "chest");
+		assertColumn(helper, player, ItemStack.EMPTY, chestplate, ItemStack.EMPTY, ItemStack.EMPTY);
+		helper.succeed();
 	}
 
 	/** A different item in a row stops the rows above it; in the nearest row, it stops everything. */
