@@ -18,11 +18,13 @@ import com.goodoldtimes.ee2.LootBallEntity;
 import com.goodoldtimes.ee2.LootBallItem;
 import com.goodoldtimes.ee2.storage.AttractRule;
 import com.goodoldtimes.ee2.storage.StorageAdapter;
+import com.goodoldtimes.forestry.ForestryBackpacks;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
@@ -45,6 +47,7 @@ import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
@@ -604,6 +607,20 @@ public class Ee2BagGameTests {
 			check(helper, !ball.isAlive() && player.getInventory().countItem(Items.EMERALD) == 3, "the ball is still held by the pull");
 			helper.succeed();
 		});
+	}
+
+	@GameTest
+	public void anUnpackedStackGoesToTheBackpackThatTakesIt(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		player.getInventory().setItem(0, new ItemStack(ForestryBackpacks.MINER_BACKPACK));
+		player.getInventory().setItem(9, LootBallItem.of(List.of(new ItemStack(Items.COAL, 10), new ItemStack(Items.APPLE, 2))));
+		tick(player, 1);
+		NonNullList<ItemStack> stored = NonNullList.withSize(ForestryBackpacks.MINER_BACKPACK.slots(), ItemStack.EMPTY);
+		player.getInventory().getItem(0).getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(stored);
+		int coal = stored.stream().filter(stack -> stack.is(Items.COAL)).mapToInt(ItemStack::getCount).sum();
+		check(helper, coal == 10 && player.getInventory().countItem(Items.COAL) == 0, "coal in the backpack: " + coal);
+		check(helper, player.getInventory().countItem(Items.APPLE) == 2, "the apples are not in the inventory");
+		helper.succeed();
 	}
 
 	private static LootBallEntity ball(GameTestHelper helper, Vec3 centre, ItemStack... items) {
