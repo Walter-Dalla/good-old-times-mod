@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import com.goodoldtimes.ee2.Ee2Components;
 import com.goodoldtimes.ee2.Ee2Klein;
+import com.goodoldtimes.ee2.Ee2Materials;
 import com.goodoldtimes.ee2.Ee2Power;
 import com.goodoldtimes.ee2.Ee2Stone;
 import com.goodoldtimes.ee2.KleinStarItem;
@@ -38,7 +39,9 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.monster.cubemob.AbstractCubeMob;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.CraftingMenu;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.AdventureModePredicate;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.DyeColor;
@@ -570,6 +573,25 @@ public class Ee2StoneGameTests {
 			check(helper, logs == 3, logs + " logs came back");
 			helper.succeed();
 		});
+	}
+
+	@GameTest
+	public void theStoneStaysInTheGridOfTheCoal(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		CraftingMenu menu = openGrid(helper, player);
+		List<Slot> grid = menu.getInputGridSlots();
+		for (int slot = 0; slot < 4; slot++) {
+			grid.get(slot).set(new ItemStack(Items.COAL));
+		}
+		grid.get(8).set(stone(2));
+		menu.clicked(CraftingMenu.RESULT_SLOT, 0, ContainerInput.PICKUP, player);
+		ItemStack made = menu.getCarried().copy();
+		boolean stays = ItemStack.matches(grid.get(8).getItem(), stone(0));
+		boolean spent = grid.stream().limit(8).noneMatch(Slot::hasItem);
+		leave(player);
+		check(helper, made.is(Ee2Materials.ALCHEMICAL_COAL) && made.getCount() == 1, "the grid made " + made);
+		check(helper, stays && spent, "in the grid: " + grid.stream().map(Slot::getItem).toList());
+		helper.succeed();
 	}
 
 	/** The player is saved before the grid closes: what is in it stays in the world. */

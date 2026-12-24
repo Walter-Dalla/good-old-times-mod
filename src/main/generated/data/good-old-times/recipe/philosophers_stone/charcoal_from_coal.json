@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "good-old-times:philosophers_stone",
+    "minecraft:coal"
+  ],
+  "result": {
+    "count": 4,
+    "id": "minecraft:charcoal"
+  }
+}
