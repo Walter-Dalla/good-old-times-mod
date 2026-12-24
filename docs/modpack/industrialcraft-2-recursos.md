@@ -71,7 +71,7 @@ Na aba criativa, depois da muda: torneira, resina pegajosa, borracha.
 
 ### Torneira
 
-- 16 usos, pilha de um (`TreetapItem`).
+- 17 usos, como durava na 1.2.5 (16 declarados; quebrava quando o dano passava disso), pilha de um (`TreetapItem`).
 - **Usada no lado do furo de uma madeira de seringueira:**
   - furo `wet`: vira `dry`; saem de uma a três resinas pegajosas do meio do bloco, um pouco para fora do lado do furo, que o jogador só pega depois de 10 ticks; a olhada do furo vazio é agendada (100 ticks);
   - furo `dry`: uma chance em cinco de o furo fechar para sempre (o bloco vira `natural`) e, sorteada à parte, uma chance em cinco de sair uma resina.

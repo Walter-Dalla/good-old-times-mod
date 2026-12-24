@@ -5,6 +5,8 @@ import java.util.List;
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
 
+import com.goodoldtimes.ic2.Ic2Resources;
+import com.goodoldtimes.ic2.Ic2Tools;
 import com.goodoldtimes.redpower.FlaxBlock;
 import com.goodoldtimes.redpower.RedPowerPlants;
 import com.goodoldtimes.redpower.RedPowerTools;
@@ -80,11 +82,11 @@ public class RedPowerToolsGameTests {
 	}
 
 	@GameTest
-	public void gemPickaxeHasFiveHundredUses(GameTestHelper helper) {
+	public void gemToolsHaveFiveHundredAndOneUses(GameTestHelper helper) {
 		for (RedPowerTools.GemTools tools : RedPowerTools.gemTools()) {
 			for (Item item : tools.items()) {
 				int uses = new ItemStack(item).getMaxDamage();
-				check(helper, uses == 500, item + " has " + uses + " uses");
+				check(helper, uses == 501, item + " has " + uses + " uses");
 			}
 		}
 		helper.succeed();
@@ -184,7 +186,7 @@ public class RedPowerToolsGameTests {
 	/** Uses of each sickle, one to a stack, no enchanting. */
 	@GameTest
 	public void sickleUsesFollowTheMaterial(GameTestHelper helper) {
-		int[] uses = {59, 131, 250, 32, 1561, 500, 500, 500};
+		int[] uses = {60, 132, 251, 33, 1562, 501, 501, 501};
 		for (int i = 0; i < uses.length; i++) {
 			ItemStack sickle = new ItemStack(RedPowerTools.sickles().get(i));
 			check(helper, sickle.getMaxDamage() == uses[i], sickle + " has " + sickle.getMaxDamage() + " uses");
@@ -194,7 +196,36 @@ public class RedPowerToolsGameTests {
 		helper.succeed();
 	}
 
-	/** Grass blocks under, and {@code block} on, every cell up to {@code reach} from {@link #CENTER} but the middle one. */
+	/** 1.2.5 broke a tool only when its wear passed the number the mod declared: each lasts one use more than that number. */
+	@GameTest
+	public void toolsLastAsLongAsIn125(GameTestHelper helper) {
+		assertUses(helper, RedPowerTools.WOODEN_SICKLE, 60);
+		assertUses(helper, RedPowerTools.STONE_SICKLE, 132);
+		assertUses(helper, RedPowerTools.IRON_SICKLE, 251);
+		assertUses(helper, RedPowerTools.GOLDEN_SICKLE, 33);
+		assertUses(helper, RedPowerTools.DIAMOND_SICKLE, 1562);
+		assertUses(helper, RedPowerTools.RUBY_SICKLE, 501);
+		assertUses(helper, RedPowerTools.EMERALD_SICKLE, 501);
+		assertUses(helper, RedPowerTools.SAPPHIRE_SICKLE, 501);
+		for (RedPowerTools.GemTools tools : RedPowerTools.gemTools()) {
+			tools.items().forEach(tool -> assertUses(helper, tool, 501));
+		}
+		assertUses(helper, RedPowerTools.ATHAME, 101);
+		assertUses(helper, Ic2Tools.WRENCH, 161);
+		assertUses(helper, Ic2Resources.TREETAP, 17);
+		for (Item bronze : List.of(Ic2Tools.BRONZE_PICKAXE, Ic2Tools.BRONZE_AXE, Ic2Tools.BRONZE_SHOVEL, Ic2Tools.BRONZE_SWORD,
+				Ic2Tools.BRONZE_HOE)) {
+			assertUses(helper, bronze, 351);
+		}
+		helper.succeed();
+	}
+
+	private static void assertUses(GameTestHelper helper, Item tool, int uses) {
+		int actual = new ItemStack(tool).getMaxDamage();
+		check(helper, actual == uses, tool + " has " + actual + " uses, not " + uses);
+	}
+
+	/** Grass blocks under, and {@code block} on,every cell up to {@code reach} from {@link #CENTER} but the middle one. */
 	private static void surround(GameTestHelper helper, int reach, Block block) {
 		for (int dx = -reach; dx <= reach; dx++) {
 			for (int dz = -reach; dz <= reach; dz++) {
@@ -246,9 +277,9 @@ public class RedPowerToolsGameTests {
 	}
 
 	@GameTest
-	public void athameHasOneHundredUses(GameTestHelper helper) {
+	public void athameHasOneHundredAndOneUses(GameTestHelper helper) {
 		ItemStack athame = new ItemStack(RedPowerTools.ATHAME);
-		check(helper, athame.getMaxDamage() == 100, athame.getMaxDamage() + " uses");
+		check(helper, athame.getMaxDamage() == 101, athame.getMaxDamage() + " uses");
 		check(helper, athame.isEnchantable(), "the athame is not enchantable");
 		helper.succeed();
 	}

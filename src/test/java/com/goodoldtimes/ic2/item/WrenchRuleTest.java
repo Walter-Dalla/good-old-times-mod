@@ -39,7 +39,7 @@ class WrenchRuleTest {
 		assertEquals(50, WrenchRule.cost(Wrench.ELECTRIC, Act.TURN));
 		assertEquals(500, WrenchRule.cost(Wrench.ELECTRIC, Act.REMOVE));
 		assertEquals(10000, WrenchRule.cost(Wrench.ELECTRIC, Act.LOSSLESS_REMOVE));
-		assertEquals(160, WrenchRule.PLAIN_USES);
+		assertEquals(161, WrenchRule.PLAIN_USES);
 		assertEquals(12000, WrenchRule.ELECTRIC_CAPACITY);
 		assertEquals(250, WrenchRule.ELECTRIC_LIMIT);
 		assertEquals(1, WrenchRule.ELECTRIC_TIER);

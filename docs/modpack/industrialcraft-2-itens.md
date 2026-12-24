@@ -120,7 +120,7 @@ O dono decidiu manter as onze como a 1.95b faz, sem mudança de código.
 |---|---|---|---|
 | 1 | O golpe do sabre nano ligado destrói as peças nano vestidas | mantida | `industrialcraft-2-ferramentas.md` |
 | 2 | O jetpack a combustível gasta 13 voando e 10 flutuando, e o elétrico quase não perde força perto do teto | mantida | `industrialcraft-2-armaduras.md` |
-| 3 | As ferramentas de bronze cavam e batem como as de ferro (350 usos, encantabilidade 13) | mantida | `industrialcraft-2-ferramentas.md` |
+| 3 | As ferramentas de bronze cavam e batem como as de ferro (351 usos, encantabilidade 13) | mantida | `industrialcraft-2-ferramentas.md` |
 | 4 | O laser atravessa lava e some na água, sem explodir | mantida | `industrialcraft-2-ferramentas.md` |
 | 5 | As botas de borracha agem em todo dano de queda da 26.4 | mantida | `industrialcraft-2-armaduras.md` |
 | 6 | A chave inglesa funciona no modo aventura | mantida | `industrialcraft-2-ferramentas.md` |

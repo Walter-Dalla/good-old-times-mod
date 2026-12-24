@@ -8,8 +8,8 @@ import com.goodoldtimes.ic2.energy.EuSide;
  * {@code docs/modpack/industrialcraft-2-ferramentas.md}.
  */
 public final class WrenchRule {
-	/** Uses of the plain wrench. */
-	public static final int PLAIN_USES = 160;
+	/** Uses of the plain wrench: 1.2.5 declared 160 and broke it only past them. */
+	public static final int PLAIN_USES = 161;
 	/** EU the electric wrench pays per use. */
 	public static final int EU_PER_USE = 50;
 	/** Charge, transfer limit and tier of the electric wrench. */

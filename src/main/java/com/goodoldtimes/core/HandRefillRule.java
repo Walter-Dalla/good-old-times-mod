@@ -13,6 +13,11 @@ public final class HandRefillRule {
 	private HandRefillRule() {
 	}
 
+	/** Whether an action spent the stack in the hand: the hand is empty and the stack did not go to an equipment slot. */
+	static boolean spent(boolean handEmptyAfter, boolean movedToEquipment) {
+		return handEmptyAfter && !movedToEquipment;
+	}
+
 	/** The distance from the hotbar to each row above it, nearest first. */
 	static int[] rows() {
 		return ROWS.clone();

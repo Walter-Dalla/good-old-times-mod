@@ -118,7 +118,7 @@ Exemplo: o modo Mining (força 5) disparado encostado numa parede de pedra (resi
 
 ## Chave inglesa
 
-Duas chaves: a comum (`ic2_wrench`, 160 usos, empilha 1) e a elétrica (`electric_wrench`, 12000 / 250 / 1, 50 EU por uso). A chave do BuildCraft é outro item e não faz nada aqui.
+Duas chaves: a comum (`ic2_wrench`, 161 usos, como durava na 1.2.5, empilha 1) e a elétrica (`electric_wrench`, 12000 / 250 / 1, 50 EU por uso). A chave do BuildCraft é outro item e não faz nada aqui.
 
 **Clique direito num bloco que responde à chave**, antes do uso do próprio bloco:
 
@@ -169,7 +169,7 @@ Um terraformador com planta dentro é exceção: a chave tira a planta, não o b
 
 ## Alicate
 
-`cutter`: 513 pontos de durabilidade, empilha 1. O original declara 512, mas na 1.2.5 ele só quebrava quando o dano passava disso; a durabilidade do jogo atual quebra quando o dano chega a ela, por isso o ponto a mais (decisão do dono, 2026-12-22). A chave comum fica com os 160 declarados, um ponto a menos do que durava na 1.2.5.
+`cutter`: 513 pontos de durabilidade, empilha 1. O original declara 512, mas na 1.2.5 ele só quebrava quando o dano passava disso; a durabilidade do jogo atual quebra quando o dano chega a ela, por isso o ponto a mais (decisão do dono, 2026-12-22). A chave comum (160 declarados, 161 aqui) e as ferramentas de bronze seguem a mesma regra (decisão do dono, 2026-12-23).
 
 - **Pôr isolamento.** Clique direito num cabo que aceita mais uma camada: consome 1 borracha (`rubber`) do inventário do jogador e gasta 1 ponto. Sem borracha, o cabo fica como estava.
 - **Tirar isolamento.** Ao começar a cavar (clique esquerdo) um cabo que tem camada: tira uma camada, cai 1 borracha e gasta 3 pontos.
@@ -226,7 +226,7 @@ Um bloco vale o valor da primeira etiqueta que tiver; sem nenhuma, 0. Valioso = 
 `bronze_pickaxe`, `bronze_axe`, `bronze_shovel`, `bronze_sword`, `bronze_hoe`: ferramentas comuns do tipo, com o material **ferro**.
 
 - Nível, velocidade de cavar (6) e dano: os das ferramentas de ferro. A espada de bronze bate como a de ferro.
-- Durabilidade 350 (a de ferro é 250).
+- Durabilidade 351: o original declara 350 e a ferramenta só quebrava quando o dano passava disso (decisão do dono, 2026-12-23). A de ferro do jogo é 250.
 - Valor de encantamento 13 na picareta, no machado, na pá e na espada (o ferro dá 14). A enxada não muda nada: fica a da enxada de ferro.
 - A picareta, o machado e a pá são das ferramentas do tipo para o nível do bloco.
 - O registro do original passava 5,0 para a picareta, o machado e a pá e 7 para a espada; esses números iam para campos próprios das classes do IC2 que o jogo nunca lia (o jogo usava os do material). O comportamento percebido é o de ferro, e é o que vale aqui.
