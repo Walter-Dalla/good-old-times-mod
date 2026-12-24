@@ -2,14 +2,16 @@ package com.goodoldtimes.client.buildcraft;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.QuarryBlockEntity;
 import com.goodoldtimes.buildcraft.factory.QuarryArea;
+import com.goodoldtimes.buildcraft.silicon.PowerAverage;
 import com.goodoldtimes.client.buildcraft.RenderBoxes.Piece;
 import com.mojang.blaze3d.vertex.PoseStack;
 
-import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
@@ -29,12 +31,13 @@ import org.jspecify.annotations.Nullable;
  * ({@link QuarryRenderGeometry} for the sizes). In the dig phase, the mechanical arm at the synced
  * head: the beams along x and z and the upright in {@code quarry_arm.png}, the head in
  * {@code quarry_head.png}. In the frame phase, the box's twelve edges as striped lasers and the
- * builder robot, a cube in {@code builder_robot.png} drifting inside the box on a path of its own,
- * with the builder robot's energy laser ({@link BuilderRenderer#line}) to the cell of the next frame
- * action when there is one. Nothing before the box is known.
+ * builder robot ({@link BuilderRenderer#robot}) drifting inside the box on a path of its
+ * own, with its energy laser ({@link BuilderRenderer#line}) to the cell of the next frame action
+ * when there is one. Nothing before the box is known.
  * <p>
- * The original's laser went from {@code energy_laser_1} to {@code _4} with the mean length of the
- * robot's queue, which the quarry does not sync: here it is always {@link #ENERGY_LASER}.
+ * The laser is the builder's: {@code energy_laser_1} to {@code _4} by the mean fill of the robot's
+ * queue ({@link QuarryBlockEntity#queuedCount()}) over the last 100 ticks, its texture running along
+ * the beam ({@link RobotBeamGeometry}).
  * <p>
  * A quarry that is not moving keeps its last synced state, so the arm stands still; only the
  * robot's path runs on the client clock. The arm and the outline reach far from the quarry: the
@@ -44,19 +47,13 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity, Qu
 	private static final Identifier ARM_TEXTURE = texture("quarry_arm");
 	private static final Identifier HEAD_TEXTURE = texture("quarry_head");
 	private static final Identifier LASER_TEXTURE = texture("laser_stripes");
-	private static final Identifier ROBOT_TEXTURE = texture("builder_robot");
 	/** Blocks from the camera to the nearest point of the box within which the quarry is drawn. */
 	static final int VIEW_DISTANCE = 96;
-	/**
-	 * The robot's laser at its weakest: the original's while the queue's mean is at most five actions,
-	 * which a quarry fed up to about 1.4 MJ a tick (one an action every 18 ticks) never passes.
-	 */
-	private static final Identifier ENERGY_LASER = BuilderRenderer.laser(1);
 
-	private final ModelPart beam;
+	/** The laser's power while each quarry has its robot. Weak: a quarry that leaves the world takes its own with it. */
+	private final Map<QuarryBlockEntity, PowerAverage> averages = new WeakHashMap<>();
 
 	public QuarryRenderer(BlockEntityRendererProvider.Context context) {
-		this.beam = BuilderRenderer.beam();
 	}
 
 	private static Identifier texture(String name) {
@@ -75,10 +72,13 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity, Qu
 		state.arm = new ArrayList<>();
 		state.head = new ArrayList<>();
 		state.lasers = new ArrayList<>();
-		state.robot = new ArrayList<>();
+		state.robot = null;
 		state.beamFrom = null;
 		state.beamTo = null;
 		QuarryArea box = quarry.box();
+		if (box == null || quarry.phase() == QuarryBlockEntity.Phase.DIG) {
+			averages.remove(quarry);
+		}
 		if (box == null) {
 			return;
 		}
@@ -97,15 +97,20 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity, Qu
 				state.lasers.add(new Piece(relative(piece, pos), LightCoordsUtil.FULL_BRIGHT));
 			}
 		}
+		PowerAverage average = averages.computeIfAbsent(quarry, key -> new PowerAverage());
+		if (level != null) {
+			average.advance(level.getGameTime(), RobotBeamGeometry.power(quarry.queuedCount()));
+		}
 		double time = level == null ? 0.0 : level.getGameTime() + (double) partialTicks;
 		double[] centre = QuarryRenderGeometry.robot(box, pos.asLong(), time);
-		double half = QuarryRenderGeometry.ROBOT / 2;
-		add(state.robot, new double[] {centre[0] - half, centre[1] - half, centre[2] - half,
-				centre[0] + half, centre[1] + half, centre[2] + half}, pos, level, state.lightCoords);
+		state.robot = new Vec3(centre[0] - pos.getX(), centre[1] - pos.getY(), centre[2] - pos.getZ());
+		state.robotLight = RenderBoxes.light(level, centre[0], centre[1], centre[2], state.lightCoords);
 		QuarryArea.Cell queued = quarry.queuedCell();
 		if (queued != null) {
-			state.beamFrom = new Vec3(centre[0] - pos.getX(), centre[1] - pos.getY(), centre[2] - pos.getZ());
+			state.beamFrom = state.robot;
 			state.beamTo = BuilderRenderer.centre(queued, pos);
+			state.beamLevel = RobotBeamGeometry.level(average.mean());
+			state.beamStage = RobotBeamGeometry.stage(time);
 		}
 	}
 
@@ -126,11 +131,14 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity, Qu
 		submit(collector, poseStack, ARM_TEXTURE, state.arm);
 		submit(collector, poseStack, HEAD_TEXTURE, state.head);
 		submit(collector, poseStack, LASER_TEXTURE, state.lasers);
-		submit(collector, poseStack, ROBOT_TEXTURE, state.robot);
+		if (state.robot != null) {
+			BuilderRenderer.robot(collector, poseStack, state.robot, state.robotLight);
+		}
 		Vec3 from = state.beamFrom;
 		Vec3 to = state.beamTo;
 		if (from != null && to != null) {
-			BuilderRenderer.line(collector, poseStack, beam, RenderTypes.entitySolid(ENERGY_LASER), from, to);
+			BuilderRenderer.line(collector, poseStack, LaserRenderer.beam(state.beamStage),
+					RenderTypes.entitySolid(BuilderRenderer.laser(state.beamLevel)), from, to);
 		}
 	}
 
@@ -183,13 +191,18 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity, Qu
 	}
 
 	public static final class State extends BlockEntityRenderState {
-		/** Pieces of the beams and the upright, of the head, of the outline and of the robot. */
+		/** Pieces of the beams and the upright, of the head and of the outline. */
 		public List<Piece> arm = List.of();
 		public List<Piece> head = List.of();
 		public List<Piece> lasers = List.of();
-		public List<Piece> robot = List.of();
+		/** The robot's centre, relative to the quarry, and its light; null when there is no robot. */
+		public @Nullable Vec3 robot;
+		public int robotLight;
 		/** Ends of the robot's beam, relative to the quarry; null when there is none. */
 		public @Nullable Vec3 beamFrom;
 		public @Nullable Vec3 beamTo;
+		/** Texture number of the beam, 1 to 4, and the place of its running texture. */
+		public int beamLevel = 1;
+		public int beamStage;
 	}
 }

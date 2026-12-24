@@ -1,5 +1,6 @@
 package com.goodoldtimes.buildcraft;
 
+import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
@@ -75,6 +76,98 @@ class BuildCraftFactoryDataTest {
 		assertEquals("good-old-times:block/refinery",
 				read(ASSETS.resolve("items/refinery.json")).getAsJsonObject("model").get("model").getAsString());
 		assertFalse(Files.exists(ASSETS.resolve("models/block/refinery.json")), "the refinery model is not generated");
+	}
+
+	/** Side and height of a refinery tank and size of its sheet, in pixels. */
+	private static final int TANK_SIDE = 8;
+	private static final int TANK_HEIGHT = 16;
+	private static final double SHEET_WIDTH = 64;
+	private static final double SHEET_HEIGHT = 32;
+
+	/** The corners of each face of a block model's element, in the order the game gives them the UV corners. */
+	private static final Map<String, int[][]> FACE_CORNERS = Map.of(
+			"down", new int[][] {{0, 0, 1}, {0, 0, 0}, {1, 0, 0}, {1, 0, 1}},
+			"up", new int[][] {{0, 1, 0}, {0, 1, 1}, {1, 1, 1}, {1, 1, 0}},
+			"north", new int[][] {{1, 1, 0}, {1, 0, 0}, {0, 0, 0}, {0, 1, 0}},
+			"south", new int[][] {{0, 1, 1}, {0, 0, 1}, {1, 0, 1}, {1, 1, 1}},
+			"west", new int[][] {{0, 1, 0}, {0, 0, 0}, {0, 0, 1}, {0, 1, 1}},
+			"east", new int[][] {{1, 1, 1}, {1, 0, 1}, {1, 0, 0}, {1, 1, 0}});
+
+	/**
+	 * Every pixel of every tank shows the texel the 1.2.5 model box (8 x 16 x 8 at the sheet's
+	 * corner, drawn with +y up and the front on +x) shows there; the block model has its front on
+	 * north, a quarter turn away.
+	 */
+	@Test
+	void refineryTanksUseTheOriginalSheet() throws IOException {
+		JsonObject model = read(Path.of("src/main/resources/assets/good-old-times/models/block/refinery.json"));
+		JsonArray tanks = model.getAsJsonArray("elements");
+		assertEquals(3, tanks.size());
+		for (JsonElement tank : tanks) {
+			double[] from = numbers(tank.getAsJsonObject().getAsJsonArray("from"));
+			double[] to = numbers(tank.getAsJsonObject().getAsJsonArray("to"));
+			assertArrayEquals(new double[] {TANK_SIDE, TANK_HEIGHT, TANK_SIDE}, new double[] {to[0] - from[0], to[1] - from[1], to[2] - from[2]});
+			JsonObject faces = tank.getAsJsonObject().getAsJsonObject("faces");
+			assertEquals(FACE_CORNERS.keySet(), faces.keySet());
+			for (String face : faces.keySet()) {
+				assertFaceShowsTheSheet(face, faces.getAsJsonObject(face));
+			}
+		}
+	}
+
+	/** The 1.2.5 refinery named no tile of its own, so its particles took the first of the game's: the top of the grass. */
+	@Test
+	void refineryParticlesAreTheOriginals() throws IOException {
+		JsonObject textures = read(Path.of("src/main/resources/assets/good-old-times/models/block/refinery.json")).getAsJsonObject("textures");
+		assertEquals("minecraft:block/grass_block_top", textures.get("particle").getAsString());
+		assertEquals("good-old-times:block/refinery", textures.get("tank").getAsString());
+	}
+
+	private static void assertFaceShowsTheSheet(String face, JsonObject json) {
+		int[][] corners = FACE_CORNERS.get(face);
+		double[] uv = numbers(json.getAsJsonArray("uv"));
+		double[][] rectangle = {{uv[0], uv[1]}, {uv[0], uv[3]}, {uv[2], uv[3]}, {uv[2], uv[1]}};
+		int turn = json.has("rotation") ? json.get("rotation").getAsInt() / 90 : 0;
+		int down = face.equals("up") || face.equals("down") ? TANK_SIDE : TANK_HEIGHT;
+		for (int i = 0; i < TANK_SIDE; i++) {
+			for (int j = 0; j < down; j++) {
+				double across = (i + 0.5) / TANK_SIDE;
+				double along = (j + 0.5) / down;
+				double[] at = new double[3];
+				for (int axis = 0; axis < 3; axis++) {
+					at[axis] = corners[0][axis] + across * (corners[3][axis] - corners[0][axis]) + along * (corners[1][axis] - corners[0][axis]);
+				}
+				double[] shown = new double[2];
+				for (int axis = 0; axis < 2; axis++) {
+					double start = rectangle[turn % 4][axis];
+					shown[axis] = start + across * (rectangle[(3 + turn) % 4][axis] - start) + along * (rectangle[(1 + turn) % 4][axis] - start);
+				}
+				// Model UVs are sixteenths of the sheet.
+				double[] texel = {shown[0] * SHEET_WIDTH / 16, shown[1] * SHEET_HEIGHT / 16};
+				double x = (1 - at[2]) * TANK_SIDE;
+				double y = at[1] * TANK_HEIGHT;
+				double z = at[0] * TANK_SIDE;
+				assertArrayEquals(boxTexel(face, x, y, z), texel, 1e-9, face + " pixel " + i + ", " + j);
+			}
+		}
+	}
+
+	/** The sheet's texel at a point of the 1.2.5 box, by the model face that shows it: a row of four sides under the bottom and the top. */
+	private static double[] boxTexel(String face, double x, double y, double z) {
+		int side = TANK_SIDE;
+		return switch (face) {
+			case "south" -> new double[] {side - z, side + y};
+			case "west" -> new double[] {side + x, side + y};
+			case "north" -> new double[] {2 * side + z, side + y};
+			case "east" -> new double[] {4 * side - x, side + y};
+			case "down" -> new double[] {side + x, side - z};
+			case "up" -> new double[] {2 * side + x, side - z};
+			default -> throw new IllegalArgumentException(face);
+		};
+	}
+
+	private static double[] numbers(JsonArray array) {
+		return array.asList().stream().mapToDouble(JsonElement::getAsDouble).toArray();
 	}
 
 	/** The model and the y turn of each variant of a block state, by its property key. */

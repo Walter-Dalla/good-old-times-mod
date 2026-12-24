@@ -11,7 +11,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * Boxes of the factory renderers that carry a whole texture of their own (no atlas): the pump's
- * tube and the quarry's arm, outline and robot. A long box is drawn as pieces of at most one
+ * tube and the quarry's arm and outline. A long box is drawn as pieces of at most one
  * block, so the texture repeats once per block, each piece lit by its own block.
  */
 final class RenderBoxes {
