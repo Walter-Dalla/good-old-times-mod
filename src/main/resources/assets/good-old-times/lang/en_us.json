@@ -1527,5 +1527,9 @@
 	"item.good-old-times.red_matter": "Red Matter",
 	"block.good-old-times.dark_matter_block": "Dark Matter Block",
 	"block.good-old-times.red_matter_block": "Red Matter Block",
-	"item.good-old-times.iron_band": "Iron Band"
+	"item.good-old-times.iron_band": "Iron Band",
+	"key.good-old-times.ee2.extra": "EE2: Extra Function",
+	"key.good-old-times.ee2.charge": "EE2: Charge",
+	"key.good-old-times.ee2.toggle": "EE2: Toggle Mode",
+	"key.good-old-times.ee2.release": "EE2: Release Charge"
 }

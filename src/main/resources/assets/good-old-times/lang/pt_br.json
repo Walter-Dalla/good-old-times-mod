@@ -1527,5 +1527,9 @@
 	"item.good-old-times.red_matter": "Matéria Vermelha",
 	"block.good-old-times.dark_matter_block": "Bloco de Matéria Escura",
 	"block.good-old-times.red_matter_block": "Bloco de Matéria Vermelha",
-	"item.good-old-times.iron_band": "Anel de Ferro"
+	"item.good-old-times.iron_band": "Anel de Ferro",
+	"key.good-old-times.ee2.extra": "EE2: função extra",
+	"key.good-old-times.ee2.charge": "EE2: carregar",
+	"key.good-old-times.ee2.toggle": "EE2: alternar modo",
+	"key.good-old-times.ee2.release": "EE2: liberar carga"
 }
