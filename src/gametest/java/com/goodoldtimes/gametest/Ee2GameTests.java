@@ -2,12 +2,16 @@ package com.goodoldtimes.gametest;
 
 import java.util.List;
 
+import com.goodoldtimes.ee2.Ee2Components;
 import com.goodoldtimes.ee2.Ee2Materials;
+import com.goodoldtimes.ee2.Ee2Sounds;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -37,6 +41,24 @@ public class Ee2GameTests {
 	private static void assertStrength(GameTestHelper helper, Block block, float strength) {
 		helper.assertValueEqual(block.defaultDestroyTime(), strength, "hardness of " + block);
 		helper.assertValueEqual(block.getExplosionResistance(), strength, "explosion resistance of " + block);
+	}
+
+	/** The ids are saved in every world, so a changed one loses what stacks hold. */
+	@GameTest
+	public void componentsAndSoundsKeepTheirIds(GameTestHelper helper) {
+		assertIds(helper, BuiltInRegistries.DATA_COMPONENT_TYPE,
+				List.of(Ee2Components.KLEIN_POINTS, Ee2Components.STORED_EMC, Ee2Components.CHARGE, Ee2Components.MODE, Ee2Components.ACTIVE),
+				List.of("ee2_klein_points", "ee2_stored_emc", "ee2_charge", "ee2_mode", "ee2_active"));
+		assertIds(helper, BuiltInRegistries.SOUND_EVENT,
+				List.of(Ee2Sounds.TRANSMUTE, Ee2Sounds.CHARGE_TICK, Ee2Sounds.FLASH, Ee2Sounds.BREAK, Ee2Sounds.HEAL),
+				List.of("ee2.transmute", "ee2.charge_tick", "ee2.flash", "ee2.break", "ee2.heal"));
+		helper.succeed();
+	}
+
+	private static <T> void assertIds(GameTestHelper helper, Registry<T> registry, List<? extends T> entries, List<String> paths) {
+		for (int i = 0; i < paths.size(); i++) {
+			helper.assertValueEqual(String.valueOf(registry.getKey(entries.get(i))), "good-old-times:" + paths.get(i), "id " + paths.get(i));
+		}
 	}
 
 	/** Whether a piston pushing east would move {@code block}. */
