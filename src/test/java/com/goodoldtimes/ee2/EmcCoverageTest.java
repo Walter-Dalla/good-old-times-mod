@@ -28,14 +28,6 @@ class EmcCoverageTest {
 	private static final Path ITEMS = Path.of("src/main/generated/assets/good-old-times/items");
 	private static final Path DATA = Path.of("src/main/resources/data/good-old-times/ee2");
 	private static final String FIX = "; fix: python3 -I tools/ee2-emc-table.py";
-	/** Items whose values one later step writes at once, so that the steps before it do not all edit the two files. */
-	private static final Set<String> ITEMS_AHEAD_OF_THEIR_VALUE = Stream.of(
-			"microblock", "screwdriver", "project_table",
-			"iron_handsaw", "ruby_handsaw", "emerald_handsaw", "sapphire_handsaw", "diamond_handsaw",
-			"obsidian_stick", "stone_bowl", "rether_pearl", "wireless_transceiver", "blaze_transceiver",
-			"receiver_dish", "blaze_receiver_dish",
-			"wireless_triangulator", "wireless_remote", "wireless_sniffer", "private_sniffer", "wireless_map",
-			"wireless_tracker", "rep").map(id -> "good-old-times:" + id).collect(Collectors.toUnmodifiableSet());
 
 	@Test
 	void everyItemHasAValueOrIsListedWithoutOne() throws IOException {
@@ -43,7 +35,6 @@ class EmcCoverageTest {
 		assertFalse(missing.isEmpty(), "no item under " + ITEMS);
 		missing.removeAll(valued());
 		missing.removeAll(withoutValue());
-		missing.removeAll(ITEMS_AHEAD_OF_THEIR_VALUE);
 		assertEquals(Set.of(), missing, "in neither emc.json nor no_emc.json: " + missing + FIX);
 	}
 

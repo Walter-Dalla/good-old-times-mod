@@ -1745,10 +1745,20 @@ Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `go
 
 Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:wireless_frequency` (a frequência guardada no item), pacote `wirelessredstone`, execução redpower-microblocks.
 
+Componente de dados da área, fora da tabela pelo mesmo motivo: `good-old-times:wireless_remote_on` (o controle remoto ligado, uma marca sem conteúdo; salvo com a pilha e enviado ao cliente; `RemoteItem.LIT`), pacote `wirelessredstone`, execução redpower-microblocks.
+
 Payloads da área: do servidor para o cliente, `good-old-times:wireless_frequency_open` (abrir a tela da frequência, a mão) e `good-old-times:wireless_names` (a tabela de nomes e cores); do cliente para o servidor, `good-old-times:wireless_frequency_set` (mão e frequência), `good-old-times:wireless_name_set` (frequência e nome), `good-old-times:wireless_name_remove` (frequência) e `good-old-times:wireless_colour_set` (frequência e lugar do lumar no inventário). Classe `FrequencyPayloads`, pacote `wirelessredstone`, execução redpower-microblocks.
+
+Payloads dos farejadores: do servidor para o cliente, `good-old-times:wireless_sniffer_open` (abrir a tela, e se é a do Farejador Privado), `good-old-times:wireless_sniffer_state` (o estado de todas as frequências, um bit para cada), `good-old-times:wireless_sniffer_change` (uma frequência que ligou ou desligou) e `good-old-times:wireless_sniffer_jammed` (o jogador está bloqueado); do cliente para o servidor, `good-old-times:wireless_sniffer_closed` (a tela fechou). Classe `SnifferPayloads`, pacote `wirelessredstone`, execução redpower-microblocks.
+
+Payload do mapa sem fio: do servidor para o cliente, `good-old-times:wireless_map_nodes` (os pontos dos mapas nas mãos do jogador; `MapNodesPayload`), pacote `wirelessredstone`, execução redpower-microblocks.
+
+Payloads do triangulador e do controle remoto: do servidor para o cliente, `good-old-times:wireless_needle` (a leitura nova da agulha de uma frequência; `DevicePayloads.NeedlePayload`); do cliente para o servidor, `good-old-times:wireless_remote_release` (o jogador soltou o botão do controle; `DevicePayloads.ReleasePayload`). O id `good-old-times:wireless_needle` é também, no cliente, a cor da agulha e a propriedade que escolhe o desenho dela no modelo do item (`WirelessDevicesClient`). Pacote `wirelessredstone`, execução redpower-microblocks.
 
 Tipos de entidade, fora da tabela pelo mesmo motivo: `good-old-times:wireless_tracker` (o rastreador lançado ou preso a um alvo) e `good-old-times:rep` (o REP em voo), pacote `wirelessredstone`, execução redpower-microblocks.
 
 Payload da área, fora da tabela pelo mesmo motivo: `good-old-times:wireless_bolt` (um raio a desenhar, do servidor para o cliente: as duas pontas e a semente; `BoltServer.BoltPayload`), pacote `wirelessredstone`, execução redpower-microblocks.
 
 Dado salvo com o mundo, fora da tabela pelo mesmo motivo: `good-old-times:wireless_ether` (as frequências e os transmissores), pacote `wirelessredstone`, execução redpower-microblocks.
+
+Grupo de recarga, fora da tabela pelo mesmo motivo: `good-old-times:rep_throw` (o intervalo entre dois lançamentos do REP; `RepItem`). Tipo de modelo de item, no cliente: `good-old-times:moving` (o do rastreador, que se move também no inventário; `WirelessEntitiesClient`). Ambos: pacote `wirelessredstone`, execução redpower-microblocks.

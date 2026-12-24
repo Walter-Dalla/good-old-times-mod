@@ -1,12 +1,4 @@
 {
-  "fabric:load_conditions": [
-    {
-      "condition": "fabric:registry_contains",
-      "values": [
-        "good-old-times:wireless_triangulator"
-      ]
-    }
-  ],
   "type": "minecraft:crafting_shaped",
   "key": {
     "p": "minecraft:paper",

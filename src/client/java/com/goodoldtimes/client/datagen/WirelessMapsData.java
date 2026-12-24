@@ -4,9 +4,6 @@ import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.wirelessredstone.WirelessMaps;
-import com.google.gson.JsonArray;
-import com.google.gson.JsonElement;
-import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
@@ -33,10 +30,7 @@ final class WirelessMapsData {
 		pack.addProvider(Models::new);
 	}
 
-	/**
-	 * Eight papers around a triangulator of any frequency. Written as text because the triangulator is
-	 * named by its id; the condition leaves the recipe out where no such item is registered.
-	 */
+	/** Eight papers around a triangulator of any frequency. */
 	static final class MapRecipe implements DataProvider {
 		private static final String RECIPE = """
 				{
@@ -61,8 +55,6 @@ final class WirelessMapsData {
 				  "requirements": [["has_the_recipe", "has_wireless_triangulator"]],
 				  "rewards": {"recipes": ["good-old-times:wireless_map"]}
 				}""";
-		private static final String CONDITION = """
-				{"condition": "fabric:registry_contains", "values": ["good-old-times:wireless_triangulator"]}""";
 
 		private final PackOutput.PathProvider recipes;
 		private final PackOutput.PathProvider advancements;
@@ -75,16 +67,8 @@ final class WirelessMapsData {
 		@Override
 		public CompletableFuture<?> run(CachedOutput cache) {
 			return CompletableFuture.allOf(
-					DataProvider.saveStable(cache, conditional(RECIPE), recipes.json(MAP)),
-					DataProvider.saveStable(cache, conditional(ADVANCEMENT), advancements.json(MAP)));
-		}
-
-		private static JsonElement conditional(String text) {
-			JsonObject json = JsonParser.parseString(text).getAsJsonObject();
-			JsonArray conditions = new JsonArray();
-			conditions.add(JsonParser.parseString(CONDITION));
-			json.add("fabric:load_conditions", conditions);
-			return json;
+					DataProvider.saveStable(cache, JsonParser.parseString(RECIPE), recipes.json(MAP)),
+					DataProvider.saveStable(cache, JsonParser.parseString(ADVANCEMENT), advancements.json(MAP)));
 		}
 
 		@Override

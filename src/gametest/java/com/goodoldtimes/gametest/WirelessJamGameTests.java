@@ -15,11 +15,17 @@ import com.goodoldtimes.wirelessredstone.JamServer.InRange;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
@@ -33,6 +39,9 @@ public class WirelessJamGameTests {
 	private static final int TERM = 8;
 	/** Runs from when the far chunk is let go: enough for it to be saved and gone. */
 	private static final int FAR_TERM = 400;
+	/** Holds a chunk loaded; those beside it are held a level lower, where they can no longer be reached and do not unload. */
+	private static final TicketType HELD = Registry.register(BuiltInRegistries.TICKET_TYPE,
+			Identifier.fromNamespaceAndPath("good-old-times-gametest", "wireless_jam_held"), new TicketType(TicketType.NO_TIMEOUT, TicketType.FLAG_LOADING));
 
 	static {
 		WirelessTestKit.register();
@@ -156,6 +165,47 @@ public class WirelessJamGameTests {
 				.thenWaitUntil(() -> {
 					frequencyIs(helper, frequency, true);
 					emits(helper, RECEIVER, true);
+				}).thenSucceed();
+	}
+
+	/**
+	 * The chunk beside is held, so the far one is kept in memory at a level where nothing reaches its blocks. The
+	 * wake brings it back with no load, which leaves the block to the queue of those that were freed.
+	 */
+	@GameTest(maxTicks = WirelessEtherGameTests.CHUNK_TICKS)
+	public void aJamThatEndsInAHeldChunkGivesTheBlockBack(GameTestHelper helper) {
+		int frequency = 4109;
+		ServerLevel level = helper.getLevel();
+		BlockPos far = WirelessEtherGameTests.far(helper, 5);
+		ChunkPos chunk = ChunkPos.containing(far);
+		ChunkPos beside = new ChunkPos(chunk.x() + 1, chunk.z());
+		level.getChunkSource().addTicketWithRadius(HELD, beside, 0);
+		receiver(helper, RECEIVER, frequency);
+		level.setBlockAndUpdate(far, WirelessTestKit.TRANSMITTER.defaultBlockState());
+		TransmitterEntity placed = (TransmitterEntity) level.getBlockEntity(far);
+		placed.setFrequency(frequency);
+		level.setBlockAndUpdate(far.above(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+		emits(helper, RECEIVER, true);
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					if (WirelessEtherGameTests.chunkNow(level, far) != null) {
+						JamServer.jamNode(level, far, TERM);
+						throw helper.assertionException(Component.literal("the far chunk can still be reached"));
+					}
+				})
+				.thenExecute(() -> {
+					check(helper, JamServer.isJammed(level, far), "the term ended while the chunk was within reach");
+					frequencyIs(helper, frequency, false);
+				})
+				.thenWaitUntil(() -> check(helper, !JamServer.isJammed(level, far), "the term is not over"))
+				.thenWaitUntil(() -> {
+					frequencyIs(helper, frequency, true);
+					emits(helper, RECEIVER, true);
+				})
+				.thenExecute(() -> {
+					check(helper, !placed.isRemoved(), "the chunk loaded again, so its load gave the block back");
+					check(helper, placed.freed == 1, "the transmitter was freed " + placed.freed + " times");
+					level.getChunkSource().removeTicketWithRadius(HELD, beside, 0);
 				}).thenSucceed();
 	}
 
