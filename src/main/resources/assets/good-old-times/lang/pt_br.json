@@ -1647,5 +1647,12 @@
 	"item.good-old-times.microblock.column_2": "Coluna de %s (4/8)",
 	"item.good-old-times.microblock.column_3": "Coluna de %s (6/8)",
 	"advancements.good-old-times.redpower.saw.title": "Um Corte Mais Fino",
-	"advancements.good-old-times.redpower.saw.description": "Faça uma serra de diamante"
+	"advancements.good-old-times.redpower.saw.description": "Faça uma serra de diamante",
+	"item.good-old-times.wireless_sniffer": "Farejador Sem Fio",
+	"item.good-old-times.private_sniffer": "Farejador Privado",
+	"gui.good-old-times.wireless.sniffer.next": "Próxima",
+	"gui.good-old-times.wireless.sniffer.previous": "Anterior",
+	"gui.good-old-times.wireless.sniffer.range": "%s - %s",
+	"gui.good-old-times.wireless.sniffer.named": "%s %s",
+	"gui.good-old-times.wireless.sniffer.jammed": "%s (bloqueada)"
 }

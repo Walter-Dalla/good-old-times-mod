@@ -1647,5 +1647,12 @@
 	"item.good-old-times.microblock.column_2": "%s Post (4/8)",
 	"item.good-old-times.microblock.column_3": "%s Post (6/8)",
 	"advancements.good-old-times.redpower.saw.title": "A Finer Cut",
-	"advancements.good-old-times.redpower.saw.description": "Make a diamond handsaw"
+	"advancements.good-old-times.redpower.saw.description": "Make a diamond handsaw",
+	"item.good-old-times.wireless_sniffer": "Wireless Sniffer",
+	"item.good-old-times.private_sniffer": "Private Sniffer",
+	"gui.good-old-times.wireless.sniffer.next": "Next",
+	"gui.good-old-times.wireless.sniffer.previous": "Previous",
+	"gui.good-old-times.wireless.sniffer.range": "%s - %s",
+	"gui.good-old-times.wireless.sniffer.named": "%s %s",
+	"gui.good-old-times.wireless.sniffer.jammed": "%s (jammed)"
 }
