@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "minecraft:bread",
+    "D": "good-old-times:honey_drop"
+  },
+  "pattern": [
+    "DDD",
+    "DBD",
+    "DDD"
+  ],
+  "result": {
+    "count": 4,
+    "id": "good-old-times:honeyed_slice"
+  }
+}

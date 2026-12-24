@@ -4,10 +4,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 import com.goodoldtimes.forestry.CarpenterBlockEntity;
 import com.goodoldtimes.forestry.CrateItem;
 import com.goodoldtimes.forestry.ForestryCrates;
+import com.goodoldtimes.forestry.ForestryGear;
 import com.goodoldtimes.forestry.ForestryRecipes;
 import com.goodoldtimes.forestry.ForestryWorkshop;
 import com.goodoldtimes.forestry.factory.CarpenterRule;
@@ -19,14 +21,19 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.state.BlockState;
@@ -34,6 +41,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of Forestry's tools and other gear. */
 public class ForestryGearGameTests {
+	/** The block a tool breaks. */
+	private static final BlockPos BROKEN = new BlockPos(3, 2, 3);
 	private static final BlockPos MACHINE = new BlockPos(4, 2, 4);
 	/** Work steps of a crate's recipes: one starts the craft, the other five count it. */
 	private static final int CRATE_STEPS = 6;
@@ -162,6 +171,143 @@ public class ForestryGearGameTests {
 		List<ItemStack> grid = new ArrayList<>(Collections.nCopies(CarpenterRule.GRID_SLOTS, ItemStack.EMPTY));
 		grid.set(CarpenterRule.GRID_SLOTS / 2, stack);
 		return grid;
+	}
+
+	/** The last use of the pickaxe breaks a block; its remains fall from the player's eyes, free to pick up, and the hand stays empty. */
+	@GameTest
+	public void bronzePickaxeLeavesItsRemains(GameTestHelper helper) {
+		withPlayer(helper, player -> {
+			ItemStack pickaxe = lastUse(ForestryGear.FORESTRY_BRONZE_PICKAXE);
+			check(helper, pickaxe.getMaxDamage() == 200, "uses " + pickaxe.getMaxDamage());
+			player.setItemInHand(InteractionHand.MAIN_HAND, pickaxe);
+			breakBlock(helper, player, Blocks.COBBLESTONE);
+			check(helper, player.getMainHandItem().isEmpty(), "the hand holds " + player.getMainHandItem());
+			ItemEntity remains = onlyDrop(helper, ForestryGear.BROKEN_BRONZE_PICKAXE);
+			check(helper, Math.abs(remains.getY() - (player.getEyeY() - 0.125)) < 0.001, "the remains are at " + remains.getY());
+			check(helper, !remains.hasPickUpDelay(), "the remains may not be picked up at once");
+			onlyDrop(helper, Items.COBBLESTONE);
+
+			player.setItemInHand(InteractionHand.MAIN_HAND, lastUse(ForestryGear.FORESTRY_BRONZE_SHOVEL));
+			breakBlock(helper, player, Blocks.DIRT);
+			onlyDrop(helper, ForestryGear.BROKEN_BRONZE_SHOVEL);
+		});
+	}
+
+	/** A second pickaxe above the hand comes down into it, and the remains of the first still fall. */
+	@GameTest
+	public void storedPickaxeReplacesTheBrokenOne(GameTestHelper helper) {
+		withPlayer(helper, player -> {
+			int hand = player.getInventory().getSelectedSlot();
+			int above = hand + 3 * Inventory.SELECTION_SIZE;
+			ItemStack stored = new ItemStack(ForestryGear.FORESTRY_BRONZE_PICKAXE);
+			stored.setDamageValue(7);
+			player.getInventory().setItem(above, stored);
+			player.setItemInHand(InteractionHand.MAIN_HAND, lastUse(ForestryGear.FORESTRY_BRONZE_PICKAXE));
+			breakBlock(helper, player, Blocks.COBBLESTONE);
+			ItemStack held = player.getMainHandItem();
+			check(helper, held.is(ForestryGear.FORESTRY_BRONZE_PICKAXE) && held.getDamageValue() == 7, "the hand holds " + held);
+			check(helper, player.getInventory().getItem(above).isEmpty(), "the stored pickaxe did not leave its slot");
+			onlyDrop(helper, ForestryGear.BROKEN_BRONZE_PICKAXE);
+		});
+	}
+
+	/** One use for each block, a plant that breaks at once included, and none for a hit, which hurts as the bare hand. */
+	@GameTest
+	public void bronzeShovelWearsOnSoftBlocks(GameTestHelper helper) {
+		withPlayer(helper, player -> {
+			ItemStack shovel = new ItemStack(ForestryGear.FORESTRY_BRONZE_SHOVEL);
+			player.setItemInHand(InteractionHand.MAIN_HAND, shovel);
+			breakBlock(helper, player, Blocks.DIRT);
+			check(helper, shovel.getDamageValue() == 1, "wear after dirt " + shovel.getDamageValue());
+			helper.setBlock(BROKEN.below(), Blocks.DIRT);
+			breakBlock(helper, player, Blocks.SHORT_GRASS);
+			check(helper, shovel.getDamageValue() == 2, "wear after a plant " + shovel.getDamageValue());
+
+			Mob cow = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(2, 1, 3));
+			float health = cow.getHealth();
+			player.attack(cow);
+			check(helper, cow.getHealth() < health && cow.getHealth() >= health - 1.0F, "the hit left " + cow.getHealth() + " of " + health);
+			check(helper, shovel.getDamageValue() == 2, "wear after a hit " + shovel.getDamageValue());
+			cow.discard();
+		});
+	}
+
+	/** The pickaxe harvests as a diamond one, six times as fast as the hand, but obsidian and redstone ore no faster. */
+	@GameTest
+	public void bronzeToolsHarvestAsDiamondOnes(GameTestHelper helper) {
+		ItemStack pickaxe = new ItemStack(ForestryGear.FORESTRY_BRONZE_PICKAXE);
+		for (Block block : List.of(Blocks.STONE, Blocks.DIAMOND_ORE, Blocks.FURNACE, Blocks.ICE)) {
+			checkDigs(helper, pickaxe, block, 6.0F);
+		}
+		for (Block block : List.of(Blocks.OBSIDIAN, Blocks.REDSTONE_ORE, Blocks.DEEPSLATE_REDSTONE_ORE)) {
+			checkDigs(helper, pickaxe, block, 1.0F);
+		}
+		check(helper, pickaxe.getDestroySpeed(Blocks.DIRT.defaultBlockState()) == 1.0F, "the pickaxe is fast on dirt");
+		ItemStack shovel = new ItemStack(ForestryGear.FORESTRY_BRONZE_SHOVEL);
+		for (Block block : List.of(Blocks.DIRT, Blocks.SNOW, Blocks.SOUL_SAND)) {
+			checkDigs(helper, shovel, block, 6.0F);
+		}
+		check(helper, !shovel.isCorrectToolForDrops(Blocks.STONE.defaultBlockState()), "the shovel harvests stone");
+		check(helper, !pickaxe.isEnchantable() && !shovel.isEnchantable(), "a tool may be enchanted at the table");
+		helper.succeed();
+	}
+
+	private static void checkDigs(GameTestHelper helper, ItemStack tool, Block block, float speed) {
+		check(helper, tool.isCorrectToolForDrops(block.defaultBlockState()), tool + " does not harvest " + block);
+		check(helper, tool.getDestroySpeed(block.defaultBlockState()) == speed, tool + " digs " + block + " at " + tool.getDestroySpeed(block.defaultBlockState()));
+	}
+
+	/** Used in the hand, one kit of the stack becomes its tool, which falls from the player's eyes, free to pick up. */
+	@GameTest
+	public void kitOpensIntoATool(GameTestHelper helper) {
+		withPlayer(helper, player -> {
+			openKit(helper, player, ForestryGear.PICKAXE_KIT, ForestryGear.FORESTRY_BRONZE_PICKAXE);
+			openKit(helper, player, ForestryGear.SHOVEL_KIT, ForestryGear.FORESTRY_BRONZE_SHOVEL);
+		});
+	}
+
+	private static void openKit(GameTestHelper helper, ServerPlayer player, Item kit, Item tool) {
+		ItemStack kits = new ItemStack(kit, 24);
+		check(helper, kits.getMaxStackSize() == 24, "a stack of kits is " + kits.getMaxStackSize());
+		player.setItemInHand(InteractionHand.MAIN_HAND, kits);
+		check(helper, kits.use(helper.getLevel(), player, InteractionHand.MAIN_HAND).consumesAction(), "the kit did not open");
+		check(helper, kits.getCount() == 23, kits.getCount() + " kits left");
+		ItemEntity dropped = onlyDrop(helper, tool);
+		check(helper, !dropped.getItem().isDamaged() && !dropped.hasPickUpDelay(), "the kit dropped " + dropped.getItem());
+		check(helper, Math.abs(dropped.getY() - (player.getEyeY() - 0.125)) < 0.001, "the tool is at " + dropped.getY());
+	}
+
+	private static ItemStack lastUse(Item tool) {
+		ItemStack stack = new ItemStack(tool);
+		stack.setDamageValue(stack.getMaxDamage() - 1);
+		return stack;
+	}
+
+	private static void breakBlock(GameTestHelper helper, ServerPlayer player, Block block) {
+		helper.setBlock(BROKEN, block);
+		check(helper, player.gameMode.destroyBlock(helper.absolutePos(BROKEN)), block + " did not break");
+	}
+
+	/** The one item of that kind on the ground, taken away. */
+	private static ItemEntity onlyDrop(GameTestHelper helper, Item item) {
+		List<ItemEntity> drops = helper.getEntities(EntityTypes.ITEM).stream().filter(drop -> drop.getItem().is(item)).toList();
+		check(helper, drops.size() == 1 && drops.getFirst().getItem().getCount() == 1, "drops of " + item + ": " + drops);
+		drops.getFirst().discard();
+		return drops.getFirst();
+	}
+
+	/** Runs {@code test} with a survival player standing in the structure; then clears the drops and takes the player out of the game. */
+	private static void withPlayer(GameTestHelper helper, Consumer<ServerPlayer> test) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		try {
+			player.setGameMode(GameType.SURVIVAL);
+			player.snapTo(helper.absoluteVec(new Vec3(1.5, 1.0, 1.5)));
+			test.accept(player);
+		} finally {
+			helper.getEntities(EntityTypes.ITEM).forEach(ItemEntity::discard);
+			helper.getLevel().getServer().getPlayerList().remove(player);
+		}
+		helper.succeed();
 	}
 
 	private static void check(GameTestHelper helper, boolean condition, String message) {

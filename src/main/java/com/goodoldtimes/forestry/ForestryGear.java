@@ -1,10 +1,98 @@
 package com.goodoldtimes.forestry;
 
-/** Registration of the bronze tools, the kits, the food and the infuser. */
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+
+import com.goodoldtimes.core.CoreCreativeTab;
+import com.goodoldtimes.core.CoreEvents;
+import com.goodoldtimes.core.CoreItems;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.HolderSet;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.component.BlockTransformers;
+import net.minecraft.world.item.component.Tool;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+
+/**
+ * Registration of Forestry's gear ({@code docs/modpack/forestry-equipamento.md}): the bronze tools, what is left
+ * of them and their kits, the food and the infuser. The creative tab lists the items in this order.
+ */
 public final class ForestryGear {
+	private static final int TOOL_USES = 200;
+	private static final float TOOL_SPEED = 6.0F;
+
+	/** Harvests as a diamond pickaxe; obsidian and redstone ore it digs no faster than the hand. */
+	public static final Item FORESTRY_BRONZE_PICKAXE = CoreItems.register("forestry_bronze_pickaxe", BronzeTool::new, new Item.Properties().durability(TOOL_USES)
+			.delayedComponent(DataComponents.TOOL, registries -> tool(registries, BlockTags.MINEABLE_WITH_PICKAXE,
+					Tool.Rule.overrideSpeed(HolderSet.direct(Block::builtInRegistryHolder, Blocks.OBSIDIAN, Blocks.REDSTONE_ORE,
+							Blocks.DEEPSLATE_REDSTONE_ORE), 1.0F))));
+	public static final Item FORESTRY_BRONZE_SHOVEL = CoreItems.register("forestry_bronze_shovel", BronzeTool::new, new Item.Properties().durability(TOOL_USES)
+			.delayedComponent(DataComponents.TOOL, registries -> tool(registries, BlockTags.MINEABLE_WITH_SHOVEL))
+			.delayedHolderComponent(DataComponents.BLOCK_TRANSFORMER, BlockTransformers.SHOVEL));
+	public static final Item BROKEN_BRONZE_PICKAXE = CoreItems.register("broken_bronze_pickaxe", Item::new, new Item.Properties());
+	public static final Item BROKEN_BRONZE_SHOVEL = CoreItems.register("broken_bronze_shovel", Item::new, new Item.Properties());
+	public static final KitItem PICKAXE_KIT = CoreItems.register("pickaxe_kit", properties -> new KitItem(properties, FORESTRY_BRONZE_PICKAXE), new Item.Properties());
+	public static final KitItem SHOVEL_KIT = CoreItems.register("shovel_kit", properties -> new KitItem(properties, FORESTRY_BRONZE_SHOVEL), new Item.Properties());
+	public static final Item CARTON = CoreItems.register("carton", Item::new, new Item.Properties());
+	public static final Item HONEYED_SLICE = CoreItems.register("honeyed_slice", Item::new, new Item.Properties());
+	public static final Item HONEY_POT = CoreItems.register("honey_pot", Item::new, new Item.Properties());
+	public static final Item AMBROSIA = CoreItems.register("ambrosia", Item::new, new Item.Properties());
+	public static final Item SHORT_MEAD = CoreItems.register("short_mead", Item::new, new Item.Properties());
+	public static final Item CURATIVE_MEAD = CoreItems.register("curative_mead", Item::new, new Item.Properties());
+	public static final Item INFUSER = CoreItems.register("infuser", Item::new, new Item.Properties());
+
+	/** What a tool leaves when it breaks. */
+	private static final Map<Item, Item> REMAINS = Map.of(FORESTRY_BRONZE_PICKAXE, BROKEN_BRONZE_PICKAXE,
+			FORESTRY_BRONZE_SHOVEL, BROKEN_BRONZE_SHOVEL);
+
 	private ForestryGear() {
 	}
 
+	/** Fast on {@code mineable} but for {@code exceptions}, with the diamond level. The wear is {@link BronzeTool}'s. */
+	private static Tool tool(HolderLookup.Provider registries, TagKey<Block> mineable, Tool.Rule... exceptions) {
+		List<Tool.Rule> rules = new ArrayList<>();
+		rules.add(Tool.Rule.deniesDrops(registries.getOrThrow(BlockTags.INCORRECT_FOR_DIAMOND_TOOL)));
+		rules.addAll(List.of(exceptions));
+		rules.add(Tool.Rule.minesAndDrops(registries.getOrThrow(mineable), TOOL_SPEED));
+		return new Tool(rules, 1.0F, 0, true);
+	}
+
 	static void register() {
+		CoreCreativeTab.add(CoreCreativeTab.Tab.FORESTRY, FORESTRY_BRONZE_PICKAXE, FORESTRY_BRONZE_SHOVEL, BROKEN_BRONZE_PICKAXE,
+				BROKEN_BRONZE_SHOVEL, PICKAXE_KIT, SHOVEL_KIT, CARTON, HONEYED_SLICE, HONEY_POT, AMBROSIA,
+				SHORT_MEAD, CURATIVE_MEAD, INFUSER);
+		CoreEvents.ITEM_BROKEN.register((holder, brokenCopy, slot) -> {
+			Item remains = REMAINS.get(brokenCopy.getItem());
+			if (remains != null && holder instanceof Player && holder.level() instanceof ServerLevel level) {
+				KitItem.dropAt(level, holder, new ItemStack(remains));
+			}
+		});
+	}
+
+	/** Wears one use on every block it breaks, also on those that break at once, which the game's tools are spared; none on a hit. */
+	private static final class BronzeTool extends Item {
+		private BronzeTool(Properties properties) {
+			super(properties);
+		}
+
+		@Override
+		public boolean mineBlock(ItemStack stack, Level level, BlockState state, BlockPos pos, LivingEntity miner) {
+			stack.hurtAndBreak(1, miner, EquipmentSlot.MAINHAND);
+			return true;
+		}
 	}
 }

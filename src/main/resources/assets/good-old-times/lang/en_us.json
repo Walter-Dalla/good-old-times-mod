@@ -1384,5 +1384,18 @@
 	"gui.good-old-times.bee_pages.species": "Species: %s/%s",
 	"gui.good-old-times.bee_pages.queens": "Queens: %s",
 	"gui.good-old-times.bee_pages.princesses": "Princesses: %s",
-	"gui.good-old-times.bee_pages.drones": "Drones: %s"
+	"gui.good-old-times.bee_pages.drones": "Drones: %s",
+	"item.good-old-times.forestry_bronze_pickaxe": "Forester's Bronze Pickaxe",
+	"item.good-old-times.forestry_bronze_shovel": "Forester's Bronze Shovel",
+	"item.good-old-times.broken_bronze_pickaxe": "Broken Bronze Pickaxe",
+	"item.good-old-times.broken_bronze_shovel": "Broken Bronze Shovel",
+	"item.good-old-times.pickaxe_kit": "Pickaxe Kit",
+	"item.good-old-times.shovel_kit": "Shovel Kit",
+	"item.good-old-times.carton": "Cardboard Box",
+	"item.good-old-times.honeyed_slice": "Honeyed Slice",
+	"item.good-old-times.honey_pot": "Honey Pot",
+	"item.good-old-times.ambrosia": "Ambrosia",
+	"item.good-old-times.short_mead": "Short Mead",
+	"item.good-old-times.curative_mead": "Curative Mead",
+	"item.good-old-times.infuser": "Infuser"
 }

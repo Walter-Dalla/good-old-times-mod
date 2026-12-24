@@ -1,0 +1,17 @@
+{
+  "type": "good-old-times:forestry_carpenter",
+  "box": "good-old-times:carton",
+  "key": {
+    "B": "#c:ingots/bronze",
+    "S": "good-old-times:impregnated_stick"
+  },
+  "pattern": [
+    "BBB",
+    " S ",
+    " S "
+  ],
+  "result": {
+    "id": "good-old-times:pickaxe_kit"
+  },
+  "time": 20
+}
