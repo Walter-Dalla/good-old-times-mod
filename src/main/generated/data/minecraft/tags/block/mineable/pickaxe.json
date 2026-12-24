@@ -122,6 +122,8 @@
     "good-old-times:heat_beam_emitter",
     "good-old-times:heat_beam_receiver",
     "good-old-times:heat_beam_sensor",
-    "good-old-times:music_box"
+    "good-old-times:music_box",
+    "good-old-times:dark_matter_block",
+    "good-old-times:red_matter_block"
   ]
 }

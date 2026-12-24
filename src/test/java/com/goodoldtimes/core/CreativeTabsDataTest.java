@@ -41,7 +41,8 @@ class CreativeTabsDataTest {
 		"redpower_lighting, RedPower 2 Lighting",
 		"enderstorage, EnderStorage",
 		"portalgun, Portal Gun",
-		"musicbox, MusicBox"})
+		"musicbox, MusicBox",
+		"equivalentexchange, Equivalent Exchange 2"})
 	void tabHasItsTitlesAndItsRow(String id, String title) throws IOException {
 		String key = "itemGroup.good-old-times." + id;
 		for (String lang : List.of("en_us", "pt_br")) {

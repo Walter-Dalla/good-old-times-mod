@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "minecraft:diamond",
+    "minecraft:coal"
+  ],
+  "result": {
+    "count": 40,
+    "id": "good-old-times:high_covalence_dust"
+  }
+}

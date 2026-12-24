@@ -122,6 +122,11 @@ class EntryPointsTest {
 			"PortalGunCubesGameTests", "PortalGunEnergyGameTests", "PortalGunTurretsGameTests", "PortalGunLinksGameTests",
 			"PortalGunFlowGameTests");
 
+	/** Equivalent Exchange 2's gametests split by area, listed right after {@code Ee2GameTests}. */
+	private static final List<String> EE2_AREA_GAMETESTS = List.of(
+			"Ee2EmcGameTests", "Ee2KleinGameTests", "Ee2PowerGameTests", "Ee2TabletGameTests",
+			"Ee2StoneGameTests", "Ee2ChestGameTests", "Ee2BagGameTests", "Ee2FlowGameTests");
+
 	@Test
 	void gametestModListsItsClassesInOrder() throws IOException {
 		List<String> expected = new ArrayList<>(List.of("CoreGameTests", "IronChestGameTests"));
@@ -132,6 +137,7 @@ class EntryPointsTest {
 		expected.addAll(expected.indexOf("RedPowerGameTests") + 1, REDPOWER_AREA_GAMETESTS);
 		expected.addAll(expected.indexOf("LogisticsPipesGameTests") + 1, LOGISTICS_AREA_GAMETESTS);
 		expected.addAll(expected.indexOf("PortalGunGameTests") + 1, PORTALGUN_AREA_GAMETESTS);
+		expected.addAll(expected.indexOf("Ee2GameTests") + 1, EE2_AREA_GAMETESTS);
 		JsonObject json;
 		try (Reader reader = Files.newBufferedReader(Path.of("src/gametest/resources/fabric.mod.json"))) {
 			json = JsonParser.parseReader(reader).getAsJsonObject();

@@ -27,6 +27,7 @@ Tabela de todo id que o mod registra e as regras para dar nome a um id novo. Cad
    O Portal Gun também é dividido por área: os arquivos de registro `PortalGunGrab`, `PortalGunGear`, `PortalGunFixtures`, `PortalGunCubes`, `PortalGunEnergy` e `PortalGunTurrets` (chamados de `PortalGun.register()`), os de cliente `PortalGunGearClient`, `PortalGunFixturesClient`, `PortalGunCubesClient`, `PortalGunPelletClient`, `PortalGunBeamClient` e `PortalGunTurretsClient` (chamados de `PortalGunClient.register()`), os de datagen `PortalGunGearData`, `PortalGunFixturesData`, `PortalGunCubesData`, `PortalGunEnergyData` e `PortalGunTurretsData` (chamados de `PortalGunData.addProviders`), os gametests `PortalGunGrabGameTests`, `PortalGunGearGameTests`, `PortalGunFixturesGameTests`, `PortalGunCheckpointGameTests`, `PortalGunCubesGameTests`, `PortalGunEnergyGameTests`, `PortalGunTurretsGameTests`, `PortalGunLinksGameTests` e `PortalGunFlowGameTests` (nessa ordem, listados logo depois de `PortalGunGameTests`), a classe de item compartilhada `PlacedDeviceItem`, as especificações em `portal-gun.md`, `portal-gun-portais.md`, `portal-gun-dispositivos.md`, `portal-gun-energia.md` e `portal-gun-torretas.md`, as texturas em `tools/textures/portalgun.py`, `portalgun_devices.py`, `portalgun_entities.py` e `portalgun_turrets.py` e os sons em `tools/import-portalgun-sounds.py`.
    O RedPower 2 é dividido por área, como o IC2: os arquivos de registro `RedPowerMaterials`, `RedPowerOres`, `RedPowerStone`, `RedPowerPlants`, `RedPowerTools`, `RedPowerPaint`, `RedPowerAlloy` e `RedPowerLighting` (chamados de `RedPower.register()`), os de datagen `RedPower<Área>Data` mais `RedPowerTweaksData` (chamados de `RedPowerData.addProviders`), os gametests `RedPower<Área>GameTests` mais `RedPowerTweaksGameTests` (nove classes, fixadas por `EntryPointsTest.REDPOWER_AREA_GAMETESTS`), a especificação em `redpower-2.md` e `redpower-2-<área>.md` e os sprites cortados por `tools/cut-sprites.py`.
    O Logistics Pipes é dividido por área: os arquivos de registro `LogisticsBlocks`, `LogisticsItems`, `LogisticsRequesting`, `LogisticsCrafting`, `LogisticsSupplying`, `LogisticsChassis` e `LogisticsGates` (chamados de `LogisticsPipes.register()`), os de cliente `LogisticsCoreClient`, `LogisticsRequestingClient`, `LogisticsCraftingClient`, `LogisticsSupplyingClient` e `LogisticsChassisClient`, os de datagen `LogisticsBlocksData` e `LogisticsItemsData`, os gametests `LogisticsNetworkGameTests`, `LogisticsKitGameTests`, `LogisticsTransportGameTests`, `LogisticsRequestGameTests`, `LogisticsCraftGameTests`, `LogisticsSupplyGameTests`, `LogisticsChassisGameTests` e `LogisticsModuleGameTests`, e a especificação em `logistics-pipes.md` (índice) e `logistics-pipes-roteamento.md`, `-transporte.md`, `-pedidos.md`, `-telas.md` e `-chassis.md`.
+   O Equivalent Exchange 2 é dividido por área: os arquivos de registro `Ee2Materials`, `Ee2Emc`, `Ee2Klein`, `Ee2Power`, `Ee2Passive`, `Ee2Tablet`, `Ee2Stone`, `Ee2Chest` e `Ee2Bag` (chamados de `Ee2.register()`, depois de `Ee2Components` e `Ee2Sounds`), os de cliente `Ee2EmcClient`, `Ee2PowerClient`, `Ee2TabletClient`, `Ee2StoneClient`, `Ee2ChestClient` e `Ee2BagClient` (chamados de `Ee2Client.register()`), os de datagen `Ee2MaterialsData`, `Ee2EmcData`, `Ee2KleinData`, `Ee2PowerData`, `Ee2PassiveData`, `Ee2TabletData`, `Ee2StoneData`, `Ee2ChestData` e `Ee2BagData` (chamados de `Ee2Data.addProviders`), os gametests `Ee2EmcGameTests`, `Ee2KleinGameTests`, `Ee2PowerGameTests`, `Ee2TabletGameTests`, `Ee2StoneGameTests`, `Ee2ChestGameTests`, `Ee2BagGameTests` e `Ee2FlowGameTests` (nessa ordem, listados logo depois de `Ee2GameTests`) e a especificação em `equivalent-exchange-2.md` e `equivalent-exchange-2-<área>.md`.
 9. **Cada execução acrescenta as suas linhas** na tabela abaixo, no mesmo commit do registro.
 
 ## Parte 2: tabela
@@ -53,6 +54,7 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 | `good-old-times:enderstorage` | aba criativa | `core` | technical-fixes |
 | `good-old-times:portalgun` | aba criativa | `core` | technical-fixes |
 | `good-old-times:musicbox` | aba criativa | `core` | technical-fixes |
+| `good-old-times:equivalentexchange` | aba criativa | `core` | ee2-transmutation |
 | `good-old-times:silver_ingot` | item | `core` | pending-001-014 |
 | `good-old-times:tin_ore` | bloco | `core` | core-foundation |
 | `good-old-times:tin_ore` | item | `core` | core-foundation |
@@ -1588,6 +1590,61 @@ Conquistas (avanços) não são um tipo desta tabela. A aba "RedPower 2" (redpow
 | `good-old-times:black_lamp` | item | `redpower` | redpower-world |
 
 ### RedPower 2: ajustes
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### Equivalent Exchange 2
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+Componentes de dados dos itens, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:ee2_klein_points` (o EMC guardado numa estrela de Klein; `Ee2Components.KLEIN_POINTS`), `good-old-times:ee2_stored_emc` (o que a Gem of Eternal Density e o Void Ring guardam entre condensações; `Ee2Components.STORED_EMC`), `good-old-times:ee2_charge` (o nível de carga de um item carregável, de 0 ao máximo dele; `Ee2Components.CHARGE`), `good-old-times:ee2_mode` (o modo de forma da pedra filosofal, 0 a 2; `Ee2Components.MODE`) e `good-old-times:ee2_active` (se um item passivo está ligado; `Ee2Components.ACTIVE`); pacote `ee2`, execução ee2-transmutation.
+
+### Equivalent Exchange 2: materiais
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:low_covalence_dust` | item | `ee2` | ee2-transmutation |
+| `good-old-times:medium_covalence_dust` | item | `ee2` | ee2-transmutation |
+| `good-old-times:high_covalence_dust` | item | `ee2` | ee2-transmutation |
+| `good-old-times:alchemical_coal` | item | `ee2` | ee2-transmutation |
+| `good-old-times:mobius_fuel` | item | `ee2` | ee2-transmutation |
+| `good-old-times:aeternalis_fuel` | item | `ee2` | ee2-transmutation |
+| `good-old-times:dark_matter` | item | `ee2` | ee2-transmutation |
+| `good-old-times:red_matter` | item | `ee2` | ee2-transmutation |
+| `good-old-times:dark_matter_block` | bloco | `ee2` | ee2-transmutation |
+| `good-old-times:dark_matter_block` | item | `ee2` | ee2-transmutation |
+| `good-old-times:red_matter_block` | bloco | `ee2` | ee2-transmutation |
+| `good-old-times:red_matter_block` | item | `ee2` | ee2-transmutation |
+| `good-old-times:iron_band` | item | `ee2` | ee2-transmutation |
+
+### Equivalent Exchange 2: estrelas de Klein
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### Equivalent Exchange 2: itens passivos
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### Equivalent Exchange 2: mesa de transmutação
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### Equivalent Exchange 2: pedra filosofal
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### Equivalent Exchange 2: baú alquímico
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### Equivalent Exchange 2: bolsas alquímicas
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|

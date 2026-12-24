@@ -1144,6 +1144,7 @@
 	"entity.good-old-times.test_turret": "Torreta",
 	"entity.good-old-times.turret_bullet": "Bala de Torreta",
 	"itemGroup.good-old-times.musicbox": "MusicBox",
+	"itemGroup.good-old-times.equivalentexchange": "Equivalent Exchange 2",
 	"item.good-old-times.honey_comb": "Favo de Mel",
 	"item.good-old-times.cocoa_comb": "Favo de Cacau",
 	"item.good-old-times.simmering_comb": "Favo Fervente",
@@ -1515,5 +1516,16 @@
 	"subtitles.good-old-times.ee2.charge_tick": "Item carregando",
 	"subtitles.good-old-times.ee2.flash": "Item carregado",
 	"subtitles.good-old-times.ee2.break": "Carga liberada",
-	"subtitles.good-old-times.ee2.heal": "Reparo alquímico"
+	"subtitles.good-old-times.ee2.heal": "Reparo alquímico",
+	"item.good-old-times.low_covalence_dust": "Pó de Covalência Baixa",
+	"item.good-old-times.medium_covalence_dust": "Pó de Covalência Média",
+	"item.good-old-times.high_covalence_dust": "Pó de Covalência Alta",
+	"item.good-old-times.alchemical_coal": "Carvão Alquímico",
+	"item.good-old-times.mobius_fuel": "Combustível Mobius",
+	"item.good-old-times.aeternalis_fuel": "Combustível Aeternalis",
+	"item.good-old-times.dark_matter": "Matéria Escura",
+	"item.good-old-times.red_matter": "Matéria Vermelha",
+	"block.good-old-times.dark_matter_block": "Bloco de Matéria Escura",
+	"block.good-old-times.red_matter_block": "Bloco de Matéria Vermelha",
+	"item.good-old-times.iron_band": "Anel de Ferro"
 }
