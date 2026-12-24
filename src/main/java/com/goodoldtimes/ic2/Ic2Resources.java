@@ -103,7 +103,7 @@ public final class Ic2Resources {
 					.pushReaction(PushReaction.POPPED),
 			CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
 
-	/** The treetap: 16 uses, so a stack of one. */
+	/** The treetap: {@link TreetapItem#USES} uses, so a stack of one. */
 	public static final TreetapItem TREETAP = CoreItems.register("treetap", TreetapItem::new, new Item.Properties().durability(TreetapItem.USES));
 	/** Sticky resin, from the rubber tree's holes; lays a {@link #RESIN_SHEET}. */
 	public static final ResinItem STICKY_RESIN = CoreItems.register("sticky_resin", ResinItem::new, new Item.Properties());
