@@ -1109,6 +1109,12 @@ Rainha, princesa e zangão guardam a abelha no componente de item `good-old-time
 | `good-old-times:apiary` | item | `forestry` | forestry-finish |
 | `good-old-times:apiary` | entidade de bloco | `forestry` | forestry-finish |
 | `good-old-times:apiary` | menu | `forestry` | forestry-finish |
+| `good-old-times:beealyzer` | item | `forestry` | forestry-finish |
+| `good-old-times:beealyzer` | menu | `forestry` | forestry-finish |
+| `good-old-times:habitat_locator` | item | `forestry` | forestry-finish |
+| `good-old-times:habitat_locator` | menu | `forestry` | forestry-finish |
+
+O localizador guarda o alvo no componente de item `good-old-times:habitat_target` (dimensão e posição, no formato `GlobalPos` do jogo; ausente quando não há alvo; salvo com a pilha e enviado ao cliente). Ele e o analisador guardam o mel no componente do jogo `minecraft:container`.
 
 ### Forestry: apicultor
 
@@ -1213,6 +1219,22 @@ As mochilas guardam o modo no componente de item `good-old-times:backpack_mode` 
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:forestry_bronze_pickaxe` | item | `forestry` | forestry-finish |
+| `good-old-times:forestry_bronze_shovel` | item | `forestry` | forestry-finish |
+| `good-old-times:broken_bronze_pickaxe` | item | `forestry` | forestry-finish |
+| `good-old-times:broken_bronze_shovel` | item | `forestry` | forestry-finish |
+| `good-old-times:pickaxe_kit` | item | `forestry` | forestry-finish |
+| `good-old-times:shovel_kit` | item | `forestry` | forestry-finish |
+| `good-old-times:carton` | item | `forestry` | forestry-finish |
+| `good-old-times:honeyed_slice` | item | `forestry` | forestry-finish |
+| `good-old-times:honey_pot` | item | `forestry` | forestry-finish |
+| `good-old-times:ambrosia` | item | `forestry` | forestry-finish |
+| `good-old-times:short_mead` | item | `forestry` | forestry-finish |
+| `good-old-times:curative_mead` | item | `forestry` | forestry-finish |
+| `good-old-times:infuser` | item | `forestry` | forestry-finish |
+| `good-old-times:infuser` | menu | `forestry` | forestry-finish |
+
+Componente de dados da área: `good-old-times:antidote` (a chance do antídoto de um hidromel curativo, em porcentagem, um inteiro positivo; salvo com a pilha e enviado ao cliente; `ForestryGear.ANTIDOTE`, pacote `forestry`, execução forestry-finish). Tipo de efeito de consumo da área: `good-old-times:antidote` (o que o hidromel curativo faz ao ser bebido). Ficam fora da tabela pelo mesmo motivo de `good-old-times:charge`.
 
 ### Portal Gun
 

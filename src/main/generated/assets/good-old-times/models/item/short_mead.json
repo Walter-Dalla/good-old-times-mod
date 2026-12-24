@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "good-old-times:item/mead_base",
+    "layer1": "good-old-times:item/mead_overlay"
+  }
+}
