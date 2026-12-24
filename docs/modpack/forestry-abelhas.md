@@ -243,16 +243,17 @@ As linhas são `Ignition.java:14-15` e `50-67` e `Creeper.java:12-13` e `60-77`.
 - O original não confere a dureza e apaga até a rocha-mãe. Aqui, o que não se quebra (dureza negativa: rocha-mãe, portais, barreira) fica, e a tentativa passa para outro lugar.
 
 **Creeper:** cada jogador na área tem a sua chance. Quando ela sai, ouve-se o creeper ferido (`Creeper.java:76`; `CreeperEntity.java:103`, na 1.2.5) e o pavio dura dois intervalos, 40 ticks; enquanto queima, ninguém mais é sorteado (`47-50`, `84-91`). A explosão nasce no canto do bloco do apiário, quebra blocos e não põe fogo (`World.java:1615-1617`, na 1.2.5). Com vários jogadores, a força é a do **último** olhado, mesmo que outro a tenha provocado, e um com a armadura completa conta como 12 (`61-63`).
+
 ## Diferenças
 
-São decisões do dono de 2026-12-22, menos a dos biomas das mutações, que é a leitura mais fiel do original.
+São decisões do dono de 2026-12-22, menos a dos biomas das mutações, que é a leitura mais fiel do original, e as três marcadas com **(O)**, que são do orquestrador, de 2026-12-23, à espera da revisão do dono.
 
 - **Chuva no Nether e no End:** as abelhas nunca param por chuva ali. No original, se chovia no mundo normal quando a dimensão carregava, a chuva ficava presa nela.
 - **Biomas sem chuva:** todo bioma em que não chove nem neva dispensa a conferência da chuva. No original, só o deserto e as colinas dele (`Bee.java:189`).
 - **Biomas novos:** os que não existiam na 1.2.5 recebem o clima mais próximo. No original, bioma fora da lista ficava sem abelhas.
 - **Biomas das mutações:** contam os que hoje são o mesmo bioma da 1.2.5 ou uma variedade dele. Nether: os cinco. Floresta: a comum, a de flores, a de bétulas (comum e antiga), a salpicada (`dappled_forest`), a escura e o jardim pálido. Deserto: só o deserto. Planície: a comum e a de girassóis. As colinas da floresta e do deserto não existem mais, e nenhum bioma responde por elas. Ficam de fora, entre outros, a floresta de ventania (`windswept_forest`), o prado (`meadow`), a cerejeira (`cherry_grove`) e a planície nevada (`snowy_plains`).
 - **Flores novas:** a flor comum aceita todas as flores pequenas do jogo atual, mas as abelhas continuam plantando só papoula e dente-de-leão. No original, só essas duas serviam.
-- **Regeneração da abelha beatífica:** aparece como nível II, para curar o mesmo que o nível I da 1.2.5.
-- **Blocos da explosão da abelha creeper:** cada bloco quebrado cai com chance de 1 dividido pela força, de 8% a 17%, como nas explosões de hoje. No original, 30% (`Explosion.java:154`, na 1.2.5).
-- **Rocha-mãe e radiação:** a abelha radioativa não apaga blocos que não se quebram. No original, apaga (`AlleleEffectRadioactive.java:66-71`).
+- **Regeneração da abelha beatífica (O):** aparece como nível II, para curar o mesmo que o nível I da 1.2.5.
+- **Blocos da explosão da abelha creeper (O):** cada bloco quebrado cai com chance de 1 dividido pela força, de 8% a 17%, como nas explosões de hoje. No original, 30% (`Explosion.java:154`, na 1.2.5).
+- **Rocha-mãe e radiação (O):** a abelha radioativa não apaga blocos que não se quebram. No original, apaga (`AlleleEffectRadioactive.java:66-71`).
 - **Céu do Nether:** conta sempre como aberto. No original, um bloco opaco posto acima do apiário depois do terreno (pedra luminosa, fortaleza, teto do jogador) parava as abelhas.
