@@ -273,6 +273,26 @@ public class RedPowerHostGameTests {
 		helper.succeed();
 	}
 
+	/** The block below holds it: the notice of its break reaches the core, and the host asks. */
+	@GameTest
+	public void aCoreThatLostTheBlockBelowLeavesTheCovers(GameTestHelper helper) {
+		helper.setBlock(POS.below(), Blocks.STONE);
+		FakeCore core = new FakeCore("grounded").wires(ON_THE_FLOOR).heldByTheBlockAt(BOTTOM);
+		coveredCore(helper, core);
+		int before = core.neighbourChanges();
+		helper.setBlock(POS.north(), Blocks.STONE);
+		helper.assertTrue(core.neighbourChanges() > before, "the core did not hear of a new neighbour");
+		helper.assertTrue(isFake(helper, POS), "the core left with its support in place");
+		before = core.neighbourChanges();
+		helper.setBlock(POS.below(), Blocks.AIR);
+		helper.assertTrue(core.neighbourChanges() > before, "the core did not hear that its support left");
+		helper.assertTrue(isHost(helper, POS), "the core stayed without the block below");
+		helper.assertValueEqual(host(helper, POS).parts(), COVERS, "covers left");
+		assertDropped(helper, new ItemStack(Items.STICK));
+		helper.assertValueEqual(notices("grounded"), List.of("placed", "removed"), "notices");
+		helper.succeed();
+	}
+
 	// ---- the order of a swap ----
 
 	@GameTest

@@ -187,8 +187,11 @@ public final class RedPowerHostKit {
 		private int face = NONE;
 		/** The face whose cover holds it. */
 		private int support = NONE;
+		/** The side whose neighbouring block holds it. */
+		private int neighbourSupport = NONE;
 		private @Nullable MicroHostBlockEntity host;
 		private int coverChanges;
+		private int neighbourChanges;
 		private int rotation;
 		private int sneakingRotation;
 		private int uses;
@@ -221,6 +224,11 @@ public final class RedPowerHostKit {
 
 		FakeCore heldBy(int face) {
 			support = face;
+			return this;
+		}
+
+		FakeCore heldByTheBlockAt(int side) {
+			neighbourSupport = side;
 			return this;
 		}
 
@@ -260,6 +268,10 @@ public final class RedPowerHostKit {
 			return coverChanges;
 		}
 
+		int neighbourChanges() {
+			return neighbourChanges;
+		}
+
 		@Override
 		public void attach(MicroHostBlockEntity host) {
 			this.host = host;
@@ -292,7 +304,8 @@ public final class RedPowerHostKit {
 
 		@Override
 		public boolean stays() {
-			return support == NONE || host.supports(Direction.from3DDataValue(support));
+			return (support == NONE || host.supports(Direction.from3DDataValue(support))) && (neighbourSupport == NONE
+					|| !host.getLevel().getBlockState(host.getBlockPos().relative(Direction.from3DDataValue(neighbourSupport))).isAir());
 		}
 
 		@Override
@@ -333,6 +346,11 @@ public final class RedPowerHostKit {
 		@Override
 		public void coverChanged() {
 			coverChanges++;
+		}
+
+		@Override
+		public void neighbourChanged() {
+			neighbourChanges++;
 		}
 
 		private void notice(String kind) {
@@ -376,6 +394,7 @@ public final class RedPowerHostKit {
 			output.putBoolean("jacket", jacket);
 			output.putInt("face", face);
 			output.putInt("support", support);
+			output.putInt("neighbourSupport", neighbourSupport);
 			output.putInt("rotation", rotation);
 			output.putInt("sneakingRotation", sneakingRotation);
 			output.putInt("count", count);
@@ -390,6 +409,7 @@ public final class RedPowerHostKit {
 			jacket = input.getBooleanOr("jacket", false);
 			face = input.getIntOr("face", NONE);
 			support = input.getIntOr("support", NONE);
+			neighbourSupport = input.getIntOr("neighbourSupport", NONE);
 			rotation = input.getIntOr("rotation", 0);
 			sneakingRotation = input.getIntOr("sneakingRotation", 0);
 			count = input.getIntOr("count", 0);
