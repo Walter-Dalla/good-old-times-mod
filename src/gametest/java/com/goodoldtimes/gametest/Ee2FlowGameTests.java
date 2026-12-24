@@ -1,13 +1,22 @@
 package com.goodoldtimes.gametest;
 
 import java.io.IOException;
+import java.io.InputStream;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 
 import org.apache.commons.io.FileUtils;
 
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ee2.AlchemicalChestBlockEntity;
 import com.goodoldtimes.ee2.AlchemicalStorageGeometry;
 import com.goodoldtimes.ee2.AlchemicalStorageMenu;
@@ -21,6 +30,7 @@ import com.goodoldtimes.ee2.Ee2Power;
 import com.goodoldtimes.ee2.Ee2Stone;
 import com.goodoldtimes.ee2.Ee2Tablet;
 import com.goodoldtimes.ee2.KleinStarItem;
+import com.goodoldtimes.ee2.KleinStarRule;
 import com.goodoldtimes.ee2.TransmutationMenu;
 import com.goodoldtimes.ee2.TransmutationState;
 import com.goodoldtimes.ee2.charge.ChargeRule;
@@ -31,9 +41,11 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
@@ -61,6 +73,7 @@ public class Ee2FlowGameTests {
 	private static final BlockPos TABLET = new BlockPos(4, 3, 3);
 	private static final Vec3 BESIDE = new Vec3(3.5, 4.0, 5.5);
 	private static final int LAST = AlchemicalStorageGeometry.SLOTS - 1;
+	private static final String IDS = "docs/modpack/ids.md";
 
 	/** From the first cobblestone to condensed gold and a floor of sand, by one player. */
 	@GameTest(maxTicks = 40)
@@ -518,6 +531,71 @@ public class Ee2FlowGameTests {
 			worth += (long) Ee2Emc.of(container.getItem(slot)) * container.getItem(slot).getCount();
 		}
 		return worth;
+	}
+
+	/** Every id of the shipped table is an item, and a stack of it has the value the file says. */
+	@GameTest
+	public void everyEntryOfTheTableIsAnItemOfThatValue(GameTestHelper helper) throws IOException {
+		JsonObject table = shipped("emc.json");
+		List<String> wrong = new ArrayList<>();
+		for (String id : table.keySet()) {
+			Item item = BuiltInRegistries.ITEM.getOptional(Identifier.parse(id)).orElse(Items.AIR);
+			int listed = table.getAsJsonObject(id).get("emc").getAsInt();
+			if (item == Items.AIR || emc(item) != listed) {
+				wrong.add(id + " is " + item + ", worth " + emc(item) + ", listed " + listed);
+			}
+		}
+		check(helper, table.size() > 300 && wrong.isEmpty(), "of " + table.size() + " entries: " + wrong);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void everythingTheDustsRepairCanBeDamaged(GameTestHelper helper) throws IOException {
+		Set<String> repaired = shipped("repair.json").keySet();
+		List<String> wrong = repaired.stream()
+				.filter(id -> !new ItemStack(BuiltInRegistries.ITEM.getOptional(Identifier.parse(id)).orElse(Items.AIR)).isDamageableItem()).toList();
+		check(helper, !repaired.isEmpty() && wrong.isEmpty(), "of " + repaired.size() + ", not damageable: " + wrong);
+		helper.succeed();
+	}
+
+	/** The capacity by level and the one by id; a unit test cannot load the second, which needs the game's registries. */
+	@GameTest
+	public void theTwoTablesOfStarsAgree(GameTestHelper helper) {
+		List<String> names = List.of("ein", "zwei", "drei", "vier", "sphere", "omega");
+		check(helper, names.size() == KleinStarRule.MAX_LEVEL, "levels " + KleinStarRule.MAX_LEVEL);
+		for (int level = KleinStarRule.MIN_LEVEL; level <= KleinStarRule.MAX_LEVEL; level++) {
+			String id = "good-old-times:klein_star_" + names.get(level - 1);
+			check(helper, KleinStarRule.capacity(level) == Ee2Emc.kleinCapacity(id), id + " holds " + Ee2Emc.kleinCapacity(id));
+		}
+		helper.succeed();
+	}
+
+	/** A component or a saved-data id that changes breaks saved worlds: each one in the game is in the table of ids. */
+	@GameTest
+	public void theSavedIdsAreWrittenDown(GameTestHelper helper) throws IOException {
+		Set<String> ids = new TreeSet<>();
+		for (Identifier id : BuiltInRegistries.DATA_COMPONENT_TYPE.keySet()) {
+			if (id.getNamespace().equals(GoodOldTimes.MOD_ID) && id.getPath().startsWith("ee2_")) {
+				ids.add(id.toString());
+			}
+		}
+		check(helper, ids.size() >= 8, "components " + ids);
+		ids.add(TransmutationState.TYPE.id().toString());
+		Path folder = Path.of("").toAbsolutePath();
+		while (folder != null && !Files.exists(folder.resolve(IDS))) {
+			folder = folder.getParent();
+		}
+		check(helper, folder != null, IDS + " is in no folder above the game's");
+		String document = Files.readString(folder.resolve(IDS));
+		ids.removeIf(id -> document.contains("`" + id + "`"));
+		check(helper, ids.isEmpty(), "not in " + IDS + ": " + ids);
+		helper.succeed();
+	}
+
+	private static JsonObject shipped(String file) throws IOException {
+		try (InputStream stream = Ee2Emc.class.getResourceAsStream("/data/good-old-times/ee2/" + file)) {
+			return JsonParser.parseReader(new InputStreamReader(stream, StandardCharsets.UTF_8)).getAsJsonObject();
+		}
 	}
 
 	/** A player in survival with nothing in the inventory, taken out of the world with the test. */
