@@ -153,21 +153,10 @@ public final class MicroModels {
 		Direction direction = Direction.from3DDataValue(face);
 		out.nominalFace(direction);
 		// A face on the side of the block goes when the neighbour hides it, as any block's does.
-		out.cullFace(onTheSide(box, face) ? direction : null);
+		out.cullFace(MicroGeometry.isOnTheSide(box, face) ? direction : null);
 		out.materialBake(sprite, MutableQuadView.BAKE_NORMALIZED);
 		out.color(-1, -1, -1, -1);
 		out.emit();
-	}
-
-	private static boolean onTheSide(MicroGeometry.Box box, int face) {
-		return switch (face) {
-			case 0 -> box.y0() == 0;
-			case 1 -> box.y1() == 1;
-			case 2 -> box.z0() == 0;
-			case 3 -> box.z1() == 1;
-			case 4 -> box.x0() == 0;
-			default -> box.x1() == 1;
-		};
 	}
 
 	private static boolean isTransparent(MicroPart part) {

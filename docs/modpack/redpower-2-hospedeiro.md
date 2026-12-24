@@ -116,7 +116,17 @@ Uma face no lado do bloco que o vizinho tapa não é desenhada; o original a des
 
 **O item** (`RenderRedwire.java:106-420`) é a peça sozinha no meio do bloco: a placa em pé, a oca com quatro barras, o canto como um cubo, a tira como uma barra em pé e a coluna com uma base e um topo de 1/8 de altura, 0,05 mais largos de cada lado. O original arredonda a metade da espessura para três casas (0,063); aqui é exata.
 
-**Prova** (`MicroOverlapTest` e, num cliente de verdade, `MicroDrawClientTest`): nenhuma peça desenhada se sobrepõe a outra, fora os três casos que o original também tem (`redpower-2-microblocos.md`, § O que ainda se sobrepõe), e nada pisca com a câmera um milésimo de bloco ao lado; com as caixas inteiras o mesmo teste acusa o defeito. O custo de 10.000 microblocos ao lado de 10.000 lajes do jogo **não passou** no limite de 2 vezes e a medida não foi estável, com desenho por software: a decisão está aberta.
+**Prova** (`MicroOverlapTest` e, num cliente de verdade, `MicroDrawClientTest`): nenhuma peça desenhada se sobrepõe a outra, fora os três casos que o original também tem (`redpower-2-microblocos.md`, § O que ainda se sobrepõe), e nada pisca com a câmera um milésimo de bloco ao lado; com as caixas inteiras o mesmo teste acusa o defeito.
+
+**Custo.** A primeira medida comparava com lajes, que escondem os lados umas das outras e o chão, e descontava o quadro do chão vazio: a conta dividia por quase zero. Agora a comparação é com grades de ferro soltas, uma por posição, que não escondem nada: 90.000 faces desenhadas contra 90.422 dos microblocos, com as 10.000 do chão nos dois. As grades têm menos área (cerca de 0,56 contra 1,6 por bloco) e o poste delas não usa a sombra suave, o que pesa contra os microblocos. Uma rodada de cada cena é descartada e cinco contam, com a ordem trocada; vale a mediana, e rodadas que diferem mais de 25% invalidam a medida. A montagem é o tempo de construir as 49 seções de uma vez, numa só thread; a espera real do jogador, do preenchimento até nada mais esperar, é lida uma vez por quadro e por isso só tem o limite, não a exigência de rodadas iguais. As lajes ficam como informação.
+
+| Medida, desenho por software (llvmpipe), 24/12/2026 | Grades | Microblocos | Razão |
+|---|---|---|---|
+| Quadro, mediana | 47,1 ms | 45,9 ms | 0,97 |
+| Montagem das 49 seções, mediana | 51,9 ms | 174,0 ms | **3,35** |
+| Do preenchimento até tudo montado, mediana | 147 ms | 246 ms | 1,67 |
+
+O limite é 2. **Não passou, e a medida não é válida**: outro processo carregou a máquina e uma rodada dos microblocos saiu do dobro ao triplo das outras. Uma segunda execução, com a máquina ainda mais cheia, também não vale (0,98, 4,23 e 0,92). Nas dez rodadas das duas, porém, a montagem dos microblocos nunca ficou abaixo de 2,5 vezes a das grades da mesma rodada. A conta das peças (`MicroGeometry.pieces`) leva cerca de 10 ms por 10.000 blocos, medida à parte; o resto não foi medido. A decisão está aberta.
 
 ## Nomes e busca
 
