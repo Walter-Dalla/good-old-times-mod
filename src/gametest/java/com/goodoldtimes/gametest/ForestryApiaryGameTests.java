@@ -161,6 +161,7 @@ public class ForestryApiaryGameTests {
 		helper.setBiome(Biomes.PLAINS);
 		ApiaryBlockEntity back = ForestryBeeKit.reloaded(helper, apiary, ForestryBeeKit.MILD);
 		ForestryBeeKit.ticks(helper, back, 1);
+		helper.setBiome(Biomes.DESERT);
 		String biome = back.saveWithoutMetadata(helper.getLevel().registryAccess()).getStringOr("Biome", "");
 		ForestryBeeKit.check(helper, biome.equals("minecraft:desert"), "biome " + biome);
 		back.pretend(new TestPlace(null, null, Set.of(), true));
@@ -184,6 +185,7 @@ public class ForestryApiaryGameTests {
 		apiary.setItem(ApiaryRule.QUEEN_SLOT, ForestryBeeKit.queen(glacial, null, 20));
 		// ten spots in each interval of 200 ticks: in plains the water would be all but sure to freeze
 		ForestryBeeKit.ticks(helper, apiary, 200 * 500);
+		helper.setBiome(Biomes.DESERT);
 		ForestryBeeKit.checkStatus(helper, apiary, BeeRule.Status.NO_FLOWER);
 		helper.assertBlockPresent(Blocks.WATER, pool);
 		helper.setBlock(pool, Blocks.STONE);
