@@ -327,6 +327,13 @@ final class WirelessTestKit {
 		}
 
 		@Override
+		public void jammed(boolean jammed) {
+			if (jammed) {
+				show(false);
+			}
+		}
+
+		@Override
 		void enter(ServerLevel level) {
 			WirelessNode.addReceiver(level, getBlockPos(), frequency());
 		}

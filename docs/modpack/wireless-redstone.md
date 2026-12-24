@@ -146,3 +146,7 @@ O que liga as regras acima ao jogo, no pacote `com.goodoldtimes.wirelessredstone
 **Peça que descarrega** não sai do éter. Só sai quando o bloco sai (`BlockEntity.preRemoveSideEffects`).
 
 **Receptor longe (decisão do dono, WA3).** Quando a frequência muda e o receptor está onde nada anda, o jogo pede o chunk por 40 tiques com o ticket `good-old-times:wireless_wake`, de raio 1: o menor em que os tiques agendados do chunk rodam. O receptor é avisado e um repetidor ao lado dele anda. Entidades ali não andam. No original a consulta à peça carregava o chunk do mesmo jeito. Uma frequência que muda sem parar mantém o chunk do receptor carregado enquanto isso.
+
+**Bloqueio.** `JamServer` guarda os relógios de `JamRule`: por posição para as peças, por criatura para os seres vivos. Nada é salvo. A peça bloqueada sai do éter; a mudança de sinal dela não a traz de volta, e no fim do prazo ela entra com o sinal que tiver. Recarregar o chunk a libera, como no original (`RP/codechicken/wirelessredstone/redpower/TileRPWireless.java:45`), e quebrá-la apaga o relógio. Quem morre ou sai do jogo também é esquecido (`WC/RedstoneEther.java:345-368`). Sem o bloqueador, que ainda não existe, todo prazo termina sozinho.
+
+**Dano.** O tipo é `good-old-times:bolt`, sem variar com a dificuldade: na 1.2.5 só varia o golpe de monstro ou de flecha (`MC/entity/mob/player/PlayerEntity.java:626-637`), e o raio não tem autor (`WR-CBE_Core-Client_1.2.2/WirelessRedstoneCore.java:74`). A armadura protege.

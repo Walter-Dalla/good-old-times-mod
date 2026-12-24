@@ -1,6 +1,7 @@
 package com.goodoldtimes.wirelessredstone;
 
 import com.goodoldtimes.wirelessredstone.ether.Ether;
+import com.goodoldtimes.wirelessredstone.ether.Ether.Node;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
@@ -31,6 +32,14 @@ public final class WirelessNode {
 	public interface Tuned {
 		/** The frequency it is tuned to, 0 for none. */
 		int frequency();
+
+		/**
+		 * Told when it is jammed, and when the jam ends. Jammed, it is out of the ether, and a receiver
+		 * must stop its signal by itself. After the end it enters again: a transmitter with
+		 * {@link Transmitter#transmits}, a receiver by {@link Receiver#frequencyChanged}.
+		 */
+		default void jammed(boolean jammed) {
+		}
 	}
 
 	/** A block entity that transmits. */
@@ -56,28 +65,36 @@ public final class WirelessNode {
 		setTransmitter(level, pos, frequency, false);
 	}
 
-	/** Turns a transmitter on or off. */
+	/** Turns a transmitter on or off. A jammed one stays out of the ether, and enters with its signal when the jam ends. */
 	public static void setTransmitter(ServerLevel level, BlockPos pos, int frequency, boolean on) {
-		if (frequency != Ether.NO_FREQUENCY) {
-			EtherState.get(level.getServer()).setTransmitter(frequency, EtherState.node(level, pos), on);
+		Node node = EtherState.node(level, pos);
+		if (frequency != Ether.NO_FREQUENCY && !JamServer.isJammed(node)) {
+			EtherState.get(level.getServer()).setTransmitter(frequency, node, on);
 		}
 	}
 
-	/** Takes a transmitter out of the ether. */
+	/** Takes a transmitter out of the ether, and forgets its jam. */
 	public static void removeTransmitter(ServerLevel level, BlockPos pos, int frequency) {
+		Node node = EtherState.node(level, pos);
+		JamServer.forget(node);
 		if (frequency != Ether.NO_FREQUENCY) {
-			EtherState.get(level.getServer()).removeTransmitter(frequency, EtherState.node(level, pos));
+			EtherState.get(level.getServer()).removeTransmitter(frequency, node);
 		}
 	}
 
-	/** Registers a receiver, which is told the present state of the frequency. */
+	/** Registers a receiver, which is told the present state of the frequency. A jammed one stays out until the jam ends. */
 	public static void addReceiver(ServerLevel level, BlockPos pos, int frequency) {
-		EtherState.get(level.getServer()).ether().addReceiver(frequency, EtherState.node(level, pos));
+		Node node = EtherState.node(level, pos);
+		if (!JamServer.isJammed(node)) {
+			EtherState.get(level.getServer()).ether().addReceiver(frequency, node);
+		}
 	}
 
-	/** Takes a receiver out of the ether. */
+	/** Takes a receiver out of the ether, and forgets its jam. */
 	public static void removeReceiver(ServerLevel level, BlockPos pos, int frequency) {
-		EtherState.get(level.getServer()).ether().removeReceiver(frequency, EtherState.node(level, pos));
+		Node node = EtherState.node(level, pos);
+		JamServer.forget(node);
+		EtherState.get(level.getServer()).ether().removeReceiver(frequency, node);
 	}
 
 	/**

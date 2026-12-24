@@ -55,6 +55,7 @@ public final class WirelessWorld {
 
 	static void register() {
 		ServerChunkEvents.CHUNK_LOAD.register((level, chunk, isNew) -> LOADED_CHUNKS.put(chunk, WAKE_TICKS));
+		JamServer.register();
 		ServerTickEvents.END_SERVER_TICK.register(WirelessWorld::tick);
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> clear());
 	}
@@ -84,9 +85,11 @@ public final class WirelessWorld {
 		verifyLoadedChunks(server);
 		confirmLoadedNodes(server);
 		tellWoken(server);
+		JamServer.tick(server);
 	}
 
 	private static void clear() {
+		JamServer.clear();
 		LOADED_CHUNKS.clear();
 		LOADED_NODES.clear();
 		WAKES.clear();
@@ -127,8 +130,10 @@ public final class WirelessWorld {
 		if (blockEntity == null) {
 			waitMore(LOADED_NODES, entry);
 		} else if (blockEntity instanceof Transmitter transmitter && transmitter.frequency() == frequency) {
+			JamServer.forget(node);
 			EtherState.get(server).setTransmitter(frequency, node, transmitter.transmits());
 		} else if (blockEntity instanceof Receiver receiver && receiver.frequency() == frequency) {
+			JamServer.forget(node);
 			Ether ether = EtherState.get(server).ether();
 			registering = node;
 			try {
@@ -151,7 +156,7 @@ public final class WirelessWorld {
 			}
 			BlockPos pos = pos(node);
 			if (isTicking(level, pos)) {
-				if (blockEntity(level, pos) instanceof Receiver receiver) {
+				if (!JamServer.isJammed(node) && blockEntity(level, pos) instanceof Receiver receiver) {
 					receiver.frequencyChanged(WirelessNode.isOn(server, receiver.frequency()));
 				}
 			} else if (chunk(level, pos) == null) {
