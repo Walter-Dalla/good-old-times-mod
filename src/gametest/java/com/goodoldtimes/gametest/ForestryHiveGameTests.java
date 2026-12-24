@@ -16,6 +16,7 @@ import com.goodoldtimes.forestry.ForestryBees;
 import com.goodoldtimes.forestry.HiveFeature;
 import com.goodoldtimes.forestry.HiveFeature.Support;
 import com.goodoldtimes.forestry.apiculture.Genome;
+import com.goodoldtimes.forestry.apiculture.Genome.Gene;
 
 import io.netty.buffer.Unpooled;
 
@@ -56,7 +57,10 @@ import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 
@@ -179,18 +183,31 @@ public class ForestryHiveGameTests {
 		helper.succeed();
 	}
 
-	/** Leporine comes first in the pair but is recessive: the bee is a meadows one in all but the hybrid line. */
+	/**
+	 * Leporine comes first in the pair but is recessive: the bee is a meadows one in all but the hybrid line. Each gene of
+	 * the tooltip has two different alleles, the one that counts now first and now second, so a line that reads the
+	 * inactive one shows.
+	 */
 	@GameTest
 	public void aHybridShowsItsActiveSpecies(GameTestHelper helper) {
 		List<String> alleles = new ArrayList<>(Genome.template("meadows").asText());
 		alleles.set(0, "leporine");
+		pair(alleles, Gene.SPEED, "speed_norm", "speed_slowest");
+		pair(alleles, Gene.LIFESPAN, "lifespan_shorter", "lifespan_longest");
+		pair(alleles, Gene.TEMPERATURE_TOLERANCE, "tolerance_both_2", "tolerance_up_1");
+		pair(alleles, Gene.HUMIDITY_TOLERANCE, "tolerance_down_1", "tolerance_none");
+		pair(alleles, Gene.FLOWER_PROVIDER, "flowers_cacti", "flowers_vanilla");
 		ItemStack hybrid = ForestryBees.stack(ForestryBees.DRONE, Genome.fromText(alleles));
 		helper.assertValueEqual(hybrid.getHoverName(), name("species.meadows", "bee_drone"), "name");
 		helper.assertValueEqual(tooltip(hybrid), List.of(line("unknown_genome")), "tooltip before the analysis");
 		analyze(hybrid);
-		List<Component> lines = tooltip(hybrid);
-		check(helper, lines.size() == 6, "lines " + lines);
-		helper.assertValueEqual(lines.getFirst(), line("hybrid", text("species.meadows"), text("species.leporine")), "hybrid line");
+		helper.assertValueEqual(tooltip(hybrid), List.of(
+				line("hybrid", text("species.meadows"), text("species.leporine")),
+				line("speed", text("allele.speed_slowest")),
+				line("lifespan", text("allele.lifespan_shorter")),
+				line("temperature", text("temperature.normal"), text("allele.tolerance_up_1")),
+				line("humidity", text("humidity.normal"), text("allele.tolerance_down_1")),
+				line("flowers", text("allele.flowers_vanilla"))), "tooltip of a hybrid");
 		check(helper, !hybrid.hasFoil(), "the glint of the inactive species shows");
 		helper.assertValueEqual(BeeItem.look(hybrid), BeeData.Look.PLAIN, "look");
 		helper.assertValueEqual(BeeItem.colour(hybrid), 0xFFEF131E, "colour");
@@ -357,6 +374,27 @@ public class ForestryHiveGameTests {
 		helper.succeed();
 	}
 
+	/** Fixed seeds, so the count is always the same: 7 in 100 of 2000 chests is 140, give or take 11. */
+	@GameTest
+	public void dungeonChestCanHoldASteadfastDrone(GameTestHelper helper) {
+		LootTable table = helper.getLevel().getServer().reloadableRegistries().getLootTable(BuiltInLootTables.SIMPLE_DUNGEON);
+		LootParams params = new LootParams.Builder(helper.getLevel())
+				.withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(helper.absolutePos(HIVE)))
+				.create(LootContextParamSets.CHEST);
+		int found = 0;
+		for (long seed = 1; seed <= 2000; seed++) {
+			List<ItemStack> bees = table.getRandomItems(params, seed).stream().filter(stack -> stack.has(ForestryBees.BEE)).toList();
+			for (ItemStack bee : bees) {
+				check(helper, ItemStack.matches(bee, ForestryBees.stack(ForestryBees.DRONE, Genome.template("steadfast"))),
+						"not a steadfast drone: " + bee + " " + bee.get(ForestryBees.BEE));
+			}
+			check(helper, bees.size() <= 1, "drones in one chest " + bees.size());
+			found += bees.size();
+		}
+		check(helper, found >= 100 && found <= 180, "drones in 2000 chests " + found);
+		helper.succeed();
+	}
+
 	private static HiveFeature hiveFeature(GameTestHelper helper, String kind) {
 		return (HiveFeature) helper.getLevel().registryAccess().lookupOrThrow(Registries.FEATURE)
 				.getOrThrow(ResourceKey.create(Registries.FEATURE, GoodOldTimes.id("beehive_" + kind))).value();
@@ -372,6 +410,11 @@ public class ForestryHiveGameTests {
 		}
 		check(helper, HiveFeature.fits(support, helper.getLevel(), helper.absolutePos(HIVE)) == fits,
 				support + (fits ? " does not fit in " : " fits in ") + List.of(column));
+	}
+
+	private static void pair(List<String> alleles, Gene gene, String primary, String secondary) {
+		alleles.set(2 * gene.ordinal(), primary);
+		alleles.set(2 * gene.ordinal() + 1, secondary);
 	}
 
 	private static void analyze(ItemStack stack) {
