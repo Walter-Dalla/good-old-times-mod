@@ -14,6 +14,7 @@ import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.redpower.HostCore;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.MicroPart;
 import com.goodoldtimes.redpower.RedPowerMicro;
@@ -66,6 +67,22 @@ public final class MicroModels {
 	/** Different blocks kept ready to draw, at most: past it, they are all made again. */
 	private static final int MOST_READY = 4096;
 
+	/** What draws a kind of core, after the covers of its block. It runs on the threads that build sections. */
+	public interface CoreGenerator {
+		/** Draws the core: {@code data} has {@link HostCore#renderData} and which faces are closed, hollow and free. */
+		void emit(QuadEmitter out, MicroHostBlockEntity.CoreRenderData data);
+
+		/** The dust of a block with no cover. */
+		Material.Baked particleMaterial(MicroHostBlockEntity.CoreRenderData data);
+
+		/** {@link BakedQuad#FLAG_TRANSLUCENT} when something of the core is seen through. */
+		default int materialFlags(MicroHostBlockEntity.CoreRenderData data) {
+			return 0;
+		}
+	}
+
+	private static final Map<Block, CoreGenerator> CORES = new ConcurrentHashMap<>();
+
 	private static volatile boolean shrink = true;
 
 	private MicroModels() {
@@ -74,6 +91,11 @@ public final class MicroModels {
 	static void register() {
 		CustomUnbakedBlockStateModel.register(GoodOldTimes.id("microblock"), UnbakedBlock.CODEC);
 		Registry.register(BuiltInClientRegistries.ITEM_MODEL_TYPE, GoodOldTimes.id("microblock"), UnbakedItem.CODEC);
+	}
+
+	/** Gives the drawing of a kind of core, by its block, whose block state asks for the model {@code good-old-times:microblock}. */
+	public static void registerCore(Block block, CoreGenerator generator) {
+		CORES.put(block, generator);
 	}
 
 	/**
@@ -211,17 +233,23 @@ public final class MicroModels {
 			return mesh.immutableCopy();
 		}
 
-		private static @Nullable SortedMap<Integer, MicroPart> parts(BlockAndTintGetter level, BlockPos pos) {
-			return level.getBlockEntityRenderData(pos) instanceof MicroHostBlockEntity.RenderData data ? data.parts() : null;
-		}
-
 		@Override
 		public void emitQuads(QuadEmitter out, BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random,
 				Predicate<@Nullable Direction> cull) {
-			SortedMap<Integer, MicroPart> parts = parts(level, pos);
-			if (parts == null) {
-				return;
+			Object data = level.getBlockEntityRenderData(pos);
+			if (data instanceof MicroHostBlockEntity.RenderData covers) {
+				emitCovers(out, covers.parts());
+			} else if (data instanceof MicroHostBlockEntity.CoreRenderData withCore) {
+				// The ready mesh is by covers alone, the same with any core: the core never enters it.
+				emitCovers(out, withCore.parts());
+				CoreGenerator generator = CORES.get(state.getBlock());
+				if (generator != null) {
+					generator.emit(out, withCore);
+				}
 			}
+		}
+
+		private void emitCovers(QuadEmitter out, SortedMap<Integer, MicroPart> parts) {
 			if (shrink) {
 				ready(parts).mesh.outputTo(out);
 			} else {
@@ -235,11 +263,22 @@ public final class MicroModels {
 			return null;
 		}
 
-		/** The dust of the block is the one of its first part. */
+		/** The dust of the block is the one of its first part, or of its core. */
 		@Override
 		public Material.Baked particleMaterial(BlockAndTintGetter level, BlockPos pos, BlockState state) {
-			SortedMap<Integer, MicroPart> parts = parts(level, pos);
-			return parts == null || parts.isEmpty() ? missing() : sprites.of(parts.firstEntry().getValue(), 0);
+			Object data = level.getBlockEntityRenderData(pos);
+			if (data instanceof MicroHostBlockEntity.RenderData covers) {
+				return dust(covers.parts());
+			}
+			if (data instanceof MicroHostBlockEntity.CoreRenderData withCore) {
+				CoreGenerator generator = CORES.get(state.getBlock());
+				return generator == null || !withCore.parts().isEmpty() ? dust(withCore.parts()) : generator.particleMaterial(withCore);
+			}
+			return missing();
+		}
+
+		private Material.Baked dust(SortedMap<Integer, MicroPart> parts) {
+			return parts.isEmpty() ? missing() : sprites.of(parts.firstEntry().getValue(), 0);
 		}
 
 		@Override
@@ -249,8 +288,15 @@ public final class MicroModels {
 
 		@Override
 		public int materialFlags(BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random) {
-			SortedMap<Integer, MicroPart> parts = parts(level, pos);
-			return parts == null ? 0 : ready(parts).flags;
+			Object data = level.getBlockEntityRenderData(pos);
+			if (data instanceof MicroHostBlockEntity.RenderData covers) {
+				return ready(covers.parts()).flags;
+			}
+			if (data instanceof MicroHostBlockEntity.CoreRenderData withCore) {
+				CoreGenerator generator = CORES.get(state.getBlock());
+				return ready(withCore.parts()).flags | (generator == null ? 0 : generator.materialFlags(withCore));
+			}
+			return 0;
 		}
 
 		@Override

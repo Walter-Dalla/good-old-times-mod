@@ -36,7 +36,7 @@ O cliente recebe a mesma lista, com o chunk e a cada mudança.
 
 ## Forma
 
-O contorno e a colisão são a soma das caixas inteiras das peças (`MicroGeometry.bounds`; `C/TileCoverable.java:81-172`). A cobertura oca conta inteira: ninguém passa nem mira pelo furo. São dois métodos, `aimShape` e `collisionShape`, hoje iguais.
+O contorno e a colisão são a soma das caixas inteiras das peças (`MicroGeometry.bounds`; `C/TileCoverable.java:81-172`). A cobertura oca conta inteira: ninguém passa nem mira pelo furo. São dois métodos, `aimShape` e `collisionShape`, iguais sem núcleo; com um, cada método soma as caixas que o núcleo dá para ele.
 
 ## Colocação
 
@@ -54,7 +54,7 @@ Cada clique põe uma peça e gasta uma, menos no criativo. O som é o de colocar
 
 **Avisos.** Cada peça posta ou tirada avisa as 63 posições a até 3 passos, a do bloco incluída (`C/RedPowerLib.java:29-44`, `C/TileCovered.java:57,70`), para que um fio na diagonal saiba. O original avisa duas vezes seguidas; aqui, uma. Chunk não carregado não é avisado.
 
-**Bloco vazio.** Um bloco sem peças some, sem soltar nada, um tique depois do primeiro aviso, se continuar vazio (`C/TileCovered.java:27-31`, `C/BlockMultipart.java:19-25`). O original o tira na hora; aqui espera, porque um construtor põe o bloco e só depois carrega as peças. A última peça tirada leva o bloco na hora. Quem põe um bloco novo só avisa os vizinhos depois de pôr a peça.
+**Bloco vazio.** Um bloco sem peças nem núcleo some, sem soltar nada, um tique depois do primeiro aviso, se continuar vazio (`C/TileCovered.java:27-31`, `C/BlockMultipart.java:19-25`). O original o tira na hora; aqui espera, porque um construtor põe o bloco e só depois carrega as peças. A última peça tirada leva o bloco na hora. Quem põe um bloco novo só avisa os vizinhos depois de pôr a peça.
 
 ## Mira
 
@@ -159,6 +159,59 @@ O limite é 2. **Não passou, e a medida não é válida**: outro processo carre
 | Depois | 60 ms | 115 ms | 1,9 |
 
 A medida que decide, com a máquina quieta e o limite de 2, ainda não foi refeita **(a verificar no cliente)**.
+
+## Contrato do núcleo
+
+**Núcleo** é o que divide o bloco com as coberturas: fio, tubo, porta lógica, peça sem fio, moldura. Nenhum existe ainda. O contrato é a interface `HostCore`, cujo javadoc diz quando cada método roda, e está provado com um núcleo falso que só existe no mod de testes (`RedPowerHostKit`).
+
+**Um núcleo novo** traz, nos arquivos da sua própria execução:
+
+- um bloco que estende `MicroHostBlock`, com `dynamicShape()` e `noOcclusion()` nas propriedades: sem o primeiro, o jogo guarda para sempre a forma que o estado tem sem block entity; sem o segundo, esconde as faces dos vizinhos (e com `MicroHostBlock.LIGHT` se a luz muda, e `coreTicker` se o núcleo roda por tique);
+- uma entidade de bloco que estende `MicroHostBlockEntity` e cria o núcleo em `newCore()`;
+- o núcleo, que implementa `HostCore`;
+- o item, que o coloca com `MicroHostSwap.place` depois de conferir o apoio, e o desenho, registrado com `MicroModels.registerCore`. O blockstate do bloco pede o modelo `good-old-times:microblock`.
+
+Cada tipo tem o seu bloco para que o microbloco sozinho não pague o tique nem os dados de nenhum: ele não tem núcleo, tique nem chave salva a mais.
+
+**As partes do núcleo** têm o número da face em que estão, 0 a 5, ou 29, o centro. A mira, o clique e a quebra passam pelo mesmo caminho das coberturas.
+
+Os testes são de `RedPowerHostGameTests`, e os marcados com (M), de `RedPowerHostMoveGameTests`.
+
+| # | O que o hospedeiro garante | Método | Teste |
+|---|---|---|---|
+| 1 | No máximo um núcleo por bloco; outro, de qualquer tipo ou cor, é recusado (`C/CoverLib.java:950-959`) | `MicroHostSwap.canPlace` | `aSecondCoreIsRefused` |
+| 2 | O encaixe é o de `Micro.fits` com os fios e o encapado; fio e cobertura nunca na mesma face, nos dois sentidos; coluna nunca com fio, encapado ou centro ocupado; o núcleo só pode recusar mais | `canAdd`, `coversAccept`, `HostCore.wires`, `jacket`, `occupied`, `acceptsCover` | `aCoverOnTheFaceOfAWireIsRefusedByTheHost`, `aWireOnTheFaceOfACoverIsRefusedByTheHost`, `aColumnNeverSharesWithAWire` |
+| 3 | O núcleo que entra leva as coberturas para o bloco dele, e o que sai as deixa num microbloco, sem soltar nada (`C/CoverLib.java:929-977`); porta e peça sem fio não entram onde já há cobertura | `MicroHostSwap.place`, `HostCore.entersCoveredBlock` | `theCoversGoAlongBothWays`, `aSwapShowsItsCoversToTheFirstNotice`, `aFacePartIsRefusedWhereACoverIs` |
+| 4 | Quebrar o núcleo deixa as coberturas, e quebrar uma cobertura deixa o núcleo; o que perde o apoio sai do mesmo modo, com o item no chão; de um núcleo de várias partes sai só a mirada | `HostCore.stays`, `breakPart` | `miningTheCoreLeavesTheCovers`, `miningACoverLeavesTheCore`, `aCoreThatLostItsSupportLeavesTheCovers`, `aCoreThatLostTheBlockBelowLeavesTheCovers`, `miningOneWireLeavesTheOther`, `anExplosionGivesEachItemOnceAndRemovesTheCore`; no cliente, `coreMining` de `MicroDrawClientTest` |
+| 5 | Cada face está livre, com oca ou tampada | `faceState` | `line05AFaceIsFreeHollowOrClosed` |
+| 6 | Só apoia a cobertura de face cheia e não transparente (`C/TileCoverable.java:32-41`); quando colocar e quando ficar são duas perguntas, a primeira do item e a segunda do núcleo | `supports`, `HostCore.stays` | `line06OnlyAFullOpaqueCoverSupports` |
+| 7 | O núcleo lê a cobertura e o material de cada lugar | `coverAt`, `materialAt` | `line07TheCoreReadsTheMaterialOfACover` |
+| 8 | Mira e colisão são listas separadas | `HostCore.aimBoxes`, `collisionBoxes` | `line08AimAndCollisionAreApart` |
+| 9 | O clique, o tempo de quebra, o item e o botão do meio recebem a parte atingida | `HostCore.use`, `destroyTime`, `drops` | `line09TheClickTheTimeAndTheItemAreOfThePart` |
+| 10 | A chave de fenda gira a parte mirada; a cobertura não gira | `Rotatable`, em `MicroHostBlockEntity`; `HostCore.rotate` | `line10TheScrewdriverTurnsThePartAimedAt` |
+| 11 | O redstone é perguntado por lado e por borda, fraco e forte em separado, e o pó pergunta se liga, no servidor e no cliente | `HostCore.weakPower`, `strongPower`, `connectsRedstone` | `line11RedstoneIsAskedBySideAndByEdge` |
+| 12 | Classe de conexão por lado: 0 redstone, 18 cabo, 66 fita | `HostCore.connectClass` | `line12TheClassOfConnectionIsBySide` |
+| 13 | Um núcleo pode ser várias coisas e ter várias redes: cada comportamento é uma interface que ele também implementa, e o vizinho pergunta por ela em `core()`; duas redes iguais se distinguem pelo lado e pela borda | javadoc de `HostCore` | compila em `RedPowerHostKit.TwoNetworksCore` |
+| 14 | O núcleo ouve cada cobertura que entra ou sai e cada aviso ao bloco; as 63 posições em volta são avisadas a cada mudança de cobertura, e a pedido do núcleo | `HostCore.coverChanged`, `neighbourChanged`; `notifyAround` | `line14TheCoreHearsOfTheCoversAndMayTellAround`, `aCoreThatLostTheBlockBelowLeavesTheCovers` |
+| 15 | Seis avisos distintos: colocado, carregado, descarregado, removido, levantado e pousado; descarregar não é remover | `HostCore.placed`, `loaded`, `unloaded`, `removed`, `lifted`, `landed` | `aSwapSendsTheExactNotices`, `line15UnloadIsNotRemoval`, `line15AFakeThatLeavesOnSetRemovedIsCaught`, `line15DataWrittenInPlaceIsALoad`, `line15DataWrittenInPlaceLightsAgain`, `line15DataWithoutTheCoreIsARemoval` |
+| 16 | Tique, gravação e dados para o cliente por núcleo | `HostCore.tick`, `save`, `load`; `MicroHostBlock.coreTicker` | `line16TheCoreTicksIsSavedAndReachesTheClient` |
+| 17 | O bloco todo é salvo sem posição, sai sem soltar nada e volta igual em outro lugar | `lift`, `MicroHostSwap.land` | `aMovedCoreIsLiftedAndLandedAndNeverRemoved` (M), `aBlockEntityIsLiftedOnlyOnce` (M) |
+| 18 | As coberturas são desenhadas primeiro e o núcleo depois, com as faces tampadas, ocas e livres prontas; tudo sai só dos dados salvos, e por isso se desenha fora do lugar | `CoreRenderData`, `Lifted.renderData`, `MicroModels.CoreGenerator` | `line18TheDrawingIsTheSameOutOfPlace` (M) |
+| 19 | A luz é a do núcleo | `HostCore.light`, `MicroHostBlock.LIGHT` | `line19TheLightIsTheCores`, `theLightLandsWithTheCore` (M) |
+| 20 | Para a moldura, cobertura (1/8) e painel (mais grosso) são coisas diferentes: `faceState` diz os oitavos | `FaceState.eighths` | `line20ACoverAndAPanelAreDifferent` (M) |
+| 21 | Um tipo novo não edita `MicroHostBlock` nem `MicroHostBlockEntity` | os quatro pontos acima | o núcleo falso está todo em `RedPowerHostKit` |
+
+**A ordem de uma troca**, e de levantar e pousar (`C/CoverLib.java:929-942,944-977`): o bloco muda calado, a entidade nova recebe as coberturas e o núcleo, o núcleo ouve o seu aviso, e só então os vizinhos. O cliente recebe o bloco e, depois, os dados; ele não prevê troca nenhuma.
+
+**O que o hospedeiro guarda.** As caixas, a colisão, a luz e o que se desenha são calculados uma vez por mudança. Um núcleo que muda algo disso chama `coreChanged()`; o giro pela chave de fenda já chama. O desenho pronto das coberturas é o mesmo com qualquer núcleo ou sem nenhum.
+
+**Descarregar.** O aviso vem antes de o chunk ser salvo. Um comando que reescreve os dados de um bloco no lugar conta como descarregar e carregar, e a luz do bloco acompanha; se os dados novos não têm núcleo, o que estava ouve `removed`, e não `unloaded`. Um bloco trocado por algo que pula todos os avisos do jogo (`/setblock … strict`) não avisa ninguém.
+
+**Em aberto:**
+
+- as **rachaduras** da quebra de um núcleo não são desenhadas; ficam para a execução que desenhar o primeiro núcleo de verdade. O contorno já é o da parte mirada;
+- o desenho de um núcleo por `MicroModels.CoreGenerator` ainda não foi visto num cliente **(a verificar)**: o núcleo falso não tem desenho;
+- ao pousar, o núcleo é perguntado na hora se fica: quem move vários blocos juntos pousa antes o que apoia, ou os pousa todos antes de avisar. É assunto da execução das molduras.
 
 ## Nomes e busca
 

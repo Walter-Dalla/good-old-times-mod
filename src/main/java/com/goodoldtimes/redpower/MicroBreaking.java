@@ -50,19 +50,29 @@ public final class MicroBreaking {
 			return true;
 		}
 		MicroAim.Hit hit = host.aimedBy(player);
-		MicroPart part = hit == null ? null : host.remove(hit.place());
-		if (part != null) {
+		if (hit != null) {
+			List<ItemStack> items = takeOut(host, hit.place());
 			// The player's own client has already shown it.
 			level.levelEvent(player, LevelEvent.PARTICLES_AND_SOUND_DESTROY_BLOCK, pos, Block.getId(state));
 			if (!player.hasInfiniteMaterials()) {
-				Block.popResource(level, pos, RedPowerMicro.stack(part.shape(), part.material(), 1));
+				items.forEach(item -> Block.popResource(level, pos, item));
 				player.getMainHandItem().mineBlock(level, state, pos, player);
 			}
 		}
-		if (player instanceof ServerPlayer breaker && level instanceof ServerLevel serverLevel && level.getBlockState(pos).is(state.getBlock())) {
+		// Another block than before when the core left its covers behind.
+		if (player instanceof ServerPlayer breaker && level instanceof ServerLevel serverLevel && level.getBlockEntity(pos) instanceof MicroHostBlockEntity) {
 			RESENDS.add(new Resend(breaker, serverLevel, pos.immutable(), serverLevel.getServer().getTickCount()));
 		}
 		return false;
+	}
+
+	/** Takes a part of the covers or of the core out; returns its items. */
+	private static List<ItemStack> takeOut(MicroHostBlockEntity host, int part) {
+		if (host.isCorePart(part)) {
+			return host.breakCorePart(part);
+		}
+		MicroPart cover = host.remove(part);
+		return cover == null ? List.of() : List.of(RedPowerMicro.stack(cover.shape(), cover.material(), 1));
 	}
 
 	/**
@@ -90,7 +100,13 @@ public final class MicroBreaking {
 			return null;
 		}
 		MicroAim.Hit hit = host.aimedBy(player);
-		MicroPart part = hit == null ? null : host.parts().get(hit.place());
+		if (hit == null) {
+			return null;
+		}
+		if (host.isCorePart(hit.place())) {
+			return host.core().drops(hit.place()).stream().findFirst().orElse(null);
+		}
+		MicroPart part = host.coverAt(hit.place());
 		return part == null ? null : RedPowerMicro.stack(part.shape(), part.material(), 1);
 	}
 }

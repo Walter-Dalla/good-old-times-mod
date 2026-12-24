@@ -100,15 +100,16 @@ final class MicroHighlight {
 		float partialTick = context.deltaTracker().getGameTimeDeltaPartialTick(false);
 		Vec3 eyes = player.getEyePosition(partialTick);
 		MicroAim.Hit hit = host.aimed(eyes, eyes.add(player.getViewVector(partialTick).scale(player.blockInteractionRange() + 1.0)));
-		if (hit == null) {
+		MicroGeometry.Box box = hit == null ? null : host.box(hit.place());
+		if (box == null) {
 			return;
 		}
-		MicroPart part = host.parts().get(hit.place());
-		MicroGeometry.Box box = MicroGeometry.bounds(hit.place(), part.shape());
+		MicroPart part = host.coverAt(hit.place());
 		BlockOutlineRenderState outline = context.levelState().blockOutlineRenderState;
 		context.levelState().blockOutlineRenderState = new BlockOutlineRenderState(outline.pos(), outline.isTranslucent(), outline.highContrast(),
 				Shapes.box(box.x0(), box.y0(), box.z0(), box.x1(), box.y1(), box.z1()));
-		if (stage >= 0) {
+		// The cracks of a core are not drawn yet: docs/modpack/redpower-2-hospedeiro.md, § Contrato do núcleo.
+		if (stage >= 0 && part != null) {
 			cracks = new Cracks(host.getBlockPos(), MicroModels.box(hit.place(), part), stage, outline.isTranslucent());
 		}
 	}
