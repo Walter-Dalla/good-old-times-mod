@@ -1591,5 +1591,7 @@
 	"item.good-old-times.blaze_transceiver": "Blaze Transceiver",
 	"item.good-old-times.receiver_dish": "Receiver Dish",
 	"item.good-old-times.blaze_receiver_dish": "Blaze Receiver Dish",
-	"tag.item.c.rods.obsidian": "Obsidian Rods"
+	"tag.item.c.rods.obsidian": "Obsidian Rods",
+	"block.good-old-times.project_table": "Project Table",
+	"container.good-old-times.project_table": "Project Table"
 }

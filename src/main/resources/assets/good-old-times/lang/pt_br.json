@@ -1591,5 +1591,7 @@
 	"item.good-old-times.blaze_transceiver": "Transceptor de Blaze",
 	"item.good-old-times.receiver_dish": "Antena Receptora",
 	"item.good-old-times.blaze_receiver_dish": "Antena Receptora de Blaze",
-	"tag.item.c.rods.obsidian": "Bastões de Obsidiana"
+	"tag.item.c.rods.obsidian": "Bastões de Obsidiana",
+	"block.good-old-times.project_table": "Mesa de Projeto",
+	"container.good-old-times.project_table": "Mesa de Projeto"
 }
