@@ -2,17 +2,22 @@ package com.goodoldtimes.gametest;
 
 import java.util.Map;
 
+import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.MicroPart;
 import com.goodoldtimes.redpower.RedPowerMicro;
 import com.goodoldtimes.redpower.micro.Micro;
+import com.goodoldtimes.redpower.micro.MicroMaterials;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -117,6 +122,28 @@ public class RedPowerMicroGameTests {
 		MicroHostBlockEntity once = load(helper, host, tag);
 		MicroHostBlockEntity twice = load(helper, host, save(helper, once));
 		helper.assertValueEqual(twice.parts(), Map.of(BOTTOM, part("cover_1", "from_a_later_version")), "parts after the second save");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theSearchListsEveryMicroblock(GameTestHelper helper) {
+		CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.getValue(CoreCreativeTab.key(CoreCreativeTab.Tab.REDPOWER_CORE));
+		tab.buildContents(new CreativeModeTab.ItemDisplayParameters(FeatureFlags.VANILLA_SET, false, helper.getLevel().registryAccess()));
+		helper.assertValueEqual(tab.getSearchTabDisplayItems().stream().filter(stack -> stack.is(RedPowerMicro.ITEM)).count(), 1829L,
+				"microblocks in the search");
+		helper.assertValueEqual(tab.getDisplayItems().stream().filter(stack -> stack.is(RedPowerMicro.ITEM)).count(), 0L,
+				"microblocks in the tab");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theNameSaysShapeAndMaterial(GameTestHelper helper) {
+		helper.assertValueEqual(RedPowerMicro.stack(Micro.Shape.parse("cover_4"), "marble", 1).getHoverName().getString(), "Marble Slab", "name");
+		helper.assertValueEqual(RedPowerMicro.stack(Micro.Shape.parse("strip_3"), "no_such", 1).getHoverName().getString(), "no_such Strip (3/8)",
+				"name with an unknown material");
+		for (MicroMaterials.Material material : MicroMaterials.all()) {
+			helper.assertTrue(part("cover_1", material.id()).block() != null, "no block " + material.block() + " for " + material.id());
+		}
 		helper.succeed();
 	}
 

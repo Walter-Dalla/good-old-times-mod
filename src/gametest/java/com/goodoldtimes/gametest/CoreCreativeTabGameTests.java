@@ -28,8 +28,10 @@ public class CoreCreativeTabGameTests {
 		});
 		helper.assertValueEqual(0, calls.get(), "calls before the tab is built");
 		CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.getValue(CoreCreativeTab.key(CoreCreativeTab.Tab.REDPOWER_CORE));
-		tab.buildContents(new CreativeModeTab.ItemDisplayParameters(FeatureFlags.VANILLA_SET, false, helper.getLevel().registryAccess()));
-		helper.assertTrue(calls.get() >= 1, "the supplier was not read when the tab was built");
+		for (int built = 1; built <= 2; built++) {
+			tab.buildContents(new CreativeModeTab.ItemDisplayParameters(FeatureFlags.VANILLA_SET, false, helper.getLevel().registryAccess()));
+			helper.assertValueEqual(calls.get(), built, "calls after the tab was built " + built + " times");
+		}
 		helper.assertTrue(has(tab.getSearchTabDisplayItems(), stack()), "the stack is not in the search list");
 		helper.assertFalse(has(tab.getDisplayItems(), stack()), "the stack is in the tab's own list");
 		helper.succeed();

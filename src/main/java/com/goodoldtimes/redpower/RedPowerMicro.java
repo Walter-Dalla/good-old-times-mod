@@ -1,9 +1,14 @@
 package com.goodoldtimes.redpower;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreBlocks;
+import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.redpower.micro.Micro;
+import com.goodoldtimes.redpower.micro.MicroMaterials;
 
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 
@@ -34,13 +39,25 @@ public final class RedPowerMicro {
 	private RedPowerMicro() {
 	}
 
-	/** Items of a shape in a material ({@link com.goodoldtimes.redpower.micro.MicroMaterials.Material#id}). */
+	/** Items of a shape in a material ({@link MicroMaterials.Material#id}). */
 	public static ItemStack stack(Micro.Shape shape, String material, int count) {
 		ItemStack stack = new ItemStack(ITEM, count);
 		stack.set(PART, new MicroPart(shape, material));
 		return stack;
 	}
 
+	/** Every shape in every material, in the order of the two tables. Not before the game has its registries. */
+	private static List<ItemStack> all() {
+		List<ItemStack> stacks = new ArrayList<>();
+		for (MicroMaterials.Material material : MicroMaterials.all()) {
+			for (Micro.Shape shape : Micro.SHAPES) {
+				stacks.add(stack(shape, material.id(), 1));
+			}
+		}
+		return stacks;
+	}
+
 	static void register() {
+		CoreCreativeTab.addSearchOnly(CoreCreativeTab.Tab.REDPOWER_CORE, RedPowerMicro::all);
 	}
 }

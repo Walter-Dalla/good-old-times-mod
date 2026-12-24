@@ -38,6 +38,13 @@ O cliente recebe a mesma lista, com o chunk e a cada mudança.
 
 O contorno e a colisão são a soma das caixas inteiras das peças (`MicroGeometry.bounds`; `C/TileCoverable.java:81-172`). A cobertura oca conta inteira: ninguém passa nem mira pelo furo. São dois métodos, `aimShape` e `collisionShape`, hoje iguais.
 
+## Nomes e busca
+
+- O nome do item é o da forma com o nome do bloco do material no meio: "Laje de Mármore". São 31 chaves, `item.good-old-times.microblock.<forma>`. Um material desconhecido mostra o seu id.
+- Só têm nome sem número as placas de 1, 2 e 4 oitavos (cobertura, painel e laje, inteiras ou ocas). As outras formas dizem a espessura; a coluna diz o lado, que é o dobro do número da forma: `column_1` é a "Coluna (2/8)", feita da "Tira (2/8)".
+- Os microblocos não estão em aba nenhuma do modo criativo. A busca acha os 1.829 (31 formas em 59 materiais), na ordem da tabela de materiais.
+- A tabela de saque do bloco é vazia: o que cai são as peças, e quem as conhece é o código.
+
 ## Diferenças
 
 - **Bloco vazio.** No original, um bloco sem peças some quando um vizinho muda (`C/TileCovered.java:27-31`). Aqui o bloco sem peças, que só um comando cria, fica: não tem caixa nem desenho.

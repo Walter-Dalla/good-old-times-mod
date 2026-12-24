@@ -11,8 +11,11 @@ import io.netty.handler.codec.DecoderException;
 
 import org.jspecify.annotations.Nullable;
 
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.level.block.Block;
 
 /**
  * One part: what the item carries and what a place of the block holds. Both are saved as text.
@@ -45,5 +48,11 @@ public record MicroPart(Micro.Shape shape, String material) {
 	/** The row of the material; null for one that this version does not know. */
 	public MicroMaterials.@Nullable Material knownMaterial() {
 		return MicroMaterials.byId(material);
+	}
+
+	/** The block the material is taken from; null for a material that this version does not know. */
+	public @Nullable Block block() {
+		MicroMaterials.Material known = knownMaterial();
+		return known == null ? null : BuiltInRegistries.BLOCK.getOptional(Identifier.parse(known.block())).orElse(null);
 	}
 }
