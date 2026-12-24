@@ -752,7 +752,7 @@
 	"container.good-old-times.peat_fired_engine": "Motor a Turfa",
 	"container.good-old-times.bio_generator": "Gerador Biológico",
 	"container.good-old-times.biogas_engine": "Motor a Biogás",
-	"error.good-old-times.forestry.invalid_biome": "Nunca chove neste bioma",
+	"error.good-old-times.forestry.invalid_biome": "Bioma inadequado",
 	"error.good-old-times.forestry.no_sky": "Sem céu aberto acima",
 	"error.good-old-times.forestry.not_raining": "Não está chovendo",
 	"error.good-old-times.forestry.not_gloomy": "Claro demais aqui",
@@ -1292,5 +1292,7 @@
 	"block.good-old-times.beehive_desert": "Colmeia do Deserto",
 	"block.good-old-times.beehive_jungle": "Colmeia da Selva",
 	"block.good-old-times.beehive_end": "Colmeia do End",
-	"block.good-old-times.beehive_snow": "Colmeia da Neve"
+	"block.good-old-times.beehive_snow": "Colmeia da Neve",
+	"block.good-old-times.apiary": "Apiário",
+	"container.good-old-times.apiary": "Apiário"
 }

@@ -1105,6 +1105,10 @@ Rainha, princesa e zangão guardam a abelha no componente de item `good-old-time
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:apiary` | bloco | `forestry` | forestry-finish |
+| `good-old-times:apiary` | item | `forestry` | forestry-finish |
+| `good-old-times:apiary` | entidade de bloco | `forestry` | forestry-finish |
+| `good-old-times:apiary` | menu | `forestry` | forestry-finish |
 
 ### Forestry: apicultor
 
