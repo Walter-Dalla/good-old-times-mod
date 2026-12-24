@@ -1,0 +1,17 @@
+{
+  "item/obsidian_stick.png": {"from": "WR_CORE_ITEMS", "tile": 0},
+  "item/stone_bowl.png": {"from": "WR_CORE_ITEMS", "tile": 1},
+  "item/rether_pearl.png": {"from": "WR_CORE_ITEMS", "tile": 2},
+  "item/wireless_transceiver.png": {"from": "WR_CORE_ITEMS", "tile": 3},
+  "item/blaze_transceiver.png": {"from": "WR_CORE_ITEMS", "tile": 4},
+  "item/receiver_dish.png": {"from": "WR_CORE_ITEMS", "tile": 5},
+  "item/blaze_receiver_dish.png": {"from": "WR_CORE_ITEMS", "tile": 6},
+  "item/wireless_sniffer.png": {"from": "WR_ADDONS_ITEMS", "tile": 0},
+  "item/wireless_remote_tint.png": {"from": "WR_ADDONS_ITEMS", "tile": 1},
+  "item/wireless_remote.png": {"from": "WR_ADDONS_ITEMS", "tile": 2},
+  "item/wireless_remote_on.png": {"from": "WR_ADDONS_ITEMS", "tile": 3},
+  "item/wireless_map.png": {"from": "WR_ADDONS_ITEMS", "tile": 6},
+  "item/rep.png": {"from": "WR_ADDONS_ITEMS", "tile": 7},
+  "item/private_sniffer.png": {"from": "WR_ADDONS_ITEMS", "tile": 8},
+  "item/wireless_triangulator.png": {"from": "WR_ADDONS_ITEMS", "layers": [5, 4]}
+}

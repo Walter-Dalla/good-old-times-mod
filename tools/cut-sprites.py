@@ -25,7 +25,8 @@ To add a sprite, one of (a path given twice is an error):
   {"<path under the textures folder>": {"from": <source>, "tile": n}},
   {"from": <source>, "whole": true}, or {"from": <source>, "tiles": [a, b, ...]} = the
   tiles stacked top to bottom in one PNG, the frames of an animated texture (its
-  .png.mcmeta is written by hand); <source> is the name of a constant below, as
+  .png.mcmeta is written by hand), or {"from": <source>, "layers": [a, b, ...]} = the
+  tiles drawn one over the other, later on top, each pixel opaque or transparent; <source> is the name of a constant below, as
   "IC2_ITEMS", or ["<archive>", "<entry inside it>"];
 - a row in SPRITES: path -> (archive, entry inside it, WHOLE or a tile index).
 """
@@ -56,6 +57,8 @@ RP_WORLD = "RedPowerWorld-2.0pr5b2.zip"
 RP_CORE = "RedPowerCore-2.0pr5b2.zip"
 RP_LIGHTING = "RedPowerLighting-2.0pr5b2.zip"
 LOGISTICS = "LogisticsPipes-BC3-0.2.5B.zip"
+WR_CORE = "WR-CBE Core-Client 1.2.2.zip"
+WR_ADDONS = "WR-CBE Addons-Client 1.2.2.zip"
 PORTALGUN = "portalgun"  # a loose folder, not an archive
 
 # Entries inside the archives.
@@ -76,6 +79,8 @@ RP_WORLD_ITEMS = (RP_WORLD, "eloraam/world/worlditems1.png")
 RP_BASE_BLOCKS = (RP_CORE, "eloraam/base/base1.png")
 RP_BASE_ITEMS = (RP_CORE, "eloraam/base/items1.png")
 RP_LIGHTING_BLOCKS = (RP_LIGHTING, "eloraam/lighting/lighting1.png")
+WR_CORE_ITEMS = (WR_CORE, "codechicken/wirelessredstone/core/wireless1.png")
+WR_ADDONS_ITEMS = (WR_ADDONS, "codechicken/wirelessredstone/addons/addons1.png")
 _LP = "net/minecraft/src/buildcraft/krapht/gui/"
 _LP_PIPES = "net/minecraft/src/buildcraft/logisticspipes/"
 LOGISTICS_ITEMS = (LOGISTICS, _LP + "item_textures.png")
@@ -743,14 +748,18 @@ def _source(where, source):
     return value
 
 
-def _strips(generator, where, table):
-    """The checked "tiles" rows of a plain map: each tile is checked as the "tile" row it would be alone."""
+class Layers(tuple):
+    """The spec of a "layers" row: the indexes of the tiles composited in order."""
+
+
+def _lists(generator, where, table, key):
+    """The checked "tiles" or "layers" rows of a plain map: each tile is checked as the "tile" row it would be alone."""
     out = []
     for path, sprite in table.items():
-        tiles = sprite["tiles"]
+        tiles = sprite[key]
         if not isinstance(tiles, list) or len(tiles) < 2:
-            raise ValueError(f"{path}: tiles must be a list of two tiles or more")
-        rest = {field: value for field, value in sprite.items() if field != "tiles"}
+            raise ValueError(f"{path}: {key} must be a list of two tiles or more")
+        rest = {field: value for field, value in sprite.items() if field != key}
         for tile in tiles:
             generator.sprites_of(where, {"sprites": {path: {**rest, "tile": tile}}})
         out.append((path, sprite))
@@ -764,15 +773,19 @@ def _plain_map(generator, where, table):
     if not isinstance(table, dict):
         return generator.sprites_of(where, {"sprites": table})
     strips = {path: sprite for path, sprite in table.items() if isinstance(sprite, dict) and "tiles" in sprite}
-    others = {path: sprite for path, sprite in table.items() if path not in strips}
+    layers = {path: sprite for path, sprite in table.items()
+              if isinstance(sprite, dict) and "layers" in sprite and path not in strips}
+    others = {path: sprite for path, sprite in table.items() if path not in strips and path not in layers}
     found = list(generator.sprites_of(where, {"sprites": others})) if others else []
-    return found + _strips(generator, where, strips)
+    return found + _lists(generator, where, strips, "tiles") + _lists(generator, where, layers, "layers")
 
 
 def _spec(sprite):
-    """What Sources.sprite cuts for a sprite: WHOLE, a tile index, or a tuple of indexes for a strip."""
+    """What Sources.sprite cuts for a sprite: WHOLE, a tile index, a tuple of indexes for a strip, or Layers."""
     if "whole" in sprite:
         return WHOLE
+    if "layers" in sprite:
+        return Layers(sprite["layers"])
     return tuple(sprite["tiles"]) if "tiles" in sprite else sprite["tile"]
 
 
@@ -938,11 +951,25 @@ class Sources:
         y0 = (index // 16) * size
         return [row[x0:x0 + size] for row in rows[y0:y0 + size]]
 
+    def layered(self, archive, entry, indexes):
+        """The tiles of one sheet composited in order: an opaque pixel covers the ones below, a transparent one shows them."""
+        out = [list(row) for row in self.tile(archive, entry, indexes[0])]
+        for index in indexes[1:]:
+            for y, row in enumerate(self.tile(archive, entry, index)):
+                for x, pixel in enumerate(row):
+                    if pixel[3] not in (0, 255):
+                        raise ValueError(f"{entry}: tile {index} has a half transparent pixel, a layer cannot hold it")
+                    if pixel[3]:
+                        out[y][x] = pixel
+        return out
+
     def sprite(self, archive, entry, spec):
         if spec == CHEST_SKIN:
             return encode(_chest_skin(decode(self.entry(archive, entry), f"{archive}!{entry}")[2]))
         if spec == WHOLE:
             return self.entry(archive, entry)
+        if isinstance(spec, Layers):
+            return encode(self.layered(archive, entry, spec))
         tiles = spec if isinstance(spec, tuple) else (spec,)
         return encode([row for tile in tiles for row in self.tile(archive, entry, tile)])
 
