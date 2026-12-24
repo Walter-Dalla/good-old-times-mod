@@ -177,6 +177,23 @@ public class ForestryBeeFlowGameTests {
 		helper.succeed();
 	}
 
+	/** One chance in twenty per firing, so it takes a few. */
+	@GameTest
+	public void miasmicEffectPoisonsAPlayer(GameTestHelper helper) {
+		Cow cow = helper.spawnWithNoFreeWill(EntityTypes.COW, APIARY.offset(1, 0, 1));
+		ServerPlayer player = playerAtTheApiary(helper);
+		for (int i = 0; i < 2000 && !player.hasEffect(MobEffects.POISON); i++) {
+			apply(helper, "effect_miasmic", area(), 49);
+		}
+		MobEffectInstance poison = player.getEffect(MobEffects.POISON);
+		boolean cowPoisoned = cow.hasEffect(MobEffects.POISON);
+		leave(helper, player);
+		leave(cow);
+		check(helper, poison != null && poison.getDuration() == 2000 && poison.getAmplifier() == 0, "poison " + poison);
+		check(helper, !cowPoisoned, "the cow was poisoned too");
+		helper.succeed();
+	}
+
 	@GameTest
 	public void explorationEffectGivesExperience(GameTestHelper helper) {
 		ServerPlayer player = playerAtTheApiary(helper);
