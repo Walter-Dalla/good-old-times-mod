@@ -544,7 +544,7 @@ public class ForestryBeeFlowGameTests {
 		helper.succeed();
 	}
 
-	/** In how many of 200 broods there is a bee with this species. */
+	/** In how many of 200 broods, each with its princess and its drones, there is a bee with this species. */
 	private static int broodsWith(GameTestHelper helper, ResourceKey<Biome> biome, String queen, String mate, String species) {
 		ApiaryBlockEntity apiary = realApiaryIn(helper, biome);
 		int found = 0;
@@ -552,6 +552,7 @@ public class ForestryBeeFlowGameTests {
 			apiary.clearContent();
 			apiary.setItem(ApiaryRule.QUEEN_SLOT, ForestryBeeKit.queen(Genome.template(queen), Genome.template(mate), 0));
 			ForestryBeeKit.ticks(helper, apiary, 1);
+			checkYoung(helper, apiary, 1, Genome.template(queen).fertility());
 			found += IntStream.range(ApiaryRule.PRODUCT_SLOT, ApiaryRule.SLOTS).mapToObj(slot -> ForestryBeeKit.beeIn(apiary, slot))
 					.anyMatch(bee -> bee != null && bee.genome().asText().contains(species)) ? 1 : 0;
 		}
