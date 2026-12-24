@@ -1,0 +1,13 @@
+{
+  "type": "good-old-times:forestry_carpenter",
+  "key": {
+    "X": "good-old-times:broken_bronze_shovel"
+  },
+  "pattern": [
+    "X"
+  ],
+  "result": {
+    "id": "good-old-times:bronze_ingot"
+  },
+  "time": 5
+}

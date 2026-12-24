@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "good-old-times:wax_capsule",
+    "D": "good-old-times:honeydew",
+    "J": "good-old-times:royal_jelly"
+  },
+  "pattern": [
+    "DCD",
+    "JJJ",
+    "DDD"
+  ],
+  "result": {
+    "id": "good-old-times:ambrosia"
+  }
+}

@@ -1,0 +1,9 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry gear recipes
+e7474dc60c9ffa2625c8fd223a4ddfc1905386ff data/good-old-times/advancement/recipes/misc/ambrosia.json
+3b0e412e2f916e13b4432fd8c55a18ad40ef2fbe data/good-old-times/advancement/recipes/misc/honey_pot.json
+4226847f02984afda6e0968b34be7dc7467ac675 data/good-old-times/advancement/recipes/misc/honeyed_slice.json
+6484b32011dd2e6c741763e1ccdff5f8ca58f392 data/good-old-times/advancement/recipes/tools/infuser.json
+2f24e47f4ae7e7496bab611c0cab203f1ba21cdd data/good-old-times/recipe/ambrosia.json
+30a733733174dfc646ee4126468e36d2b11a0fb3 data/good-old-times/recipe/honey_pot.json
+e2e656d5c8833d46d6bc6d19b1020bb0c5619ae3 data/good-old-times/recipe/honeyed_slice.json
+c904c13f888ab3adc5806b146a67e05d0acd90a8 data/good-old-times/recipe/infuser.json

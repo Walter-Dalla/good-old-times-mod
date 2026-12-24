@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "B": "#c:ingots/bronze",
+    "I": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    "B",
+    "I",
+    "B"
+  ],
+  "result": {
+    "id": "good-old-times:infuser"
+  }
+}

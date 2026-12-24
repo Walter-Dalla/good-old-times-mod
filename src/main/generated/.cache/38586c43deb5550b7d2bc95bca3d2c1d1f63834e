@@ -1,0 +1,27 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry gear models
+73c0dc416a052de7d017ef43e23999404fde5bdf assets/good-old-times/items/ambrosia.json
+384032a5f052545d2c8f838619fe1952947f4444 assets/good-old-times/items/broken_bronze_pickaxe.json
+c069e83280ce74bc51ed18004753bac2c41b6d34 assets/good-old-times/items/broken_bronze_shovel.json
+fc892fd281282b8e0d53745232d7df8d68f6de55 assets/good-old-times/items/carton.json
+20c27fcfec8a4383a1fd9d34f1dab12133af7f07 assets/good-old-times/items/curative_mead.json
+89008ccc3b0dd64e3f3efdb961dad6b053c23e60 assets/good-old-times/items/forestry_bronze_pickaxe.json
+3e4615372f46a00f4bea8cb12e6f4701d2e2aeb9 assets/good-old-times/items/forestry_bronze_shovel.json
+68db203efb1058dfe1f6efe6ed05fbbd421e7a18 assets/good-old-times/items/honey_pot.json
+aaef5dd235d97901bc063670ad637bb4acdec7bc assets/good-old-times/items/honeyed_slice.json
+0185bab58b04784c40b4d97479d683dfe04de3ee assets/good-old-times/items/infuser.json
+5182b03fe4ca137d6bd7fbe5a76eedc8a8706d52 assets/good-old-times/items/pickaxe_kit.json
+83a5aaef4f790de8633ffa7a9a3366d107c3b46a assets/good-old-times/items/short_mead.json
+ac76f0cfd65f8b0fff5dfd9cca73cf717f3d0bca assets/good-old-times/items/shovel_kit.json
+b81fce0718e74b126d986eeb5c70f05e6e855a60 assets/good-old-times/models/item/ambrosia.json
+65b1a58292b402bdf5d572691be5e8d0cd113d1c assets/good-old-times/models/item/broken_bronze_pickaxe.json
+126c79e1d3275dbdd2e3c51cc39970db3f41a57f assets/good-old-times/models/item/broken_bronze_shovel.json
+81d90bbf10b1de8a113e05371e6546349437df4c assets/good-old-times/models/item/carton.json
+b33f0cb70c95f4995854cc0b316c9f37efea7686 assets/good-old-times/models/item/curative_mead.json
+9970e01b66e2c6ec75d2cf2644a29d0954312eea assets/good-old-times/models/item/forestry_bronze_pickaxe.json
+1e0de39fa44752e83060e1fc7631cfde12ff82c9 assets/good-old-times/models/item/forestry_bronze_shovel.json
+845400b367a34d101c73a6d793f89cbcb47541e3 assets/good-old-times/models/item/honey_pot.json
+b4d79f29fb4de2e543a26c272121b4e22b47f155 assets/good-old-times/models/item/honeyed_slice.json
+ba48921dbf1631f98097d74a716c63d5b70ba57a assets/good-old-times/models/item/infuser.json
+20da99f903133728536a073e732c5382b065231e assets/good-old-times/models/item/pickaxe_kit.json
+b33f0cb70c95f4995854cc0b316c9f37efea7686 assets/good-old-times/models/item/short_mead.json
+f485ffe5b7444ab11c93244e95b32db3ae7e9c8e assets/good-old-times/models/item/shovel_kit.json

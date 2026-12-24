@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "good-old-times:wax_capsule",
+    "D": "good-old-times:honey_drop"
+  },
+  "pattern": [
+    "D D",
+    " C ",
+    "D D"
+  ],
+  "result": {
+    "id": "good-old-times:honey_pot"
+  }
+}

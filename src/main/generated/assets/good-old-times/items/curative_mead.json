@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "minecraft:model",
+    "model": "good-old-times:item/curative_mead",
+    "tints": [
+      {
+        "type": "minecraft:constant",
+        "value": -3801345
+      }
+    ]
+  }
+}
