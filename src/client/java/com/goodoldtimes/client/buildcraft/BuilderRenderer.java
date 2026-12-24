@@ -34,6 +34,8 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.LightCoordsUtil;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 
 /**
@@ -69,6 +71,12 @@ public class BuilderRenderer implements BlockEntityRenderer<BuilderBlockEntity, 
 	/** Shortest last piece of a line drawn. */
 	private static final float MIN_REST = 1.0e-4F;
 
+	/**
+	 * The direction of the first of the two lights that shade a level, the same in the overworld and
+	 * in the Nether, where the second one comes from below. Longer than one on purpose: the shader
+	 * does not normalize it and caps the light, so this normal is lit in full in both.
+	 */
+	private static final Vector3fc LIT_NORMAL = new Vector3f(0.2F, 1.0F, -0.7F);
 	/** The robot's cube, half a block wide, centred on the origin. */
 	private static final ModelPart ROBOT_BOX = robotBox();
 
@@ -203,7 +211,7 @@ public class BuilderRenderer implements BlockEntityRenderer<BuilderBlockEntity, 
 
 	/**
 	 * Submits {@code part} with the same light on every face, as the original drew with the shading
-	 * by direction off: every vertex carries the normal that points up, which the game lights in full.
+	 * by direction off: every vertex carries {@link #LIT_NORMAL}, whatever the pose.
 	 */
 	static void unshaded(SubmitNodeCollector collector, PoseStack poseStack, ModelPart part, Identifier texture, int light) {
 		collector.submitCustomGeometry(poseStack, RenderTypes.entitySolid(texture),
@@ -215,7 +223,7 @@ public class BuilderRenderer implements BlockEntityRenderer<BuilderBlockEntity, 
 									.setUv(vertex.u(), vertex.v())
 									.setOverlay(OverlayTexture.NO_OVERLAY)
 									.setLight(light)
-									.setNormal(pose, 0.0F, 1.0F, 0.0F);
+									.setNormal(LIT_NORMAL.x(), LIT_NORMAL.y(), LIT_NORMAL.z());
 						}
 					}
 				}));
