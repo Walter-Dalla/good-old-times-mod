@@ -113,6 +113,7 @@ public final class ForestryBackpacks {
 	 * returns how many are left for the game. The stack itself is not changed.
 	 */
 	public static int onPickup(ServerPlayer player, ItemStack stack) {
+		ForestryBeeAdvancements.onPickup(player, stack);
 		int left = offer(player, stack, stack.getCount(), List.of(Kind.APIARIST),
 				openKind(player) == Kind.APIARIST || player.containerMenu instanceof ApiaristChestMenu);
 		return left == 0 ? 0 : offer(player, stack, left, Kind.BACKPACKS, isBackpackOpen(player));

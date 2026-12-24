@@ -1391,5 +1391,19 @@
 	"item.good-old-times.apiarist_chestplate": "Peitoral do Apicultor",
 	"item.good-old-times.apiarist_leggings": "Calças do Apicultor",
 	"item.good-old-times.apiarist_boots": "Botas do Apicultor",
-	"tag.item.good-old-times.apiarist_armor": "Armadura do Apicultor"
+	"tag.item.good-old-times.apiarist_armor": "Armadura do Apicultor",
+	"advancements.good-old-times.forestry.bees.craft_scoop.title": "Um Toque Gentil",
+	"advancements.good-old-times.forestry.bees.craft_scoop.description": "Faça um coletor de abelhas, para tirar uma colmeia sem matar as abelhas",
+	"advancements.good-old-times.forestry.bees.first_bee.title": "A Primeira de Muitas",
+	"advancements.good-old-times.forestry.bees.first_bee.description": "Pegue do chão uma abelha da Floresta ou dos Prados",
+	"advancements.good-old-times.forestry.bees.tropical_bee.title": "Zumbido da Selva",
+	"advancements.good-old-times.forestry.bees.tropical_bee.description": "Pegue do chão uma abelha Tropical",
+	"advancements.good-old-times.forestry.bees.wintry_bee.title": "Asas de Neve",
+	"advancements.good-old-times.forestry.bees.wintry_bee.description": "Pegue do chão uma abelha do Inverno",
+	"advancements.good-old-times.forestry.bees.modest_bee.title": "Moradora do Deserto",
+	"advancements.good-old-times.forestry.bees.modest_bee.description": "Pegue do chão uma abelha Humilde",
+	"advancements.good-old-times.forestry.bees.ended_bee.title": "Asas do Vazio",
+	"advancements.good-old-times.forestry.bees.ended_bee.description": "Pegue do chão uma abelha do End",
+	"advancements.good-old-times.forestry.bees.valiant_bee.title": "Um Achado Raro",
+	"advancements.good-old-times.forestry.bees.valiant_bee.description": "Pegue do chão uma abelha Valente"
 }

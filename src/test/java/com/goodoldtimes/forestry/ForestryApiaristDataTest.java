@@ -5,7 +5,14 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
+import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -70,6 +77,45 @@ class ForestryApiaristDataTest {
 		assertEquals(JsonParser.parseString("""
 				{"humanoid": [{"texture": "good-old-times:apiarist"}], "humanoid_leggings": [{"texture": "good-old-times:apiarist"}]}"""),
 				ForestryDataTest.read(ASSETS.resolve("equipment/apiarist.json")).get("layers"));
+	}
+
+	/** Seven files; the scoop is the root and the parent of the others, and both languages name them all. */
+	@Test
+	void sevenBeeAdvancements() throws IOException {
+		Map<String, String> speciesOfIcon = Map.of("first_bee", "forest", "tropical_bee", "tropical", "wintry_bee", "wintry", "modest_bee", "modest",
+				"ended_bee", "ended", "valiant_bee", "valiant");
+		Path folder = DATA.resolve("advancement/forestry/bees");
+		Set<String> names;
+		try (Stream<Path> files = Files.list(folder)) {
+			names = files.map(file -> file.getFileName().toString().replace(".json", "")).collect(Collectors.toSet());
+		}
+		Set<String> expected = new HashSet<>(speciesOfIcon.keySet());
+		expected.add("craft_scoop");
+		assertEquals(expected, names);
+		for (String name : names) {
+			JsonObject json = ForestryDataTest.read(folder.resolve(name + ".json"));
+			JsonObject display = json.getAsJsonObject("display");
+			for (String part : List.of("title", "description")) {
+				String key = "advancements.good-old-times.forestry.bees." + name + "." + part;
+				assertEquals(key, display.getAsJsonObject(part).get("translate").getAsString());
+				for (String lang : List.of("en_us", "pt_br")) {
+					assertTrue(ForestryDataTest.read(LANG.resolve(lang + ".json")).has(key), lang + " " + key);
+				}
+			}
+			assertEquals(name.equals("ended_bee"), display.has("frame") && display.get("frame").getAsString().equals("challenge"), name);
+			if (name.equals("craft_scoop")) {
+				assertFalse(json.has("parent"));
+				JsonObject crafted = json.getAsJsonObject("criteria").getAsJsonObject("crafted");
+				assertEquals("minecraft:recipe_crafted", crafted.get("trigger").getAsString());
+				assertTrue(crafted.get("conditions").toString().contains("\"good-old-times:scoop\""), crafted.toString());
+				assertTrue(Files.isRegularFile(DATA.resolve("recipe/scoop.json")));
+			} else {
+				assertEquals(NS + "forestry/bees/craft_scoop", json.get("parent").getAsString());
+				assertEquals("minecraft:impossible", json.getAsJsonObject("criteria").getAsJsonObject("done").get("trigger").getAsString());
+				assertEquals(NS + "bee_queen", display.getAsJsonObject("icon").get("id").getAsString());
+				assertTrue(display.getAsJsonObject("icon").toString().contains(speciesOfIcon.get(name)), name);
+			}
+		}
 	}
 
 	/** In the world only the renderer draws the chest; the item is one box over the chest's sheet. */

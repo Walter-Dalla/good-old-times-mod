@@ -2,6 +2,7 @@ package com.goodoldtimes.gametest;
 
 import java.util.List;
 
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.forestry.ApiaristChestBlockEntity;
 import com.goodoldtimes.forestry.ApiaristChestMenu;
 import com.goodoldtimes.forestry.BackpackItem;
@@ -10,6 +11,7 @@ import com.goodoldtimes.forestry.BeePages;
 import com.goodoldtimes.forestry.BeeTracker;
 import com.goodoldtimes.forestry.ForestryApiarist;
 import com.goodoldtimes.forestry.ForestryBackpacks;
+import com.goodoldtimes.forestry.ForestryBeeAdvancements;
 import com.goodoldtimes.forestry.ForestryBeeProducts;
 import com.goodoldtimes.forestry.ForestryBees;
 import com.goodoldtimes.forestry.apiculture.BeeTables;
@@ -31,6 +33,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
@@ -280,6 +283,56 @@ public class ForestryApiaristGameTests {
 		check(helper, player.hasEffect(MobEffects.POISON), "never poisoned with two pieces");
 		equal(helper, 800, player.getEffect(MobEffects.POISON).getDuration(), "ticks of poison with two pieces");
 		finish(helper, player);
+	}
+
+	/** Crafting the scoop gives the first; no bee gives hers before it. */
+	@GameTest
+	public void pickingABeeUpGrantsItsAdvancement(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		List<String> bees = List.of("first_bee", "tropical_bee", "wintry_bee", "modest_bee", "ended_bee", "valiant_bee");
+		pickUp(helper, player, bee("tropical"));
+		check(helper, !has(player, "tropical_bee"), "given before the scoop");
+		check(helper, !has(player, "craft_scoop"), "scoop given for a bee");
+		player.triggerRecipeCrafted(helper.getLevel().getServer().getRecipeManager()
+				.byKey(ResourceKey.create(Registries.RECIPE, GoodOldTimes.id("scoop"))).orElseThrow(), List.of());
+		check(helper, has(player, "craft_scoop"), "scoop crafted and not given");
+		pickUp(helper, player, bee("common"));
+		pickUp(helper, player, new ItemStack(ForestryBeeProducts.HONEY_COMB));
+		for (String name : bees) {
+			check(helper, !has(player, name), name + " given for a bee without one");
+		}
+		pickUp(helper, player, bee("meadows"));
+		check(helper, has(player, "first_bee"), "nothing for a meadows bee");
+		for (String species : List.of("tropical", "wintry", "modest", "ended", "valiant")) {
+			check(helper, !has(player, species + "_bee"), species + "_bee given too soon");
+			pickUp(helper, player, bee(species));
+			check(helper, has(player, species + "_bee"), "nothing for a bee " + species);
+		}
+		finish(helper, player);
+	}
+
+	/** Into the bag as into the inventory, and even when there is no room and the bee stays on the ground. */
+	@GameTest
+	public void beeWithoutRoomStillGrantsItsAdvancement(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		player.getAdvancements().award(helper.getLevel().getServer().getAdvancements().get(ForestryBeeAdvancements.id("craft_scoop")), "crafted");
+		ItemStack bag = bag();
+		player.getInventory().setItem(20, bag);
+		pickUp(helper, player, ForestryBees.stack(ForestryBees.PRINCESS, Genome.template("forest")));
+		equal(helper, 1, used(bag), "bees in the bag");
+		check(helper, has(player, "first_bee"), "nothing for a bee that went into the bag");
+		for (int slot = 0; slot < 36; slot++) {
+			player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
+		}
+		ItemEntity refused = pickUp(helper, player, bee("wintry"));
+		check(helper, refused.isAlive() && refused.getItem().getCount() == 1, "the bee was taken with no room");
+		check(helper, has(player, "wintry_bee"), "nothing for a bee without room");
+		refused.discard();
+		finish(helper, player);
+	}
+
+	private static boolean has(ServerPlayer player, String name) {
+		return player.getAdvancements().getOrStartProgress(player.level().getServer().getAdvancements().get(ForestryBeeAdvancements.id(name))).isDone();
 	}
 
 	/** Puts on the first {@code pieces} of the armour, from head to feet, and takes off the others. */
