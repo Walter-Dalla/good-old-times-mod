@@ -59,7 +59,7 @@ class ForestryEnergyDataTest {
 
 	/**
 	 * The block shows its boiler from its own sheet, turned by its facing; the item shows the whole
-	 * engine (boiler, cool trunk, piston).
+	 * engine (boiler, piston, three bellows slices, cool trunk).
 	 */
 	@ParameterizedTest
 	@ValueSource(strings = {"peat_fired_engine", "biogas_engine", "electrical_engine"})
@@ -78,7 +78,8 @@ class ForestryEnergyDataTest {
 		JsonObject textures = whole.getAsJsonObject("textures");
 		assertEquals(NS + "block/forestry_engine_trunk_low", textures.get("trunk").getAsString());
 		assertEquals(NS + "block/" + id + "_piston", textures.get("piston").getAsString());
-		assertEquals(3, whole.getAsJsonArray("elements").size(), id + " boiler, trunk and piston");
+		assertEquals(NS + "block/" + id + "_extension", textures.get("extension").getAsString());
+		assertEquals(6, whole.getAsJsonArray("elements").size(), id + " boiler, piston, three bellows slices and trunk");
 	}
 
 	/** Each engine drops itself, one item, unless blown up. */
