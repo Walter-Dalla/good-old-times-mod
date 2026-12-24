@@ -3,7 +3,7 @@
 #   tools/oracle/run.sh <case> <empty work folder> [--reference <dir>] [<argument of the case>...]
 # <case>: a folder of tools/oracle/cases/. The original's code goes only to the work folder.
 # --reference: default <repo>/.reference/ftb-retro; when it is absent, says so and exits 0.
-# armor --faults, bees --faults, backpacks --faults, ee2-charge --faults, ee2-mobs --faults, ee2-stone --faults, ee2-storage --faults, ee2-tablet --faults, microblocks --faults, portalgun-turret --faults, redpower-bench --faults, redpower-shrink --faults, wireless-bolt --faults, wireless-ether --faults, wireless-jam --faults, wireless-needle --faults: plants each wrong rule of the case and exits 0 only when all of them are caught.
+# armor --faults, bees --faults, backpacks --faults, ee2-area --faults, ee2-armor --faults, ee2-blast --faults, ee2-charge --faults, ee2-collector --faults, ee2-condenser --faults, ee2-furnace --faults, ee2-mobs --faults, ee2-relay --faults, ee2-stone --faults, ee2-storage --faults, ee2-tablet --faults, microblocks --faults, portalgun-turret --faults, redpower-bench --faults, redpower-shrink --faults, wireless-bolt --faults, wireless-ether --faults, wireless-jam --faults, wireless-needle --faults: plants each wrong rule of the case and exits 0 only when all of them are caught.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; root="$(cd "$here/../.." && pwd)"
 usage() { sed -n 2,6p "$0" >&2; exit 2; }
@@ -182,7 +182,14 @@ case "$name" in
     run case Compare ${args[@]+"${args[@]}"}
     ;;
   *)
-    compile case "$cases/$name/slice.py" "$cases/$name"/*.java
+    # A case with a file "rules" (one repo-relative Java path of our rules per line, the one with the faults first)
+    # is compiled with them; --faults then plants them, with Compare.java and these files alone.
+    rules=()
+    if [ -f "$cases/$name/rules" ]; then
+      while IFS= read -r rule || [ -n "$rule" ]; do [ -z "$rule" ] || rules+=("$root/$rule"); done <"$cases/$name/rules"
+      if [ "${args[*]-}" = --faults ]; then planted "${rules[@]}"; fi
+    fi
+    compile case "$cases/$name/slice.py" "$cases/$name"/*.java ${rules[@]+"${rules[@]}"}
     run case Compare ${args[@]+"${args[@]}"}
     ;;
 esac
