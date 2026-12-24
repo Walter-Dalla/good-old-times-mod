@@ -2,7 +2,6 @@ package com.goodoldtimes.forestry.apiculture;
 
 import com.goodoldtimes.forestry.BeeData;
 import com.goodoldtimes.forestry.apiculture.BeeRule.Status;
-import com.goodoldtimes.forestry.apiculture.BeeTables.Effect;
 import com.goodoldtimes.forestry.apiculture.BeeTables.Product;
 import com.goodoldtimes.forestry.apiculture.BreedingRule.Conditions;
 import com.goodoldtimes.forestry.apiculture.BreedingRule.Rolls;
@@ -285,14 +284,9 @@ public final class ApiaryRule {
 		this.pending.addAll(pending);
 	}
 
-	/** The kinds of the effects that run for this bee: the active one and, when both may combine, the inactive one. */
+	/** The kinds, as {@link BeeTables} names them, of the effects that run for this bee. */
 	public static List<String> effectKinds(Genome genome) {
-		Effect active = effect(genome.active(Gene.EFFECT));
-		Effect inactive = effect(genome.inactive(Gene.EFFECT));
-		return active.combinable() && inactive.combinable() ? List.of(active.kind(), inactive.kind()) : List.of(active.kind());
-	}
-
-	private static Effect effect(String allele) {
-		return (Effect) BeeTables.ALLELES.get(allele).value();
+		return EffectRule.running(genome.active(Gene.EFFECT), genome.inactive(Gene.EFFECT)).stream()
+				.map(effect -> ((BeeTables.Effect) BeeTables.ALLELES.get(effect.id()).value()).kind()).toList();
 	}
 }
