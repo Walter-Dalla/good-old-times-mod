@@ -9,6 +9,7 @@
 	"entrypoints": {
 		"fabric-gametest": [
 			"com.goodoldtimes.gametest.CoreGameTests",
+			"com.goodoldtimes.gametest.CoreCreativeTabGameTests",
 			"com.goodoldtimes.gametest.IronChestGameTests",
 			"com.goodoldtimes.gametest.Ic2GameTests",
 			"com.goodoldtimes.gametest.Ic2ResourceGameTests",
@@ -84,7 +85,29 @@
 			"com.goodoldtimes.gametest.RedPowerToolsGameTests",
 			"com.goodoldtimes.gametest.RedPowerPaintGameTests",
 			"com.goodoldtimes.gametest.RedPowerLightingGameTests",
+			"com.goodoldtimes.gametest.RedPowerMicroGameTests",
+			"com.goodoldtimes.gametest.RedPowerMicroPlaceGameTests",
+			"com.goodoldtimes.gametest.RedPowerMicroBreakGameTests",
+			"com.goodoldtimes.gametest.RedPowerMicroBlastGameTests",
+			"com.goodoldtimes.gametest.RedPowerSawGameTests",
+			"com.goodoldtimes.gametest.RedPowerScrewdriverGameTests",
+			"com.goodoldtimes.gametest.RedPowerBenchGameTests",
+			"com.goodoldtimes.gametest.RedPowerHostGameTests",
+			"com.goodoldtimes.gametest.RedPowerHostMoveGameTests",
+			"com.goodoldtimes.gametest.RedPowerMicroFlowGameTests",
 			"com.goodoldtimes.gametest.WirelessRedstoneGameTests",
+			"com.goodoldtimes.gametest.WirelessEtherGameTests",
+			"com.goodoldtimes.gametest.WirelessJamGameTests",
+			"com.goodoldtimes.gametest.WirelessBoltGameTests",
+			"com.goodoldtimes.gametest.WirelessItemsGameTests",
+			"com.goodoldtimes.gametest.WirelessFrequencyGameTests",
+			"com.goodoldtimes.gametest.WirelessRemoteGameTests",
+			"com.goodoldtimes.gametest.WirelessTriangulatorGameTests",
+			"com.goodoldtimes.gametest.WirelessSnifferGameTests",
+			"com.goodoldtimes.gametest.WirelessMapGameTests",
+			"com.goodoldtimes.gametest.WirelessTrackerGameTests",
+			"com.goodoldtimes.gametest.WirelessRepGameTests",
+			"com.goodoldtimes.gametest.WirelessFlowGameTests",
 			"com.goodoldtimes.gametest.EnderStorageGameTests",
 			"com.goodoldtimes.gametest.PortalGunGameTests",
 			"com.goodoldtimes.gametest.PortalGunGrabGameTests",
@@ -108,9 +131,7 @@
 			"com.goodoldtimes.gametest.Ee2FlowGameTests"
 		],
 		"fabric-client-gametest": [
-			"com.goodoldtimes.gametest.client.PortalViewClientTest",
-			"com.goodoldtimes.gametest.client.PortalViewCostClientTest",
-			"com.goodoldtimes.gametest.client.PortalViewCasesClientTest"
+			"com.goodoldtimes.gametest.client.ClientTests"
 		]
 	},
 	"depends": {

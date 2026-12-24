@@ -15,5 +15,10 @@ public final class RedPower {
 		RedPowerPaint.register();
 		RedPowerAlloy.register();
 		RedPowerLighting.register();
+		RedPowerMicro.register();
+		RedPowerSaws.register();
+		RedPowerCutting.register();
+		RedPowerHandTools.register();
+		RedPowerBench.register();
 	}
 }

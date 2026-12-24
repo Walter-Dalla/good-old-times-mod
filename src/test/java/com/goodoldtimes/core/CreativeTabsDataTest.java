@@ -39,6 +39,7 @@ class CreativeTabsDataTest {
 		"redpower_core, RedPower 2 Core",
 		"redpower_world, RedPower 2 World",
 		"redpower_lighting, RedPower 2 Lighting",
+		"wireless_redstone, Wireless Redstone",
 		"enderstorage, EnderStorage",
 		"portalgun, Portal Gun",
 		"musicbox, MusicBox",

@@ -1,0 +1,14 @@
+{
+  "class": "RedPowerSaws",
+  "package": "redpower",
+  "label": "RedPower saws",
+  "section": "### RedPower 2: microblocos, serras e bancada",
+  "run": "redpower-microblocks",
+  "rows": [
+    {"id": "iron_handsaw", "kind": "item", "en": "Iron Handsaw", "pt": "Serra de Ferro", "tab": "REDPOWER_CORE", "class": "SawItem", "args": ["321", "0"]},
+    {"id": "ruby_handsaw", "kind": "item", "en": "Ruby Handsaw", "pt": "Serra de Rubi", "tab": "REDPOWER_CORE", "class": "SawItem", "args": ["641", "1"]},
+    {"id": "emerald_handsaw", "kind": "item", "en": "Emerald Handsaw", "pt": "Serra de Esmeralda", "tab": "REDPOWER_CORE", "class": "SawItem", "args": ["641", "1"]},
+    {"id": "sapphire_handsaw", "kind": "item", "en": "Sapphire Handsaw", "pt": "Serra de Safira", "tab": "REDPOWER_CORE", "class": "SawItem", "args": ["641", "1"]},
+    {"id": "diamond_handsaw", "kind": "item", "en": "Diamond Handsaw", "pt": "Serra de Diamante", "tab": "REDPOWER_CORE", "class": "SawItem", "args": ["1281", "2"]}
+  ]
+}

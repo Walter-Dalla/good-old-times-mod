@@ -1081,6 +1081,7 @@
 	"itemGroup.good-old-times.redpower_core": "RedPower 2 Core",
 	"itemGroup.good-old-times.redpower_world": "RedPower 2 World",
 	"itemGroup.good-old-times.redpower_lighting": "RedPower 2 Lighting",
+	"itemGroup.good-old-times.wireless_redstone": "Wireless Redstone",
 	"itemGroup.good-old-times.enderstorage": "EnderStorage",
 	"itemGroup.good-old-times.portalgun": "Portal Gun",
 	"key.good-old-times.portal_grab": "Grab with Portal Gun",
@@ -1577,5 +1578,18 @@
 	"gui.good-old-times.ee2.lock.fuel": "Fuel",
 	"gui.good-old-times.ee2.lock.matter": "Matter",
 	"gui.good-old-times.ee2.emc": "EMC: %s",
-	"gui.good-old-times.ee2.learned": "Learned!"
+	"gui.good-old-times.ee2.learned": "Learned!",
+	"item.good-old-times.iron_handsaw": "Iron Handsaw",
+	"item.good-old-times.ruby_handsaw": "Ruby Handsaw",
+	"item.good-old-times.emerald_handsaw": "Emerald Handsaw",
+	"item.good-old-times.sapphire_handsaw": "Sapphire Handsaw",
+	"item.good-old-times.diamond_handsaw": "Diamond Handsaw",
+	"item.good-old-times.obsidian_stick": "Obsidian Stick",
+	"item.good-old-times.stone_bowl": "Stone Bowl",
+	"item.good-old-times.rether_pearl": "Rether Pearl",
+	"item.good-old-times.wireless_transceiver": "Wireless Transceiver",
+	"item.good-old-times.blaze_transceiver": "Blaze Transceiver",
+	"item.good-old-times.receiver_dish": "Receiver Dish",
+	"item.good-old-times.blaze_receiver_dish": "Blaze Receiver Dish",
+	"tag.item.c.rods.obsidian": "Obsidian Rods"
 }

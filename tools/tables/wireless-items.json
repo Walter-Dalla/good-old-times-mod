@@ -1,0 +1,17 @@
+{
+  "class": "WirelessItems",
+  "package": "wirelessredstone",
+  "label": "Wireless Redstone items",
+  "section": "### Wireless Redstone",
+  "run": "redpower-microblocks",
+  "tag_names": {"c:rods/obsidian": {"en": "Obsidian Rods", "pt": "Bastões de Obsidiana"}},
+  "rows": [
+    {"id": "obsidian_stick", "kind": "item", "en": "Obsidian Stick", "pt": "Bastão de Obsidiana", "tab": "WIRELESS_REDSTONE", "tags": ["c:rods/obsidian"]},
+    {"id": "stone_bowl", "kind": "item", "en": "Stone Bowl", "pt": "Tigela de Pedra", "tab": "WIRELESS_REDSTONE"},
+    {"id": "rether_pearl", "kind": "item", "en": "Rether Pearl", "pt": "Pérola de Réter", "tab": "WIRELESS_REDSTONE"},
+    {"id": "wireless_transceiver", "kind": "item", "en": "Wireless Transceiver", "pt": "Transceptor Sem Fio", "tab": "WIRELESS_REDSTONE"},
+    {"id": "blaze_transceiver", "kind": "item", "en": "Blaze Transceiver", "pt": "Transceptor de Blaze", "tab": "WIRELESS_REDSTONE"},
+    {"id": "receiver_dish", "kind": "item", "en": "Receiver Dish", "pt": "Antena Receptora", "tab": "WIRELESS_REDSTONE"},
+    {"id": "blaze_receiver_dish", "kind": "item", "en": "Blaze Receiver Dish", "pt": "Antena Receptora de Blaze", "tab": "WIRELESS_REDSTONE"}
+  ]
+}
