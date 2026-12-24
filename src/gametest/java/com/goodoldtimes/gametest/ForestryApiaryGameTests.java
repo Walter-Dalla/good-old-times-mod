@@ -684,8 +684,8 @@ public class ForestryApiaryGameTests {
 	}
 
 	/** The habitat locator's menu over the one in the player's hand. */
-	private static HabitatLocatorMenu habitatLocator(Player player, ServerLevel level) {
-		return HabitatLocatorMenu.server(1, player.getInventory(), InteractionHand.MAIN_HAND, level);
+	private static HabitatLocatorMenu habitatLocator(Player player) {
+		return HabitatLocatorMenu.server(1, player.getInventory(), InteractionHand.MAIN_HAND);
 	}
 
 	/** A player in the test's place with a new locator, under a sky of plains: the locator reads the biome of the top of the world. */
@@ -703,7 +703,7 @@ public class ForestryApiaryGameTests {
 
 	/** Puts one honeydew and a bee with these genes in, and closes the screen. */
 	private static void locate(GameTestHelper helper, Player player, Genome genome) {
-		HabitatLocatorMenu menu = habitatLocator(player, helper.getLevel());
+		HabitatLocatorMenu menu = habitatLocator(player);
 		menu.getSlot(HabitatLocatorMenu.HONEY).set(new ItemStack(ForestryBeeProducts.HONEYDEW));
 		menu.getSlot(HabitatLocatorMenu.SPECIMEN).set(ForestryBeeKit.bee(ForestryBees.DRONE, genome));
 		menu.broadcastChanges();
@@ -714,7 +714,7 @@ public class ForestryApiaryGameTests {
 	@GameTest
 	public void habitatLocatorSpendsADropAndFindsThisBiome(GameTestHelper helper) {
 		Player player = locatorUser(helper);
-		HabitatLocatorMenu menu = habitatLocator(player, helper.getLevel());
+		HabitatLocatorMenu menu = habitatLocator(player);
 		HabitatLocatorMenu client = HabitatLocatorMenu.client(1, player.getInventory());
 		menu.setSynchronizer(new DataWire(client));
 		menu.getSlot(HabitatLocatorMenu.HONEY).set(new ItemStack(ForestryBeeProducts.HONEY_DROP, 3));
@@ -761,7 +761,7 @@ public class ForestryApiaryGameTests {
 		Player player = locatorUser(helper);
 		GlobalPos before = GlobalPos.of(Level.NETHER, new BlockPos(1, 2, 3));
 		player.getMainHandItem().set(ForestryApiary.HABITAT_TARGET, before);
-		HabitatLocatorMenu menu = habitatLocator(player, helper.getLevel());
+		HabitatLocatorMenu menu = habitatLocator(player);
 		menu.getSlot(HabitatLocatorMenu.SPECIMEN).set(ForestryBeeKit.bee(ForestryBees.DRONE, Genome.template("forest")));
 		menu.broadcastChanges();
 		ForestryBeeKit.check(helper, menu.getSlot(HabitatLocatorMenu.SPECIMEN).hasItem(), "the bee was read");
@@ -776,7 +776,7 @@ public class ForestryApiaryGameTests {
 	/** As the beealyzer: closed, by death or by a disconnection, each bee is thrown once and the honey stays. */
 	@GameTest
 	public void habitatLocatorThrowsItsBeesOnce(GameTestHelper helper) {
-		checkClosing(helper, ForestryApiary.HABITAT_LOCATOR, player -> habitatLocator(player, helper.getLevel()));
+		checkClosing(helper, ForestryApiary.HABITAT_LOCATOR, ForestryApiaryGameTests::habitatLocator);
 		helper.succeed();
 	}
 

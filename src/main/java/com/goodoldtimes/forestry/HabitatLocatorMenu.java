@@ -11,13 +11,13 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BiomeTags;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.DataSlot;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 
 /**
@@ -32,24 +32,23 @@ public final class HabitatLocatorMenu extends HoneyToolMenu {
 
 	/** One bit for each lit icon of {@link HabitatRule}. */
 	private final DataSlot lit = addDataSlot(DataSlot.standalone());
-	/** Null on the client. */
-	private final @Nullable ServerLevel level;
+	private final Player player;
 	/** The genes of the last bee read while the screen is open. */
 	private @Nullable Genome genome;
 
-	private HabitatLocatorMenu(int containerId, Inventory inventory, InteractionHand hand, ServerLevel level) {
+	private HabitatLocatorMenu(int containerId, Inventory inventory, InteractionHand hand) {
 		super(ForestryApiary.HABITAT_LOCATOR_MENU, containerId, inventory, hand, 1, SLOTS_X, INVENTORY_X, INVENTORY_Y);
-		this.level = level;
+		player = inventory.player;
 	}
 
 	private HabitatLocatorMenu(int containerId, Inventory inventory) {
 		super(ForestryApiary.HABITAT_LOCATOR_MENU, containerId, inventory, ForestryApiary.HABITAT_LOCATOR, 1, SLOTS_X, INVENTORY_X, INVENTORY_Y);
-		level = null;
+		player = inventory.player;
 	}
 
 	/** Server side: the screen over the locator in {@code hand}. */
-	public static HabitatLocatorMenu server(int containerId, Inventory inventory, InteractionHand hand, ServerLevel level) {
-		return new HabitatLocatorMenu(containerId, inventory, hand, level);
+	public static HabitatLocatorMenu server(int containerId, Inventory inventory, InteractionHand hand) {
+		return new HabitatLocatorMenu(containerId, inventory, hand);
 	}
 
 	/** Client side: built by the menu type. */
@@ -65,7 +64,7 @@ public final class HabitatLocatorMenu extends HoneyToolMenu {
 		}
 		moveSpecimen();
 		genome = bee.genome();
-		lit.set(habitats(level, genome));
+		lit.set(habitats(player.level(), genome));
 	}
 
 	/** Whether the icon is lit: the bee read can live in one of its biomes. */
@@ -73,7 +72,7 @@ public final class HabitatLocatorMenu extends HoneyToolMenu {
 		return (lit.get() >> icon & 1) != 0;
 	}
 
-	private static int habitats(ServerLevel level, Genome genome) {
+	private static int habitats(Level level, Genome genome) {
 		int habitats = 0;
 		for (Holder.Reference<Biome> biome : level.registryAccess().lookupOrThrow(Registries.BIOME).listElements().toList()) {
 			int icon = HabitatRule.icon(biome.key().identifier().toString());
@@ -94,10 +93,10 @@ public final class HabitatLocatorMenu extends HoneyToolMenu {
 	public void removed(Player player) {
 		super.removed(player);
 		ItemStack tool = tool();
-		if (tool == null || level == null || genome == null) {
+		if (tool == null || genome == null) {
 			return;
 		}
-		tool.set(ForestryApiary.HABITAT_TARGET, find(level, player.blockPosition(), genome));
+		tool.set(ForestryApiary.HABITAT_TARGET, find(player.level(), player.blockPosition(), genome));
 		genome = null;
 	}
 
@@ -106,7 +105,7 @@ public final class HabitatLocatorMenu extends HoneyToolMenu {
 	 * that is not loaded is answered by the world generator's noise, so nothing is loaded or generated; the biome is
 	 * that of the top of the world, where no cave biome is.
 	 */
-	private static @Nullable GlobalPos find(ServerLevel level, BlockPos from, Genome genome) {
+	private static @Nullable GlobalPos find(Level level, BlockPos from, Genome genome) {
 		int top = level.getMaxY();
 		return HabitatRule.search(new Place(from.getX(), from.getZ()),
 				place -> accepts(genome, level.getBiome(place.x(), top, place.z())),

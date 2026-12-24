@@ -1,7 +1,6 @@
 package com.goodoldtimes.forestry;
 
 import net.minecraft.network.chat.Component;
-import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
@@ -17,9 +16,9 @@ final class HabitatLocatorItem extends Item {
 
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
-		if (level instanceof ServerLevel serverLevel) {
+		if (!level.isClientSide()) {
 			player.openMenu(new SimpleMenuProvider(
-					(containerId, inventory, opener) -> HabitatLocatorMenu.server(containerId, inventory, hand, serverLevel),
+					(containerId, inventory, opener) -> HabitatLocatorMenu.server(containerId, inventory, hand),
 					Component.translatable(getDescriptionId())));
 		}
 		return InteractionResult.SUCCESS;
