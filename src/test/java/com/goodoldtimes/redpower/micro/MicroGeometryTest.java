@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.goodoldtimes.redpower.micro.Micro.Shape;
 import com.goodoldtimes.redpower.micro.MicroGeometry.Box;
+import com.goodoldtimes.redpower.micro.MicroGeometry.Corner;
 import com.goodoldtimes.redpower.micro.MicroGeometry.Piece;
 import java.util.List;
 import java.util.Map;
@@ -65,6 +66,71 @@ class MicroGeometryTest {
 		assertEquals(new Box(0.75F, 0, 0, 1, 1, 1), MicroGeometry.bounds(5, Shape.parse("cover_2")));
 		assertEquals(new Box(0, 0.75F, 0.75F, 0.25F, 1, 1), MicroGeometry.bounds(11, Shape.parse("corner_2")));
 		assertEquals(new Box(0, 0.75F, 0.75F, 1, 1, 1), MicroGeometry.bounds(23, Shape.parse("strip_2")));
+	}
+
+	/** Seen from outside, the corners of every face turn to the left, or the game would not draw it. */
+	@Test
+	void everyFaceLooksOutward() {
+		Box box = new Box(0.125F, 0.25F, 0.375F, 0.5F, 0.75F, 0.875F);
+		float[][] outward = {{0, -1, 0}, {0, 1, 0}, {0, 0, -1}, {0, 0, 1}, {-1, 0, 0}, {1, 0, 0}};
+		for (int face = 0; face < 6; face++) {
+			Corner a = MicroGeometry.corner(box, face, 0);
+			Corner b = MicroGeometry.corner(box, face, 1);
+			Corner c = MicroGeometry.corner(box, face, 2);
+			float[] down = {b.x() - a.x(), b.y() - a.y(), b.z() - a.z()};
+			float[] right = {c.x() - b.x(), c.y() - b.y(), c.z() - b.z()};
+			float[] normal = {down[1] * right[2] - down[2] * right[1], down[2] * right[0] - down[0] * right[2],
+					down[0] * right[1] - down[1] * right[0]};
+			for (int axis = 0; axis < 3; axis++) {
+				assertEquals(outward[face][axis], Math.signum(normal[axis]) + 0F, "face " + face + " axis " + axis);
+			}
+		}
+	}
+
+	/** The texture is cut and not stretched: a corner is as far on it as on the box, and a whole face takes it whole. */
+	@Test
+	void theTextureIsCutWhereTheBoxIs() {
+		Box box = new Box(0.125F, 0.25F, 0.375F, 0.5F, 0.75F, 0.875F);
+		Box block = new Box(0, 0, 0, 1, 1, 1);
+		for (int face = 0; face < 6; face++) {
+			Corner a = MicroGeometry.corner(box, face, 0);
+			Corner c = MicroGeometry.corner(box, face, 2);
+			float across = face >> 1 == 2 ? 0.5F : 0.375F;
+			assertEquals(across, c.u() - a.u(), "width of face " + face);
+			assertEquals(0.5F, c.v() - a.v(), "height of face " + face);
+			for (int corner = 0; corner < 4; corner++) {
+				Corner whole = MicroGeometry.corner(block, face, corner);
+				assertEquals(corner >= 2 ? 1 : 0, whole.u(), "u of face " + face);
+				assertEquals(corner == 0 || corner == 3 ? 0 : 1, whole.v(), "v of face " + face);
+			}
+		}
+		assertEquals(new Corner(0.125F, 0.75F, 0.875F, 0.125F, 0.25F), MicroGeometry.corner(box, 3, 0));
+		assertEquals(new Corner(0.125F, 0.75F, 0.375F, 0.125F, 0.375F), MicroGeometry.corner(box, 1, 0));
+	}
+
+	@Test
+	void anItemIsInTheMiddle() {
+		for (Shape shape : Micro.SHAPES) {
+			List<Piece> pieces = MicroGeometry.itemPieces(shape);
+			assertEquals(switch (shape.family()) {
+				case HOLLOW -> 4;
+				case COLUMN -> 3;
+				default -> 1;
+			}, pieces.size(), shape.name());
+			float x = 0;
+			float y = 0;
+			float z = 0;
+			for (Piece piece : pieces) {
+				Box box = piece.box();
+				assertFalse(box.isEmpty(), shape.name());
+				x += box.x0() + box.x1() - 1;
+				y += box.y0() + box.y1() - 1;
+				z += box.z0() + box.z1() - 1;
+			}
+			assertEquals(0, Math.abs(x) + Math.abs(y) + Math.abs(z), 1E-5F, shape.name());
+		}
+		assertEquals(new Box(0, 0, 0.375F, 1, 1, 0.625F), MicroGeometry.itemPieces(Shape.parse("cover_2")).getFirst().box());
+		assertEquals(new Box(0.25F, 0.125F, 0.25F, 0.75F, 0.875F, 0.75F), MicroGeometry.itemPieces(Shape.parse("column_2")).getFirst().box());
 	}
 
 	@Test
