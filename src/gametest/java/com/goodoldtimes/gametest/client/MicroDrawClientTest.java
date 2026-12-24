@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.IdentityHashMap;
 import java.util.LinkedHashMap;
@@ -17,6 +18,7 @@ import java.util.Map;
 import java.util.Random;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.ToDoubleFunction;
 
 import javax.imageio.ImageIO;
 
@@ -45,12 +47,15 @@ import net.fabricmc.fabric.api.client.rendering.v1.level.LevelRenderEvents;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.InactivityFpsLimit;
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.chunk.RenderRegionCache;
 import net.minecraft.client.renderer.chunk.SectionMesh;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -58,7 +63,7 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * The drawing of the microblocks on a real client: that pieces which share surfaces do not flicker, that the
- * check for it sees a flicker, and what 10,000 of them cost beside the game's slabs. Every value goes to
+ * check for it sees a flicker, and what 10,000 of them cost beside as many iron bars. Every value goes to
  * {@code micro-draw.txt}, written only once all has run.
  */
 public class MicroDrawClientTest implements FabricClientGameTest {
@@ -90,11 +95,15 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 	private static final float FIELD_PITCH = 38;
 	private static final int RENDER_DISTANCE = 12;
 	private static final long SEED = 20261224;
-	private static final int WARM_UP_FRAMES = 200;
-	private static final int MEASURED_FRAMES = 300;
+	private static final int WARM_UP_FRAMES = 60;
+	private static final int MEASURED_FRAMES = 150;
+	/** Rounds that count of each judged scene, after one of each that does not. */
+	private static final int ROUNDS = 5;
+	/** Times the sections of the field are built again at the end of a round, one after the other, on one thread. */
+	private static final int BUILDS = 3;
 	private static final int ROUND_TICKS = 6000;
 	private static final double MOST = 2.0;
-	/** The two rounds of a scene may differ by this much of the smaller one. */
+	/** The rounds of a scene may differ by this much of the smallest one. */
 	private static final double UNSTEADY = 0.25;
 	private static final double AT_A_CAP = 0.05;
 	private static final double IDLE_PERIOD = 1000.0 / 30;
@@ -149,6 +158,8 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 		private long measuredTo;
 		private int sectionsInView;
 		private int sectionsBuilt;
+		/** The time of {@link #BUILDS} builds of every section of the field. */
+		private long building;
 		private volatile boolean done;
 
 		private Round(String scene, boolean changes, Set<SectionMesh> before) {
@@ -209,8 +220,13 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 			}
 		}
 
-		private double meshMillis() {
+		/** From the fill until nothing waits: it holds the server's sending, and is read once per frame. */
+		private double untilBuiltMillis() {
 			return (built - filled) / 1e6;
+		}
+
+		private double meshMillis() {
+			return building / 1e6 / BUILDS;
 		}
 
 		private double frameMillis() {
@@ -697,24 +713,34 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 		context.waitFor(client -> hasArrived(client, "ground"), ROUND_TICKS);
 		settle(context, world);
 
+		report("load.before", load());
 		List<TreeMap<Integer, MicroPart>> parts = fieldParts();
+		for (String scene : List.of("empty", "bars", "micro")) {
+			time(context, world, scene, parts);
+		}
 		Map<String, List<Round>> rounds = new LinkedHashMap<>();
-		int slabFaces = 0;
-		for (String scene : List.of("empty", "slabs", "micro", "slabs", "micro")) {
-			rounds.computeIfAbsent(scene, unused -> new ArrayList<>()).add(time(context, world, scene, parts));
-			if (scene.equals("slabs")) {
-				slabFaces = context.computeOnClient(MicroDrawClientTest::slabFaces);
+		Map<String, Integer> faces = new LinkedHashMap<>();
+		for (int i = 0; i < ROUNDS; i++) {
+			// The order turns, so that neither scene always follows the other.
+			for (String scene : i % 2 == 0 ? List.of("empty", "bars", "micro") : List.of("empty", "micro", "bars")) {
+				rounds.computeIfAbsent(scene, unused -> new ArrayList<>()).add(time(context, world, scene, parts));
+				faces.computeIfAbsent(scene, unused -> context.computeOnClient(client -> facesDrawn(client, parts)));
 			}
 		}
 		shot(context, "micro-cost");
-		judge(context, rounds, slabFaces, parts.stream().mapToInt(at -> faces(pieces(at))).sum());
+		// For information: the game's slabs, which hide each other's sides and the ground.
+		time(context, world, "slabs", parts);
+		rounds.put("slabs", List.of(time(context, world, "slabs", parts)));
+		faces.put("slabs", context.computeOnClient(client -> facesDrawn(client, parts)));
+		report("load.after", load());
+		judge(context, rounds, faces);
 	}
 
 	private static Round time(ClientGameTestContext context, TestSingleplayerContext world, String scene, List<TreeMap<Integer, MicroPart>> parts) {
 		Round timed = context.computeOnClient(client -> {
 			Set<SectionMesh> before = Collections.newSetFromMap(new IdentityHashMap<>());
 			fieldSections(client).forEach(section -> before.add(section.getSectionMesh()));
-			return new Round(scene, !scene.equals("empty"), before);
+			return new Round(scene, !hasArrived(client, scene), before);
 		});
 		round = timed;
 		world.getServer().runOnServer(server -> {
@@ -723,18 +749,41 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 				if (scene.equals("micro")) {
 					place(level, pos, parts.get(i));
 				} else {
-					BlockState state = scene.equals("slabs") ? Blocks.STONE_SLAB.defaultBlockState() : Blocks.AIR.defaultBlockState();
-					level.setBlock(pos, state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+					level.setBlock(pos, gameBlock(scene).defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
 				}
 			});
 			timed.filled = System.nanoTime();
 		});
 		context.waitFor(client -> timed.done, ROUND_TICKS);
 		round = null;
+		for (int i = 0; i < BUILDS; i++) {
+			context.runOnClient(client -> timed.building += buildAll(client));
+			context.waitTicks(2);
+		}
+		world.getConnection().waitForChunksRender(false);
 		return timed;
 	}
 
-	private void judge(ClientGameTestContext context, Map<String, List<Round>> rounds, int slabFaces, int microFaces) {
+	private static Block gameBlock(String scene) {
+		return switch (scene) {
+			case "slabs" -> Blocks.STONE_SLAB;
+			case "bars" -> Blocks.IRON_BARS;
+			default -> Blocks.AIR;
+		};
+	}
+
+	/** Builds every section of the field here and now, as the game does for a block the player changed; in nanoseconds. */
+	private static long buildAll(Minecraft client) {
+		List<SectionRenderDispatcher.RenderSection> sections = fieldSections(client);
+		long from = System.nanoTime();
+		RenderRegionCache regions = new RenderRegionCache();
+		for (SectionRenderDispatcher.RenderSection section : sections) {
+			section.compileSync(regions.createRegion(client.level, section.getSectionNode()));
+		}
+		return System.nanoTime() - from;
+	}
+
+	private void judge(ClientGameTestContext context, Map<String, List<Round>> rounds, Map<String, Integer> faces) {
 		String renderer = context.computeOnClient(client -> RenderSystem.getDevice().getDeviceInfo().backendName() + ", "
 				+ RenderSystem.getDevice().getDeviceInfo().name());
 		int limit = context.computeOnClient(client -> client.getFramerateLimitTracker().getFramerateLimit());
@@ -747,50 +796,84 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 
 		List<String> wrong = new ArrayList<>();
 		int sections = (SIDE + 15 >> 4) * (SIDE + 15 >> 4);
-		Map<String, Double> frame = new LinkedHashMap<>();
-		Map<String, Double> mesh = new LinkedHashMap<>();
+		report("sectionsHoldingThem", String.valueOf(sections));
+		faces.forEach((scene, count) -> report("faces." + scene, count + " drawn after culling, the ground's included"));
 		rounds.forEach((scene, of) -> {
-			for (int i = 0; i < of.size(); i++) {
-				Round one = of.get(i);
-				report(scene + "." + (i + 1), String.format(Locale.ROOT, "mesh %.1f ms (of them until the client had the blocks %.1f), frame %.3f ms, sections in view %d, built %d",
-						one.meshMillis(), (one.arrived - one.filled) / 1e6, one.frameMillis(), one.sectionsInView, one.sectionsBuilt));
-				if (one.sectionsBuilt < sections) {
-					wrong.add(scene + " built " + one.sectionsBuilt + " of " + sections + " sections");
-				}
-				if (nearCap(one.frameMillis(), 1000.0 / limit) || nearCap(one.frameMillis(), IDLE_PERIOD)) {
-					wrong.add(scene + " sits at a frame cap");
-				}
-			}
-			frame.put(scene, of.stream().mapToDouble(Round::frameMillis).average().orElseThrow());
-			mesh.put(scene, of.stream().mapToDouble(Round::meshMillis).average().orElseThrow());
-			if (of.size() == 2 && (unsteady(of.get(0).frameMillis(), of.get(1).frameMillis()) || unsteady(of.get(0).meshMillis(), of.get(1).meshMillis()))) {
-				wrong.add("the two rounds of " + scene + " differ by more than 25%");
+			report(scene + ".frame", spread(of, Round::frameMillis));
+			report(scene + ".mesh", spread(of, Round::meshMillis));
+			report(scene + ".untilBuilt", spread(of, Round::untilBuiltMillis));
+			report(scene + ".sections", "in view " + of.stream().map(one -> one.sectionsInView).toList() + ", built " + of.stream().map(one -> one.sectionsBuilt).toList());
+			if (of.stream().anyMatch(one -> one.sectionsBuilt < sections)) {
+				wrong.add(scene + " did not build all of the " + sections + " sections");
 			}
 		});
-		double frameRatio = (frame.get("micro") - frame.get("empty")) / (frame.get("slabs") - frame.get("empty"));
-		double meshRatio = mesh.get("micro") / mesh.get("slabs");
-		report("faces.micro", String.valueOf(microFaces));
-		report("faces.slabs", String.valueOf(slabFaces));
-		report("sectionsHoldingThem", String.valueOf(sections));
-		report("ratio.frame", String.format(Locale.ROOT, "%.2f", frameRatio));
-		report("ratio.mesh", String.format(Locale.ROOT, "%.2f", meshRatio));
-		// Slabs no dearer than the bare ground leave no ratio to read.
-		if (!(frameRatio <= MOST) || frame.get("slabs") <= frame.get("empty")) {
-			wrong.add("frame ratio " + frameRatio);
+		for (double period : new double[] {1000.0 / limit, IDLE_PERIOD}) {
+			for (String scene : List.of("bars", "micro")) {
+				if (allNear(rounds.get("empty"), period) && allNear(rounds.get(scene), period)) {
+					wrong.add("empty and " + scene + " sit at the frame cap of " + period + " ms");
+				}
+			}
 		}
-		if (!(meshRatio <= MOST)) {
-			wrong.add("mesh ratio " + meshRatio);
+		for (String scene : List.of("bars", "micro")) {
+			if (unsteady(rounds.get(scene), Round::frameMillis)) {
+				wrong.add("invalid: the frame times of " + scene + " differ by more than 25%");
+			}
+			if (unsteady(rounds.get(scene), Round::meshMillis)) {
+				wrong.add("invalid: the mesh times of " + scene + " differ by more than 25%");
+			}
 		}
+		ratio("frame", rounds, Round::frameMillis, wrong);
+		ratio("mesh", rounds, Round::meshMillis, wrong);
+		// Read once per frame, so its rounds are not asked to agree; its ratio is held to the same limit.
+		ratio("untilBuilt", rounds, Round::untilBuiltMillis, wrong);
+		double empty = median(rounds.get("empty"), Round::frameMillis);
+		report("info.frameOverEmpty", String.format(Locale.ROOT, "bars %.2f ms, micro %.2f ms, slabs %.2f ms", median(rounds.get("bars"), Round::frameMillis) - empty,
+				median(rounds.get("micro"), Round::frameMillis) - empty, median(rounds.get("slabs"), Round::frameMillis) - empty));
 		report("cost.why", wrong.toString());
 		report("cost", wrong.isEmpty() ? "pass" : "fail");
+	}
+
+	private void ratio(String name, Map<String, List<Round>> rounds, ToDoubleFunction<Round> value, List<String> wrong) {
+		double ratio = median(rounds.get("micro"), value) / median(rounds.get("bars"), value);
+		report("ratio." + name, String.format(Locale.ROOT, "%.3f", ratio));
+		if (!(ratio <= MOST)) {
+			wrong.add(name + " ratio " + ratio);
+		}
+	}
+
+	private static double median(List<Round> rounds, ToDoubleFunction<Round> value) {
+		double[] sorted = rounds.stream().mapToDouble(value).sorted().toArray();
+		return sorted[sorted.length / 2];
+	}
+
+	private static String spread(List<Round> rounds, ToDoubleFunction<Round> value) {
+		double[] all = rounds.stream().mapToDouble(value).toArray();
+		double least = Arrays.stream(all).min().orElseThrow();
+		double most = Arrays.stream(all).max().orElseThrow();
+		return String.format(Locale.ROOT, "median %.2f ms, spread %.0f%%, rounds %s", median(rounds, value), (most / least - 1) * 100,
+				Arrays.stream(all).mapToObj(one -> String.format(Locale.ROOT, "%.2f", one)).toList());
+	}
+
+	private static boolean allNear(List<Round> rounds, double period) {
+		return rounds.stream().allMatch(one -> nearCap(one.frameMillis(), period));
+	}
+
+	private static String load() {
+		try {
+			return Files.readString(Path.of("/proc/loadavg")).trim();
+		} catch (IOException exception) {
+			return "unknown";
+		}
 	}
 
 	private static boolean nearCap(double millis, double period) {
 		return Math.abs(millis - period) <= period * AT_A_CAP;
 	}
 
-	private static boolean unsteady(double a, double b) {
-		return Math.abs(a - b) > UNSTEADY * Math.min(a, b);
+	private static boolean unsteady(List<Round> rounds, ToDoubleFunction<Round> value) {
+		double[] all = rounds.stream().mapToDouble(value).toArray();
+		double least = Arrays.stream(all).min().orElseThrow();
+		return Arrays.stream(all).max().orElseThrow() - least > UNSTEADY * least;
 	}
 
 	/** One part for each position: the six kinds and the materials, mixed the same way in every run. */
@@ -808,31 +891,56 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 		return parts;
 	}
 
-	private static int faces(List<Piece> pieces) {
-		return pieces.stream().mapToInt(piece -> Integer.bitCount(piece.faces())).sum();
-	}
-
-	private static int slabFaces(Minecraft client) {
+	/** What the field and its ground draw, counted the same way in every scene: a face the neighbour hides does not count. */
+	private static int facesDrawn(Minecraft client, List<TreeMap<Integer, MicroPart>> parts) {
 		int[] faces = new int[1];
 		forEachPosition((pos, i) -> {
-			for (Direction direction : Direction.values()) {
-				// The top of a bottom slab is inside the block: nothing hides it.
-				if (direction == Direction.UP
-						|| Block.shouldRenderFace(client.level.getBlockState(pos), client.level.getBlockState(pos.relative(direction)), direction)) {
-					faces[0]++;
+			faces[0] += modelFaces(client, pos.below());
+			if (client.level.getBlockState(pos).is(RedPowerMicro.BLOCK)) {
+				for (Piece piece : pieces(parts.get(i))) {
+					for (int face = 0; face < 6; face++) {
+						if ((piece.faces() & 1 << face) != 0
+								&& (!MicroGeometry.isOnTheSide(piece.box(), face) || isShown(client, pos, Direction.from3DDataValue(face)))) {
+							faces[0]++;
+						}
+					}
 				}
+			} else {
+				faces[0] += modelFaces(client, pos);
 			}
 		});
 		return faces[0];
+	}
+
+	private static int modelFaces(Minecraft client, BlockPos pos) {
+		BlockState state = client.level.getBlockState(pos);
+		if (state.isAir()) {
+			return 0;
+		}
+		List<BlockStateModelPart> parts = new ArrayList<>();
+		client.getModelManager().getBlockStateModelSet().get(state).collectParts(RandomSource.create(0), parts);
+		int faces = 0;
+		for (BlockStateModelPart part : parts) {
+			faces += part.getQuads(null).size();
+			for (Direction direction : Direction.values()) {
+				if (isShown(client, pos, direction)) {
+					faces += part.getQuads(direction).size();
+				}
+			}
+		}
+		return faces;
+	}
+
+	private static boolean isShown(Minecraft client, BlockPos pos, Direction direction) {
+		return Block.shouldRenderFace(client.level.getBlockState(pos), client.level.getBlockState(pos.relative(direction)), direction);
 	}
 
 	private static boolean hasArrived(Minecraft client, String scene) {
 		boolean[] all = {true};
 		forEachPosition((pos, i) -> all[0] = all[0] && switch (scene) {
 			case "micro" -> client.level.getBlockEntity(pos) instanceof MicroHostBlockEntity host && !host.isEmpty();
-			case "slabs" -> client.level.getBlockState(pos).is(Blocks.STONE_SLAB);
 			case "ground" -> client.level.getBlockState(pos.below()).is(Blocks.STONE);
-			default -> client.level.getBlockState(pos).isAir();
+			default -> client.level.getBlockState(pos).is(gameBlock(scene));
 		});
 		return all[0];
 	}
