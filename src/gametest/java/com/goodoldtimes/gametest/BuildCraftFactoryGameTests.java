@@ -28,6 +28,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.Ticket;
 import net.minecraft.world.entity.EntityTypes;
@@ -232,6 +233,24 @@ public class BuildCraftFactoryGameTests {
 			check(helper, buffer.minReceived() == QuarryArm.DIG_MIN_RECEIVED && buffer.maxReceived() == QuarryArm.DIG_MAX_RECEIVED
 					&& buffer.minActivation() == QuarryArm.DIG_ACTIVATION,
 					"the store takes " + buffer.minReceived() + " to " + buffer.maxReceived() + " from " + buffer.minActivation());
+			helper.setBlock(QUARRY, Blocks.AIR);
+		});
+	}
+
+	/**
+	 * A fed quarry in the frame phase, with two or more actions queued: the update tag carries the
+	 * queue's size (the save holds four values an action), and the save does not.
+	 */
+	@GameTest(structure = QUARRY_AREA, maxTicks = QUARRY_TICKS)
+	public void quarrySendsItsQueueSize(GameTestHelper helper) {
+		QuarryBlockEntity quarry = quarry(helper);
+		helper.succeedWhen(() -> {
+			CompoundTag saved = quarry.saveWithoutMetadata(helper.getLevel().registryAccess());
+			int size = saved.getIntArray("frameQueue").map(values -> values.length / 4).orElse(0);
+			check(helper, quarry.phase() == QuarryBlockEntity.Phase.FRAME && size >= 2, size + " actions queued in " + quarry.phase());
+			int sent = quarry.getUpdateTag(helper.getLevel().registryAccess()).getIntOr("queue_size", -1);
+			check(helper, sent == size && quarry.queuedCount() == size, "sent " + sent + ", read " + quarry.queuedCount() + ", queued " + size);
+			check(helper, !saved.contains("queue_size"), "the queue size is saved");
 			helper.setBlock(QUARRY, Blocks.AIR);
 		});
 	}
