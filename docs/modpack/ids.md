@@ -23,7 +23,7 @@ Tabela de todo id que o mod registra e as regras para dar nome a um id novo. Cad
 
    O BuildCraft também é dividido por área, como o IC2: os canos têm o arquivo de registro `BuildCraftTransport` (chamado de `BuildCraft.register()`), o de datagen `BuildCraftTransportData` (chamado de `BuildCraftData.addProviders`) e quatro de gametest (`BuildCraftTransportGameTests`, `BuildCraftItemPipeGameTests`, `BuildCraftFluidPipeGameTests`, `BuildCraftPowerPipeGameTests`, listados logo depois de `BuildCraftGameTests`); a especificação fica em `buildcraft-energia.md`, `buildcraft-canos.md` e `buildcraft-canos-fluidos-energia.md`. A área de fábrica tem os arquivos de registro `BuildCraftFactory` e `BuildCraftFactoryMachines`, o de datagen `BuildCraftFactoryData`, dois de gametest (`BuildCraftFactoryGameTests` e `BuildCraftFactoryMachineGameTests`) e a especificação em `buildcraft-fabrica.md`, `buildcraft-pedreira.md` e `buildcraft-fabrica-maquinas.md`.
    As áreas de construtores e portões seguem o mesmo molde. A de construtores tem o arquivo de registro `BuildCraftBuilders` (marcos e preenchedor), o de cliente `BuildCraftBuildersClient`, o de datagen `BuildCraftBuildersData`, dois de gametest (`BuildCraftMarkGameTests` e `BuildCraftFillerGameTests`) e a especificação em `buildcraft-marcos.md` e `buildcraft-preenchedor.md`. A de plantas tem `BuildCraftBlueprints` (molde, planta, mesa do arquiteto, construtor, biblioteca e armazém), `BuildCraftBlueprintsClient`, `BuildCraftBlueprintsData`, dois de gametest (`BuildCraftBlueprintGameTests` e `BuildCraftBuilderGameTests`) e a especificação em `buildcraft-plantas.md`. A de silício tem `BuildCraftSilicon` (laser, mesa de montagem, chips e tipo de receita), `BuildCraftSiliconClient`, `BuildCraftSiliconData`, o gametest `BuildCraftSiliconGameTests` e a especificação em `buildcraft-silicio.md`. A de portões tem `BuildCraftGates` (fios de cano, portões e menu do portão), `BuildCraftGatesClient`, os dados em `BuildCraftSiliconData`, o gametest `BuildCraftGateGameTests` e a especificação em `buildcraft-portoes.md`.
-   O Forestry também é dividido por área: os arquivos de registro `ForestryResources`, `ForestryItems`, `ForestryFluids`, `ForestryEnergy`, `ForestryGenerator`, `ForestryContainers`, `ForestryRecipes`, `ForestryBottling`, `ForestryBrewing`, `ForestryWorkshop`, `ForestrySoil`, `ForestryPlanters`, `ForestryHarvesters` e `ForestryMills` (chamados de `Forestry.register()`), os de datagen `ForestryEnergyData`, `ForestryGeneratorData`, `ForestryContainersData`, `ForestryRecipesData`, `ForestryBottlingData`, `ForestryBrewingData`, `ForestryWorkshopData`, `ForestrySoilData`, `ForestryPlantersData`, `ForestryHarvestersData` e `ForestryMillsData` (chamados de `ForestryData.addProviders`), os gametests `ForestryEnergyGameTests` (listado logo depois de `ForestryGameTests`), `ForestryGeneratorGameTests` (logo depois de `ForestryEnergyGameTests`), `ForestryContainersGameTests`, `ForestryRecipesGameTests`, `ForestryBottlingGameTests`, `ForestryBrewingGameTests`, `ForestryWorkshopGameTests`, `ForestryFarmGameTests`, `ForestryPlanterGameTests`, `ForestryHarvesterGameTests` e `ForestryMillGameTests` (nessa ordem, depois de `ForestryGeneratorGameTests`), os arquivos de cliente `ForestryBottlingClient`, `ForestryBrewingClient`, `ForestryWorkshopClient` e `ForestryFarmsClient` e a especificação em `forestry.md`, `forestry-energia.md`, `forestry-liquidos.md`, `forestry-fermentacao.md`, `forestry-oficina.md`, `forestry-cultivo.md`, `forestry-fazendas.md`, `forestry-colhedores.md` e `forestry-moinhos.md`.
+   O Forestry também é dividido por área: os arquivos de registro `ForestryResources`, `ForestryItems`, `ForestryFluids`, `ForestryEnergy`, `ForestryGenerator`, `ForestryContainers`, `ForestryRecipes`, `ForestryBottling`, `ForestryBrewing`, `ForestryWorkshop`, `ForestrySoil`, `ForestryPlanters`, `ForestryHarvesters` e `ForestryMills` (chamados de `Forestry.register()`), os de datagen `ForestryEnergyData`, `ForestryGeneratorData`, `ForestryContainersData`, `ForestryRecipesData`, `ForestryBottlingData`, `ForestryBrewingData`, `ForestryWorkshopData`, `ForestrySoilData`, `ForestryPlantersData`, `ForestryHarvestersData` e `ForestryMillsData` (chamados de `ForestryData.addProviders`), os gametests `ForestryEnergyGameTests` (listado logo depois de `ForestryGameTests`), `ForestryGeneratorGameTests` (logo depois de `ForestryEnergyGameTests`), `ForestryContainersGameTests`, `ForestryRecipesGameTests`, `ForestryBottlingGameTests`, `ForestryBrewingGameTests`, `ForestryWorkshopGameTests`, `ForestryFarmGameTests`, `ForestryPlanterGameTests`, `ForestryHarvesterGameTests` e `ForestryMillGameTests` (nessa ordem, depois de `ForestryGeneratorGameTests`), os arquivos de cliente `ForestryBottlingClient`, `ForestryBrewingClient`, `ForestryWorkshopClient` e `ForestryFarmsClient` e a especificação em `forestry.md`, `forestry-energia.md`, `forestry-liquidos.md`, `forestry-fermentacao.md`, `forestry-oficina.md`, `forestry-cultivo.md`, `forestry-fazendas.md`, `forestry-colhedores.md` e `forestry-moinhos.md`. As abelhas, mochilas, caixas e equipamento acrescentam os arquivos de registro `ForestryBeeProducts`, `ForestryBees`, `ForestryApiary`, `ForestryApiarist`, `ForestryBackpacks`, `ForestryCrates` e `ForestryGear` (chamados de `Forestry.register()`), os de datagen `ForestryBeeProductsData`, `ForestryBeesData`, `ForestryApiaryData`, `ForestryApiaristData`, `ForestryBackpacksData`, `ForestryCratesData` e `ForestryGearData` (chamados de `ForestryData.addProviders`), os gametests `ForestryHiveGameTests`, `ForestryApiaryGameTests`, `ForestryApiaristGameTests`, `ForestryBeeFlowGameTests`, `ForestryBackpackGameTests`, `ForestryGearGameTests` e `ForestryTriggerGameTests` e os arquivos de cliente `ForestryBeesClient`, `ForestryApiaristClient` e `ForestryStorageClient`.
    O Portal Gun também é dividido por área: os arquivos de registro `PortalGunGrab`, `PortalGunGear`, `PortalGunFixtures`, `PortalGunCubes`, `PortalGunEnergy` e `PortalGunTurrets` (chamados de `PortalGun.register()`), os de cliente `PortalGunGearClient`, `PortalGunFixturesClient`, `PortalGunCubesClient`, `PortalGunPelletClient`, `PortalGunBeamClient` e `PortalGunTurretsClient` (chamados de `PortalGunClient.register()`), os de datagen `PortalGunGearData`, `PortalGunFixturesData`, `PortalGunCubesData`, `PortalGunEnergyData` e `PortalGunTurretsData` (chamados de `PortalGunData.addProviders`), os gametests `PortalGunGrabGameTests`, `PortalGunGearGameTests`, `PortalGunFixturesGameTests`, `PortalGunCheckpointGameTests`, `PortalGunCubesGameTests`, `PortalGunEnergyGameTests`, `PortalGunTurretsGameTests`, `PortalGunLinksGameTests` e `PortalGunFlowGameTests` (nessa ordem, listados logo depois de `PortalGunGameTests`), a classe de item compartilhada `PlacedDeviceItem`, as especificações em `portal-gun.md`, `portal-gun-portais.md`, `portal-gun-dispositivos.md`, `portal-gun-energia.md` e `portal-gun-torretas.md`, as texturas em `tools/textures/portalgun.py`, `portalgun_devices.py`, `portalgun_entities.py` e `portalgun_turrets.py` e os sons em `tools/import-portalgun-sounds.py`.
    O RedPower 2 é dividido por área, como o IC2: os arquivos de registro `RedPowerMaterials`, `RedPowerOres`, `RedPowerStone`, `RedPowerPlants`, `RedPowerTools`, `RedPowerPaint`, `RedPowerAlloy` e `RedPowerLighting` (chamados de `RedPower.register()`), os de datagen `RedPower<Área>Data` mais `RedPowerTweaksData` (chamados de `RedPowerData.addProviders`), os gametests `RedPower<Área>GameTests` mais `RedPowerTweaksGameTests` (nove classes, fixadas por `EntryPointsTest.REDPOWER_AREA_GAMETESTS`), a especificação em `redpower-2.md` e `redpower-2-<área>.md` e os sprites cortados por `tools/cut-sprites.py`.
    O Logistics Pipes é dividido por área: os arquivos de registro `LogisticsBlocks`, `LogisticsItems`, `LogisticsRequesting`, `LogisticsCrafting`, `LogisticsSupplying`, `LogisticsChassis` e `LogisticsGates` (chamados de `LogisticsPipes.register()`), os de cliente `LogisticsCoreClient`, `LogisticsRequestingClient`, `LogisticsCraftingClient`, `LogisticsSupplyingClient` e `LogisticsChassisClient`, os de datagen `LogisticsBlocksData` e `LogisticsItemsData`, os gametests `LogisticsNetworkGameTests`, `LogisticsKitGameTests`, `LogisticsTransportGameTests`, `LogisticsRequestGameTests`, `LogisticsCraftGameTests`, `LogisticsSupplyGameTests`, `LogisticsChassisGameTests` e `LogisticsModuleGameTests`, e a especificação em `logistics-pipes.md` (índice) e `logistics-pipes-roteamento.md`, `-transporte.md`, `-pedidos.md`, `-telas.md` e `-chassis.md`.
@@ -1021,6 +1021,220 @@ Payloads da área: `good-old-times:logistics_open_order` (abrir a tela de pedido
 | `good-old-times:catalyst` | item | `forestry` | forestry-cultivation |
 | `good-old-times:iodine_charge` | item | `forestry` | forestry-cultivation |
 | `good-old-times:dissipation_charge` | item | `forestry` | forestry-cultivation |
+
+### Forestry: produtos de abelha
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:honey_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:cocoa_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:simmering_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:stringy_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:frozen_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:dripping_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:silky_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:parched_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:mysterious_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:irradiated_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:powdery_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:reddened_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:darkened_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:omega_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:wheaten_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:honey_drop` | item | `forestry` | forestry-finish |
+| `good-old-times:charged_drop` | item | `forestry` | forestry-finish |
+| `good-old-times:omega_drop` | item | `forestry` | forestry-finish |
+| `good-old-times:propolis` | item | `forestry` | forestry-finish |
+| `good-old-times:sticky_propolis` | item | `forestry` | forestry-finish |
+| `good-old-times:pulsating_propolis` | item | `forestry` | forestry-finish |
+| `good-old-times:silky_propolis` | item | `forestry` | forestry-finish |
+| `good-old-times:pollen` | item | `forestry` | forestry-finish |
+| `good-old-times:crystalline_pollen` | item | `forestry` | forestry-finish |
+| `good-old-times:beeswax` | item | `forestry` | forestry-finish |
+| `good-old-times:refractory_wax` | item | `forestry` | forestry-finish |
+| `good-old-times:honeydew` | item | `forestry` | forestry-finish |
+| `good-old-times:royal_jelly` | item | `forestry` | forestry-finish |
+| `good-old-times:phosphor` | item | `forestry` | forestry-finish |
+| `good-old-times:pulsating_dust` | item | `forestry` | forestry-finish |
+| `good-old-times:pulsating_mesh` | item | `forestry` | forestry-finish |
+| `good-old-times:silk_wisp` | item | `forestry` | forestry-finish |
+| `good-old-times:woven_silk` | item | `forestry` | forestry-finish |
+
+### Forestry: abelhas
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:bee_queen` | item | `forestry` | forestry-finish |
+| `good-old-times:bee_princess` | item | `forestry` | forestry-finish |
+| `good-old-times:bee_drone` | item | `forestry` | forestry-finish |
+| `good-old-times:scoop` | item | `forestry` | forestry-finish |
+| `good-old-times:beehive_forest` | bloco | `forestry` | forestry-finish |
+| `good-old-times:beehive_forest` | item | `forestry` | forestry-finish |
+| `good-old-times:beehive_meadows` | bloco | `forestry` | forestry-finish |
+| `good-old-times:beehive_meadows` | item | `forestry` | forestry-finish |
+| `good-old-times:beehive_desert` | bloco | `forestry` | forestry-finish |
+| `good-old-times:beehive_desert` | item | `forestry` | forestry-finish |
+| `good-old-times:beehive_jungle` | bloco | `forestry` | forestry-finish |
+| `good-old-times:beehive_jungle` | item | `forestry` | forestry-finish |
+| `good-old-times:beehive_end` | bloco | `forestry` | forestry-finish |
+| `good-old-times:beehive_end` | item | `forestry` | forestry-finish |
+| `good-old-times:beehive_snow` | bloco | `forestry` | forestry-finish |
+| `good-old-times:beehive_snow` | item | `forestry` | forestry-finish |
+| `good-old-times:beehive_forest` | feature | `forestry` | forestry-finish |
+| `good-old-times:beehive_jungle` | feature | `forestry` | forestry-finish |
+| `good-old-times:beehive_meadows` | feature | `forestry` | forestry-finish |
+| `good-old-times:beehive_desert` | feature | `forestry` | forestry-finish |
+| `good-old-times:beehive_end` | feature | `forestry` | forestry-finish |
+| `good-old-times:beehive_snow` | feature | `forestry` | forestry-finish |
+| `good-old-times:beehive_forest` | placed feature | `forestry` | forestry-finish |
+| `good-old-times:beehive_jungle` | placed feature | `forestry` | forestry-finish |
+| `good-old-times:beehive_meadows` | placed feature | `forestry` | forestry-finish |
+| `good-old-times:beehive_desert` | placed feature | `forestry` | forestry-finish |
+| `good-old-times:beehive_end` | placed feature | `forestry` | forestry-finish |
+| `good-old-times:beehive_snow` | placed feature | `forestry` | forestry-finish |
+| `good-old-times:add_beehive_forest` | modificador de bioma | `forestry` | forestry-finish |
+| `good-old-times:add_beehive_jungle` | modificador de bioma | `forestry` | forestry-finish |
+| `good-old-times:add_beehive_meadows` | modificador de bioma | `forestry` | forestry-finish |
+| `good-old-times:add_beehive_desert` | modificador de bioma | `forestry` | forestry-finish |
+| `good-old-times:add_beehive_end` | modificador de bioma | `forestry` | forestry-finish |
+| `good-old-times:add_beehive_snow` | modificador de bioma | `forestry` | forestry-finish |
+
+Rainha, princesa e zangão guardam a abelha no componente de item `good-old-times:bee` (genoma, par, vida e se foi analisada; salvo com a pilha e enviado ao cliente; `forestry-abelhas-itens.md`). Tag de item: `good-old-times:bees`, com os três.
+
+### Forestry: apiário
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:apiary` | bloco | `forestry` | forestry-finish |
+| `good-old-times:apiary` | item | `forestry` | forestry-finish |
+| `good-old-times:apiary` | entidade de bloco | `forestry` | forestry-finish |
+| `good-old-times:apiary` | menu | `forestry` | forestry-finish |
+| `good-old-times:beealyzer` | item | `forestry` | forestry-finish |
+| `good-old-times:beealyzer` | menu | `forestry` | forestry-finish |
+| `good-old-times:habitat_locator` | item | `forestry` | forestry-finish |
+| `good-old-times:habitat_locator` | menu | `forestry` | forestry-finish |
+
+O localizador guarda o alvo no componente de item `good-old-times:habitat_target` (dimensão e posição, no formato `GlobalPos` do jogo; ausente quando não há alvo; salvo com a pilha e enviado ao cliente). Ele e o analisador guardam o mel no componente do jogo `minecraft:container`.
+
+### Forestry: apicultor
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:apiarist_chest` | bloco | `forestry` | forestry-finish |
+| `good-old-times:apiarist_chest` | item | `forestry` | forestry-finish |
+| `good-old-times:apiarist_chest` | entidade de bloco | `forestry` | forestry-finish |
+| `good-old-times:apiarist_chest` | menu | `forestry` | forestry-finish |
+| `good-old-times:apiarist_helmet` | item | `forestry` | forestry-finish |
+| `good-old-times:apiarist_chestplate` | item | `forestry` | forestry-finish |
+| `good-old-times:apiarist_leggings` | item | `forestry` | forestry-finish |
+| `good-old-times:apiarist_boots` | item | `forestry` | forestry-finish |
+
+Conquistas (avanços) não são um tipo desta tabela. A aba das abelhas (forestry-finish) escreve, pelo datagen, `good-old-times:forestry/bees/` + `craft_scoop` (a raiz), `first_bee`, `tropical_bee`, `wintry_bee`, `modest_bee`, `ended_bee`, `valiant_bee`. Como os ids de registro, esses ids não mudam depois do merge: o progresso salvo do jogador os guarda.
+
+### Forestry: mochilas
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:miner_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:digger_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:forester_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:hunter_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:adventurer_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:builder_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:woven_miner_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:woven_digger_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:woven_forester_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:woven_hunter_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:woven_adventurer_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:woven_builder_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:apiarist_bag` | item | `forestry` | forestry-finish |
+| `good-old-times:backpack` | menu | `forestry` | forestry-finish |
+
+As mochilas guardam o modo no componente de item `good-old-times:backpack_mode` e o contador do reabastecimento em `good-old-times:backpack_resupply`; os itens ficam no componente do jogo `minecraft:container` (`forestry-mochilas.md`). Tags de item: `good-old-times:backpack/<tipo>`, o que cada uma aceita. Tag de bloco: `good-old-times:apiarist_bag_targets`, as máquinas com que a bolsa do apicultor troca itens.
+
+### Forestry: caixas
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:crate` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_oak_log` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_cobblestone` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_dirt` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_stone` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_bricks` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_cactus` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_sand` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_obsidian` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_netherrack` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_soul_sand` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_sandstone` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_bog_earth` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_humus` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_nether_bricks` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_peat` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_apatite` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_forestry_fertilizer` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_tin_ingot` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_copper_ingot` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_bronze_ingot` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_wheat` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_mycelium` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_mulch` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_silver_ingot` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_brass_ingot` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_nikolite` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_cookie` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_beeswax` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_pollen` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_propolis` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_honeydew` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_royal_jelly` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_redstone` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_lapis_lazuli` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_sugar_cane` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_clay_ball` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_glowstone_dust` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_apple` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_nether_wart` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_sticky_resin` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_rubber` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_scrap` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_uu_matter` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_honey_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_cocoa_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_simmering_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_stringy_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_frozen_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_dripping_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_refractory_wax` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_phosphor` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_ash` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_charcoal` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_gravel` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_coal` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_wheat_seeds` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_oak_sapling` | item | `forestry` | forestry-finish |
+
+### Forestry: equipamento
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:forestry_bronze_pickaxe` | item | `forestry` | forestry-finish |
+| `good-old-times:forestry_bronze_shovel` | item | `forestry` | forestry-finish |
+| `good-old-times:broken_bronze_pickaxe` | item | `forestry` | forestry-finish |
+| `good-old-times:broken_bronze_shovel` | item | `forestry` | forestry-finish |
+| `good-old-times:pickaxe_kit` | item | `forestry` | forestry-finish |
+| `good-old-times:shovel_kit` | item | `forestry` | forestry-finish |
+| `good-old-times:carton` | item | `forestry` | forestry-finish |
+| `good-old-times:honeyed_slice` | item | `forestry` | forestry-finish |
+| `good-old-times:honey_pot` | item | `forestry` | forestry-finish |
+| `good-old-times:ambrosia` | item | `forestry` | forestry-finish |
+| `good-old-times:short_mead` | item | `forestry` | forestry-finish |
+| `good-old-times:curative_mead` | item | `forestry` | forestry-finish |
+| `good-old-times:infuser` | item | `forestry` | forestry-finish |
+| `good-old-times:infuser` | menu | `forestry` | forestry-finish |
+
+Componente de dados da área: `good-old-times:antidote` (a chance do antídoto de um hidromel curativo, em porcentagem, um inteiro positivo; salvo com a pilha e enviado ao cliente; `ForestryGear.ANTIDOTE`, pacote `forestry`, execução forestry-finish). Tipo de efeito de consumo da área: `good-old-times:antidote` (o que o hidromel curativo faz ao ser bebido). Ficam fora da tabela pelo mesmo motivo de `good-old-times:charge`.
 
 ### Portal Gun
 

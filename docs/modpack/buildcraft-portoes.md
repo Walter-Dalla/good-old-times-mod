@@ -52,7 +52,7 @@ Gatilhos (28):
 
 Ações (8): `redstone` (o cano emite redstone), `red_signal`, `blue_signal`, `green_signal`, `yellow_signal` (o cano transmite no fio da cor), `on`, `off`, `loop` (comandos para uma máquina vizinha que aceite ações).
 
-Os dois registros (`Statements.TRIGGERS`, `Statements.ACTIONS`) são abertos: outra parte do mod acrescenta os seus depois destes (os do IndustrialCraft 2, com prefixo `ic2_`). Registrar duas vezes o mesmo id é erro. Um id salvo que não está no registro carrega como casa vazia.
+Os dois registros (`Statements.TRIGGERS`, `Statements.ACTIONS`) são abertos: outra parte do mod acrescenta os seus depois destes (os do IndustrialCraft 2, com prefixo `ic2_`, e os do Forestry, com prefixo `forestry_`). Registrar duas vezes o mesmo id é erro. Um id salvo que não está no registro carrega como casa vazia.
 
 Código: `Statements` (os registros, os 36 itens fixos e as listas `BUILDCRAFT_TRIGGERS` e `BUILDCRAFT_ACTIONS`); `GateMachine` (o que uma máquina expõe aos portões: se está trabalhando, se aceita ações e o que faz com elas; por padrão não aceita).
 
@@ -198,3 +198,50 @@ Todo cano guarda os seus fios e o seu portão, o de estrutura inclusive (que gan
 **Redstone.** Todo cano é um componente de redstone, com ou sem portão, como no original: o pó de redstone vira para ele. O cano só dá sinal enquanto a saída de redstone do portão está ligada: força 15, forte (passa pelo bloco ao lado), em todas as faces menos as que dão para um cano ligado a ele. Quando a saída muda, os blocos em volta são avisados.
 
 Código: `PipeGate` (o estado do cano, a gravação, os cliques do portão, a queda dos itens, o tick do portão), `GenericPipeBlock` (a ordem dos cliques, o sinal de redstone), `BuildCraftGates` (os itens).
+
+## Gatilhos do Forestry
+
+Fonte: **Forestry 1.4.4.5** do mesmo modpack: `forestry/triggers/`, a lista de cada máquina (`getCustomTriggers`) e as contas dela (`hasFuelMin`, `hasResourcesMin`, `hasWork`), em `.reference/ftb-retro/decompiled-named/forestry-client-A-1.4.4.5-FTB/`. Os ícones são os do original (`gfx/gui/triggers.png`; os de 25 % e 10 % são iguais lá também).
+
+Onze gatilhos, nenhum com parâmetro, registrados depois dos do IndustrialCraft 2, na ordem da numeração do original (`triggers/ForestryTrigger.java:16-28`). O id é salvo no mundo e nunca muda.
+
+| Id | Nome (en) | Nome (pt) |
+|---|---|---|
+| `forestry_low_fuel_25`, `forestry_low_fuel_10` | Fuel at 25% (10%) or less | Combustível em 25% (10%) ou menos |
+| `forestry_low_resource_25`, `forestry_low_resource_10` | Input at 25% (10%) or less | Insumo em 25% (10%) ou menos |
+| `forestry_missing_queen` | No queen or princess in the apiary | Apiário sem rainha nem princesa |
+| `forestry_missing_drone` | No drone in the apiary | Apiário sem zangão |
+| `forestry_has_work` | Machine has something to do | Máquina com trabalho a fazer |
+| `forestry_low_soil_25`, `forestry_low_soil_10` | Soil at 25% (10%) or less | Solo em 25% (10%) ou menos |
+| `forestry_low_germlings_25`, `forestry_low_germlings_10` | Seedlings at 25% (10%) or less | Mudas em 25% (10%) ou menos |
+
+"Pouco" é "não mais que o limite": exatamente 25 % já dispara, e um estoque vazio também (`ForestryStatements.low`).
+
+Quem oferece o quê, e de onde vem cada número. A máquina continua a oferecer antes os gatilhos padrão de inventário e de líquido.
+
+| Vizinho | Gatilhos | Tem / cabe |
+|---|---|---|
+| motor a turfa | combustível só a 25 % | a casa de combustível / o limite de pilha do item nela |
+| engarrafadora, tanque de chuva | recurso 25 % e 10 %, trabalho | a casa de recipientes vazios / o limite de pilha do item nela |
+| centrífuga | recurso 25 % e 10 %, trabalho | a casa de entrada / o limite de pilha do item nela |
+| espremedor, alambique, carpinteira | trabalho | |
+| fermentador | combustível e recurso 25 % e 10 %, trabalho | a casa de adubo e a casa do que fermenta / o limite de pilha do item em cada uma |
+| umidificador | combustível e recurso 25 % e 10 % | combustível: o trigo dos três estágios nas seis casas de estoque / 64 por casa vazia ou com esse trigo (outro item não conta nem como espaço); recurso: a casa de sementes / o limite de pilha |
+| plantadores | solo e mudas 25 % e 10 % | as quatro casas de solo, as quatro de mudas / 64 por casa |
+| turfeira | solo 25 % e 10 % | as quatro casas de solo / 64 por casa |
+| apiário | sem rainha, sem zangão | o aviso que o apiário mostra (`NO_QUEEN`, `NO_DRONE`), não a casa: com crias à espera de lugar, por exemplo, nenhum dos dois vale |
+
+"Trabalho a fazer" não pergunta pela energia:
+
+| Máquina | Vale quando |
+|---|---|
+| engarrafadora | há um recipiente vazio e líquido que chega para ele |
+| centrífuga, espremedor | há receita para o que está nas casas de entrada |
+| tanque de chuva | há um enchimento em curso, ou um recipiente vazio e água que chega para ele |
+| alambique | há uma leva em curso, ou líquido para uma leva inteira |
+| carpinteira | a receita da grade pode começar agora: líquido, caixa, mais de um item em cada casa (ou a criação armada pelo clique) e lugar para o produto pela conta de itens, seja qual for o item que está na saída |
+| fermentador | há líquido e lugar no tanque do produto, e adubo e recurso, na casa ou já em uso; sem adubo queimando, é preciso ter um recurso que sirva na casa mesmo no meio de uma leva |
+
+Uma mania do original, mantida: "pouco combustível" e "pouco recurso" são perguntados a **toda** máquina do Forestry ao lado do cano (o baú do apicultor é uma; o de combustível, aos motores também), e a que não tem aquele estoque responde "pouco". Um portão entre um fermentador cheio de adubo e uma carpinteira lê sempre pouco combustível. Num plantador, os dois leem o solo e as mudas.
+
+Código: `ForestryStatements` (os ids, as listas por máquina e o limite, Java puro) e `ForestryGateStatements` (quem oferece e como cada um é lido), registrado por último em `BuildCraft.register`.

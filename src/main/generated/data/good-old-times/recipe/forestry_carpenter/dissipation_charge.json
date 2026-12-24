@@ -1,0 +1,20 @@
+{
+  "type": "good-old-times:forestry_carpenter",
+  "amount": 1000,
+  "fluid": "minecraft:water",
+  "key": {
+    "#": "good-old-times:royal_jelly",
+    "X": "minecraft:gunpowder",
+    "Y": "good-old-times:forestry_can",
+    "Z": "good-old-times:honeydew"
+  },
+  "pattern": [
+    "Z#Z",
+    "#Y#",
+    "X#X"
+  ],
+  "result": {
+    "id": "good-old-times:dissipation_charge"
+  },
+  "time": 5
+}

@@ -116,7 +116,7 @@ Passo a passo: duas maçãs são 20 passos. Com 9900 no tanque, a primeira maç�
 
 ## Receitas
 
-**Fermentador** (18: seis recursos, cada um com três líquidos; o resultado é sempre biomassa):
+**Fermentador** (25: oito recursos, cada um com três líquidos, dão biomassa; a melada dá hidromel):
 
 | Recurso | Valor |
 |---|---|
@@ -126,6 +126,8 @@ Passo a passo: duas maçãs são 20 passos. Com 9900 no tanque, a primeira maç�
 | `minecraft:brown_mushroom` | 200 |
 | `minecraft:red_mushroom` | 200 |
 | `minecraft:wheat` | 100 |
+| `good-old-times:plantball` | 400 |
+| `good-old-times:compressed_plants` | 500 |
 
 | Líquido | Modificador |
 |---|---|
@@ -135,7 +137,9 @@ Passo a passo: duas maçãs são 20 passos. Com 9900 no tanque, a primeira maç�
 
 **Alambique** (1): por passo, 10 de biomassa viram 3 de biocombustível; tempo 100.
 
-**Espremedor** (12, todas com tempo 10):
+Melada (`honeydew`, valor 500) só com mel, modificador 1,0, vira hidromel em vez de biomassa.
+
+**Espremedor** (36, todas com tempo 10; aqui, as que não são de abelha):
 
 | Ingrediente | Líquido | Resto |
 |---|---|---|
@@ -143,8 +147,9 @@ Passo a passo: duas maçãs são 20 passos. Com 9900 no tanque, a primeira maç�
 | `#c:seeds` | 100 de óleo de sementes | nenhum |
 | `minecraft:cactus` | 500 de água | nenhum |
 | cada uma das nove latas cheias (`forestry_can_<líquido>`) | 1000 do líquido dela | lingote de estanho, 5 % |
+| `good-old-times:water_cell`, `good-old-times:lava_cell` | 1000 de água ou de lava | lingote de estanho, 5 % |
 
-Ficam para as execuções que trazem os itens: no fermentador, hidromel a partir de melada; no espremedor, gota de mel, melada, fósforo com pedregulho, areia ou terra (lava) e as cápsulas cheias de cera e refratárias.
+As de gota de mel, melada, fósforo com pedregulho, areia ou terra (lava) e as cápsulas cheias de cera e refratárias estão em `forestry-produtos.md` § Espremedor; as duas plantas e as duas células do IndustrialCraft 2, em `forestry-integracoes.md`.
 
 ## Campos
 

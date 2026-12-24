@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "P": "good-old-times:pulsating_propolis"
+  },
+  "pattern": [
+    "P P",
+    " P ",
+    "P P"
+  ],
+  "result": {
+    "id": "good-old-times:pulsating_mesh"
+  }
+}

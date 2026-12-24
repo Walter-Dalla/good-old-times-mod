@@ -43,7 +43,7 @@ DEFAULT_REFERENCE = REPO / ".reference/ftb-retro"
 #      whole: 3 -> SURE 1 (right 1), DOUBT 1 (right 1), NONE 1 (right 0)
 # A row added to these groups in tools/cut-sprites.py moves the numbers: measure them again with the command.
 RIGHT = {
-    "forestry": {"tile": [42, 20, 0], "whole": [13, 7, 0]},
+    "forestry": {"tile": [130, 27, 0], "whole": [21, 8, 0]},
     "logistics": {"tile": [2, 2, 0], "whole": [3, 13, 0]},
     "enderstorage": {"tile": [0, 0, 0], "whole": [1, 1, 0]},
 }

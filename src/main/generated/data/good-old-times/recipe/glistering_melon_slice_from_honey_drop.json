@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "D": "good-old-times:honey_drop",
+    "H": "good-old-times:honeydew",
+    "M": "minecraft:melon_slice"
+  },
+  "pattern": [
+    "DHD",
+    "DMD",
+    "DHD"
+  ],
+  "result": {
+    "id": "minecraft:glistering_melon_slice"
+  }
+}

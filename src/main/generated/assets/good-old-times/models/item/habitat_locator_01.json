@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "good-old-times:item/habitat_locator",
+    "layer1": "good-old-times:item/habitat_locator_needle_01"
+  }
+}

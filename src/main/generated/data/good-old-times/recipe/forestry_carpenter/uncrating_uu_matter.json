@@ -1,0 +1,14 @@
+{
+  "type": "good-old-times:forestry_carpenter",
+  "key": {
+    "#": "good-old-times:crated_uu_matter"
+  },
+  "pattern": [
+    "#"
+  ],
+  "result": {
+    "count": 9,
+    "id": "good-old-times:uu_matter"
+  },
+  "time": 5
+}

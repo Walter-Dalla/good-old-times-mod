@@ -59,7 +59,7 @@ public final class ForestryFluids {
 	public static final BioFluid APPLE_JUICE = withoutBucket("apple_juice");
 	/** Honey, {@code good-old-times:honey}. */
 	public static final BioFluid HONEY = withoutBucket("honey");
-	/** Mead, {@code good-old-times:mead}: no container yet. */
+	/** Mead, {@code good-old-times:mead}: its container is the bottle of short mead. */
 	public static final BioFluid MEAD = withoutBucket("mead");
 	/** Milk, {@code good-old-times:milk}: its container is the game's milk bucket. */
 	public static final BioFluid MILK = withoutBucket("milk");

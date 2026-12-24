@@ -1,0 +1,59 @@
+{
+  "parent": "good-old-times:forestry/bees/craft_scoop",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.good-old-times.forestry.bees.first_bee.description"
+    },
+    "icon": {
+      "components": {
+        "good-old-times:bee": {
+          "analyzed": false,
+          "genome": [
+            "forest",
+            "forest",
+            "speed_slowest",
+            "speed_slowest",
+            "lifespan_shorter",
+            "lifespan_shorter",
+            "fertility_high",
+            "fertility_high",
+            "tolerance_none",
+            "tolerance_none",
+            "bool_false",
+            "bool_false",
+            "tolerance_none",
+            "tolerance_none",
+            "bool_false",
+            "bool_false",
+            "bool_false",
+            "bool_false",
+            "flowers_vanilla",
+            "flowers_vanilla",
+            "flowering_slower",
+            "flowering_slower",
+            "territory_default",
+            "territory_default",
+            "effect_none",
+            "effect_none"
+          ],
+          "health": 20
+        }
+      },
+      "id": "good-old-times:bee_queen"
+    },
+    "title": {
+      "translate": "advancements.good-old-times.forestry.bees.first_bee.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

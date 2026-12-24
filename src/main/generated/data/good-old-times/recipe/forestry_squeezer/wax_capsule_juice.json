@@ -1,0 +1,15 @@
+{
+  "type": "good-old-times:forestry_squeezer",
+  "amount": 1000,
+  "chance": 10,
+  "fluid": "good-old-times:apple_juice",
+  "ingredients": [
+    {
+      "ingredient": "good-old-times:wax_capsule_juice"
+    }
+  ],
+  "remnant": {
+    "id": "good-old-times:beeswax"
+  },
+  "time": 10
+}

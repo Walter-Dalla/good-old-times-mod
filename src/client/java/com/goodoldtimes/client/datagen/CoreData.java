@@ -78,6 +78,7 @@ import net.minecraft.world.level.material.Fluid;
 final class CoreData {
 	private static final Map<TagKey<Block>, List<Block>> BLOCK_TAGS = new LinkedHashMap<>();
 	private static final Map<TagKey<Item>, List<ItemLike>> ITEM_TAGS = new LinkedHashMap<>();
+	private static final Map<TagKey<Item>, List<TagKey<Item>>> ITEM_TAGS_IN = new LinkedHashMap<>();
 	private static final Map<TagKey<Fluid>, List<Fluid>> FLUID_TAGS = new LinkedHashMap<>();
 	private static final Map<TagKey<Feature>, List<ResourceKey<Feature>>> FEATURE_TAGS = new LinkedHashMap<>();
 
@@ -106,6 +107,7 @@ final class CoreData {
 		Ic2ResourcesData.worldgen();
 		BuildCraftData.worldgen();
 		ForestryData.worldgen();
+		ForestryBeesData.worldgen();
 		RedPowerData.worldgen();
 	}
 
@@ -217,6 +219,11 @@ final class CoreData {
 		ITEM_TAGS.computeIfAbsent(tag, key -> new ArrayList<>()).addAll(List.of(items));
 	}
 
+	/** Queues whole {@code tags} for {@code tag}, written after its items. With an empty list the tag exists, even with nothing in it. */
+	static void itemTagsIn(TagKey<Item> tag, List<TagKey<Item>> tags) {
+		ITEM_TAGS_IN.computeIfAbsent(tag, key -> new ArrayList<>()).addAll(tags);
+	}
+
 	/** Queues {@code fluids} for {@code tag}. */
 	static void fluidTag(TagKey<Fluid> tag, Fluid... fluids) {
 		FLUID_TAGS.computeIfAbsent(tag, key -> new ArrayList<>()).addAll(List.of(fluids));
@@ -288,6 +295,10 @@ final class CoreData {
 				for (Item item : unique) {
 					builder.add(BuiltInRegistries.ITEM.getResourceKey(item).orElseThrow());
 				}
+			});
+			ITEM_TAGS_IN.forEach((tag, tags) -> {
+				var builder = builder(tag);
+				new LinkedHashSet<>(tags).forEach(builder::forceAddTag);
 			});
 		}
 	}

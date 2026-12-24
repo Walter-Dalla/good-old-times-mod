@@ -1,0 +1,14 @@
+{
+  "type": "good-old-times:forestry_carpenter",
+  "key": {
+    "X": "good-old-times:broken_bronze_pickaxe"
+  },
+  "pattern": [
+    "X"
+  ],
+  "result": {
+    "count": 2,
+    "id": "good-old-times:bronze_ingot"
+  },
+  "time": 5
+}

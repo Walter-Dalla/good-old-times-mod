@@ -1,0 +1,29 @@
+{
+  "class": "ForestryGear",
+  "package": "forestry",
+  "label": "Forestry gear",
+  "section": "### Forestry: equipamento",
+  "run": "forestry-finish",
+  "rows": [
+    {"id": "forestry_bronze_pickaxe", "kind": "item", "en": "Forester's Bronze Pickaxe", "pt": "Picareta de Bronze do Silvicultor", "tab": "FORESTRY", "model": "none", "sprite": {"from": "FORESTRY_ITEMS", "tile": 27}},
+    {"id": "forestry_bronze_shovel", "kind": "item", "en": "Forester's Bronze Shovel", "pt": "Pá de Bronze do Silvicultor", "tab": "FORESTRY", "model": "none", "sprite": {"from": "FORESTRY_ITEMS", "tile": 30}},
+    {"id": "broken_bronze_pickaxe", "kind": "item", "en": "Broken Bronze Pickaxe", "pt": "Picareta de Bronze Quebrada", "tab": "FORESTRY", "sprite": {"from": "FORESTRY_ITEMS", "tile": 28}},
+    {"id": "broken_bronze_shovel", "kind": "item", "en": "Broken Bronze Shovel", "pt": "Pá de Bronze Quebrada", "tab": "FORESTRY", "sprite": {"from": "FORESTRY_ITEMS", "tile": 31}},
+    {"id": "pickaxe_kit", "kind": "item", "en": "Pickaxe Kit", "pt": "Kit de Picareta", "tab": "FORESTRY", "class": "KitItem", "args": ["FORESTRY_BRONZE_PICKAXE"], "sprite": {"from": "FORESTRY_ITEMS", "tile": 26}},
+    {"id": "shovel_kit", "kind": "item", "en": "Shovel Kit", "pt": "Kit de Pá", "tab": "FORESTRY", "class": "KitItem", "args": ["FORESTRY_BRONZE_SHOVEL"], "sprite": {"from": "FORESTRY_ITEMS", "tile": 29}},
+    {"id": "carton", "kind": "item", "en": "Cardboard Box", "pt": "Caixa de Papelão", "tab": "FORESTRY", "sprite": {"from": "FORESTRY_ITEMS", "tile": 24}},
+    {"id": "honeyed_slice", "kind": "item", "en": "Honeyed Slice", "pt": "Fatia com Mel", "tab": "FORESTRY", "sprite": {"from": "FORESTRY_ITEMS", "tile": 55}, "recipe": {"type": "shaped", "pattern": ["DDD", "DBD", "DDD"], "key": {"D": "good-old-times:honey_drop", "B": "minecraft:bread"}, "count": 4}},
+    {"id": "honey_pot", "kind": "item", "en": "Honey Pot", "pt": "Pote de Mel", "tab": "FORESTRY", "sprite": {"from": "FORESTRY_ITEMS", "tile": 57}, "recipe": {"type": "shaped", "pattern": ["D D", " C ", "D D"], "key": {"D": "good-old-times:honey_drop", "C": "good-old-times:wax_capsule"}, "count": 1}},
+    {"id": "ambrosia", "kind": "item", "en": "Ambrosia", "pt": "Ambrosia", "tab": "FORESTRY", "sprite": {"from": "FORESTRY_ITEMS", "tile": 57}, "recipe": {"type": "shaped", "pattern": ["DCD", "JJJ", "DDD"], "key": {"D": "good-old-times:honeydew", "C": "good-old-times:wax_capsule", "J": "good-old-times:royal_jelly"}, "count": 1}},
+    {"id": "short_mead", "kind": "item", "en": "Short Mead", "pt": "Hidromel", "tab": "FORESTRY", "model": "none", "sprites": {"item/mead_base.png": {"from": "FORESTRY_LIQUIDS", "tile": 244}, "item/mead_overlay.png": {"from": "FORESTRY_LIQUIDS", "tile": 4}}},
+    {"id": "curative_mead", "kind": "item", "en": "Curative Mead", "pt": "Hidromel Curativo", "tab": "FORESTRY", "model": "none"},
+    {"id": "infuser", "kind": "item", "en": "Infuser", "pt": "Infusor", "tab": "FORESTRY", "sprite": {"from": "FORESTRY_ITEMS", "tile": 5}, "recipe": {"type": "shaped", "pattern": ["B", "I", "B"], "key": {"B": "#c:ingots/bronze", "I": "minecraft:iron_ingot"}, "count": 1, "category": "equipment"}}
+  ],
+  "machine_recipes": [
+    {"type": "forestry_carpenter", "id": "carton", "recipe": {"pattern": [" P ", "P P", " P "], "key": {"P": "good-old-times:wood_pulp"}, "result": {"id": "good-old-times:carton", "count": 2}, "fluid": "minecraft:water", "amount": 1000, "time": 5}},
+    {"type": "forestry_carpenter", "id": "pickaxe_kit", "recipe": {"pattern": ["BBB", " S ", " S "], "key": {"B": "#c:ingots/bronze", "S": "good-old-times:impregnated_stick"}, "box": "good-old-times:carton", "result": {"id": "good-old-times:pickaxe_kit"}, "time": 20}},
+    {"type": "forestry_carpenter", "id": "shovel_kit", "recipe": {"pattern": ["B", "S", "S"], "key": {"B": "#c:ingots/bronze", "S": "good-old-times:impregnated_stick"}, "box": "good-old-times:carton", "result": {"id": "good-old-times:shovel_kit"}, "time": 20}},
+    {"type": "forestry_carpenter", "id": "bronze_ingot_from_broken_bronze_pickaxe", "recipe": {"pattern": ["X"], "key": {"X": "good-old-times:broken_bronze_pickaxe"}, "result": {"id": "good-old-times:bronze_ingot", "count": 2}, "time": 5}},
+    {"type": "forestry_carpenter", "id": "bronze_ingot_from_broken_bronze_shovel", "recipe": {"pattern": ["X"], "key": {"X": "good-old-times:broken_bronze_shovel"}, "result": {"id": "good-old-times:bronze_ingot"}, "time": 5}}
+  ]
+}

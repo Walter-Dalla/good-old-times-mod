@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_pulsating_propolis": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:pulsating_propolis"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "good-old-times:pulsating_mesh"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_pulsating_propolis"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "good-old-times:pulsating_mesh"
+    ]
+  }
+}

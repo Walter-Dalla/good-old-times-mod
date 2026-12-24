@@ -425,8 +425,7 @@ public class ForestryEnergyGameTests {
 	}
 
 	/**
-	 * Two lava cells, a container the table does not list: one pours each tick, the first of the pair
-	 * is used up and the last leaves the empty cell.
+	 * Two lava cells: one pours each tick and both are used up, no empty cell left.
 	 */
 	@GameTest
 	public void cellsOfAnotherModFillTheEngine(GameTestHelper helper) {
@@ -439,7 +438,7 @@ public class ForestryEnergyGameTests {
 		tickOnce(helper, engine);
 		tickOnce(helper, engine);
 		slot = engine.getItem(ForestryEngineBlockEntity.FUEL_SLOT);
-		check(helper, rule.heatingTank().amount() == 2000 && slot.is(Ic2Materials.EMPTY_CELL) && slot.getCount() == 1,
+		check(helper, rule.heatingTank().amount() == 2000 && slot.isEmpty(),
 				"in the end: heating " + rule.heatingTank().amount() + ", slot " + slot);
 		helper.succeed();
 	}

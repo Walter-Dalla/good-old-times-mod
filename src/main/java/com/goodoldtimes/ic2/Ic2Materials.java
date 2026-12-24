@@ -139,7 +139,10 @@ public final class Ic2Materials {
 		holdsABucket(LAVA_CELL, Fluids.LAVA);
 	}
 
-	/** For every machine that asks an item for its liquid: the cell holds one bucket and leaves the empty cell. */
+	/**
+	 * For whoever asks an item for its liquid: the cell holds one bucket and leaves the empty cell. The
+	 * machines that read {@code LiquidContainers} first use the cell up instead.
+	 */
 	private static void holdsABucket(Item cell, Fluid fluid) {
 		FluidStorage.combinedItemApiProvider(cell).register(context ->
 				new FullItemFluidStorage(context, EMPTY_CELL, FluidVariant.of(fluid), FluidConstants.BUCKET));

@@ -1,0 +1,15 @@
+{
+  "type": "good-old-times:forestry_centrifuge",
+  "ingredient": "good-old-times:stringy_comb",
+  "products": [
+    {
+      "chance": 100,
+      "id": "good-old-times:propolis"
+    },
+    {
+      "chance": 40,
+      "id": "good-old-times:honey_drop"
+    }
+  ],
+  "time": 20
+}

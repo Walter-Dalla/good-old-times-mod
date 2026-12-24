@@ -1,0 +1,15 @@
+{
+  "type": "good-old-times:forestry_squeezer",
+  "amount": 1000,
+  "chance": 10,
+  "fluid": "minecraft:water",
+  "ingredients": [
+    {
+      "ingredient": "good-old-times:refractory_capsule_water"
+    }
+  ],
+  "remnant": {
+    "id": "good-old-times:refractory_wax"
+  },
+  "time": 10
+}

@@ -9,13 +9,15 @@
 
 ## Contagem
 
-Medida em 2026-12-23, no commit `dec87c75`, com os três comandos `--check` de `docs/harness/checks.md`:
+Medida em 2026-12-23, no fim da execução `forestry-finish`, com os três comandos `--check` de `docs/harness/checks.md`:
 
 | Verificação | Resultado |
 |---|---|
-| `tools/gen-textures.py --check` | 136 desenhadas |
-| `tools/cut-sprites.py --check` | 1402 recortadas |
+| `tools/gen-textures.py --check` | 168 desenhadas |
+| `tools/cut-sprites.py --check` | 1568 recortadas |
 | `tools/import-original-textures.py --check` | 15 importadas |
+
+Das desenhadas, 32 são as posições do ponteiro do localizador de habitat do Forestry (`tools/textures/forestry.py`), que o original desenhava em código, a cada tique.
 
 Para o valor atual, rode os comandos.
 

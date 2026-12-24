@@ -1,0 +1,20 @@
+{
+  "values": [
+    "minecraft:red_mushroom",
+    "minecraft:brown_mushroom",
+    "minecraft:wheat_seeds",
+    "minecraft:cactus",
+    "minecraft:dead_bush",
+    "minecraft:short_grass",
+    "minecraft:fern",
+    "minecraft:vine",
+    "minecraft:apple",
+    "minecraft:golden_apple",
+    "good-old-times:rubber_sapling",
+    "good-old-times:rubber_leaves",
+    "#minecraft:logs",
+    "#minecraft:saplings",
+    "#minecraft:leaves",
+    "#minecraft:small_flowers"
+  ]
+}

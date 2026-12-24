@@ -207,7 +207,7 @@ public class LiquidSupplierLogic extends LogisticsSupplying.ListedRequester {
 	}
 
 	/**
-	 * What is left of a container once emptied; empty for a can or a capsule, which is used up though
+	 * What is left of a container once emptied; empty for a can, a capsule or a cell, which is used up though
 	 * its own fluid storage would hand the empty one back. Null for one that does not give all it
 	 * shows: it is not poured, or the tank would get more than the container lost.
 	 */

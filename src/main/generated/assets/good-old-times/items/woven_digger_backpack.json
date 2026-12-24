@@ -1,0 +1,71 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "cases": [
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "good-old-times:item/backpack_t2_normal",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -13222715
+            }
+          ]
+        },
+        "when": "normal"
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "good-old-times:item/backpack_t2_locked",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -13222715
+            }
+          ]
+        },
+        "when": "locked"
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "good-old-times:item/backpack_t2_receive",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -13222715
+            }
+          ]
+        },
+        "when": "receive"
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "good-old-times:item/backpack_t2_resupply",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -13222715
+            }
+          ]
+        },
+        "when": "resupply"
+      }
+    ],
+    "component": "good-old-times:backpack_mode",
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "good-old-times:item/backpack_t2_normal",
+      "tints": [
+        {
+          "type": "minecraft:constant",
+          "value": -13222715
+        }
+      ]
+    },
+    "property": "minecraft:component"
+  }
+}

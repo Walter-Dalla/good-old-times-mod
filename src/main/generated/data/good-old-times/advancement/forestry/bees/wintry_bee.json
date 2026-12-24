@@ -1,0 +1,59 @@
+{
+  "parent": "good-old-times:forestry/bees/craft_scoop",
+  "criteria": {
+    "done": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.good-old-times.forestry.bees.wintry_bee.description"
+    },
+    "icon": {
+      "components": {
+        "good-old-times:bee": {
+          "analyzed": false,
+          "genome": [
+            "wintry",
+            "wintry",
+            "speed_slower",
+            "speed_slower",
+            "lifespan_short",
+            "lifespan_short",
+            "fertility_maximum",
+            "fertility_maximum",
+            "tolerance_up_1",
+            "tolerance_up_1",
+            "bool_false",
+            "bool_false",
+            "tolerance_none",
+            "tolerance_none",
+            "bool_false",
+            "bool_false",
+            "bool_false",
+            "bool_false",
+            "flowers_snow",
+            "flowers_snow",
+            "flowering_slowest",
+            "flowering_slowest",
+            "territory_default",
+            "territory_default",
+            "effect_glacial",
+            "effect_glacial"
+          ],
+          "health": 30
+        }
+      },
+      "id": "good-old-times:bee_queen"
+    },
+    "title": {
+      "translate": "advancements.good-old-times.forestry.bees.wintry_bee.title"
+    }
+  },
+  "requirements": [
+    [
+      "done"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

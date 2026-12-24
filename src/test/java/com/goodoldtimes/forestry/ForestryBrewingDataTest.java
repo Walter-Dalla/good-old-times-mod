@@ -59,9 +59,9 @@ class ForestryBrewingDataTest {
 				counts.merge(ForestryDataTest.read(file).get("type").getAsString(), 1, Integer::sum);
 			}
 		}
-		assertEquals(18, counts.get(NS + "forestry_fermenter"));
+		assertEquals(25, counts.get(NS + "forestry_fermenter"));
 		assertEquals(1, counts.get(NS + "forestry_still"));
-		assertEquals(12, counts.get(NS + "forestry_squeezer"));
+		assertEquals(36, counts.get(NS + "forestry_squeezer"));
 	}
 
 	/** Every resource with every liquid: its value, and the liquid's modifier. */
@@ -72,7 +72,9 @@ class ForestryBrewingDataTest {
 			"wheat, minecraft:wheat, 100",
 			"sugar_cane, minecraft:sugar_cane, 200",
 			"brown_mushroom, minecraft:brown_mushroom, 200",
-			"red_mushroom, minecraft:red_mushroom, 200"})
+			"red_mushroom, minecraft:red_mushroom, 200",
+			"plantball, good-old-times:plantball, 400",
+			"compressed_plants, good-old-times:compressed_plants, 500"})
 	void fermenterRecipes(String name, String ingredient, int value) throws IOException {
 		Map<String, String> liquids = Map.of("minecraft:water", "1.0", NS + "apple_juice", "1.5", NS + "honey", "1.5");
 		for (Map.Entry<String, String> liquid : liquids.entrySet()) {
@@ -105,7 +107,9 @@ class ForestryBrewingDataTest {
 			"forestry_can_lava, good-old-times:forestry_can_lava, minecraft:lava, 1000, good-old-times:tin_ingot, 5",
 			"forestry_can_seed_oil, good-old-times:forestry_can_seed_oil, good-old-times:seed_oil, 1000, good-old-times:tin_ingot, 5",
 			"forestry_can_honey, good-old-times:forestry_can_honey, good-old-times:honey, 1000, good-old-times:tin_ingot, 5",
-			"forestry_can_juice, good-old-times:forestry_can_juice, good-old-times:apple_juice, 1000, good-old-times:tin_ingot, 5"})
+			"forestry_can_juice, good-old-times:forestry_can_juice, good-old-times:apple_juice, 1000, good-old-times:tin_ingot, 5",
+			"water_cell, good-old-times:water_cell, minecraft:water, 1000, good-old-times:tin_ingot, 5",
+			"lava_cell, good-old-times:lava_cell, minecraft:lava, 1000, good-old-times:tin_ingot, 5"})
 	void squeezerRecipes(String name, String ingredient, String fluid, int amount, String remnant, int chance) throws IOException {
 		String left = remnant == null ? "" : ",\"remnant\":{\"id\":\"" + remnant + "\"},\"chance\":" + chance;
 		assertEquals(JsonParser.parseString("""

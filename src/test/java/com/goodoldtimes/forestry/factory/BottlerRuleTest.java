@@ -19,7 +19,7 @@ class BottlerRuleTest {
 
 	/** Containers {@link LiquidContainers} does not list. */
 	private static final String WATER_CELL = "test:water_cell";
-	private static final String MEAD_CELL = "test:mead_cell";
+	private static final String BRINE_CELL = "test:brine_cell";
 
 	/** Three slots; a filled bucket does not stack. */
 	static final class FakeHost implements BottlerRule.Host {
@@ -64,7 +64,7 @@ class BottlerRuleTest {
 			if (row != null) {
 				return row.fluid();
 			}
-			return WATER_CELL.equals(items[slot]) ? WATER : MEAD_CELL.equals(items[slot]) ? "good-old-times:mead" : null;
+			return WATER_CELL.equals(items[slot]) ? WATER : BRINE_CELL.equals(items[slot]) ? "test:brine" : null;
 		}
 
 		@Override
@@ -249,6 +249,48 @@ class BottlerRuleTest {
 		}
 	}
 
+	// PluginIC2: 2000 biofuel and twenty steps, where every other container takes 1000 and five
+	@Test
+	void fillsAFuelCanInTwentySteps() {
+		rule.fill("good-old-times:biofuel", 3999, true);
+		host.put(0, "good-old-times:fuel_can", 2);
+		for (int i = 1; i <= 19; i++) {
+			assertTrue(step());
+			assertState(3999, 2, 0, 20 - i, 20, null);
+		}
+		assertTrue(step());
+		assertEquals("good-old-times:filled_fuel_can", host.items[1]);
+		assertState(1999, 1, 1, 0, 0, null);
+		assertFalse(step());
+	}
+
+	@Test
+	void aFuelCanUnderWayGoesOnAfterARestore() {
+		rule.fill("good-old-times:biofuel", 2000, true);
+		host.put(0, "good-old-times:fuel_can", 1);
+		for (int i = 1; i <= 10; i++) {
+			assertTrue(step());
+		}
+		BottlerRule back = new BottlerRule(host);
+		back.restore(rule.tank().fluid(), rule.tank().amount(), rule.filling(), rule.fillingTime(), rule.fillingTotalTime(), rule.pendingProduct());
+		for (int i = 1; i <= 10; i++) {
+			assertNull(host.items[1]);
+			back.update();
+			assertEquals(11 - i, back.fillingTime());
+			assertTrue(back.work());
+		}
+		assertEquals("good-old-times:filled_fuel_can", host.items[1]);
+		assertEquals(0, back.tank().amount());
+	}
+
+	@Test
+	void aFilledFuelCanIsNotPoured() {
+		host.put(2, "good-old-times:filled_fuel_can", 1);
+		rule.update();
+		assertEquals(0, rule.tank().amount());
+		assertEquals("good-old-times:filled_fuel_can", host.items[2]);
+	}
+
 	@Test
 	void theInputSlotKeepsWhatDoesNotFit() {
 		rule.fill(WATER, 9001, true);
@@ -267,10 +309,10 @@ class BottlerRuleTest {
 	@Test
 	void aContainerOutsideTheTablePoursOnlyALiquidOfTheTable() {
 		assertNull(LiquidContainers.byFilled(WATER_CELL));
-		host.put(2, MEAD_CELL, 1);
+		host.put(2, BRINE_CELL, 1);
 		rule.update();
 		assertEquals(0, rule.tank().amount());
-		assertEquals(MEAD_CELL, host.items[2]);
+		assertEquals(BRINE_CELL, host.items[2]);
 		host.put(2, WATER_CELL, 2);
 		rule.update();
 		assertEquals(1000, rule.tank().amount());
@@ -289,7 +331,7 @@ class BottlerRuleTest {
 	// MachineBottler.fill
 	@Test
 	void pipesFillWithAnyLiquidOfTheTable() {
-		assertEquals(0, rule.fill("good-old-times:mead", 100, true));
+		assertEquals(0, rule.fill("test:brine", 100, true));
 		assertEquals(100, rule.fill("good-old-times:milk", 100, false));
 		assertEquals(0, rule.tank().amount());
 		assertEquals(9995, rule.fill(WATER, 9995, true));

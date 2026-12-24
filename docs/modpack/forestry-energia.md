@@ -185,7 +185,7 @@ Diferença: a automação do original seguia a regra dos canos (combustível ent
 
 Diferença: cada compartimento do motor a turfa, do motor a biogás e do gerador só aceita o que a máquina usa ali, também pela mão e pelo shift-clique, e os de resíduo não aceitam nada. No original a mão punha qualquer item, e só os canos eram filtrados (decisão D1 do dono do projeto, 2026-12-22). Um item que já estava no compartimento num mundo salvo antes fica lá até ser tirado.
 
-Diferença: qualquer item que guarda um líquido da máquina abastece o motor a biogás e o gerador, não só os recipientes da tabela do Forestry (decisão D4 do dono do projeto, 2026-12-22). A tabela continua valendo para os itens dela: a garrafa de água vale um balde, a lata e a cápsula se perdem. As células de água e de lava do IndustrialCraft 2 ainda não estão na tabela: por enquanto devolvem a célula vazia, enquanto o original as gastava como a lata; as linhas da tabela, e com elas a engarrafadora, vêm na execução `forestry-finish`.
+Diferença: qualquer item que guarda um líquido da máquina abastece o motor a biogás e o gerador, não só os recipientes da tabela do Forestry (decisão D4 do dono do projeto, 2026-12-22). A tabela continua valendo para os itens dela: a garrafa de água vale um balde, a lata e a cápsula se perdem. As células de água e de lava do IndustrialCraft 2 também estão nela e são gastas como a lata, como no original (`forestry-integracoes.md`).
 
 Diferença: canos e funis põem recipientes cheios no motor a biogás, em todas as faces menos a da frente, mas só os líquidos que o motor usa. O original aceitava pelos canos qualquer recipiente com líquido, mesmo de um que o motor não usa, e o espaço entupia (decisão D20 do dono do projeto, 2026-12-22).
 
@@ -197,8 +197,8 @@ Plantas: os motores não têm regra de planta própria; o construtor do BuildCra
 
 Diferença: o original esquecia, ao carregar o mundo, a energia e o progresso do pistão (escrevia com um nome e lia com outro); aqui os dois são salvos e restaurados (decisão do dono do projeto, 2026-12-13).
 
-## Adiado
+## Feito na forestry-finish
 
-- **Solo de pântano × 8 com a célula de água do IndustrialCraft 2:** parte 5, execução `forestry-finish` (integrações).
-- **Receita da turfa betuminosa (com própolis) e cinzas vindas das abelhas:** parte 4, execução `forestry-finish`.
-- **Gatilho de combustível baixo (25 %) dos motores para as portas lógicas do BuildCraft, caixotes, listas das mochilas, conquistas e descrições dos itens:** parte 5, execução `forestry-finish`.
+- **Solo de pântano × 8 com a célula de água do IndustrialCraft 2:** `forestry-integracoes.md`.
+- **Receita da turfa betuminosa (com própolis) e cinzas vindas das abelhas:** `forestry-produtos.md` § Bancada e `forestry-abelhas.md`.
+- **Gatilho de combustível baixo (25 %) para as portas lógicas do BuildCraft**, que só o motor a turfa oferece: `buildcraft-portoes.md` § Gatilhos do Forestry. **Caixas, mochilas e conquistas:** `forestry-caixas.md`, `forestry-mochilas.md` e `forestry-apicultor.md`.

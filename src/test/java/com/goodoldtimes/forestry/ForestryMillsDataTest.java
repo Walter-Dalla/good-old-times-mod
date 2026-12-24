@@ -9,6 +9,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -167,10 +168,10 @@ class ForestryMillsDataTest {
 				NS + "netherwart_farm", NS + "rubber_plantation"), Set.copyOf(planters));
 	}
 
-	/** The rainmaker, the catalyst and the two charges need parts of Forestry that do not exist yet. */
+	/** Some recipe makes the rainmaker, the catalyst and each of the two charges. */
 	@Test
-	void noRecipeMakesTheDeferredFour() throws IOException {
-		Set<String> deferred = Set.of(NS + "rainmaker", NS + "catalyst", NS + "iodine_charge", NS + "dissipation_charge");
+	void recipesMakeTheRainmakerItsChargesAndTheCatalyst() throws IOException {
+		Set<String> missing = new HashSet<>(Set.of(NS + "rainmaker", NS + "catalyst", NS + "iodine_charge", NS + "dissipation_charge"));
 		List<Path> recipes;
 		try (Stream<Path> files = Files.walk(DATA.resolve("recipe"))) {
 			recipes = files.filter(file -> file.toString().endsWith(".json")).toList();
@@ -182,8 +183,9 @@ class ForestryMillsDataTest {
 				continue;
 			}
 			String made = result.isJsonObject() ? strings(onlyId(result.getAsJsonObject())).get("id") : result.getAsString();
-			assertFalse(made != null && deferred.contains(made), file.toString());
+			missing.remove(made);
 		}
+		assertEquals(Set.of(), missing);
 	}
 
 	private static JsonObject onlyId(JsonObject result) {

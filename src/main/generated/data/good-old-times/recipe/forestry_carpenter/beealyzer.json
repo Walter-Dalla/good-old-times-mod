@@ -1,0 +1,20 @@
+{
+  "type": "good-old-times:forestry_carpenter",
+  "amount": 2000,
+  "fluid": "minecraft:water",
+  "key": {
+    "#": "minecraft:glass_pane",
+    "D": "minecraft:diamond",
+    "R": "minecraft:redstone",
+    "X": "#c:ingots/tin"
+  },
+  "pattern": [
+    "X#X",
+    "X#X",
+    "RDR"
+  ],
+  "result": {
+    "id": "good-old-times:beealyzer"
+  },
+  "time": 100
+}

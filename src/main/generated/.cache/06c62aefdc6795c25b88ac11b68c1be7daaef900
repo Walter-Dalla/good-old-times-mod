@@ -1,0 +1,16 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry biome tags
+f3ef2895c49e29111297e950661e5bc71a79989e data/good-old-times/tags/worldgen/biome/bee_biome/desert.json
+35133e95f1c8fdd7a1c21afcc231fc0bffefb9a8 data/good-old-times/tags/worldgen/biome/bee_biome/desert_hills.json
+a5aa82ec02a660c8d923b8dbedc9e2d74cdf7aad data/good-old-times/tags/worldgen/biome/bee_biome/forest.json
+35133e95f1c8fdd7a1c21afcc231fc0bffefb9a8 data/good-old-times/tags/worldgen/biome/bee_biome/forest_hills.json
+e986c1b86e1b4d4abe4912ecfcabc31d8d7d576e data/good-old-times/tags/worldgen/biome/bee_biome/hell.json
+135d8c35b01fe3128dfdd47ae52330fdc30b1295 data/good-old-times/tags/worldgen/biome/bee_biome/plains.json
+eeb624abed4e1ceca28482cb2f0aeb48c1c5c444 data/good-old-times/tags/worldgen/biome/bee_humidity/arid.json
+7a6207cbf7b61e7823ff557ca7e8e46deca64eab data/good-old-times/tags/worldgen/biome/bee_humidity/damp.json
+ec647db59feaeb3f7bcb1066864c5030cf8b0430 data/good-old-times/tags/worldgen/biome/bee_humidity/normal.json
+982e877237e0bc4ef57f490699e15febae1c4a99 data/good-old-times/tags/worldgen/biome/bee_temperature/cold.json
+e986c1b86e1b4d4abe4912ecfcabc31d8d7d576e data/good-old-times/tags/worldgen/biome/bee_temperature/hellish.json
+55cfe49ad1361e6b351e871898592fadaae7d9d8 data/good-old-times/tags/worldgen/biome/bee_temperature/hot.json
+3f19c08dbe9f1dcf6bd162f44af0887f01a3dc4c data/good-old-times/tags/worldgen/biome/bee_temperature/icy.json
+19907c6ed60508a79066a72116cf341864f205ab data/good-old-times/tags/worldgen/biome/bee_temperature/normal.json
+7a6207cbf7b61e7823ff557ca7e8e46deca64eab data/good-old-times/tags/worldgen/biome/bee_temperature/warm.json
