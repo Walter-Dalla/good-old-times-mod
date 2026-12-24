@@ -23,6 +23,7 @@ Termos do projeto e o nome que cada um tem no código. A coluna "Código" usa os
 | Negócio | Código | Evite / nota |
 |---|---|---|
 | EU | `docs/design/energia.md` | Energia do IndustrialCraft 2. "FE", "RF" |
+| nível do ícone (bateria) | `BatteryChargeProperty.level` | De 0 (vazia) a 4 (cheia): qual dos cinco desenhos a bateria RE, o cristal de energia e o cristal lapotron mostram conforme a carga em EU. Não é o nível 1 a 3 do item elétrico nem o "nível de carga" do EE2 |
 | pacote de energia | `docs/design/energia.md` | Quantidade de EU entregue de uma vez; o tamanho dele é a tensão |
 | tensão | `docs/design/energia.md` | Tamanho do pacote, um número. "tipo de energia", "voltagem" |
 | nível de tensão | `docs/design/energia.md` | Baixa, média, alta, extrema: só rótulo. "tier como tipo" |
