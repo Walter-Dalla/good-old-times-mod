@@ -25,7 +25,9 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.NetherWartBlock;
+import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.IntegerProperty;
@@ -171,7 +173,7 @@ public class ForestryBeeFlowGameTests {
 		apply(helper, "effect_beatific", area(), 199);
 		MobEffectInstance regeneration = player.getEffect(MobEffects.REGENERATION);
 		leave(helper, player);
-		check(helper, regeneration != null && regeneration.getDuration() == 100, "regeneration " + regeneration);
+		check(helper, regeneration != null && regeneration.getDuration() == 100 && regeneration.getAmplifier() == 1, "regeneration " + regeneration);
 		helper.succeed();
 	}
 
@@ -198,6 +200,12 @@ public class ForestryBeeFlowGameTests {
 		helper.setBlock(APIARY.above(), Blocks.AIR);
 		apply(helper, "effect_glacial", here, 199);
 		helper.assertBlockPresent(Blocks.ICE, APIARY);
+		helper.setBlock(APIARY, Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 3));
+		apply(helper, "effect_glacial", here, 199);
+		helper.assertBlockPresent(Blocks.ICE, APIARY);
+		helper.setBlock(APIARY, Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.WATERLOGGED, true));
+		apply(helper, "effect_glacial", here, 199);
+		helper.assertBlockPresent(Blocks.OAK_SLAB, APIARY);
 		helper.setBlock(APIARY, Blocks.STONE);
 		helper.succeed();
 	}

@@ -50,6 +50,8 @@ public final class EffectRule {
 
 	public static final int MONSTER_DAMAGE = 2;
 	public static final int REGENERATION_TICKS = 100;
+	/** Level II: it heals every 25 ticks, as level I did in 1.2.5; today's level I takes 50. */
+	public static final int REGENERATION_AMPLIFIER = 1;
 	public static final int EXPERIENCE = 2;
 	/** The spots a glacial bee tries each time; each may freeze. */
 	public static final int FREEZE_TRIES = 10;

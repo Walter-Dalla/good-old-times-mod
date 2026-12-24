@@ -206,7 +206,7 @@ O apiário chama o efeito em todo tick de trabalho (`apiculture/MachineApiary.ja
 | `effect_aggressive` | 40 | 4 de dano a tudo o que vive, com a armadura 3, 2, 1 ou 0 | `Aggressive.java:20`, `41-59` |
 | `effect_heroic` | 40 | 2 de dano aos monstros | `Heroic.java:18`, `39-41` |
 | `effect_misanthrope` | 20 | o dano da agressiva, só aos jogadores | `Misanthrope.java:19`, `40-53` |
-| `effect_beatific` | 200 | Regeneração por 100 ticks, aos jogadores | `Beatific.java:19`, `40-42` |
+| `effect_beatific` | 200 | Regeneração por 100 ticks, que cura 4 de vida, aos jogadores | `Beatific.java:19`, `40-42` |
 | `effect_miasmic` | 50 | 5% de chance por jogador: veneno por 2000 ticks, com a armadura 1400, 800, 400 ou nada | `Miasmic.java:23`, `15`, `44-58` |
 | `effect_exploration` | 40 | 2 de experiência a cada jogador | `Exploration.java:17`, `38-40` |
 | `effect_glacial` | 200 | congela a água | `Glacial.java:17`, `31-55` |
@@ -232,7 +232,9 @@ As linhas são `Ignition.java:14-15` e `50-67` e `Creeper.java:12-13` e `60-77`.
 
 **Dano:** é o genérico do jogo, que ignora a armadura comum tanto na 1.2.5 (`DamageSource.java:19`) quanto hoje (`minecraft:generic`, na tag `bypasses_armor`).
 
-**Glacial:** 10 lugares ao acaso na área, e cada um que servir congela (`Glacial.java:47-53`). Serve a água parada (a fonte) com ar em cima. Nada congela se o bioma **do apiário** é morno, quente ou infernal (`31-41`).
+**Beatífica:** o ícone mostra Regeneração **II**. O original dá o nível I, que na 1.2.5 curava 1 de vida a cada 25 ticks (`StatusEffect.java:114-117`, na 1.2.5): 4 em 100 ticks. O nível I de hoje cura a cada 50, só 2; é o II que cura a cada 25.
+
+**Glacial:** 10 lugares ao acaso na área, e cada um que servir congela (`Glacial.java:47-53`). Serve o bloco de água de qualquer nível, a fonte ou a corrente, com ar em cima: o original só olha o id da água assentada (`52`), e na 1.2.5 a corrente que para de se mover fica com esse id (`FlowingLiquidBlock.java:19`). Um bloco apenas alagado (*waterlogged*) não congela. Nada congela se o bioma **do apiário** é morno, quente ou infernal (`31-41`).
 
 **Radioativa:** até 20 lugares ao acaso, e o primeiro bloco que não é ar some, um por vez (`Radioactive.java:62-74`).
 
@@ -250,5 +252,6 @@ São decisões do dono de 2026-12-22, menos a dos biomas das mutações, que é 
 - **Biomas novos:** os que não existiam na 1.2.5 recebem o clima mais próximo. No original, bioma fora da lista ficava sem abelhas.
 - **Biomas das mutações:** contam os que hoje são o mesmo bioma da 1.2.5 ou uma variedade dele. Nether: os cinco. Floresta: a comum, a de flores, a de bétulas (comum e antiga), a salpicada (`dappled_forest`), a escura e o jardim pálido. Deserto: só o deserto. Planície: a comum e a de girassóis. As colinas da floresta e do deserto não existem mais, e nenhum bioma responde por elas. Ficam de fora, entre outros, a floresta de ventania (`windswept_forest`), o prado (`meadow`), a cerejeira (`cherry_grove`) e a planície nevada (`snowy_plains`).
 - **Flores novas:** a flor comum aceita todas as flores pequenas do jogo atual, mas as abelhas continuam plantando só papoula e dente-de-leão. No original, só essas duas serviam.
+- **Regeneração da abelha beatífica:** aparece como nível II, para curar o mesmo que o nível I da 1.2.5.
 - **Rocha-mãe e radiação:** a abelha radioativa não apaga blocos que não se quebram. No original, apaga (`AlleleEffectRadioactive.java:66-71`).
 - **Céu do Nether:** conta sempre como aberto. No original, um bloco opaco posto acima do apiário depois do terreno (pedra luminosa, fortaleza, teto do jogador) parava as abelhas.

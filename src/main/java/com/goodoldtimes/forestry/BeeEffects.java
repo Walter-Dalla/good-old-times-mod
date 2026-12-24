@@ -62,7 +62,7 @@ public final class BeeEffects {
 				case HURT_PLAYERS -> hurt(effect, Player.class, area);
 				case REGENERATE -> {
 					for (Player player : within(Player.class, area)) {
-						player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, EffectRule.REGENERATION_TICKS));
+						player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, EffectRule.REGENERATION_TICKS, EffectRule.REGENERATION_AMPLIFIER));
 					}
 				}
 				case POISON -> {
@@ -121,13 +121,14 @@ public final class BeeEffects {
 			level.playSound(null, apiary.getX(), apiary.getY(), apiary.getZ(), SoundEvents.CREEPER_HURT, SoundSource.BLOCKS, 4.0F, pitch);
 		}
 
+		/** Flowing water freezes too; a block that only holds water does not. */
 		private void freeze(int[] area) {
 			if (!EffectRule.freezesAt(temperature(level.getBiome(apiary)))) {
 				return;
 			}
 			for (int i = 0; i < EffectRule.FREEZE_TRIES; i++) {
 				BlockPos pos = BeeFlowers.at(apiary, FlowerRule.randomSpot(area, rolls));
-				if (level.hasChunkAt(pos) && freezes(level.getBlockState(pos)) && level.isEmptyBlock(pos.above())) {
+				if (level.hasChunkAt(pos) && level.getBlockState(pos).is(Blocks.WATER) && level.isEmptyBlock(pos.above())) {
 					level.setBlockAndUpdate(pos, Blocks.ICE.defaultBlockState());
 				}
 			}
@@ -150,10 +151,6 @@ public final class BeeEffects {
 				return;
 			}
 		}
-	}
-
-	private static boolean freezes(BlockState state) {
-		return state.is(Blocks.WATER) && state.getFluidState().isSource();
 	}
 
 	/** The apiarist's armour a player wears, 0 to 4 pieces; nobody else is protected by it. */

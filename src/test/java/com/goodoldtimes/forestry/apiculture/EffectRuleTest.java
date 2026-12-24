@@ -194,6 +194,7 @@ class EffectRuleTest {
 	@Test
 	void theOtherNumbers() {
 		assertEquals(100, EffectRule.REGENERATION_TICKS);
+		assertEquals(1, EffectRule.REGENERATION_AMPLIFIER);
 		assertEquals(2, EffectRule.EXPERIENCE);
 		assertEquals(10, EffectRule.FREEZE_TRIES);
 		assertEquals(20, EffectRule.DESTROY_TRIES);
