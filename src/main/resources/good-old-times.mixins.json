@@ -11,7 +11,8 @@
 		"CreatureInteractMixin",
 		"ItemOnCreatureMixin",
 		"ItemEntityPickupMixin",
-		"FallBootsCriticalMixin"
+		"FallBootsCriticalMixin",
+		"SaberWeaknessMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
