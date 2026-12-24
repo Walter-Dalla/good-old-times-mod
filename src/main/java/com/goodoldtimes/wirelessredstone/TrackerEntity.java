@@ -7,6 +7,7 @@ import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.wirelessredstone.ether.Ether;
+import com.goodoldtimes.wirelessredstone.ether.FrequencyRule;
 import com.goodoldtimes.wirelessredstone.ether.TrackerRule;
 import com.goodoldtimes.wirelessredstone.ether.TrackerRule.Harm;
 import com.goodoldtimes.wirelessredstone.ether.TrackerRule.Hold;
@@ -14,6 +15,7 @@ import com.goodoldtimes.wirelessredstone.ether.TrackerRule.State;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -35,6 +37,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.piston.PistonMovingBlockEntity;
+import net.minecraft.world.level.entity.EntityTypeTest;
+import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
@@ -44,6 +48,10 @@ import net.minecraft.world.phys.Vec3;
  * The tracker in the world ({@code docs/modpack/wireless-redstone.md}, section "Rastreador e REP no mundo"):
  * it flies, holds on to what it touches and transmits its frequency wherever it goes. When it does
  * each thing is in {@link TrackerRule}; this class is the movement, the contact and the ether.
+ *
+ * <p>Saved: {@code frequency}, {@code item}, {@code clock} and, while it has a target, {@code target} (its
+ * UUID), {@code offset} (from the middle of the target, in blocks) and {@code offset_yaw} (the turn of the
+ * target's body the offset was taken at). With no {@code target} it is loose: there is no other mark of it.
  */
 public class TrackerEntity extends Entity {
 	private static final EntityDataAccessor<Integer> FREQUENCY = SynchedEntityData.defineId(TrackerEntity.class, EntityDataSerializers.INT);
@@ -67,6 +75,13 @@ public class TrackerEntity extends Entity {
 	private static final double STEP = 0.05;
 	/** How far around it looks for something to hold on to. */
 	private static final double SEARCH = 10.0;
+
+	private static final String FREQUENCY_TAG = "frequency";
+	private static final String TARGET_TAG = "target";
+	private static final String ITEM_TAG = "item";
+	private static final String CLOCK_TAG = "clock";
+	private static final String OFFSET_TAG = "offset";
+	private static final String OFFSET_YAW_TAG = "offset_yaw";
 
 	private State state = State.THROWN;
 	/** The target as last seen, also after it left; null before it is found. */
@@ -166,9 +181,28 @@ public class TrackerEntity extends Entity {
 		transmit(level, state.transmits(isTargetPresent));
 	}
 
+	/** Takes to {@code target} the trackers of {@code origin}, the level it left, that hold on to it. */
+	static void bringTo(ServerLevel origin, Entity target) {
+		if (target.level() instanceof ServerLevel level && level != origin) {
+			for (TrackerEntity tracker : origin.getEntities(EntityTypeTest.forExactClass(TrackerEntity.class),
+					tracker -> tracker.state.isTarget(target.getUUID()))) {
+				tracker.changeLevel(level, target);
+			}
+		}
+	}
+
+	private void changeLevel(ServerLevel level, Entity target) {
+		teleport(new TeleportTransition(level, place(target), Vec3.ZERO, getYRot(), getXRot(), TeleportTransition.DO_NOTHING));
+	}
+
 	/** One tick on its target; returns whether the target is there. */
 	private boolean follow(ServerLevel level) {
-		Entity target = level.getEntity(state.target());
+		Entity target = level.getEntityInAnyDimension(state.target());
+		// It changed dimension while this tracker was not loaded.
+		if (target != null && target.level() instanceof ServerLevel there && there != level) {
+			changeLevel(there, target);
+			return true;
+		}
 		boolean isPresent = target != null;
 		if (isPresent) {
 			holder = target;
@@ -313,6 +347,16 @@ public class TrackerEntity extends Entity {
 		}
 	}
 
+	/** The one that comes out in another dimension goes on transmitting: the frequency does not blink. */
+	@Override
+	public void restoreFrom(Entity old) {
+		super.restoreFrom(old);
+		if (old instanceof TrackerEntity tracker) {
+			isTransmitting = tracker.isTransmitting;
+			tracker.isTransmitting = false;
+		}
+	}
+
 	@Override
 	public void onRemoval(RemovalReason reason) {
 		if (level() instanceof ServerLevel level) {
@@ -387,9 +431,23 @@ public class TrackerEntity extends Entity {
 
 	@Override
 	protected void addAdditionalSaveData(ValueOutput output) {
+		output.putInt(FREQUENCY_TAG, frequency());
+		output.putBoolean(ITEM_TAG, state.item());
+		output.putInt(CLOCK_TAG, state.clock());
+		if (state.isAttached()) {
+			output.store(TARGET_TAG, UUIDUtil.CODEC, state.target());
+			output.store(OFFSET_TAG, Vec3.CODEC, new Vec3(entityData.get(OFFSET)));
+			output.putFloat(OFFSET_YAW_TAG, entityData.get(OFFSET_YAW));
+		}
 	}
 
 	@Override
 	protected void readAdditionalSaveData(ValueInput input) {
+		int frequency = input.getIntOr(FREQUENCY_TAG, Ether.NO_FREQUENCY);
+		entityData.set(FREQUENCY, FrequencyRule.isSettable(frequency) ? frequency : Ether.NO_FREQUENCY);
+		setState(new State(input.read(TARGET_TAG, UUIDUtil.CODEC).orElse(null), input.getBooleanOr(ITEM_TAG, false),
+				input.getIntOr(CLOCK_TAG, State.THROWN.clock())));
+		entityData.set(OFFSET, input.read(OFFSET_TAG, Vec3.CODEC).orElse(Vec3.ZERO).toVector3f());
+		entityData.set(OFFSET_YAW, input.getFloatOr(OFFSET_YAW_TAG, 0.0F));
 	}
 }

@@ -246,3 +246,19 @@ Efeitos de `WA/RenderTracker.java`, todos desenhados por `TrackerRenderer` com a
 - o item na mão, no chão e no inventário é o mesmo desenho, nas três posições do original, e a pérola se move também no inventário (`:145-163`).
 
 Não desenhado: nada. Diferente do original: o giro com o corpo do alvo é suavizado entre um tique e outro; na mão e no inventário a luz é a do jogo atual.
+
+### Troca de dimensão e gravação do rastreador
+
+- **Dimensão (decisão do dono, WA4).** O rastreador vai com o alvo no mesmo momento, e a frequência não pisca. Vale para bicho, jogador e para o jogador que renasce ou sai do End. Um rastreador que não estava carregado nessa hora vai quando voltar a andar.
+- **Recarregar (WA4).** Ele volta grudado no mesmo alvo, no mesmo lugar do corpo, e transmite assim que o alvo está no mundo.
+
+| Chave nossa | No original (`WA/EntityTracker.java:337-349`, `:362-378`) | Conteúdo |
+|---|---|---|
+| `frequency` | `freq` | 0 a 5000; fora disso vira 0 |
+| `target` | `player`, o nome, só com jogador; `attached`, sim ou não | UUID do alvo, jogador ou bicho; sem ela, está solto |
+| `item` | `item` | se pode ser recolhido |
+| `clock` | `attachCount` | o relógio de `TrackerRule`, em tiques |
+| `offset` | `attachedX`, `attachedY`, `attachedZ`, só com jogador | do meio do alvo ao rastreador, em blocos |
+| `offset_yaw` | `attachedYaw`, só com jogador | o giro do corpo do alvo quando `offset` foi medido |
+
+No original, com o rastreador grudado, `attachCount` era gravado e não servia para nada: a leitura punha 5 no lugar (`:375-377`). Com um bicho, só ficava `attached`, sem dizer em quem. Por isso não há aqui um "grudado" gravado à parte.

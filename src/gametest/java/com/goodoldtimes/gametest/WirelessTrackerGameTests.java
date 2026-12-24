@@ -4,6 +4,7 @@ import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 import static com.goodoldtimes.gametest.WirelessTestKit.frequencyIs;
 
 import java.util.List;
+import java.util.Objects;
 
 import com.goodoldtimes.wirelessredstone.TrackerEntity;
 import com.goodoldtimes.wirelessredstone.WirelessEntities;
@@ -16,14 +17,24 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.portal.TeleportTransition;
+import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.level.storage.TagValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -37,7 +48,7 @@ public class WirelessTrackerGameTests {
 	}
 
 	/** The throw of a player: it leaves the hand, reaches the pig and transmits from it. */
-	@GameTest
+	@GameTest(maxTicks = 60)
 	public void thrownAtAPigItHoldsOnAndTransmits(GameTestHelper helper) {
 		int frequency = 4600;
 		floor(helper);
@@ -60,7 +71,7 @@ public class WirelessTrackerGameTests {
 	}
 
 	/** Loose it transmits from its first tick; the fire it falls into makes it an item, that still transmits. */
-	@GameTest
+	@GameTest(maxTicks = 60)
 	public void aLooseTrackerTransmits(GameTestHelper helper) {
 		int frequency = 4601;
 		BlockPos fire = new BlockPos(4, 2, 4);
@@ -82,7 +93,7 @@ public class WirelessTrackerGameTests {
 	}
 
 	/** The contact is looked for along the move of the tick before. */
-	@GameTest
+	@GameTest(maxTicks = 60)
 	public void itAttachesOneTickAfterTouching(GameTestHelper helper) {
 		floor(helper);
 		Mob pig = pig(helper);
@@ -96,7 +107,7 @@ public class WirelessTrackerGameTests {
 				.thenSucceed();
 	}
 
-	@GameTest
+	@GameTest(maxTicks = 60)
 	public void aBurningPigDropsIt(GameTestHelper helper) {
 		int frequency = 4603;
 		floor(helper);
@@ -136,7 +147,7 @@ public class WirelessTrackerGameTests {
 				.thenSucceed();
 	}
 
-	@GameTest
+	@GameTest(maxTicks = 60)
 	public void itDisappearsAfterSixThousandLooseTicks(GameTestHelper helper) {
 		int frequency = 4605;
 		floor(helper);
@@ -177,6 +188,135 @@ public class WirelessTrackerGameTests {
 		ItemStack stack = player.getInventory().getItem(0);
 		check(helper, stack.is(WirelessEntities.WIRELESS_TRACKER) && WirelessFrequency.of(stack) == frequency, "the player got " + stack);
 		helper.succeed();
+	}
+
+	/** As after the world is closed on it: the one read back holds on to the same pig, at the same place, and transmits. */
+	@GameTest(maxTicks = 60)
+	public void aSavedTrackerIsStillAttached(GameTestHelper helper) {
+		int frequency = 4607;
+		floor(helper);
+		Mob pig = pig(helper);
+		TrackerEntity tracker = launch(helper, new Vec3(3.9, 2.6, 4.5), new Vec3(0.3, 0.0, 0.0), frequency);
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, tracker.attachedTo() != null, "it did not hold on"))
+				.thenExecuteAfter(1, () -> {
+					Vec3 place = tracker.position();
+					State state = tracker.state();
+					TrackerEntity read = reloaded(helper, tracker);
+					frequencyIs(helper, frequency, false);
+					check(helper, read.state().equals(state), "saved as " + state + ", read as " + read.state());
+					helper.runAfterDelay(2, () -> {
+						check(helper, pig.getUUID().equals(read.attachedTo()), "the one read back is loose");
+						check(helper, read.position().closerThan(place, 0.01), "it moved from " + place + " to " + read.position());
+						frequencyIs(helper, frequency, true);
+						helper.succeed();
+					});
+				});
+	}
+
+	/** The target is not in the world: the tracker is silent, its clock stands, and it stays; when the target comes it holds on. */
+	@GameTest(maxTicks = 60)
+	public void whileItsTargetIsAwayItWaitsInSilence(GameTestHelper helper) {
+		int frequency = 4608;
+		floor(helper);
+		Mob pig = pig(helper);
+		CompoundTag savedPig = saved(helper, pig);
+		TrackerEntity tracker = launch(helper, new Vec3(3.9, 2.6, 4.5), new Vec3(0.3, 0.0, 0.0), frequency);
+		State[] waiting = new State[1];
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, tracker.attachedTo() != null, "it did not hold on"))
+				.thenExecute(() -> pig.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK))
+				.thenExecuteAfter(2, () -> {
+					waiting[0] = tracker.state();
+					frequencyIs(helper, frequency, false);
+				})
+				.thenExecuteAfter(10, () -> {
+					check(helper, tracker.isAlive(), "it did not wait");
+					check(helper, tracker.state().equals(waiting[0]), "it went from " + waiting[0] + " to " + tracker.state());
+					frequencyIs(helper, frequency, false);
+					Mob back = Objects.requireNonNull(EntityTypes.PIG.create(helper.getLevel(), EntitySpawnReason.LOAD));
+					back.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), savedPig));
+					check(helper, helper.getLevel().addFreshEntity(back) && back.getUUID().equals(pig.getUUID()), "the pig did not come back: " + back + " for " + pig);
+				})
+				.thenExecuteAfter(2, () -> {
+					check(helper, pig.getUUID().equals(tracker.attachedTo()), "it let go");
+					frequencyIs(helper, frequency, true);
+				}).thenSucceed();
+	}
+
+	/** A player who dies is waited for where they fell, and followed again once back. */
+	@GameTest(maxTicks = 60)
+	public void itWaitsForAPlayerWhoDied(GameTestHelper helper) {
+		int frequency = 4609;
+		floor(helper);
+		ServerPlayer player = thrower(helper);
+		TrackerEntity tracker = launch(helper, new Vec3(1.5, 2.8, 4.5), Vec3.ZERO, frequency);
+		tracker.setState(READY);
+		ServerPlayer[] back = {player};
+		helper.runBeforeTestEnd(() -> helper.getLevel().getServer().getPlayerList().remove(back[0]));
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, player.getUUID().equals(tracker.attachedTo()), "it did not hold on"))
+				.thenExecute(() -> player.remove(Entity.RemovalReason.KILLED))
+				.thenExecuteAfter(3, () -> {
+					check(helper, player.getUUID().equals(tracker.attachedTo()), "it let go of a player who died");
+					frequencyIs(helper, frequency, false);
+					back[0] = helper.getLevel().getServer().getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
+					back[0].setNoGravity(true);
+					back[0].snapTo(helper.absoluteVec(new Vec3(4.5, 2.0, 4.5)));
+				})
+				.thenExecuteAfter(2, () -> {
+					check(helper, tracker.distanceTo(back[0]) < 2.0F, "it stayed where the player died");
+					frequencyIs(helper, frequency, true);
+				}).thenSucceed();
+	}
+
+	/** It comes out beside the pig in the same tick, and the frequency is on all the way. */
+	@GameTest(maxTicks = 60)
+	public void theTrackerFollowsItsTargetToTheNether(GameTestHelper helper) {
+		int frequency = 4610;
+		ServerLevel nether = Objects.requireNonNull(helper.getLevel().getServer().getLevel(Level.NETHER));
+		Vec3 there = new Vec3(4600.5, 100.0, 4600.5);
+		ChunkPos chunk = ChunkPos.containing(BlockPos.containing(there));
+		nether.setChunkForced(chunk.x(), chunk.z(), true);
+		helper.runBeforeTestEnd(() -> nether.setChunkForced(chunk.x(), chunk.z(), false));
+		floor(helper);
+		Mob pig = pig(helper);
+		TrackerEntity tracker = launch(helper, new Vec3(3.9, 2.6, 4.5), new Vec3(0.3, 0.0, 0.0), frequency);
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, tracker.attachedTo() != null, "it did not hold on"))
+				.thenExecuteAfter(1, () -> {
+					Entity moved = Objects.requireNonNull(pig.teleport(new TeleportTransition(nether, there, Vec3.ZERO, 0.0F, 0.0F, TeleportTransition.DO_NOTHING)));
+					helper.runBeforeTestEnd(moved::discard);
+					check(helper, tracker.isRemoved(), "the tracker stayed behind");
+					frequencyIs(helper, frequency, true);
+				})
+				.thenWaitUntil(() -> check(helper, nether.getEntity(tracker.getUUID()) != null, "the tracker is not in the Nether"))
+				.thenExecute(() -> {
+					TrackerEntity followed = (TrackerEntity) Objects.requireNonNull(nether.getEntity(tracker.getUUID()));
+					helper.runBeforeTestEnd(followed::discard);
+					check(helper, pig.getUUID().equals(followed.attachedTo()), "it let go on the way");
+					check(helper, followed.position().closerThan(there, 2.0), "it is at " + followed.position());
+					frequencyIs(helper, frequency, true);
+				})
+				.thenExecuteAfter(3, () -> frequencyIs(helper, frequency, true))
+				.thenSucceed();
+	}
+
+	private static CompoundTag saved(GameTestHelper helper, Entity entity) {
+		TagValueOutput output = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
+		entity.saveWithoutId(output);
+		return output.buildResult();
+	}
+
+	/** The tracker leaves the world as its chunk does, and another is read from what it saved. */
+	private static TrackerEntity reloaded(GameTestHelper helper, TrackerEntity tracker) {
+		CompoundTag tag = saved(helper, tracker);
+		tracker.remove(Entity.RemovalReason.UNLOADED_TO_CHUNK);
+		TrackerEntity read = new TrackerEntity(WirelessEntities.TRACKER, helper.getLevel());
+		read.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), tag));
+		helper.getLevel().addFreshEntity(read);
+		helper.runBeforeTestEnd(read::discard);
+		return read;
 	}
 
 	private static void floor(GameTestHelper helper) {
