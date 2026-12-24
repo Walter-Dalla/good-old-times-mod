@@ -1,0 +1,71 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "cases": [
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "good-old-times:item/backpack_apiarist_normal",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -3894723
+            }
+          ]
+        },
+        "when": "normal"
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "good-old-times:item/backpack_apiarist_locked",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -3894723
+            }
+          ]
+        },
+        "when": "locked"
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "good-old-times:item/backpack_apiarist_receive",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -3894723
+            }
+          ]
+        },
+        "when": "receive"
+      },
+      {
+        "model": {
+          "type": "minecraft:model",
+          "model": "good-old-times:item/backpack_apiarist_resupply",
+          "tints": [
+            {
+              "type": "minecraft:constant",
+              "value": -3894723
+            }
+          ]
+        },
+        "when": "resupply"
+      }
+    ],
+    "component": "good-old-times:backpack_mode",
+    "fallback": {
+      "type": "minecraft:model",
+      "model": "good-old-times:item/backpack_apiarist_normal",
+      "tints": [
+        {
+          "type": "minecraft:constant",
+          "value": -3894723
+        }
+      ]
+    },
+    "property": "minecraft:component"
+  }
+}

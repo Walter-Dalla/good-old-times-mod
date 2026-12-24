@@ -1097,6 +1097,19 @@ Rainha, princesa e zangão guardam a abelha no componente de item `good-old-time
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:miner_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:digger_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:forester_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:hunter_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:adventurer_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:builder_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:woven_miner_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:woven_digger_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:woven_forester_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:woven_hunter_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:woven_adventurer_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:woven_builder_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:apiarist_bag` | item | `forestry` | forestry-finish |
 
 ### Forestry: caixas
 

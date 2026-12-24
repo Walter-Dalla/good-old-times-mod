@@ -1,0 +1,28 @@
+{
+  "class": "ForestryBackpacks",
+  "package": "forestry",
+  "label": "Forestry backpacks",
+  "section": "### Forestry: mochilas",
+  "run": "forestry-finish",
+  "families": {"kind": [
+    {"key": "miner", "const": "MINER", "en": "Miner's", "pt": "do Minerador", "side": "minecraft:iron_ingot"},
+    {"key": "digger", "const": "DIGGER", "en": "Digger's", "pt": "do Escavador", "side": "minecraft:stone"},
+    {"key": "forester", "const": "FORESTER", "en": "Forester's", "pt": "do Silvicultor", "side": "#minecraft:logs"},
+    {"key": "hunter", "const": "HUNTER", "en": "Hunter's", "pt": "do Caçador", "side": "minecraft:feather"},
+    {"key": "adventurer", "const": "ADVENTURER", "en": "Adventurer's", "pt": "do Aventureiro", "side": "minecraft:bone"},
+    {"key": "builder", "const": "BUILDER", "en": "Builder's", "pt": "do Construtor", "side": "minecraft:clay_ball"}
+  ]},
+  "rows": [
+    {"id": "{key}_backpack", "kind": "item", "family": "kind", "en": "{en} Backpack", "pt": "Mochila {pt}", "tab": "FORESTRY", "class": "BackpackItem", "args": ["BackpackItem.Kind.{const}", "BackpackItem.TIER_1_SLOTS"], "model": "none", "recipe": {"type": "shaped", "pattern": ["SWS", "KCK", "SWS"], "key": {"S": "minecraft:string", "W": "#minecraft:wool", "K": "{side}", "C": "minecraft:chest"}, "count": 1, "category": "equipment", "criterion": "has_string"}},
+    {"id": "woven_{key}_backpack", "kind": "item", "family": "kind", "en": "Woven {en} Backpack", "pt": "Mochila Tecida {pt}", "tab": "FORESTRY", "class": "BackpackItem", "args": ["BackpackItem.Kind.{const}", "BackpackItem.TIER_2_SLOTS"], "model": "none"},
+    {"id": "apiarist_bag", "kind": "item", "en": "Apiarist's Bag", "pt": "Bolsa do Apicultor", "tab": "FORESTRY", "class": "BackpackItem", "args": ["BackpackItem.Kind.APIARIST", "BackpackItem.APIARIST_SLOTS"], "model": "none"}
+  ],
+  "machine_recipes": [
+    {"type": "forestry_carpenter", "id": "woven_miner_backpack", "recipe": {"pattern": ["SDS", "SBS", "SSS"], "key": {"S": "good-old-times:woven_silk", "D": "minecraft:diamond", "B": "good-old-times:miner_backpack"}, "result": {"id": "good-old-times:woven_miner_backpack"}, "fluid": "minecraft:water", "amount": 1000, "time": 200}},
+    {"type": "forestry_carpenter", "id": "woven_digger_backpack", "recipe": {"pattern": ["SDS", "SBS", "SSS"], "key": {"S": "good-old-times:woven_silk", "D": "minecraft:diamond", "B": "good-old-times:digger_backpack"}, "result": {"id": "good-old-times:woven_digger_backpack"}, "fluid": "minecraft:water", "amount": 1000, "time": 200}},
+    {"type": "forestry_carpenter", "id": "woven_forester_backpack", "recipe": {"pattern": ["SDS", "SBS", "SSS"], "key": {"S": "good-old-times:woven_silk", "D": "minecraft:diamond", "B": "good-old-times:forester_backpack"}, "result": {"id": "good-old-times:woven_forester_backpack"}, "fluid": "minecraft:water", "amount": 1000, "time": 200}},
+    {"type": "forestry_carpenter", "id": "woven_hunter_backpack", "recipe": {"pattern": ["SDS", "SBS", "SSS"], "key": {"S": "good-old-times:woven_silk", "D": "minecraft:diamond", "B": "good-old-times:hunter_backpack"}, "result": {"id": "good-old-times:woven_hunter_backpack"}, "fluid": "minecraft:water", "amount": 1000, "time": 200}},
+    {"type": "forestry_carpenter", "id": "woven_adventurer_backpack", "recipe": {"pattern": ["SDS", "SBS", "SSS"], "key": {"S": "good-old-times:woven_silk", "D": "minecraft:diamond", "B": "good-old-times:adventurer_backpack"}, "result": {"id": "good-old-times:woven_adventurer_backpack"}, "fluid": "minecraft:water", "amount": 1000, "time": 200}},
+    {"type": "forestry_carpenter", "id": "woven_builder_backpack", "recipe": {"pattern": ["SDS", "SBS", "SSS"], "key": {"S": "good-old-times:woven_silk", "D": "minecraft:diamond", "B": "good-old-times:builder_backpack"}, "result": {"id": "good-old-times:woven_builder_backpack"}, "fluid": "minecraft:water", "amount": 1000, "time": 200}}
+  ]
+}

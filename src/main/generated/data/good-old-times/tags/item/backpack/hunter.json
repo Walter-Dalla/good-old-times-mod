@@ -1,0 +1,26 @@
+{
+  "values": [
+    "minecraft:feather",
+    "minecraft:gunpowder",
+    "minecraft:blaze_powder",
+    "minecraft:blaze_rod",
+    "minecraft:bone",
+    "minecraft:string",
+    "minecraft:rotten_flesh",
+    "minecraft:ghast_tear",
+    "minecraft:gold_nugget",
+    "minecraft:arrow",
+    "minecraft:porkchop",
+    "minecraft:beef",
+    "minecraft:chicken",
+    "minecraft:leather",
+    "minecraft:egg",
+    "minecraft:brown_egg",
+    "minecraft:blue_egg",
+    "minecraft:ender_pearl",
+    "minecraft:spider_eye",
+    "minecraft:slime_ball",
+    "minecraft:ink_sac",
+    "#minecraft:wool"
+  ]
+}

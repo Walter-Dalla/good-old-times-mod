@@ -48,6 +48,13 @@ d27061382df20a4a2e6fde244ff6d8a09a72f197 data/c/tags/item/storage_blocks/ruby.js
 f67427210c11338545dee35b2ddd0612d1918fc8 data/c/tags/item/storage_blocks/sapphire.json
 08e8048ba351c8a849c7a62c8d8d227f53e52407 data/c/tags/item/storage_blocks/tin.json
 8e266e8af351b26b20c88afb6dc4845a59cdfac7 data/c/tags/item/storage_blocks/uranium.json
+35133e95f1c8fdd7a1c21afcc231fc0bffefb9a8 data/good-old-times/tags/item/backpack/adventurer.json
+a630005447bbda0700f2721a3f6283217a015d6e data/good-old-times/tags/item/backpack/apiarist.json
+3d2819aa908cb6e116fcd4f85e46982f957495c2 data/good-old-times/tags/item/backpack/builder.json
+cb5063235da74881776699decae01b9a9891546a data/good-old-times/tags/item/backpack/digger.json
+5e25187ff697e9c62784d329d2c8eaefb73d2eaa data/good-old-times/tags/item/backpack/forester.json
+f3730b0bc17cec505047de7e8007b0c326190b96 data/good-old-times/tags/item/backpack/hunter.json
+6325f45e25465fea9b2af6fc711cd424c1a5c7ad data/good-old-times/tags/item/backpack/miner.json
 fe860742e9586bbee4fadc3ead31ec43e815b006 data/good-old-times/tags/item/bees.json
 c267965b232880a22c3e4cb4fe24853514e8498a data/good-old-times/tags/item/boxable.json
 95bb910b8f02cda44e5c8149e1b9c5b9d219ff18 data/good-old-times/tags/item/not_boxable.json

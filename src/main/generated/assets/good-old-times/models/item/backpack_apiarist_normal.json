@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "good-old-times:item/backpack_base_normal",
+    "layer1": "good-old-times:item/backpack_apiarist_normal"
+  }
+}
