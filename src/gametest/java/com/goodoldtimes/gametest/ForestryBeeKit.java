@@ -26,12 +26,16 @@ import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.clock.ClockTimeMarkers;
 import net.minecraft.world.clock.WorldClock;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.state.BlockState;
@@ -58,6 +62,21 @@ final class ForestryBeeKit {
 		ApiaryBlockEntity apiary = helper.getBlockEntity(pos, ApiaryBlockEntity.class);
 		apiary.pretend(place);
 		return apiary;
+	}
+
+	/** An empty apiary placed in this biome, which it keeps: the test is back in the desert of the test world when this returns or fails. */
+	static ApiaryBlockEntity apiaryIn(GameTestHelper helper, ResourceKey<Biome> biome) {
+		helper.setBiome(biome);
+		try {
+			check(helper, helper.getLevel().getBiome(helper.absolutePos(APIARY)).is(biome), "biome not set to " + biome.identifier());
+			helper.setBlock(APIARY, Blocks.AIR);
+			ApiaryBlockEntity apiary = apiary(helper, null);
+			// the first tick reads the biome
+			ticks(helper, apiary, 1);
+			return apiary;
+		} finally {
+			helper.setBiome(Biomes.DESERT);
+		}
 	}
 
 	/** Runs at noon in clear weather and puts the clock and the rain back: the tests beside this one share them. */

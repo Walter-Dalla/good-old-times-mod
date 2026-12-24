@@ -245,23 +245,26 @@ public class ForestryBeeFlowGameTests {
 	@GameTest
 	public void glacialEffectFreezesStillWater(GameTestHelper helper) {
 		int[] here = {1, 1, 1};
-		setBiome(helper, Biomes.PLAINS);
-		BlockPos.betweenClosed(APIARY.offset(-1, -1, -1), APIARY.offset(1, 0, 1)).forEach(pos -> helper.setBlock(pos, Blocks.STONE));
-		helper.setBlock(APIARY, Blocks.WATER);
-		helper.setBlock(APIARY.above(), Blocks.STONE);
-		apply(helper, "effect_glacial", here, 199);
-		helper.assertBlockPresent(Blocks.WATER, APIARY);
-		helper.setBlock(APIARY.above(), Blocks.AIR);
-		apply(helper, "effect_glacial", here, 199);
-		helper.assertBlockPresent(Blocks.ICE, APIARY);
-		helper.setBlock(APIARY, Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 3));
-		apply(helper, "effect_glacial", here, 199);
-		helper.assertBlockPresent(Blocks.ICE, APIARY);
-		helper.setBlock(APIARY, Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.WATERLOGGED, true));
-		apply(helper, "effect_glacial", here, 199);
-		helper.assertBlockPresent(Blocks.OAK_SLAB, APIARY);
-		helper.setBlock(APIARY, Blocks.WATER);
-		setBiome(helper, Biomes.DESERT);
+		try {
+			setBiome(helper, Biomes.PLAINS);
+			BlockPos.betweenClosed(APIARY.offset(-1, -1, -1), APIARY.offset(1, 0, 1)).forEach(pos -> helper.setBlock(pos, Blocks.STONE));
+			helper.setBlock(APIARY, Blocks.WATER);
+			helper.setBlock(APIARY.above(), Blocks.STONE);
+			apply(helper, "effect_glacial", here, 199);
+			helper.assertBlockPresent(Blocks.WATER, APIARY);
+			helper.setBlock(APIARY.above(), Blocks.AIR);
+			apply(helper, "effect_glacial", here, 199);
+			helper.assertBlockPresent(Blocks.ICE, APIARY);
+			helper.setBlock(APIARY, Blocks.WATER.defaultBlockState().setValue(LiquidBlock.LEVEL, 3));
+			apply(helper, "effect_glacial", here, 199);
+			helper.assertBlockPresent(Blocks.ICE, APIARY);
+			helper.setBlock(APIARY, Blocks.OAK_SLAB.defaultBlockState().setValue(SlabBlock.WATERLOGGED, true));
+			apply(helper, "effect_glacial", here, 199);
+			helper.assertBlockPresent(Blocks.OAK_SLAB, APIARY);
+			helper.setBlock(APIARY, Blocks.WATER);
+		} finally {
+			setBiome(helper, Biomes.DESERT);
+		}
 		apply(helper, "effect_glacial", here, 199);
 		helper.assertBlockPresent(Blocks.WATER, APIARY);
 		helper.setBlock(APIARY, Blocks.STONE);
@@ -358,14 +361,13 @@ public class ForestryBeeFlowGameTests {
 	@GameTest(skyAccess = true, maxTicks = WHOLE_FLOW_TICKS)
 	public void hiveToCentrifuge(GameTestHelper helper) {
 		BlockPos hopper = ForestryBeeKit.APIARY.below();
-		helper.setBiome(Biomes.FOREST);
 		helper.setBlock(hopper.below(), ForestryWorkshop.CENTRIFUGE);
 		CentrifugeBlockEntity centrifuge = helper.getBlockEntity(hopper.below(), CentrifugeBlockEntity.class);
 		helper.setBlock(hopper, Blocks.HOPPER);
 		BlockPos flower = ForestryBeeKit.APIARY.offset(2, 0, -2);
 		helper.setBlock(flower.below(), Blocks.GRASS_BLOCK);
 		helper.setBlock(flower, Blocks.POPPY);
-		ApiaryBlockEntity apiary = ForestryBeeKit.apiary(helper, null);
+		ApiaryBlockEntity apiary = ForestryBeeKit.apiaryIn(helper, Biomes.FOREST);
 		List<ItemStack> bees = forestBeesFromAHive(helper);
 		apiary.setItem(ApiaryRule.QUEEN_SLOT, bees.getFirst());
 		apiary.setItem(ApiaryRule.DRONE_SLOT, bees.getLast());
@@ -461,9 +463,8 @@ public class ForestryBeeFlowGameTests {
 	 */
 	@GameTest(skyAccess = true, maxTicks = 4 * ForestryBeeKit.LIGHT_TICKS)
 	public void realFlowersKeepTheApiaryWorking(GameTestHelper helper) {
-		helper.setBiome(Biomes.PLAINS);
 		BlockPos.betweenClosed(new BlockPos(0, 1, 0), new BlockPos(7, 1, 7)).forEach(pos -> helper.setBlock(pos, Blocks.GRASS_BLOCK));
-		ApiaryBlockEntity apiary = ForestryBeeKit.apiary(helper, null);
+		ApiaryBlockEntity apiary = ForestryBeeKit.apiaryIn(helper, Biomes.PLAINS);
 		Genome forest = ForestryBeeKit.with(Genome.template("forest"), Gene.FLOWERING, "flowering_maximum");
 		helper.runAfterDelay(ForestryBeeKit.LIGHT_TICKS, () -> ForestryBeeKit.atNoon(helper, () -> {
 			cycleOfANewQueen(helper, apiary, forest, BeeRule.Status.NO_FLOWER, 20);
@@ -519,19 +520,11 @@ public class ForestryBeeFlowGameTests {
 	}
 
 	private static void checkBeeIn(GameTestHelper helper, ResourceKey<Biome> biome, String species, BeeRule.Status status) {
-		ApiaryBlockEntity apiary = realApiaryIn(helper, biome);
+		ApiaryBlockEntity apiary = ForestryBeeKit.apiaryIn(helper, biome);
 		apiary.setItem(ApiaryRule.QUEEN_SLOT, ForestryBeeKit.queen(ForestryBeeKit.hardy(species), null, 20));
 		ForestryBeeKit.ticks(helper, apiary, 1);
 		check(helper, apiary.rule().status() == status, species + " in " + biome.identifier() + ": " + apiary.rule().status());
 		apiary.clearContent();
-	}
-
-	/** A new apiary in this biome, which it reads when placed. */
-	private static ApiaryBlockEntity realApiaryIn(GameTestHelper helper, ResourceKey<Biome> biome) {
-		helper.setBiome(biome);
-		helper.setBlock(ForestryBeeKit.APIARY, Blocks.AIR);
-		check(helper, helper.getLevel().getBiome(helper.absolutePos(ForestryBeeKit.APIARY)).is(biome), "biome not set to " + biome.identifier());
-		return ForestryBeeKit.apiary(helper, null);
 	}
 
 	/** Through the biome tags: sinister young only in the Nether, heroic ones only in a forest. */
@@ -546,7 +539,7 @@ public class ForestryBeeFlowGameTests {
 
 	/** In how many of 200 broods, each with its princess and its drones, there is a bee with this species. */
 	private static int broodsWith(GameTestHelper helper, ResourceKey<Biome> biome, String queen, String mate, String species) {
-		ApiaryBlockEntity apiary = realApiaryIn(helper, biome);
+		ApiaryBlockEntity apiary = ForestryBeeKit.apiaryIn(helper, biome);
 		int found = 0;
 		for (int brood = 0; brood < 200; brood++) {
 			apiary.clearContent();
