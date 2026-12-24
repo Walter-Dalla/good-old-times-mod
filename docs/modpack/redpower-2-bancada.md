@@ -31,3 +31,29 @@ Pilhas de até 64, qualquer item. Funis e tubos alcançam **só o estoque**, por
 | ativo | não | ninguém: é herdado dos outros aparelhos do mesmo bloco | no original, `ps`, sempre 0; aqui não existe |
 
 Não há tique nem trabalho em andamento. Ao recarregar o mundo, a grade e o estoque estão como ficaram.
+
+## Montar
+
+O resultado é o que a grade faz agora pelas receitas da bancada do jogo. Ele é do servidor: refeito em volta de cada clique e, com a tela aberta, sempre que a grade muda, também por outro jogador na mesma mesa. Fechar a tela não devolve a grade ao jogador.
+
+Ao tirar o resultado:
+
+1. sai um item de cada casa da grade;
+2. o recipiente que o ingrediente deixa (o balde vazio) vai **para o inventário do jogador**, e só fica na casa quando não há espaço, como na 1.2.5. A bancada do jogo de hoje o deixa sempre na grade. Se a casa ainda tem itens e o inventário está cheio, o recipiente cai no chão;
+3. a ferramenta que se gasta na bancada (a fieira de diamante, uma serra) não é recipiente: fica na sua casa com um uso a menos. A lata de tinta no último uso também: a lata vazia fica na casa;
+4. a grade é reposta pelo estoque, pela regra de `BenchRefillRule`. No último uso nada é reposto.
+
+**O que conta como igual.** Um item que se gasta é igual a outro do mesmo tipo, gasto ou encantado. Nos demais contam também os dados que fazem a variante (a poção, o material de um microbloco), que na 1.2.5 eram o metadado. É a mesma comparação da reposição da mão (`HandRefill`).
+
+## Shift-clique
+
+| De | Para |
+|---|---|
+| grade | estoque, da primeira casa em diante |
+| estoque | jogador, do fim da barra rápida para trás |
+| jogador (inventário e barra) | estoque, nunca a grade |
+| resultado | jogador, da primeira casa do inventário em diante; repete o craft |
+
+Em cada caso, primeiro completa pilhas iguais, depois ocupa uma casa vazia. O shift-clique no resultado repete enquanto ele cabe inteiro no jogador e a regra deixa: até uma pilha (16 para o que não empilha), parando antes do último uso, quando a grade não faz mais nada ou quando passa a fazer outra coisa. O primeiro craft acontece mesmo no último uso. Com três de cada ingrediente e o estoque vazio, faz dois, e um de cada fica na grade.
+
+O duplo clique, que não existia na 1.2.5, não recolhe do resultado.
