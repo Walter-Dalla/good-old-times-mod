@@ -7,7 +7,12 @@ import java.util.Map;
 import java.util.TreeMap;
 import java.util.UUID;
 
+import org.jspecify.annotations.Nullable;
+
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.ee2.storage.RepairRule;
+import com.goodoldtimes.ee2.storage.StorageAdapter;
+import com.goodoldtimes.ee2.storage.StorageEffects;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
@@ -62,7 +67,8 @@ public final class AlchemyBagState extends SavedData {
 		return bag(player, colour);
 	}
 
-	private Bag bag(UUID player, DyeColor colour) {
+	/** The same content as {@link #container}, with what its items do. */
+	Bag bag(UUID player, DyeColor colour) {
 		return players.computeIfAbsent(player, uuid -> new EnumMap<>(DyeColor.class)).computeIfAbsent(colour, key -> new Bag());
 	}
 
@@ -95,9 +101,25 @@ public final class AlchemyBagState extends SavedData {
 		return saved;
 	}
 
-	/** One content. */
-	private final class Bag implements Container {
+	/** One content. The effects and the repair counter are not saved: they start over when the store loads. */
+	final class Bag implements Container {
+		private final RepairRule repair = new RepairRule();
 		private final NonNullList<ItemStack> items = NonNullList.withSize(AlchemicalStorageGeometry.SLOTS, ItemStack.EMPTY);
+		private @Nullable StorageEffects effects;
+
+		private Bag() {
+		}
+
+		StorageEffects effects() {
+			if (effects == null) {
+				effects = StorageAdapter.effects(this, items.size());
+			}
+			return effects;
+		}
+
+		RepairRule repair() {
+			return repair;
+		}
 
 		@Override
 		public int getContainerSize() {
@@ -145,6 +167,7 @@ public final class AlchemyBagState extends SavedData {
 		@Override
 		public void setChanged() {
 			setDirty();
+			effects = StorageAdapter.effects(this, items.size());
 		}
 
 		/** Who may use it is the bag item's to say. */

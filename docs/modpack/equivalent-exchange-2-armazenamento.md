@@ -126,3 +126,15 @@ São 16 bolsas, uma por cor de corante (`AlchemyBagItem`, tabela `tools/tables/e
 - **Receita:** três pós de covalência alta; lã da cor, baú alquímico, lã da cor; três lãs da cor.
 - **Trocar de cor:** qualquer bolsa e um corante dão a bolsa da cor do corante. O conteúdo não vai junto: o da cor antiga continua guardado com ela, e a bolsa nova mostra o que o jogador já tinha na cor nova. O nome dado à bolsa se perde, como no original.
 - Não empilha.
+
+### Efeitos da bolsa
+
+O conteúdo só trabalha enquanto uma bolsa daquela cor está no inventário do jogador, com a tela aberta ou fechada (`ItemAlchemyBag.java:73-89` do original). Uma bolsa guardada num baú, caída no chão ou presa no cursor não faz nada.
+
+- **Ordem em cada tick** (`AlchemyBagData.java:42-92`): reparo, condensação, atração. As regras são as das seções acima; muda só a ordem em relação ao baú.
+- **Duas bolsas da mesma cor** no inventário fazem tudo duas vezes por tick, sobre o mesmo conteúdo: repara no dobro do ritmo, condensa até 20 materiais e puxa com o dobro da força. O original é assim, porque cada bolsa roda a sequência inteira.
+- **Uma cor atrai por vez.** Entre as cores que o jogador leva e que têm uma Black Hole Band ou um Void Ring dentro, só a primeira na ordem dos corantes (branca, laranja, magenta…) atrai. As outras continuam a reparar e a condensar.
+- **O que não cabe** inteiro em nenhum espaço fica no mundo. O original apagava o item (`AlchemyBagData.java:594-595`).
+- **Orbes de experiência** não são puxados: o original os procura (`:518-532`), mas o puxão os ignora (`:535-536`).
+- O contador do reparo é do conteúdo, não do item, e não é salvo.
+- Um espectador não atrai nada.
