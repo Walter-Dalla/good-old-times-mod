@@ -1,0 +1,9 @@
+{
+  "gui/wirelessredstone/frequency_large.png": {"from": ["WR-CBE Core-Client 1.2.2.zip", "codechicken/wirelessredstone/core/guiWirelessLarge.png"], "whole": true},
+  "gui/wirelessredstone/frequency_small.png": {"from": ["WR-CBE Core-Client 1.2.2.zip", "codechicken/wirelessredstone/core/guiWirelessSmall.png"], "whole": true},
+  "gui/wirelessredstone/arrow.png": {"from": ["WR-CBE Core-Client 1.2.2.zip", "codechicken/wirelessredstone/core/arrow.png"], "whole": true},
+  "gui/wirelessredstone/sniffer.png": {"from": ["WR-CBE Addons-Client 1.2.2.zip", "codechicken/wirelessredstone/addons/guiSniffer.png"], "whole": true},
+  "entity/wirelessredstone/bolt_redstone.png": {"from": ["WR-CBE Core-Client 1.2.2.zip", "codechicken/wirelessredstone/core/lightning_redstone.png"], "whole": true},
+  "entity/wirelessredstone/bolt_glowstone.png": {"from": ["WR-CBE Core-Client 1.2.2.zip", "codechicken/wirelessredstone/core/lightning_glowstone.png"], "whole": true},
+  "entity/wirelessredstone/rep.png": {"from": ["WR-CBE Addons-Client 1.2.2.zip", "codechicken/wirelessredstone/addons/REP.png"], "whole": true}
+}
