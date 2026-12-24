@@ -588,6 +588,24 @@ public class Ee2BagGameTests {
 		helper.succeed();
 	}
 
+	/** The original marked a ball at its first pull for good. */
+	@GameTest
+	public void aBallPulledOnceIsFreeInTheNextTick(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		give(player, 0, DyeColor.RED);
+		content(player, DyeColor.RED).setItem(0, new ItemStack(Ee2Passive.BLACK_HOLE_BAND));
+		LootBallEntity ball = ball(helper, new Vec3(3.5, 6.5, 3.5), new ItemStack(Items.EMERALD, 3));
+		tick(player, 1);
+		ball.playerTouch(player);
+		check(helper, ball.isAlive(), "taken in the tick of the pull");
+		player.getInventory().clearContent();
+		helper.runAfterDelay(1, () -> {
+			ball.playerTouch(player);
+			check(helper, !ball.isAlive() && player.getInventory().countItem(Items.EMERALD) == 3, "the ball is still held by the pull");
+			helper.succeed();
+		});
+	}
+
 	private static LootBallEntity ball(GameTestHelper helper, Vec3 centre, ItemStack... items) {
 		Vec3 pos = helper.absoluteVec(centre);
 		LootBallEntity ball = new LootBallEntity(helper.getLevel(), pos.x, pos.y, pos.z, List.of(items));
