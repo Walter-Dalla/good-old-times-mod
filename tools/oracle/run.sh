@@ -3,7 +3,7 @@
 #   tools/oracle/run.sh <case> <empty work folder> [--reference <dir>] [<argument of the case>...]
 # <case>: a folder of tools/oracle/cases/. The original's code goes only to the work folder.
 # --reference: default <repo>/.reference/ftb-retro; when it is absent, says so and exits 0.
-# armor --faults, bees --faults, backpacks --faults, ee2-charge --faults: plants each wrong rule of the case and exits 0 only when all of them are caught.
+# armor --faults, bees --faults, backpacks --faults, ee2-charge --faults, ee2-tablet --faults: plants each wrong rule of the case and exits 0 only when all of them are caught.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; root="$(cd "$here/../.." && pwd)"
 usage() { sed -n 2,6p "$0" >&2; exit 2; }

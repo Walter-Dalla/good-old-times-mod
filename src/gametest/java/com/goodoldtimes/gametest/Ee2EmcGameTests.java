@@ -12,7 +12,9 @@ import com.google.gson.JsonParser;
 
 import com.goodoldtimes.ee2.Ee2Components;
 import com.goodoldtimes.ee2.Ee2Emc;
+import com.goodoldtimes.ee2.Ee2Klein;
 import com.goodoldtimes.ee2.EmcTable;
+import com.goodoldtimes.ee2.KleinStarItem;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -65,6 +67,36 @@ public class Ee2EmcGameTests {
 		helper.assertValueEqual(Ee2Emc.kleinCapacity("minecraft:iron_ingot"), 0L, "capacity of an ingot");
 		helper.assertValueEqual(Ee2Emc.of("good-old-times:klein_star_ein", 0, 0, 0), 24576, "empty Ein");
 		helper.assertValueEqual(Ee2Emc.of("good-old-times:klein_star_ein", 50, 0, 0), 24, "Ein with 50 points");
+		helper.succeed();
+	}
+
+	/** The tooltip shows what a charged star holds, and the value of an empty one. */
+	@GameTest
+	public void aRealStarIsWorthItsCharge(GameTestHelper helper) {
+		assertStar(helper, Ee2Klein.KLEIN_STAR_EIN, 0, 24576, 24576);
+		assertStar(helper, Ee2Klein.KLEIN_STAR_EIN, 49, 0, 0);
+		assertStar(helper, Ee2Klein.KLEIN_STAR_EIN, 50, 24, 50);
+		assertStar(helper, Ee2Klein.KLEIN_STAR_EIN, 25_000, 12275, 25_000);
+		assertStar(helper, Ee2Klein.KLEIN_STAR_EIN, 50_000, 24551, 50_000);
+		assertStar(helper, Ee2Klein.KLEIN_STAR_OMEGA, 25_600_000, 12570342, 25_600_000);
+		helper.succeed();
+	}
+
+	private static void assertStar(GameTestHelper helper, KleinStarItem star, long points, int value, long tooltip) {
+		ItemStack stack = new ItemStack(star);
+		KleinStarItem.setPoints(stack, points);
+		String name = star + " with " + points + " points: ";
+		helper.assertValueEqual(Ee2Emc.of(stack), value, name + "value");
+		helper.assertValueEqual(Ee2Emc.kleinPoints(stack), points, name + "points");
+		helper.assertValueEqual(Ee2Emc.tooltipValue(stack), tooltip, name + "tooltip");
+	}
+
+	/** Every star's id is in the table of capacities, with the capacity of its level. */
+	@GameTest
+	public void everyStarIsKnownByItsId(GameTestHelper helper) {
+		for (KleinStarItem star : Ee2Klein.KLEIN_STARS) {
+			helper.assertValueEqual(Ee2Emc.kleinCapacity(BuiltInRegistries.ITEM.getKey(star).toString()), star.capacity(), "capacity of " + star);
+		}
 		helper.succeed();
 	}
 
