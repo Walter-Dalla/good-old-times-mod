@@ -335,7 +335,7 @@ public class ForestryApiaryGameTests {
 		ForestryBeeKit.apiary(helper, ForestryBeeKit.MILD);
 		helper.setBlock(ForestryBeeKit.APIARY.above(2), Blocks.STONE);
 		helper.runAfterDelay(ForestryBeeKit.LIGHT_TICKS, () -> {
-			ForestryBeeKit.atNoon(helper, () -> checkWorking(helper, "sinister", Level.OVERWORLD, BeeRule.Status.NO_SKY));
+			inRain(helper, 0.0F, () -> checkWorking(helper, "sinister", Level.OVERWORLD, BeeRule.Status.NO_SKY));
 			checkWorking(helper, "ended", Level.NETHER, BeeRule.Status.NOT_DAY);
 			inAStorm(helper, () -> checkWorking(helper, "sinister", Level.NETHER, BeeRule.Status.OK));
 			helper.succeed();
@@ -344,9 +344,14 @@ public class ForestryApiaryGameTests {
 
 	/** Runs with rain on the level, which other tests share, and puts it back. */
 	private static void inAStorm(GameTestHelper helper, Runnable checks) {
+		inRain(helper, 1.0F, checks);
+	}
+
+	/** Runs with this much rain on the level, which other tests share, and puts back what there was. */
+	private static void inRain(GameTestHelper helper, float amount, Runnable checks) {
 		ServerLevel level = helper.getLevel();
 		float rain = level.getRainLevel(1.0F);
-		level.setRainLevel(1.0F);
+		level.setRainLevel(amount);
 		try {
 			checks.run();
 		} finally {
