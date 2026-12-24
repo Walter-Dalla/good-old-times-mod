@@ -1533,5 +1533,9 @@
 	"item.good-old-times.klein_star_drei": "Klein Star Drei",
 	"item.good-old-times.klein_star_vier": "Klein Star Vier",
 	"item.good-old-times.klein_star_sphere": "Klein Star Sphere",
-	"item.good-old-times.klein_star_omega": "Klein Star Omega"
+	"item.good-old-times.klein_star_omega": "Klein Star Omega",
+	"key.good-old-times.ee2.extra": "EE2: Extra Function",
+	"key.good-old-times.ee2.charge": "EE2: Charge",
+	"key.good-old-times.ee2.toggle": "EE2: Toggle Mode",
+	"key.good-old-times.ee2.release": "EE2: Release Charge"
 }

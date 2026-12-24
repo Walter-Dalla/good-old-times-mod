@@ -1533,5 +1533,9 @@
 	"item.good-old-times.klein_star_drei": "Estrela de Klein Drei",
 	"item.good-old-times.klein_star_vier": "Estrela de Klein Vier",
 	"item.good-old-times.klein_star_sphere": "Estrela de Klein Sphere",
-	"item.good-old-times.klein_star_omega": "Estrela de Klein Omega"
+	"item.good-old-times.klein_star_omega": "Estrela de Klein Omega",
+	"key.good-old-times.ee2.extra": "EE2: função extra",
+	"key.good-old-times.ee2.charge": "EE2: carregar",
+	"key.good-old-times.ee2.toggle": "EE2: alternar modo",
+	"key.good-old-times.ee2.release": "EE2: liberar carga"
 }

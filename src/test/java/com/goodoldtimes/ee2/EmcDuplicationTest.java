@@ -74,6 +74,8 @@ class EmcDuplicationTest {
 			"minecraft:crafting_special_shielddecoration",
 			"minecraft:smithing_trim",
 			"good-old-times:ee2_klein_merge", // gives a star: Ee2KleinDataTest compares its value with the four that make it
+			// The same item, repaired: what it gains over a worn one is the original's.
+			"good-old-times:ee2_covalence_repair",
 			"good-old-times:ender_chest_dye",
 			"good-old-times:forestry_fermenter",
 			"good-old-times:forestry_still",

@@ -31,6 +31,18 @@ public final class Ee2Components {
 			.networkSynchronized(ByteBufCodecs.VAR_INT)
 			.ignoreSwapAnimation()
 			.build());
+	/** The charge level a chargeable item climbs to; absent = 0, as {@link #CHARGE_TICKS}. */
+	public static final DataComponentType<Integer> CHARGE_GOAL = register("ee2_charge_goal", DataComponentType.<Integer>builder()
+			.persistent(ExtraCodecs.NON_NEGATIVE_INT)
+			.networkSynchronized(ByteBufCodecs.VAR_INT)
+			.ignoreSwapAnimation()
+			.build());
+	/** Ticks counted for the next charge level; saved, as the original writes them on the stack. */
+	public static final DataComponentType<Integer> CHARGE_TICKS = register("ee2_charge_ticks", DataComponentType.<Integer>builder()
+			.persistent(ExtraCodecs.NON_NEGATIVE_INT)
+			.networkSynchronized(ByteBufCodecs.VAR_INT)
+			.ignoreSwapAnimation()
+			.build());
 	/** Shape mode of the Philosopher's Stone, 0 to 2. */
 	public static final DataComponentType<Integer> MODE = register("ee2_mode", DataComponentType.<Integer>builder()
 			.persistent(ExtraCodecs.intRange(0, 2))
