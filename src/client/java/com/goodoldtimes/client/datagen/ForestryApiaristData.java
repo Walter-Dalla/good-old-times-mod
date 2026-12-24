@@ -9,6 +9,7 @@ import java.util.concurrent.CompletableFuture;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.client.forestry.ApiaristChestGeometry;
 import com.goodoldtimes.client.forestry.PlanterGeometry;
+import com.goodoldtimes.forestry.BeeEffects;
 import com.goodoldtimes.forestry.ForestryApiarist;
 import com.goodoldtimes.forestry.ForestryBackpacks;
 import com.goodoldtimes.forestry.ForestryBeeProducts;
@@ -26,15 +27,23 @@ import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
+import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.client.resources.model.EquipmentClientInfo;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.data.CachedOutput;
+import net.minecraft.data.DataProvider;
+import net.minecraft.data.PackOutput;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.recipes.ShapedRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.level.block.Block;
@@ -61,6 +70,13 @@ final class ForestryApiaristData {
 		flowers("jungle", Blocks.VINE, Blocks.FERN);
 		flowers("mushrooms", Blocks.BROWN_MUSHROOM, Blocks.RED_MUSHROOM);
 		CoreData.blockTag(ForestryBackpacks.APIARIST_BAG_TARGETS, ForestryApiarist.CHEST);
+		CoreData.itemTag(BeeEffects.APIARIST_ARMOR, ForestryApiarist.armor().toArray(Item[]::new));
+		// the game enchants only what is in these
+		CoreData.itemTag(ItemTags.HEAD_ARMOR, ForestryApiarist.HELMET);
+		CoreData.itemTag(ItemTags.CHEST_ARMOR, ForestryApiarist.CHESTPLATE);
+		CoreData.itemTag(ItemTags.LEG_ARMOR, ForestryApiarist.LEGGINGS);
+		CoreData.itemTag(ItemTags.FOOT_ARMOR, ForestryApiarist.BOOTS);
+		pack.addProvider(Equipment::new);
 		pack.addProvider(Loot::new);
 		pack.addProvider(Models::new);
 		pack.addProvider(Recipes::new);
@@ -70,6 +86,29 @@ final class ForestryApiaristData {
 	private static void flowers(String name, Block... blocks) {
 		Identifier tag = Identifier.parse(FlowerRule.PROVIDERS.get("flowers_" + name).acceptTag());
 		CoreData.blockTag(TagKey.create(Registries.BLOCK, tag), blocks);
+	}
+
+	/** The worn look, {@code assets/good-old-times/equipment/apiarist.json}: one texture for the leggings, one for the rest. */
+	static final class Equipment implements DataProvider {
+		private final PackOutput.PathProvider paths;
+
+		Equipment(FabricPackOutput output) {
+			this.paths = output.createPathProvider(PackOutput.Target.RESOURCE_PACK, "equipment");
+		}
+
+		@Override
+		public CompletableFuture<?> run(CachedOutput cache) {
+			Identifier id = ForestryApiarist.ARMOR_ASSET.identifier();
+			EquipmentClientInfo look = EquipmentClientInfo.builder()
+					.addLayers(EquipmentClientInfo.LayerType.HUMANOID, new EquipmentClientInfo.Layer(id))
+					.addLayers(EquipmentClientInfo.LayerType.HUMANOID_LEGGINGS, new EquipmentClientInfo.Layer(id)).build();
+			return DataProvider.saveAll(cache, EquipmentClientInfo.CODEC, paths, Map.of(id, look));
+		}
+
+		@Override
+		public String getName() {
+			return "Forestry apiarist equipment assets";
+		}
 	}
 
 	/** The chest drops itself; the bees spill with the block entity. */
@@ -149,6 +188,7 @@ final class ForestryApiaristData {
 
 		@Override
 		public void generateItemModels(ItemModelGenerators generators) {
+			ForestryApiarist.armor().forEach(piece -> generators.generateFlatItem(piece, ModelTemplates.FLAT_ITEM));
 		}
 
 		@Override
@@ -159,7 +199,7 @@ final class ForestryApiaristData {
 
 	/**
 	 * The chest: a chest in the middle, glass over it and honey combs around. The apiarist's bag is made as the
-	 * other backpacks, of the apiarist's chest and sticks.
+	 * other backpacks, of the apiarist's chest and sticks. The armour is woven silk in the game's armour shapes.
 	 */
 	static final class Recipes extends FabricRecipeProvider {
 		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
@@ -180,6 +220,19 @@ final class ForestryApiaristData {
 							.define('S', Items.STRING).define('W', ItemTags.WOOL).define('K', Items.STICK).define('C', ForestryApiarist.CHEST_ITEM)
 							.unlockedBy("has_apiarist_chest", has(ForestryApiarist.CHEST_ITEM))
 							.save(output, key("apiarist_bag"));
+					armor(ForestryApiarist.HELMET, "XXX", "X X");
+					armor(ForestryApiarist.CHESTPLATE, "X X", "XXX", "XXX");
+					armor(ForestryApiarist.LEGGINGS, "XXX", "X X", "X X");
+					armor(ForestryApiarist.BOOTS, "X X", "X X");
+				}
+
+				private void armor(Item piece, String... rows) {
+					ShapedRecipeBuilder builder = shaped(RecipeCategory.COMBAT, piece);
+					for (String row : rows) {
+						builder.pattern(row);
+					}
+					builder.define('X', ForestryBeeProducts.WOVEN_SILK).unlockedBy("has_woven_silk", has(ForestryBeeProducts.WOVEN_SILK))
+							.save(output, key(BuiltInRegistries.ITEM.getKey(piece).getPath()));
 				}
 			};
 		}

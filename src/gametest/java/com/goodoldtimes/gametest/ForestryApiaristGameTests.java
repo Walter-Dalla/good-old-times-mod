@@ -5,10 +5,12 @@ import java.util.List;
 import com.goodoldtimes.forestry.ApiaristChestBlockEntity;
 import com.goodoldtimes.forestry.ApiaristChestMenu;
 import com.goodoldtimes.forestry.BackpackItem;
+import com.goodoldtimes.forestry.BeeEffects;
 import com.goodoldtimes.forestry.BeePages;
 import com.goodoldtimes.forestry.BeeTracker;
 import com.goodoldtimes.forestry.ForestryApiarist;
 import com.goodoldtimes.forestry.ForestryBackpacks;
+import com.goodoldtimes.forestry.ForestryBeeProducts;
 import com.goodoldtimes.forestry.ForestryBees;
 import com.goodoldtimes.forestry.apiculture.BeeTables;
 import com.goodoldtimes.forestry.apiculture.Genome;
@@ -24,18 +26,24 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.BlockHitResult;
@@ -44,6 +52,7 @@ import net.minecraft.world.phys.Vec3;
 /** In-world checks of the apiarist's gear. */
 public class ForestryApiaristGameTests {
 	private static final BlockPos CHEST = new BlockPos(2, 1, 2);
+	private static final List<EquipmentSlot> SLOTS = List.of(EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET);
 	/** The first slot of the player in the chest's menu. */
 	private static final int PLAYER = BeePages.PAGE_SLOTS;
 
@@ -218,6 +227,81 @@ public class ForestryApiaristGameTests {
 		finish(helper, player);
 	}
 
+	/** The numbers of the cloth of 1.2.5, 100 uses on every piece, and an enchantment that fits. */
+	@GameTest
+	public void apiaristArmourIsAsStrongAsCloth(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		List<Double> defence = List.of(1.0, 3.0, 2.0, 1.0);
+		var protection = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.PROTECTION);
+		for (int piece = 0; piece < SLOTS.size(); piece++) {
+			ItemStack stack = new ItemStack(ForestryApiarist.armor().get(piece));
+			equal(helper, 100, stack.getMaxDamage(), "uses of " + stack);
+			equal(helper, 15, stack.get(DataComponents.ENCHANTABLE).value(), "enchant value of " + stack);
+			equal(helper, SLOTS.get(piece), stack.get(DataComponents.EQUIPPABLE).slot(), "slot of " + stack);
+			equal(helper, defence.get(piece), stack.get(DataComponents.ATTRIBUTE_MODIFIERS).compute(Attributes.ARMOR, 0, SLOTS.get(piece)),
+					"defence of " + stack);
+			check(helper, protection.value().canEnchant(stack), "no protection on " + stack);
+			check(helper, stack.isValidRepairItem(new ItemStack(ForestryBeeProducts.WOVEN_SILK)), "woven silk does not repair " + stack);
+		}
+		finish(helper, player);
+	}
+
+	@GameTest
+	public void fullApiaristSuitStopsTheAggressiveEffect(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		wear(player, 4);
+		equal(helper, 0.0F, stung(helper, player), "damage with four pieces");
+		wear(player, 0);
+		equal(helper, 4.0F, stung(helper, player), "damage with none");
+		finish(helper, player);
+	}
+
+	@GameTest
+	public void twoPiecesHalveIt(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		wear(player, 2);
+		equal(helper, 2.0F, stung(helper, player), "damage with two pieces");
+		finish(helper, player);
+	}
+
+	/** One chance in twenty per firing, so it takes a few; with the whole suit none of them does. */
+	@GameTest
+	public void apiaristSuitShortensThePoison(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		wear(player, 4);
+		for (int firing = 0; firing < 2000; firing++) {
+			effect(helper, "effect_miasmic", 49);
+		}
+		check(helper, !player.hasEffect(MobEffects.POISON), "poisoned through the whole suit");
+		wear(player, 2);
+		for (int firing = 0; firing < 2000 && !player.hasEffect(MobEffects.POISON); firing++) {
+			effect(helper, "effect_miasmic", 49);
+		}
+		check(helper, player.hasEffect(MobEffects.POISON), "never poisoned with two pieces");
+		equal(helper, 800, player.getEffect(MobEffects.POISON).getDuration(), "ticks of poison with two pieces");
+		finish(helper, player);
+	}
+
+	/** Puts on the first {@code pieces} of the armour, from head to feet, and takes off the others. */
+	private static void wear(ServerPlayer player, int pieces) {
+		for (int piece = 0; piece < SLOTS.size(); piece++) {
+			player.setItemSlot(SLOTS.get(piece), piece < pieces ? new ItemStack(ForestryApiarist.armor().get(piece)) : ItemStack.EMPTY);
+		}
+	}
+
+	/** What one firing of the aggressive effect takes from the player. */
+	private static float stung(GameTestHelper helper, ServerPlayer player) {
+		float before = player.getHealth();
+		effect(helper, "effect_aggressive", 39);
+		return before - player.getHealth();
+	}
+
+	/** One tick of a bee's effect, whose count stands at {@code ticks}, around the place of the player. */
+	private static void effect(GameTestHelper helper, String effect, int ticks) {
+		BeeEffects.apply(helper.getLevel(), helper.absolutePos(new BlockPos(2, 1, 0)), null, effect, "effect_none", new int[] {3, 3, 3},
+				new int[] {ticks, 0, 0, 0, 0, 0, 0, 0});
+	}
+
 	private static ApiaristChestBlockEntity chest(GameTestHelper helper) {
 		helper.setBlock(CHEST, ForestryApiarist.CHEST);
 		return helper.getBlockEntity(CHEST, ApiaristChestBlockEntity.class);
@@ -261,6 +345,8 @@ public class ForestryApiaristGameTests {
 	private static ServerPlayer player(GameTestHelper helper) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
 		player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+		// until its client says it has loaded, the game hurts no player
+		player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
 		player.snapTo(helper.absoluteVec(new Vec3(2.5, 1, 0.5)));
 		player.getInventory().clearContent();
 		return player;

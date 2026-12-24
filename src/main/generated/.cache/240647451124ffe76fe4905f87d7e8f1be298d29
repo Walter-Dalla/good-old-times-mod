@@ -1,5 +1,13 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry apiarist models
 f6b8d3acbe8ba2e2adef6cc2371763c36d86544f assets/good-old-times/blockstates/apiarist_chest.json
+42e4a7e57a224233f18483276262add5f0b91000 assets/good-old-times/items/apiarist_boots.json
 e6a8bfabb66baaf0bd49fec1d6e01d198f59e1fc assets/good-old-times/items/apiarist_chest.json
+e5c2d82c30b851e35e26608d0389b7816c8bb4d5 assets/good-old-times/items/apiarist_chestplate.json
+087e3639de81da47162f6a3e192d8223479af1e9 assets/good-old-times/items/apiarist_helmet.json
+2e2700c5597c2303b5404391cf3e65179e2bf11e assets/good-old-times/items/apiarist_leggings.json
 5207afc6460e49d0ebe7c2ff50d18af459204490 assets/good-old-times/models/block/apiarist_chest.json
 6e7f38a03808439ff52a889bdea991951fa4e943 assets/good-old-times/models/block/apiarist_chest_particle.json
+dc6a8aa7d4974e72a972a7321815d653a16452f6 assets/good-old-times/models/item/apiarist_boots.json
+50655a1dddb12d02112f29c95efab8abe9fbde58 assets/good-old-times/models/item/apiarist_chestplate.json
+12ab862336b5e03783fa2432f89fb726a6666450 assets/good-old-times/models/item/apiarist_helmet.json
+b41b58a2052ff6f6074dbddf4d34c00f5255ea48 assets/good-old-times/models/item/apiarist_leggings.json

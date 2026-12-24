@@ -2,6 +2,7 @@ package com.goodoldtimes.forestry;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.file.Path;
@@ -10,8 +11,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 
 /** Reads the data of the apiarist's things written by {@code runDatagen} and the lang files as plain JSON. No game class is loaded. */
 class ForestryApiaristDataTest {
@@ -49,6 +52,26 @@ class ForestryApiaristDataTest {
 				ForestryDataTest.read(DATA.resolve("tags/block/apiarist_bag_targets.json")).get("values"));
 	}
 
+	@ParameterizedTest
+	@CsvSource({"helmet, XXX/X X, head", "chestplate, X X/XXX/XXX, chest", "leggings, XXX/X X/X X, leg", "boots, X X/X X, foot"})
+	void armour(String piece, String rows, String part) throws IOException {
+		JsonObject json = recipe("apiarist_" + piece);
+		assertEquals(rows, String.join("/", json.getAsJsonArray("pattern").asList().stream().map(JsonElement::getAsString).toList()));
+		assertEquals(JsonParser.parseString("{\"X\": \"good-old-times:woven_silk\"}"), json.get("key"));
+		JsonElement id = new JsonPrimitive(NS + "apiarist_" + piece);
+		assertTrue(ForestryDataTest.read(DATA.resolve("tags/item/apiarist_armor.json")).getAsJsonArray("values").contains(id));
+		assertTrue(ForestryDataTest.read(Path.of("src/main/generated/data/minecraft/tags/item/" + part + "_armor.json")).getAsJsonArray("values")
+				.contains(id));
+	}
+
+	@Test
+	void armourLooks() throws IOException {
+		assertEquals(4, ForestryDataTest.read(DATA.resolve("tags/item/apiarist_armor.json")).getAsJsonArray("values").size());
+		assertEquals(JsonParser.parseString("""
+				{"humanoid": [{"texture": "good-old-times:apiarist"}], "humanoid_leggings": [{"texture": "good-old-times:apiarist"}]}"""),
+				ForestryDataTest.read(ASSETS.resolve("equipment/apiarist.json")).get("layers"));
+	}
+
 	/** In the world only the renderer draws the chest; the item is one box over the chest's sheet. */
 	@Test
 	void chestModels() throws IOException {
@@ -70,7 +93,11 @@ class ForestryApiaristDataTest {
 	@ParameterizedTest
 	@CsvSource(delimiter = '|', quoteCharacter = '"', value = {
 			"block.good-old-times.apiarist_chest | Apiarist's Chest | Baú do Apicultor",
-			"container.good-old-times.apiarist_chest | Apiarist's Chest | Baú do Apicultor"})
+			"container.good-old-times.apiarist_chest | Apiarist's Chest | Baú do Apicultor",
+			"item.good-old-times.apiarist_helmet | Apiarist's Helmet | Capacete do Apicultor",
+			"item.good-old-times.apiarist_chestplate | Apiarist's Chestplate | Peitoral do Apicultor",
+			"item.good-old-times.apiarist_leggings | Apiarist's Leggings | Calças do Apicultor",
+			"item.good-old-times.apiarist_boots | Apiarist's Boots | Botas do Apicultor"})
 	void bothLanguagesHaveTheName(String key, String english, String portuguese) throws IOException {
 		assertEquals(english, ForestryDataTest.read(LANG.resolve("en_us.json")).get(key).getAsString(), key);
 		assertEquals(portuguese, ForestryDataTest.read(LANG.resolve("pt_br.json")).get(key).getAsString(), key);

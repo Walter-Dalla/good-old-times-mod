@@ -1118,6 +1118,10 @@ Rainha, princesa e zangão guardam a abelha no componente de item `good-old-time
 | `good-old-times:apiarist_chest` | item | `forestry` | forestry-finish |
 | `good-old-times:apiarist_chest` | entidade de bloco | `forestry` | forestry-finish |
 | `good-old-times:apiarist_chest` | menu | `forestry` | forestry-finish |
+| `good-old-times:apiarist_helmet` | item | `forestry` | forestry-finish |
+| `good-old-times:apiarist_chestplate` | item | `forestry` | forestry-finish |
+| `good-old-times:apiarist_leggings` | item | `forestry` | forestry-finish |
+| `good-old-times:apiarist_boots` | item | `forestry` | forestry-finish |
 
 ### Forestry: mochilas
 
