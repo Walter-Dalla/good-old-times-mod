@@ -51,6 +51,7 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 | `good-old-times:redpower_core` | aba criativa | `core` | technical-fixes |
 | `good-old-times:redpower_world` | aba criativa | `core` | technical-fixes |
 | `good-old-times:redpower_lighting` | aba criativa | `core` | technical-fixes |
+| `good-old-times:wireless_redstone` | aba criativa | `core` | redpower-microblocks |
 | `good-old-times:enderstorage` | aba criativa | `core` | technical-fixes |
 | `good-old-times:portalgun` | aba criativa | `core` | technical-fixes |
 | `good-old-times:musicbox` | aba criativa | `core` | technical-fixes |
@@ -1699,3 +1700,51 @@ Entidade da área: `good-old-times:philosopher_essence` (o projétil que transmu
 Dado salvo com o mundo, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:ee2_alchemy_bags` (o conteúdo das bolsas alquímicas, por jogador e cor; `AlchemyBagState`), pacote `ee2`, execução ee2-transmutation.
 
 Tipo de entidade: `good-old-times:loot_ball` (`Ee2Bag.LOOT_BALL_ENTITY`). Componente de dados do item `loot_ball`: `good-old-times:ee2_loot` (a lista das pilhas que ele carrega; `Ee2Bag.LOOT`). Ambos: pacote `ee2`, execução ee2-transmutation.
+
+### RedPower 2: microblocos, serras e bancada
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:iron_handsaw` | item | `redpower` | redpower-microblocks |
+| `good-old-times:ruby_handsaw` | item | `redpower` | redpower-microblocks |
+| `good-old-times:emerald_handsaw` | item | `redpower` | redpower-microblocks |
+| `good-old-times:sapphire_handsaw` | item | `redpower` | redpower-microblocks |
+| `good-old-times:diamond_handsaw` | item | `redpower` | redpower-microblocks |
+| `good-old-times:microblock` | bloco | `redpower` | redpower-microblocks |
+| `good-old-times:microblock` | item | `redpower` | redpower-microblocks |
+| `good-old-times:microblock` | entidade de bloco | `redpower` | redpower-microblocks |
+| `good-old-times:microblock_crafting` | tipo de receita | `redpower` | redpower-microblocks |
+| `good-old-times:screwdriver` | item | `redpower` | redpower-microblocks |
+| `good-old-times:project_table` | bloco | `redpower` | redpower-microblocks |
+| `good-old-times:project_table` | item | `redpower` | redpower-microblocks |
+| `good-old-times:project_table` | entidade de bloco | `redpower` | redpower-microblocks |
+| `good-old-times:project_table` | menu | `redpower` | redpower-microblocks |
+
+Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:microblock` (o que o item de microbloco carrega), pacote `redpower`, execução redpower-microblocks.
+
+### Wireless Redstone
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:obsidian_stick` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:stone_bowl` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:rether_pearl` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:wireless_transceiver` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:blaze_transceiver` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:receiver_dish` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:blaze_receiver_dish` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:wireless_triangulator` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:wireless_remote` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:wireless_sniffer` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:private_sniffer` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:wireless_map` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:wireless_tracker` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:rep` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:bolt` | tipo de dano | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:wireless_wake` | tipo de ticket | `wirelessredstone` | redpower-microblocks |
+
+Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:wireless_frequency` (a frequência guardada no item), pacote `wirelessredstone`, execução redpower-microblocks.
+
+Tipos de entidade, fora da tabela pelo mesmo motivo: `good-old-times:wireless_tracker` (o rastreador lançado ou preso a um alvo) e `good-old-times:rep` (o REP em voo), pacote `wirelessredstone`, execução redpower-microblocks.
+
+Dado salvo com o mundo, fora da tabela pelo mesmo motivo: `good-old-times:wireless_ether` (as frequências e os transmissores), pacote `wirelessredstone`, execução redpower-microblocks.
