@@ -579,6 +579,28 @@ public class ForestryBackpackGameTests {
 		finish(helper, owner);
 	}
 
+	/** The bag collects a bee unless its own screen is open; the screen of another backpack does not stop it. */
+	@GameTest
+	public void apiaristBagCollectsBees(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemStack bag = hold(player, backpack(ForestryBackpacks.APIARIST_BAG, Mode.NORMAL));
+		check(helper, pickUp(helper, player, new ItemStack(ForestryBees.DRONE)).isRemoved(), "the bee is still on the ground");
+		equal(helper, 1, count(bag, ForestryBees.DRONE), "bees in the closed bag");
+		equal(helper, 0, player.getInventory().countItem(ForestryBees.DRONE), "bees of the player with the bag closed");
+		open(helper, player);
+		pickUp(helper, player, new ItemStack(ForestryBees.DRONE));
+		equal(helper, 1, count(bag, ForestryBees.DRONE), "bees in the open bag");
+		equal(helper, 1, player.getInventory().countItem(ForestryBees.DRONE), "bees of the player with the bag open");
+		player.closeContainer();
+		player.getInventory().setItem(20, bag);
+		hold(player, backpack(Mode.NORMAL));
+		open(helper, player);
+		pickUp(helper, player, new ItemStack(ForestryBees.DRONE));
+		equal(helper, 2, count(bag, ForestryBees.DRONE), "bees in the bag with the miner's backpack open");
+		equal(helper, 1, player.getInventory().countItem(ForestryBees.DRONE), "bees of the player at the end");
+		finish(helper, player);
+	}
+
 	/** A miner's backpack that has already waited to refill. */
 	private static ItemStack ready(ItemStack... contents) {
 		ItemStack backpack = backpack(Mode.RESUPPLY, contents);
