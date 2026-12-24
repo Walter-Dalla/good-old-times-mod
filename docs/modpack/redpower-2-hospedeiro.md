@@ -60,6 +60,8 @@ Uma face no lado do bloco que o vizinho tapa não é desenhada; o original a des
 
 **O item** (`RenderRedwire.java:106-420`) é a peça sozinha no meio do bloco: a placa em pé, a oca com quatro barras, o canto como um cubo, a tira como uma barra em pé e a coluna com uma base e um topo de 1/8 de altura, 0,05 mais largos de cada lado. O original arredonda a metade da espessura para três casas (0,063); aqui é exata.
 
+**Prova** (`MicroOverlapTest` e, num cliente de verdade, `MicroDrawClientTest`): nenhuma peça desenhada se sobrepõe a outra, fora os três casos que o original também tem (`redpower-2-microblocos.md`, § O que ainda se sobrepõe), e nada pisca com a câmera um milésimo de bloco ao lado; com as caixas inteiras o mesmo teste acusa o defeito. O custo de 10.000 microblocos ao lado de 10.000 lajes do jogo **não passou** no limite de 2 vezes e a medida não foi estável, com desenho por software: a decisão está aberta.
+
 ## Nomes e busca
 
 - O nome do item é o da forma com o nome do bloco do material no meio: "Laje de Mármore". São 31 chaves, `item.good-old-times.microblock.<forma>`. Um material desconhecido mostra o seu id.

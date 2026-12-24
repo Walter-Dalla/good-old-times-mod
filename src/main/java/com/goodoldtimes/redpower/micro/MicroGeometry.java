@@ -67,6 +67,54 @@ public final class MicroGeometry {
 	}
 
 	/**
+	 * Whether two parts that fit together may still overlap when drawn, as in the original, whose fit never measures
+	 * one against the other. No other pair does. Spec: § O que ainda se sobrepõe, one line for each case here.
+	 *
+	 * @param parts every part of the block, with these two
+	 */
+	public static boolean overlapsAsInTheOriginal(int placeA, Shape a, int placeB, Shape b, @Nullable Shape[] parts) {
+		if (a.family() == Family.CORNER && b.family() == Family.CORNER) {
+			// "dois cantos em diagonal pelo centro do bloco (6 e 13, 7 e 12, 8 e 11, 9 e 10)"
+			return placeA + placeB == 19 && a.eighths() + b.eighths() > 8;
+		}
+		if (a.family() == Family.STRIP && b.family() == Family.STRIP) {
+			// "duas tiras de direções diferentes que não se tocam, ou a do lugar 21 contra a 18, a 19 ou a 20"
+			int faces = Micro.faces(placeA) | Micro.faces(placeB);
+			boolean apart = (faces & faces >> 1 & 0b010101) != 0;
+			boolean upright = placeA >= 18 && placeA <= 21 && placeB >= 18 && placeB <= 21;
+			boolean unmeasured = upright ? placeA == 21 || placeB == 21 : direction(placeA) != direction(placeB);
+			return apart && unmeasured && a.eighths() + b.eighths() > 8;
+		}
+		// "o cubo de colunas cruzadas contra uma cobertura grossa no eixo da mais grossa"
+		return placeA < 6 ? inTheCube(placeA, a, placeB, parts) : placeB < 6 && inTheCube(placeB, b, placeA, parts);
+	}
+
+	/** The axis along which a strip runs. */
+	private static int direction(int strip) {
+		int axis = 0;
+		while ((Micro.faces(strip) >> 2 * axis & 3) != 0) {
+			axis++;
+		}
+		return axis;
+	}
+
+	private static boolean inTheCube(int face, Shape cover, int column, @Nullable Shape[] parts) {
+		if (column != 26 + face / 2) {
+			return false;
+		}
+		boolean crossed = false;
+		for (int other = 26; other < 29; other++) {
+			if (other != column && parts[other] != null) {
+				crossed = true;
+				if (parts[other].eighths() >= parts[column].eighths()) {
+					return false;
+				}
+			}
+		}
+		return crossed && cover.eighths() + parts[column].eighths() > 4;
+	}
+
+	/**
 	 * A corner of a face, seen from outside the box: 0 top left, 1 bottom left, 2 bottom right, 3 top right. The
 	 * texture is the one of a whole block's face, cut where the box is: it neither stretches nor moves.
 	 */
@@ -305,10 +353,7 @@ public final class MicroGeometry {
 
 		/** A strip goes from what is taken at one of its corners to what is taken at the other, and shortens its neighbours there. */
 		private void strip(int place, int eighths) {
-			int along = 0;
-			while ((Micro.faces(place) >> 2 * along & 3) != 0) {
-				along++;
-			}
+			int along = direction(place);
 			int[] at = new int[2];
 			for (int corner = 0; corner < 8; corner++) {
 				int faces = Micro.faces(6 + corner);

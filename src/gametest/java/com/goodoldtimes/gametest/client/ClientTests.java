@@ -31,12 +31,14 @@ public class ClientTests implements FabricClientGameTest {
 			new ClientTest(PortalViewClientTest.class, PortalViewClientTest::new, null),
 			// It uses the helpers of the class before it, and the frame counter that only that class registers.
 			new ClientTest(PortalViewCostClientTest.class, PortalViewCostClientTest::new, PortalViewClientTest.class),
-			new ClientTest(PortalViewCasesClientTest.class, PortalViewCasesClientTest::new, null));
+			new ClientTest(PortalViewCasesClientTest.class, PortalViewCasesClientTest::new, null),
+			new ClientTest(MicroDrawClientTest.class, MicroDrawClientTest::new, null));
 
 	@Override
 	public void runTest(ClientGameTestContext context) {
 		for (ClientTest test : selected(System.getProperty(SELECTION, ""))) {
-			// What Fabric does between entry points: each class starts from the default options.
+			// Each class starts from the default options, and that is all. Between entry points Fabric also releases the held
+			// keys, which its public test API cannot do, and centres the cursor: a class puts back what it held or moved.
 			context.restoreDefaultGameOptions();
 			test.create().get().runTest(context);
 		}
