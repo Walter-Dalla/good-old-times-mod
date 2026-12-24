@@ -11,6 +11,7 @@ import com.goodoldtimes.forestry.apiculture.ClimateRule.Temperature;
 import com.goodoldtimes.forestry.apiculture.EffectRule.Effect;
 import com.goodoldtimes.forestry.apiculture.EffectRule.Kind;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.function.IntUnaryOperator;
 import java.util.stream.IntStream;
@@ -112,6 +113,22 @@ class EffectRuleTest {
 		assertEquals(List.of("1 effect_radioactive"), log.lines);
 		assertArrayEquals(new int[] {0, 0, 0, 0, 6, 0, 0, 0}, after);
 		assertArrayEquals(new int[] {39, 0, 0, 0, 5, 0, 0, 0}, before, "the state given is left as it is");
+	}
+
+	/** Two creepers that light both fuses: every number of the state is read and written. */
+	@ParameterizedTest
+	@ValueSource(ints = {0, 2, 8})
+	void aStateOfAnyLengthIsTaken(int length) {
+		Log log = new Log();
+		log.force = 8;
+		assertArrayEquals(new int[] {0, 2, 8, 0, 0, 2, 8, 0}, run(log, new int[length], 20, "effect_creeper", "effect_creeper"));
+		assertEquals(EffectRule.STATE, run(log, new int[length], 1, "effect_none", "effect_none").length);
+	}
+
+	/** What a short state does say still counts. */
+	@Test
+	void aShortStateKeepsItsNumbers() {
+		assertArrayEquals(new int[] {6, 1, 0, 0, 1, 0, 0, 0}, run(new Log(), new int[] {5, 1}, 1, "effect_creeper", "effect_creeper"));
 	}
 
 	@Test

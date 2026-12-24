@@ -2,6 +2,7 @@ package com.goodoldtimes.forestry.apiculture;
 
 import com.goodoldtimes.forestry.apiculture.BreedingRule.Rolls;
 import com.goodoldtimes.forestry.apiculture.ClimateRule.Temperature;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -103,10 +104,11 @@ public final class EffectRule {
 
 	/**
 	 * One tick of work. The inactive effect runs too only when both are combinable, even if they are the same
-	 * one: a pure creeper bee acts twice per interval. {@code state} is left as it is; the new one comes back.
+	 * one: a pure creeper bee acts twice per interval. {@code state} may have any length, what is missing
+	 * counts as 0; it is left as it is, and a new one of {@link #STATE} numbers comes back.
 	 */
 	public static int[] tick(String active, String inactive, int[] state, Fire fire) {
-		int[] next = state.clone();
+		int[] next = Arrays.copyOf(state, STATE);
 		Effect first = effect(active);
 		Effect second = effect(inactive);
 		run(first, next, 0, fire);
