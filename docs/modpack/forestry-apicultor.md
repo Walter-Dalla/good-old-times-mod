@@ -50,7 +50,7 @@ Quatro peças: `apiarist_helmet`, `apiarist_chestplate`, `apiarist_leggings` e `
 
 A proteção e o encantamento são os do couro da 1.2.5 (`ArmorItem__Tier.java:4`). A durabilidade é 100 em **todas** as peças: o original troca por esse número a que a fórmula do material daria (`ItemArmorApiarist.java:12-13`).
 
-Hoje o jogo só encanta o que está nas tags `minecraft:head_armor`, `chest_armor`, `leg_armor` e `foot_armor`; as peças estão nelas, e por isso também aceitam os enfeites da mesa de ferraria. A seda tecida conserta a peça na bigorna. As duas coisas não existiam na 1.2.5.
+Hoje o jogo só encanta o que está nas tags `minecraft:head_armor`, `chest_armor`, `leg_armor` e `foot_armor`, e as peças estão nelas (§ Diferenças).
 
 ### O que ela segura
 
@@ -82,3 +82,7 @@ São sete avanços, numa aba própria, em `good-old-times:forestry/bees/`. O pri
 - O avanço vem **antes** de a abelha ser guardada (`PickupHandler.java:18`; `ItemEntity.java:135`). Por isso vale também a que vai para a bolsa, e até a que fica no chão por falta de espaço.
 - **Nenhum dos seis vem antes do primeiro**, como na 1.2.5, que não dava uma conquista sem a anterior (`ClientPlayerEntity.java:374`). Uma abelha pega antes de fabricar o coletor não conta; a próxima, sim.
 - A aba só aparece depois do primeiro avanço.
+
+## Diferenças
+
+- **Enfeites e conserto da armadura.** As peças aceitam os enfeites da mesa de ferraria, porque as tags que permitem encantá-las também os permitem, e a seda tecida as conserta na bigorna. Nenhuma das duas coisas existia na 1.2.5 (decisão do orquestrador, 2026-12-23, à espera da revisão do dono).
