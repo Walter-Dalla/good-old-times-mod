@@ -1,0 +1,14 @@
+{
+  "type": "good-old-times:forestry_carpenter",
+  "key": {
+    "#": "good-old-times:crated_forestry_fertilizer"
+  },
+  "pattern": [
+    "#"
+  ],
+  "result": {
+    "count": 9,
+    "id": "good-old-times:forestry_fertilizer"
+  },
+  "time": 5
+}
