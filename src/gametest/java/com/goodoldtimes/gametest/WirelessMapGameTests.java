@@ -64,9 +64,20 @@ public class WirelessMapGameTests {
 		check(helper, made.equals(map.get(DataComponents.MAP_ID)), "carrying the map made another one");
 
 		ItemStack other = new ItemStack(WirelessMaps.WIRELESS_MAP);
-		other.getItem().inventoryTick(other, helper.getLevel(), player, null);
+		other.getItem().onCraftedBy(other, player);
 		assertCentre(helper, data(helper, other), helper.absolutePos(new BlockPos(6, 2, 1)));
 		check(helper, !made.equals(other.get(DataComponents.MAP_ID)), "two maps share one drawing");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aMapNobodyCraftedIsCentredOnTheWorldSpawn(GameTestHelper helper) {
+		BlockPos spawn = helper.getLevel().getRespawnData().pos();
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.snapTo(Vec3.atCenterOf(spawn.offset(3 * GRID, 0, 2 * GRID)));
+		ItemStack map = new ItemStack(WirelessMaps.WIRELESS_MAP);
+		map.getItem().inventoryTick(map, helper.getLevel(), player, null);
+		assertCentre(helper, data(helper, map), spawn);
 		helper.succeed();
 	}
 

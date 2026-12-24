@@ -224,7 +224,7 @@ O mapa do jogo (decisão do dono, WA7), com uma camada por cima que mostra os em
 
 **Nascimento.** Ao ser fabricado, o mapa fica na escala 3 (8 blocos por ponto), centrado no **bloco de quem o fez** e na dimensão dele (`MC/item/MapItem.java`, `onResult`). O mapa do jogo atual cai numa grade; por isso o centro é trocado na forma gravada de um mapa novo (`MapItemSavedData.CODEC`). Como na 1.2.5, o terreno é desenhado em blocos de 8 a partir de um múltiplo de 8, então o desenho pode ficar até 7 blocos deslocado do centro; os emissores e o jogador, não.
 
-**Mapa que ninguém fabricou** (aba criativa, comando, fabricador automático): nasce no primeiro tique em que um jogador o carrega, centrado nele. No original nascia centrado no ponto de nascimento do mundo (`getSavedMapData`).
+**Mapa que ninguém fabricou** (aba criativa, comando, fabricador automático): nasce no primeiro tique em que alguém o carrega, centrado no x e no z do ponto de nascimento do mundo e na dimensão em que está, como no original (`MC/item/MapItem.java`, `getSavedMapData`).
 
 **O que o jogo faz com ele.** Nada olha para o item `minecraft:filled_map`; tudo olha para o componente `minecraft:map_id` **(jar)**, e a exploração é de `MapItem`. Então valem para o nosso item: segurar com as duas mãos, com a outra livre, ou com uma; a exploração enquanto está na mão; a marca do jogador; o envio do desenho ao cliente; a moldura. Só as receitas de copiar e de ampliar na bancada escolhem por tag (`clonable_maps`, `extendable_maps`), e o mapa sem fio não está nelas: na 1.2.5 não existiam. A mesa de cartografia não o amplia, pela mesma tag, mas o trava com vidro e o copia com um mapa vazio, como a qualquer item com `map_id`.
 

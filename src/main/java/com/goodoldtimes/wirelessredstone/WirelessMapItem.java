@@ -19,7 +19,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The wireless map: a map of the game, eight blocks to a pixel, centred on the block of the player who
- * made it. The layer with the emitters is sent by {@link MapNodes}.
+ * crafted it. The layer with the emitters is sent by {@link MapNodes}.
  */
 public final class WirelessMapItem extends MapItem {
 	/** The scale of every new map of 1.2.5: 1 to 8. */
@@ -37,12 +37,10 @@ public final class WirelessMapItem extends MapItem {
 		}
 	}
 
-	/** A map that no player crafted (creative tab, command, crafter) starts where it is first carried. */
+	/** A map that no player crafted (creative tab, command, crafter) is centred on the world spawn, as in 1.2.5. */
 	@Override
 	public void inventoryTick(ItemStack stack, ServerLevel level, Entity entity, @Nullable EquipmentSlot slot) {
-		if (entity instanceof Player player) {
-			startAt(stack, level, player.blockPosition());
-		}
+		startAt(stack, level, level.getRespawnData().pos());
 		super.inventoryTick(stack, level, entity, slot);
 	}
 
