@@ -616,6 +616,36 @@ public class RedPowerHostGameTests {
 		helper.succeed();
 	}
 
+	@GameTest
+	public void line15DataWrittenInPlaceLightsAgain(GameTestHelper helper) {
+		placed(helper, new FakeCore("rewritten").onFace(BOTTOM));
+		CompoundTag dark = host(helper, POS).saveCustomOnly(helper.getLevel().registryAccess());
+		dark.getCompoundOrEmpty("core").putBoolean("dark", true);
+		load(helper, host(helper, POS), dark);
+		helper.assertValueEqual(helper.getBlockState(POS).getLightEmission(), 0, "light after the data of a dark core");
+		helper.assertValueEqual(notices("rewritten"), List.of("placed", "unloaded", "loaded"), "notices");
+		helper.succeed();
+	}
+
+	/** As {@code /data remove} of the core: it is gone for good, and the block around hears of it as of a break. */
+	@GameTest
+	public void line15DataWithoutTheCoreIsARemoval(GameTestHelper helper) {
+		placed(helper, new FakeCore("erased").onFace(BOTTOM));
+		MicroHostBlockEntity host = host(helper, POS);
+		helper.assertTrue(host.add(TOP, part("cover_1", "stone")), "the cover of the scene was refused");
+		helper.setBlock(POS.north(), RedPowerMicroKit.LISTENER);
+		CompoundTag data = host.saveCustomOnly(helper.getLevel().registryAccess());
+		data.remove("core");
+		RedPowerMicroKit.heard(helper, POS.north());
+		load(helper, host, data);
+		helper.assertValueEqual(notices("erased"), List.of("placed", "removed"), "notices");
+		helper.assertTrue(host.core() == null, "the core is still there");
+		helper.assertValueEqual(host.parts(), Map.of(TOP, part("cover_1", "stone")), "covers left");
+		helper.assertValueEqual(helper.getBlockState(POS).getLightEmission(), 0, "light after the core");
+		helper.assertTrue(RedPowerMicroKit.heard(helper, POS.north()), "the neighbour heard nothing");
+		helper.succeed();
+	}
+
 	/** The next tick's time is saved, so a core goes on where it was. */
 	@GameTest(maxTicks = 40)
 	public void line16TheCoreTicksIsSavedAndReachesTheClient(GameTestHelper helper) {

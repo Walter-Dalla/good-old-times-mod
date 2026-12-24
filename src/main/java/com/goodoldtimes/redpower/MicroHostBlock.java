@@ -58,9 +58,9 @@ public class MicroHostBlock extends BaseEntityBlock implements SpecialResistance
 		return new MicroHostBlockEntity(pos, state);
 	}
 
-	/** The state with the light of a core; the same state in a block that has no {@link #LIGHT}. */
-	static BlockState lit(BlockState state, HostCore core) {
-		return state.hasProperty(LIGHT) ? state.setValue(LIGHT, core.light()) : state;
+	/** The state with the light of a core, dark with none; the same state in a block that has no {@link #LIGHT}. */
+	static BlockState lit(BlockState state, @Nullable HostCore core) {
+		return state.hasProperty(LIGHT) ? state.setValue(LIGHT, core == null ? 0 : core.light()) : state;
 	}
 
 	/** What the block of a kind that ticks gives as its ticker: {@link HostCore#tick}, on the server alone. */

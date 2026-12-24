@@ -115,7 +115,7 @@ public interface HostCore {
 	 */
 	void unloaded();
 
-	/** It left for good, by any break. The block has already changed, and the neighbours are told right after: do not tell them. */
+	/** It left for good, by any break or by a command that wrote the block without it. The block has already changed, and the neighbours are told right after: do not tell them. */
 	void removed();
 
 	/** It was taken up to land elsewhere: not a removal. The block is already gone, and the state was saved before. */

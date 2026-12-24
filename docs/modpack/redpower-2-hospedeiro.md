@@ -193,7 +193,7 @@ Os testes são de `RedPowerHostGameTests`, e os marcados com (M), de `RedPowerHo
 | 12 | Classe de conexão por lado: 0 redstone, 18 cabo, 66 fita | `HostCore.connectClass` | `line12TheClassOfConnectionIsBySide` |
 | 13 | Um núcleo pode ser várias coisas e ter várias redes: cada comportamento é uma interface que ele também implementa, e o vizinho pergunta por ela em `core()`; duas redes iguais se distinguem pelo lado e pela borda | javadoc de `HostCore` | compila em `RedPowerHostKit.TwoNetworksCore` |
 | 14 | O núcleo ouve cada cobertura que entra ou sai e cada aviso ao bloco; as 63 posições em volta são avisadas a cada mudança de cobertura, e a pedido do núcleo | `HostCore.coverChanged`, `neighbourChanged`; `notifyAround` | `line14TheCoreHearsOfTheCoversAndMayTellAround`, `aCoreThatLostTheBlockBelowLeavesTheCovers` |
-| 15 | Seis avisos distintos: colocado, carregado, descarregado, removido, levantado e pousado; descarregar não é remover | `HostCore.placed`, `loaded`, `unloaded`, `removed`, `lifted`, `landed` | `aSwapSendsTheExactNotices`, `line15UnloadIsNotRemoval`, `line15AFakeThatLeavesOnSetRemovedIsCaught`, `line15DataWrittenInPlaceIsALoad` |
+| 15 | Seis avisos distintos: colocado, carregado, descarregado, removido, levantado e pousado; descarregar não é remover | `HostCore.placed`, `loaded`, `unloaded`, `removed`, `lifted`, `landed` | `aSwapSendsTheExactNotices`, `line15UnloadIsNotRemoval`, `line15AFakeThatLeavesOnSetRemovedIsCaught`, `line15DataWrittenInPlaceIsALoad`, `line15DataWrittenInPlaceLightsAgain`, `line15DataWithoutTheCoreIsARemoval` |
 | 16 | Tique, gravação e dados para o cliente por núcleo | `HostCore.tick`, `save`, `load`; `MicroHostBlock.coreTicker` | `line16TheCoreTicksIsSavedAndReachesTheClient` |
 | 17 | O bloco todo é salvo sem posição, sai sem soltar nada e volta igual em outro lugar | `lift`, `MicroHostSwap.land` | `aMovedCoreIsLiftedAndLandedAndNeverRemoved` (M), `aBlockEntityIsLiftedOnlyOnce` (M) |
 | 18 | As coberturas são desenhadas primeiro e o núcleo depois, com as faces tampadas, ocas e livres prontas; tudo sai só dos dados salvos, e por isso se desenha fora do lugar | `CoreRenderData`, `Lifted.renderData`, `MicroModels.CoreGenerator` | `line18TheDrawingIsTheSameOutOfPlace` (M) |
@@ -205,7 +205,7 @@ Os testes são de `RedPowerHostGameTests`, e os marcados com (M), de `RedPowerHo
 
 **O que o hospedeiro guarda.** As caixas, a colisão, a luz e o que se desenha são calculados uma vez por mudança. Um núcleo que muda algo disso chama `coreChanged()`; o giro pela chave de fenda já chama. O desenho pronto das coberturas é o mesmo com qualquer núcleo ou sem nenhum.
 
-**Descarregar.** O aviso vem antes de o chunk ser salvo. Um comando que reescreve os dados de um bloco no lugar conta como descarregar e carregar. Um bloco trocado por algo que pula todos os avisos do jogo (`/setblock … strict`) não avisa ninguém.
+**Descarregar.** O aviso vem antes de o chunk ser salvo. Um comando que reescreve os dados de um bloco no lugar conta como descarregar e carregar, e a luz do bloco acompanha; se os dados novos não têm núcleo, o que estava ouve `removed`, e não `unloaded`. Um bloco trocado por algo que pula todos os avisos do jogo (`/setblock … strict`) não avisa ninguém.
 
 **Em aberto:**
 

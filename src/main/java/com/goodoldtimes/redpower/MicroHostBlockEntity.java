@@ -308,13 +308,18 @@ public class MicroHostBlockEntity extends BlockEntity implements Rotatable {
 		}
 		measure();
 		setChanged();
-		if (level != null && !level.isClientSide() && core != null) {
+		relight();
+		redraw();
+	}
+
+	/** Puts the light of the core in the state of the block, on the server. */
+	private void relight() {
+		if (level != null && !level.isClientSide()) {
 			BlockState lit = MicroHostBlock.lit(getBlockState(), core);
 			if (lit != getBlockState()) {
 				level.setBlock(worldPosition, lit, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
 			}
 		}
-		redraw();
 	}
 
 	/** The block heard of a change around it. */
@@ -541,9 +546,12 @@ public class MicroHostBlockEntity extends BlockEntity implements Rotatable {
 	@Override
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
-		boolean live = level != null && !level.isClientSide() && !landing;
-		if (live && core != null) {
-			core.unloaded();
+		Optional<ValueInput> saved = input.child(CORE);
+		// A command writes over a block that is in the level.
+		boolean live = level != null && !level.isClientSide() && !landing && !isRemoved();
+		HostCore before = live ? core : null;
+		if (before != null && saved.isPresent()) {
+			before.unloaded();
 		}
 		parts.clear();
 		for (ValueInput entry : input.childrenListOrEmpty(PARTS)) {
@@ -558,13 +566,19 @@ public class MicroHostBlockEntity extends BlockEntity implements Rotatable {
 			}
 			parts.put(place, new MicroPart(shape, material.get()));
 		}
-		loadCore(input.child(CORE).orElse(null));
+		loadCore(saved.orElse(null));
 		measure();
 		if (level != null && level.isClientSide()) {
 			redraw();
 		}
-		if (live && core != null) {
-			core.loaded();
+		if (live) {
+			relight();
+			if (core != null) {
+				core.loaded();
+			} else if (before != null) {
+				before.removed();
+				notifyAround();
+			}
 		}
 	}
 
