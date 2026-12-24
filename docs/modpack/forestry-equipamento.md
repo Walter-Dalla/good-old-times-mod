@@ -2,7 +2,7 @@
 
 Fonte: **Forestry 1.4.4.5-FTB**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/forestry-client-A-1.4.4.5-FTB/forestry/`, com o Minecraft 1.2.5 e o Forge do pacote (`minecraft-1.2.5-forge/`). Este documento descreve o comportamento com as nossas palavras; nada do código nem dos textos originais foi copiado.
 
-Código: `ForestryGear` (registro, ferramentas, comida e efeito do antídoto), `KitItem`, `InfuserMenu` e, em Java puro, `forestry.storage.InfuserRule`. Tabela dos itens: `tools/tables/forestry-gear.json`.
+Código: `ForestryGear` (registro, comida e efeito do antídoto), `ForestryToolItem` (desgaste das ferramentas, também o do coletor de abelhas), `KitItem`, `InfuserMenu` e, em Java puro, `forestry.storage.InfuserRule`. Tabela dos itens: `tools/tables/forestry-gear.json`.
 
 ## Ferramentas de bronze
 
@@ -105,7 +105,7 @@ A força fica no componente `good-old-times:antidote` (inteiro, em porcentagem),
 
 - **Um hidromel só, sempre com o enjoo** (decisão do dono, 2026-12-22). No original, o tirado do modo criativo não tinha efeito nenhum; só o engarrafado embriagava (`ForestryCore.java:127-129`). Pelo mesmo motivo, o hidromel curativo do modo criativo tem o antídoto de 100 % em vez de nenhum efeito.
 - **200 usos, e não 201** (decisão do dono, 2026-12-23). A durabilidade é o mesmo número, 200, mas a 1.2.5 quebrava a ferramenta no uso seguinte ao último, o 201, e o jogo de hoje quebra no 200. As ferramentas de bronze do IndustrialCraft 2 seguem a mesma regra.
-- **A picareta colhe todo bloco de picareta** (decisão do orquestrador, 2026-12-24, a confirmar pelo dono). No original, os blocos de pedra ou metal sem nível no Forge, como tijolos, tijolos de pedra e do Nether, escadas, fornalha, ejetor e porta de ferro, quebravam **sem soltar nada** (`ForgeHooks.java:454-456`; `Item.java:269` da 1.2.5), e os que também faltam na lista da picareta (`ItemForestryPickaxe.java:8-36`) quebravam na velocidade da mão. Aqui todos os de `mineable/pickaxe` são rápidos, menos os da seção acima, e soltam o que soltam com a picareta do jogo.
+- **A picareta colhe todo bloco de picareta** (decisão do orquestrador, 2026-12-23, a confirmar pelo dono). No original, os blocos de pedra ou metal sem nível no Forge, como tijolos, tijolos de pedra e do Nether, escadas, fornalha, ejetor e porta de ferro, quebravam **sem soltar nada** (`ForgeHooks.java:454-456`; `Item.java:269` da 1.2.5), e os que também faltam na lista da picareta (`ItemForestryPickaxe.java:8-36`) quebravam na velocidade da mão. Aqui todos os de `mineable/pickaxe` são rápidos, menos os da seção acima, e soltam o que soltam com a picareta do jogo.
 - **A pá faz caminho** na grama, com o desgaste do jogo, como toda pá de hoje. Na 1.2.5 isso não existia.
 - **A dica do antídoto** mostra a chance em porcentagem; o original usava níveis em algarismos romanos (`food/BeverageEffectAntidote.java:25-31`).
 
