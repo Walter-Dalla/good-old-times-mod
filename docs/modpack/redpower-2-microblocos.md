@@ -114,6 +114,53 @@ Juntar (`Micro.join`), duas ou mais peças da mesma família e material, em qual
 
 Virar (`Micro.turn`): uma tira sozinha de 2, 4 ou 6 oitavos vira coluna de 1, 2 ou 3, e a coluna volta a ser tira (`:126-150`).
 
+## A caixa de uma peça
+
+`MicroGeometry.bounds` dá a caixa inteira de uma peça, para mirar e colidir. Fonte: `C/TileCoverable.java:81-172`. A cobertura vai da sua face até a sua espessura; o canto e a tira, dos lados que tocam até a espessura; a coluna, meia espessura para cada lado do centro. A da **oca é inteira**: ninguém passa nem mira pelo furo.
+
+## O desenho
+
+`MicroGeometry.pieces` dá as caixas a desenhar, em ordem, cada uma com as faces que aparecem e a peça cujo material cada face mostra. A ordem da lista é a do desenho. Fonte: `C/CoverRenderer.java`, chamado por `C/RenderCovers.java:16` com todas as peças do bloco (`render`, `:368-377`).
+
+Cada peça só ocupa o que as anteriores deixaram, nesta ordem: coberturas opacas, coberturas transparentes, colunas, cantos, tiras (`:412-536`).
+
+**Coberturas** (`:412-467`):
+
+- Uma cobertura **fecha** a sua face quando é cheia, opaca e de 1, 2 ou 4 oitavos. O original junta as cheias de 3, 5, 6 e 7 às ocas neste teste (`:359`). Elas então desenham todas as suas faces, sem efeito visível: mantido.
+- As faces de fora das coberturas que fecham saem de um só cubo do tamanho do bloco, com um material por lado (`:415-421`). Assim não há emenda entre elas.
+- Cada cobertura desenha a sua caixa, em ordem de face, sem as faces do bloco que estão fechadas, mas sempre com o seu lado de dentro (`:423-442`).
+- As transparentes vêm depois das opacas (`:446-466`): é o vidro que encolhe.
+- Uma oca são quatro barras, com o furo de 2/8 a 6/8 (`:47-117`), e cada barra mostra o lado que dá para o furo (`:119-135`).
+- A espessura de cada cobertura limita tudo o que vem depois (`:166-191`).
+
+**Colunas** (`:469-511`):
+
+- Uma só atravessa o que as coberturas deixaram.
+- Duas ou três se encontram em um cubo com a medida e o material da mais grossa (no empate, a de lugar menor), e de cada uma saem até dois braços (`:485-505`, `:137-164`).
+
+**Cantos** (`:513-522`): em ordem de lugar. As tiras param neles.
+
+**Tiras** (`:524-533`): em ordem do **número** do original, do maior para o menor, que em oitavos é 7, 6, 5, **3, 4**, 2, 1 (`C/CoverLib.java:506-521`). Não é a ordem da espessura: a de 3 vem antes da de 4 e é a de 4 que encurta. Dentro de uma espessura, em ordem de lugar. Uma tira vai do que já foi tomado em um canto ao que já foi tomado no outro, e encurta as que ainda vão terminar nesses cantos (`:240-323`).
+
+### Defeitos corrigidos
+
+A regra é a do dono: o mais perto do original, menos os defeitos.
+
+- **A tira do lugar 23** (aresta y+ z+). Ao encurtar as tiras 24 e 25, o original usa o maior de dois valores onde devia usar o menor (`:305-306`); a do lugar 15, que é o seu espelho, usa o menor (`:249-250`). As tiras 24 e 25 entravam na 23 e piscavam. Aqui param nela.
+- **A coluna sozinha.** Ela devia perder as duas pontas que uma cobertura fecha. Pela conta de `:510`, só a do eixo z (lugar 27) perde as suas; a do eixo y perde os lados y+ e z-, e a do eixo x, os lados z+ e x-. Uma coluna vertical ao lado de uma cobertura em z- ficava com um buraco, visto de lado pelo vão entre as duas. Aqui cada uma perde só as suas pontas.
+
+O caso `redpower-shrink` conta à parte os blocos em que essas correções aparecem (`accepted23`, `acceptedColumn`, e os que têm as duas) e exige que cada diferença seja exatamente a da correção.
+
+### O que ainda se sobrepõe
+
+Peças que dividem um canto do bloco nunca se sobrepõem. Sobram, iguais ao original, combinações que a regra de encaixe aceita sem medir uma contra a outra, porque as peças não dividem canto nenhum:
+
+- dois cantos em diagonal pelo centro do bloco (6 e 13, 7 e 12, 8 e 11, 9 e 10) que somam mais de 8 oitavos;
+- duas tiras de direções diferentes que não se tocam, ou a do lugar 21 contra a 18, a 19 ou a 20, que somam mais de 8;
+- o cubo de colunas cruzadas contra uma cobertura grossa no eixo da mais grossa.
+
+Nelas os materiais podem piscar, como em 1.2.5.
+
 ## Mesa de projeto: a regra da reposição
 
 `BenchRefillRule` decide o que a mesa faz ao tirar o resultado: 9 casas de receita e 18 de estoque. Fonte: `B/SlotCraftRefill.java` e `B/ContainerAdvBench.java:150-182`. O bloco e a tela ficam no documento da bancada.
