@@ -32,13 +32,24 @@ public final class ForestryEngineGeometry {
 	/** The lowest bellows slice; the others stand above it. */
 	static final float[] SLICE = {3, 5, 3, 13, 7, 13};
 
-	/** The parts of an engine. */
+	/** The parts of an engine, each with its box at rest. */
 	public enum Part {
-		BOILER, PISTON, SLICE, TRUNK
+		BOILER(ForestryEngineGeometry.BOILER), PISTON(ForestryEngineGeometry.PISTON), SLICE(ForestryEngineGeometry.SLICE),
+		TRUNK(ForestryEngineGeometry.TRUNK);
+
+		private final float[] atRest;
+
+		Part(float[] atRest) {
+			this.atRest = atRest;
+		}
 	}
 
-	/** One part drawn, at {x0, y0, z0, x1, y1, z1}, pointing up. */
-	public record Box(Part part, float[] corners) {
+	/** One part drawn, {@code offset} sixteenths up from rest. */
+	public record Box(Part part, float offset) {
+		/** Where the part is, {x0, y0, z0, x1, y1, z1}, pointing up. */
+		public float[] corners() {
+			return raised(part.atRest, offset);
+		}
 	}
 
 	/** The six facings of an engine, in the order of the game's directions. */
@@ -90,21 +101,17 @@ public final class ForestryEngineGeometry {
 		return raised(PISTON, step(progress));
 	}
 
-	/** The bellows slice {@code index} (0 the lowest), pointing up. */
-	static float[] slice(int index) {
-		return raised(SLICE, index * SLICE_PITCH);
-	}
-
 	/** The whole engine at {@code progress}, in the order drawn: boiler, piston, bellows from the lowest slice up, trunk. */
 	public static List<Box> boxes(float progress) {
 		List<Box> boxes = new ArrayList<>();
-		boxes.add(new Box(Part.BOILER, BOILER));
-		boxes.add(new Box(Part.PISTON, piston(progress)));
-		int slices = slices(step(progress));
+		float step = step(progress);
+		boxes.add(new Box(Part.BOILER, 0.0F));
+		boxes.add(new Box(Part.PISTON, step));
+		int slices = slices(step);
 		for (int i = 0; i < slices; i++) {
-			boxes.add(new Box(Part.SLICE, slice(i)));
+			boxes.add(new Box(Part.SLICE, i * SLICE_PITCH));
 		}
-		boxes.add(new Box(Part.TRUNK, TRUNK));
+		boxes.add(new Box(Part.TRUNK, 0.0F));
 		return boxes;
 	}
 

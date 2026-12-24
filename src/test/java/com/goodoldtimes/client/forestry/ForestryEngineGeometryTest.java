@@ -44,7 +44,7 @@ class ForestryEngineGeometryTest {
 		assertEquals(2, ForestryEngineGeometry.slices(ForestryEngineGeometry.step(0.0F)));
 		assertEquals(3, ForestryEngineGeometry.slices(ForestryEngineGeometry.step(0.25F)));
 		assertEquals(4, ForestryEngineGeometry.slices(ForestryEngineGeometry.step(0.5F)));
-		assertArrayEquals(new float[] {3, 9, 3, 13, 11, 13}, ForestryEngineGeometry.slice(2), EPSILON);
+		assertArrayEquals(new float[] {3, 9, 3, 13, 11, 13}, ForestryEngineGeometry.boxes(0.25F).get(4).corners(), EPSILON);
 	}
 
 	@Test
