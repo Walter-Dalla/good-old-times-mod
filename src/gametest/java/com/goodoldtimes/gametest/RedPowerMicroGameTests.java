@@ -18,6 +18,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.item.CreativeModeTab;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -162,6 +163,38 @@ public class RedPowerMicroGameTests {
 				noMaterial,
 				entry(TOP_CORNER, "corner_1", "stone")));
 		helper.assertValueEqual(loaded.parts(), Map.of(BOTTOM, part("cover_1", "dirt"), TOP_CORNER, part("corner_1", "stone")), "parts loaded");
+		helper.succeed();
+	}
+
+	/** What the shading of the neighbours asks, answered by the block entity: only two halves make a whole block. */
+	@GameTest
+	public void onlyPartsThatFillTheBlockAreAWholeBlock(GameTestHelper helper) {
+		MicroHostBlockEntity host = place(helper);
+		assertWhole(helper, host, false);
+		host.add(BOTTOM, part("cover_4", "stone"));
+		assertWhole(helper, host, false);
+		host.add(TOP, part("cover_4", "marble"));
+		assertWhole(helper, host, true);
+		host.remove(BOTTOM);
+		assertWhole(helper, host, false);
+		helper.succeed();
+	}
+
+	private static void assertWhole(GameTestHelper helper, MicroHostBlockEntity host, boolean whole) {
+		helper.assertValueEqual(host.getBlockState().isCollisionShapeFullBlock(helper.getLevel(), host.getBlockPos()), whole, "whole with " + host.parts());
+		helper.assertValueEqual(Block.isShapeFullBlock(host.collisionShape()), whole, "shape with " + host.parts());
+	}
+
+	/** The model reads it on every build of the section: the same object until a part changes, and never changed itself. */
+	@GameTest
+	public void theRenderDataIsNewOnlyAfterAChange(GameTestHelper helper) {
+		MicroHostBlockEntity host = place(helper);
+		host.add(BOTTOM, part("cover_1", "stone"));
+		Object before = host.getRenderData();
+		helper.assertTrue(before == host.getRenderData(), "made again with no change");
+		host.add(TOP, part("cover_1", "stone"));
+		helper.assertValueEqual(((MicroHostBlockEntity.RenderData) before).parts(), Map.of(BOTTOM, part("cover_1", "stone")), "parts of the old data");
+		helper.assertValueEqual(((MicroHostBlockEntity.RenderData) host.getRenderData()).parts(), host.parts(), "parts of the new data");
 		helper.succeed();
 	}
 }
