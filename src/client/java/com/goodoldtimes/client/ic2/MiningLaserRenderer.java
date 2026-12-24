@@ -1,12 +1,11 @@
 package com.goodoldtimes.client.ic2;
 
-import org.joml.Vector3f;
-
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ic2.MiningLaserEntity;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
 
 import net.minecraft.client.renderer.SubmitNodeCollector;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -16,29 +15,41 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.LightCoordsUtil;
-import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Draws a beam of the mining laser as a thin glowing streak, one block long, trailing behind the
- * entity along its direction: two crossed strips of {@code textures/entity/mining_laser.png}, so it
- * reads from any side.
+ * Draws a beam of the mining laser as 1.2.5 did, in the shape of its arrow: two crossed planes along
+ * the flight and a small square across the tail, from the original sheet, lit by the world.
  */
 public class MiningLaserRenderer extends EntityRenderer<MiningLaserEntity, MiningLaserRenderer.State> {
 	private static final Identifier TEXTURE = GoodOldTimes.id("textures/entity/mining_laser.png");
-	/** Length of the streak, the distance a beam moves in a tick. */
-	private static final float LENGTH = 1.0f;
-	/** Half the width of each strip. */
-	private static final float HALF_WIDTH = 0.06f;
+	/** Blocks per unit of the sizes below. */
+	public static final float SCALE = 0.05625F;
+	/** The middle of the planes, in units ahead of the entity. */
+	public static final float OFFSET = -4.0F;
+	/** Half the length of the planes. */
+	public static final float HALF_LENGTH = 8.0F;
+	/** Half the width of the planes and of the tail square. */
+	public static final float HALF_WIDTH = 2.0F;
+	/** Where the tail square crosses the planes. */
+	public static final float TAIL = -7.0F;
+	/** Side of the sheet, in pixels. */
+	public static final float SHEET = 32.0F;
+	/** The planes take the sheet from its corner to this pixel across... */
+	public static final float PLANE_U = 16.0F;
+	/** ...and to this one down, where the tail square starts. */
+	public static final float PLANE_V = 5.0F;
+	/** Side of the tail square on the sheet, at its left edge under the planes. */
+	public static final float TAIL_SIDE = 5.0F;
 
 	public MiningLaserRenderer(EntityRendererProvider.Context context) {
 		super(context);
 	}
 
-	/** The direction of the beam, a unit vector. */
+	/** The heading of the beam, in degrees: yaw from south to east, pitch upwards. */
 	public static class State extends EntityRenderState {
-		final Vector3f direction = new Vector3f(0.0f, 0.0f, 1.0f);
+		float yaw;
+		float pitch;
 	}
 
 	@Override
@@ -49,52 +60,63 @@ public class MiningLaserRenderer extends EntityRenderer<MiningLaserEntity, Minin
 	@Override
 	public void extractRenderState(MiningLaserEntity entity, State state, float partialTick) {
 		super.extractRenderState(entity, state, partialTick);
+		// from the motion: the rotation reaches the client rounded to 1/256 of a turn
 		Vec3 motion = entity.getDeltaMovement();
-		Vec3 direction = motion.lengthSqr() > 1.0e-6 ? motion.normalize() : Entity.calculateViewVector(entity.getXRot(), entity.getYRot());
-		state.direction.set((float) direction.x, (float) direction.y, (float) direction.z);
+		state.yaw = (float) Math.toDegrees(Math.atan2(motion.x, motion.z));
+		state.pitch = (float) Math.toDegrees(Math.atan2(motion.y, Math.sqrt(motion.x * motion.x + motion.z * motion.z)));
 	}
 
 	@Override
 	public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
-		Vector3f direction = new Vector3f(state.direction);
-		Vector3f side = new Vector3f(direction).cross(0.0f, 1.0f, 0.0f);
-		if (side.lengthSquared() < 1.0e-6f) {
-			side.set(1.0f, 0.0f, 0.0f);
+		// as in 1.2.5, a beam with no heading, or level and exactly to the south, is not drawn
+		if (state.yaw != 0.0F || state.pitch != 0.0F) {
+			poseStack.pushPose();
+			turn(poseStack, state.yaw, state.pitch);
+			int light = state.lightCoords;
+			collector.submitCustomGeometry(poseStack, RenderTypes.entityCutoutCull(TEXTURE), (pose, buffer) -> draw(pose, buffer, light));
+			poseStack.popPose();
 		}
-		side.normalize();
-		Vector3f across = new Vector3f(direction).cross(side).normalize();
-		collector.submitCustomGeometry(poseStack, RenderTypes.entityTranslucentEmissive(TEXTURE), (pose, buffer) -> {
-			strip(pose, buffer, direction, side, across);
-			strip(pose, buffer, direction, across, side);
-		});
 		super.submit(state, poseStack, collector, camera);
 	}
 
-	/** One strip, {@code width} wide, from the entity back along {@code direction}; both faces. */
-	private static void strip(PoseStack.Pose pose, VertexConsumer buffer, Vector3f direction, Vector3f width, Vector3f normal) {
-		Vector3f tail = new Vector3f(direction).mul(-LENGTH);
-		Vector3f half = new Vector3f(width).mul(HALF_WIDTH);
-		Vector3f a = new Vector3f(half);
-		Vector3f b = new Vector3f(half).negate();
-		Vector3f c = new Vector3f(tail).sub(half);
-		Vector3f d = new Vector3f(tail).add(half);
-		vertex(pose, buffer, a, 0.0f, 0.0f, normal);
-		vertex(pose, buffer, b, 0.0f, 1.0f, normal);
-		vertex(pose, buffer, c, 1.0f, 1.0f, normal);
-		vertex(pose, buffer, d, 1.0f, 0.0f, normal);
-		Vector3f back = new Vector3f(normal).negate();
-		vertex(pose, buffer, d, 1.0f, 0.0f, back);
-		vertex(pose, buffer, c, 1.0f, 1.0f, back);
-		vertex(pose, buffer, b, 0.0f, 1.0f, back);
-		vertex(pose, buffer, a, 0.0f, 0.0f, back);
+	/** Moves {@code poseStack} from the entity to the beam: x along the flight, the planes on the diagonals. */
+	public static void turn(PoseStack poseStack, float yaw, float pitch) {
+		poseStack.rotateDegrees(Axis.YP, yaw - 90.0F);
+		poseStack.rotateDegrees(Axis.ZP, pitch);
+		poseStack.rotateDegrees(Axis.XP, 45.0F);
+		poseStack.scale(SCALE, SCALE, SCALE);
+		poseStack.translate(OFFSET, 0.0F, 0.0F);
 	}
 
-	private static void vertex(PoseStack.Pose pose, VertexConsumer buffer, Vector3f at, float u, float v, Vector3f normal) {
-		buffer.addVertex(pose, at.x, at.y, at.z)
+	/** The tail square, seen from both sides, and the two planes, a quad for each of their four sides. */
+	public static void draw(PoseStack.Pose pose, VertexConsumer buffer, int light) {
+		for (int side = 1; side >= -1; side -= 2) {
+			float y = HALF_WIDTH * side;
+			vertex(pose, buffer, light, TAIL, -y, -HALF_WIDTH, 0.0F, PLANE_V, side, 0.0F, 0.0F);
+			vertex(pose, buffer, light, TAIL, -y, HALF_WIDTH, TAIL_SIDE, PLANE_V, side, 0.0F, 0.0F);
+			vertex(pose, buffer, light, TAIL, y, HALF_WIDTH, TAIL_SIDE, PLANE_V + TAIL_SIDE, side, 0.0F, 0.0F);
+			vertex(pose, buffer, light, TAIL, y, -HALF_WIDTH, 0.0F, PLANE_V + TAIL_SIDE, side, 0.0F, 0.0F);
+		}
+		for (int quarter = 0; quarter < 4; quarter++) {
+			// the across direction and the normal, a quarter turn further around the flight each time
+			float acrossY = quarter == 0 ? 1.0F : quarter == 2 ? -1.0F : 0.0F;
+			float acrossZ = quarter == 1 ? 1.0F : quarter == 3 ? -1.0F : 0.0F;
+			float y = HALF_WIDTH * acrossY;
+			float z = HALF_WIDTH * acrossZ;
+			vertex(pose, buffer, light, -HALF_LENGTH, -y, -z, 0.0F, 0.0F, 0.0F, -acrossZ, acrossY);
+			vertex(pose, buffer, light, HALF_LENGTH, -y, -z, PLANE_U, 0.0F, 0.0F, -acrossZ, acrossY);
+			vertex(pose, buffer, light, HALF_LENGTH, y, z, PLANE_U, PLANE_V, 0.0F, -acrossZ, acrossY);
+			vertex(pose, buffer, light, -HALF_LENGTH, y, z, 0.0F, PLANE_V, 0.0F, -acrossZ, acrossY);
+		}
+	}
+
+	private static void vertex(PoseStack.Pose pose, VertexConsumer buffer, int light, float x, float y, float z, float pixelU, float pixelV,
+			float normalX, float normalY, float normalZ) {
+		buffer.addVertex(pose, x, y, z)
 				.setColor(-1)
-				.setUv(u, v)
+				.setUv(pixelU / SHEET, pixelV / SHEET)
 				.setOverlay(OverlayTexture.NO_OVERLAY)
-				.setLight(LightCoordsUtil.FULL_BRIGHT)
-				.setNormal(pose, normal.x, normal.y, normal.z);
+				.setLight(light)
+				.setNormal(pose, normalX, normalY, normalZ);
 	}
 }

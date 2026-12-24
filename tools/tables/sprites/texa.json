@@ -81,6 +81,7 @@
   "item/electric_wrench.png": {"from": "IC2_ITEMS", "tile": 94},
   "item/cutter.png": {"from": "IC2_ITEMS", "tile": 92},
   "item/mining_laser.png": {"from": "IC2_ITEMS", "tile": 70},
+  "entity/mining_laser.png": {"from": ["industrialcraft-2-client_1.95b.jar", "ic2/sprites/laser.png"], "whole": true},
   "item/terraformer_blueprint.png": {"from": "IC2_ITEMS", "tile": 144},
   "item/cultivation_blueprint.png": {"from": "IC2_ITEMS", "tile": 145},
   "item/irrigation_blueprint.png": {"from": "IC2_ITEMS", "tile": 146},
