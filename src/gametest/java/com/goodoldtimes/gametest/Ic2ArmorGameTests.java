@@ -195,6 +195,30 @@ public class Ic2ArmorGameTests {
 	}
 
 	/**
+	 * Beside a charged nano chestplate, a netherite helmet holds its part of a hit of lava as of any other,
+	 * but is not worn by it: netherite resists fire. A cactus wears it.
+	 */
+	@GameTest
+	public void netheriteBesideIc2ArmourIsNotWornByFire(GameTestHelper helper) {
+		DamageSources sources = helper.getLevel().damageSources();
+		float[] health = new float[2];
+		int[] wear = new int[2];
+		DamageSource[] hits = {sources.lava(), sources.cactus()};
+		for (int i = 0; i < hits.length; i++) {
+			Player player = wearing(helper, EquipmentSlot.HEAD, new ItemStack(Items.NETHERITE_HELMET));
+			player.setItemSlot(EquipmentSlot.CHEST, Ic2Electric.charged(Ic2Armor.NANO_CHESTPLATE));
+			hurt(helper, player, hits[i], 10.0F);
+			health[i] = player.getHealth();
+			wear[i] = player.getItemBySlot(EquipmentSlot.HEAD).getDamageValue();
+		}
+		check(helper, wear[0] == 0, "lava wore the helmet by " + wear[0]);
+		check(helper, wear[1] > 0, "a cactus did not wear the helmet");
+		// 10 less the chestplate's 0.4 and the helmet's 3 / 25
+		check(helper, Math.abs(health[0] - 15.2F) < 1.0E-4F && health[0] == health[1], "health " + health[0] + " after lava, " + health[1] + " after a cactus");
+		helper.succeed();
+	}
+
+	/**
 	 * The pieces that protect nothing (jetpacks, solar helmet, static boots) still bring the step in: with
 	 * diamond in the other slots the player takes what {@link ArmorRule#apply} leaves of 10 from the
 	 * diamond alone, toughness aside. Bronze is common armour: with it the game's own formula runs.

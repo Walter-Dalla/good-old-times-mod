@@ -323,9 +323,9 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 	private GeneratorBuffer.Fuel createRule(ServerLevel level, RandomSource random) {
 		return switch (kind) {
 			case GENERATOR -> new FuelBurner(new BurnerSlot());
-			case GEOTHERMAL -> new GeothermalTank(new FluidSlot(Fluids.LAVA, Items.LAVA_BUCKET, Ic2Materials.LAVA_CELL));
+			case GEOTHERMAL -> new GeothermalTank(new FluidSlot(TankLiquid.of(kind)));
 			case WATER_MILL -> new WaterMillRule(random.nextInt(WaterMillRule.LOOK_PERIOD),
-					new FluidSlot(Fluids.WATER, Items.WATER_BUCKET, Ic2Materials.WATER_CELL), () -> waterAround(level));
+					new FluidSlot(TankLiquid.of(kind)), () -> waterAround(level));
 			case SOLAR_PANEL -> new SolarRule(random.nextInt(SolarRule.LOOK_PERIOD), () -> sunVisible(level));
 			case WIND_MILL -> new WindMillRule(random.nextInt(WindMillRule.LOOK_PERIOD), () -> Ic2Wind.wind(level.getServer()).strength(),
 					new MillSite(level), windRoll(random), () -> breakMill(level, windRoll(level.getRandom())));
@@ -479,7 +479,7 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 	private final class BurnerSlot implements FuelSlot {
 		@Override
 		public boolean lavaBucket() {
-			return items.get(FUEL_SLOT).is(Items.LAVA_BUCKET);
+			return neverBurnt(items.get(FUEL_SLOT));
 		}
 
 		@Override
@@ -499,6 +499,11 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 		}
 	}
 
+	/** The one furnace fuel the fuel generator never takes. */
+	private static boolean neverBurnt(ItemStack stack) {
+		return stack.is(Items.LAVA_BUCKET);
+	}
+
 	/**
 	 * The fuel slot of a tank (geothermal generator, water mill), for the generator's own fluid: a
 	 * bucket of it becomes an empty bucket, a cell of it is consumed (the empty cell is not given
@@ -507,39 +512,51 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 	 * {@link FluidContainers#poured} says.
 	 */
 	private final class FluidSlot implements TankSlot {
-		private final Fluid fluid;
-		private final Item bucket;
-		private final Item cell;
+		private final TankLiquid liquid;
 
-		FluidSlot(Fluid fluid, Item bucket, Item cell) {
-			this.fluid = fluid;
-			this.bucket = bucket;
-			this.cell = cell;
+		FluidSlot(TankLiquid liquid) {
+			this.liquid = liquid;
 		}
 
 		@Override
 		public Fill fill() {
-			ItemStack stack = items.get(FUEL_SLOT);
-			if (stack.is(bucket)) {
-				return Fill.BUCKET;
-			}
-			return stack.is(cell) || poured(stack) != null ? Fill.CELL : Fill.NONE;
+			return liquid.fill(items.get(FUEL_SLOT));
 		}
 
 		@Override
 		public void drain() {
 			ItemStack stack = items.get(FUEL_SLOT);
-			if (stack.is(bucket)) {
+			if (stack.is(liquid.bucket())) {
 				items.set(FUEL_SLOT, new ItemStack(Items.BUCKET));
 				return;
 			}
 			// the cell first: its own fluid storage would hand the empty cell back
-			ItemStack left = stack.is(cell) ? null : poured(stack);
+			ItemStack left = stack.is(liquid.cell()) ? null : liquid.poured(stack);
 			if (left != null) {
 				items.set(FUEL_SLOT, left);
 			} else {
 				stack.shrink(1);
 			}
+		}
+	}
+
+	/** The liquid of a tank's fuel slot, with its bucket and its cell. */
+	private record TankLiquid(Fluid fluid, Item bucket, Item cell) {
+		/** The liquid {@code kind} takes in its fuel slot; null for the kinds with no tank. */
+		static @Nullable TankLiquid of(GeneratorKind kind) {
+			return switch (kind) {
+				case GEOTHERMAL -> new TankLiquid(Fluids.LAVA, Items.LAVA_BUCKET, Ic2Materials.LAVA_CELL);
+				case WATER_MILL -> new TankLiquid(Fluids.WATER, Items.WATER_BUCKET, Ic2Materials.WATER_CELL);
+				case GENERATOR, SOLAR_PANEL, WIND_MILL -> null;
+			};
+		}
+
+		/** What {@code stack} is for the tank. */
+		TankSlot.Fill fill(ItemStack stack) {
+			if (stack.is(bucket)) {
+				return TankSlot.Fill.BUCKET;
+			}
+			return stack.is(cell) || poured(stack) != null ? TankSlot.Fill.CELL : TankSlot.Fill.NONE;
 		}
 
 		/**
@@ -547,7 +564,7 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 		 * null when it cannot. The rows of {@link LiquidContainers} that are no bucket (cans, capsules,
 		 * cells) leave nothing, though their own fluid storage would hand the empty one back.
 		 */
-		private @Nullable ItemStack poured(ItemStack stack) {
+		@Nullable ItemStack poured(ItemStack stack) {
 			ItemStack left = FluidContainers.poured(stack, fluid, FluidConstants.BUCKET);
 			LiquidContainers.Row row = left == null ? null
 					: LiquidContainers.byFilled(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
@@ -556,19 +573,33 @@ public class GeneratorBlockEntity extends BaseContainerBlockEntity implements Eu
 	}
 
 	/**
-	 * What a slot takes: an electric item of tier 1 in the charge slot, anything in the fuel slot, as
-	 * the plain 1.2.5 slot (an item that is no fuel just stays there).
+	 * What a slot of {@code kind} takes: an electric item of tier 1 in the charge slot, in the fuel slot
+	 * only what the generator uses (the plain 1.2.5 slot took anything): furnace fuel but the lava
+	 * bucket, or a container of the tank's liquid. How long a fuel burns is known only on the server:
+	 * {@link #canPlaceItem} asks that too.
 	 */
-	public static boolean acceptsInSlot(int slot, ItemStack stack) {
+	public static boolean acceptsInSlot(GeneratorKind kind, int slot, ItemStack stack) {
 		if (slot == CHARGE_SLOT) {
 			return stack.getItem() instanceof ElectricItem item && item.spec().tier() <= ITEM_TIER;
 		}
-		return slot == FUEL_SLOT;
+		if (slot != FUEL_SLOT) {
+			return false;
+		}
+		if (kind == GeneratorKind.GENERATOR) {
+			return !neverBurnt(stack) && stack.has(DataComponents.COOKING_FUEL);
+		}
+		TankLiquid liquid = TankLiquid.of(kind);
+		return liquid != null && liquid.fill(stack) != TankSlot.Fill.NONE;
 	}
 
+	/** {@link #acceptsInSlot}, and a fuel must burn long enough to give the generator at least one tick. */
 	@Override
 	public boolean canPlaceItem(int slot, ItemStack stack) {
-		return acceptsInSlot(slot, stack);
+		if (!acceptsInSlot(kind, slot, stack)) {
+			return false;
+		}
+		return slot != FUEL_SLOT || kind != GeneratorKind.GENERATOR || !(level instanceof ServerLevel serverLevel)
+				|| burnTicks(serverLevel, stack) >= FuelBurner.BURN_DIVISOR;
 	}
 
 	/** Hoppers reach the fuel slot through the bottom face and the charge slot through the other five. */

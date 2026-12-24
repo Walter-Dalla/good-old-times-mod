@@ -37,6 +37,22 @@ public final class SaberRule {
 		return on ? DAMAGE_ON : DAMAGE_OFF;
 	}
 
+	/** Damage of a hit with the saber on by a player with Weakness and no Strength; 0 = no hit. */
+	public static double weakened(int amplifier) {
+		return weakened(amplifier, 0);
+	}
+
+	/**
+	 * Damage of a hit with the saber on by a player with Weakness, which takes 2 at level I and twice as
+	 * much at each level after it, as in 1.2.5; 0 = no hit.
+	 *
+	 * @param amplifier the effect's amplifier, 0 for level I
+	 * @param strength  what the Strength effect adds, 0 without it
+	 */
+	public static double weakened(int amplifier, double strength) {
+		return Math.max(0, DAMAGE_ON + strength - (2L << Math.min(amplifier, Integer.SIZE)));
+	}
+
 	/** Whether a right-click on an off saber turns it on: it needs some charge. */
 	public static boolean canTurnOn(int charge) {
 		return charge > 0;

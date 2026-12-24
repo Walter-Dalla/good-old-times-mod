@@ -55,7 +55,10 @@ public final class Ic2ArmorDamage {
 		return false;
 	}
 
-	/** The hit left after the worn pieces held their parts; the pieces have paid for what they held. */
+	/**
+	 * The hit left after the worn pieces held their parts; the pieces have paid for what they held, but for
+	 * a common one of a material that resists the source (netherite and fire), which holds its part unworn.
+	 */
 	public static float absorb(LivingEntity wearer, DamageSource source, float amount) {
 		if (amount <= 0 || wearer.level().isClientSide()) {
 			return amount;
@@ -79,7 +82,7 @@ public final class Ic2ArmorDamage {
 				Worn piece = worn.get(i);
 				if (piece.stack().getItem() instanceof Absorbing item) {
 					item.pay(piece.stack(), wearer, piece.slot(), result.absorbed()[i]);
-				} else {
+				} else if (piece.stack().canBeHurtBy(source)) {
 					piece.stack().hurtAndBreak(result.wear()[i], wearer, piece.slot());
 				}
 			}

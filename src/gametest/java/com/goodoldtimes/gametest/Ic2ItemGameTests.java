@@ -1,8 +1,11 @@
 package com.goodoldtimes.gametest;
 
+import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Map;
 
+import com.google.common.collect.HashMultimap;
+import com.google.common.collect.Multimap;
 import com.google.gson.JsonElement;
 import com.mojang.serialization.JsonOps;
 
@@ -11,9 +14,14 @@ import com.goodoldtimes.ic2.ElectricItem;
 import com.goodoldtimes.ic2.ElectricShapedRecipe;
 import com.goodoldtimes.ic2.Ic2Electric;
 import com.goodoldtimes.ic2.Ic2ElectricItems;
+import com.goodoldtimes.ic2.Ic2Tools;
+import com.goodoldtimes.ic2.NanoSaberItem;
+import com.goodoldtimes.ic2.item.SaberRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
@@ -23,7 +31,14 @@ import net.minecraft.resources.RegistryOps;
 import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attribute;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.animal.golem.IronGolem;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.flag.FeatureFlags;
@@ -39,8 +54,16 @@ import net.minecraft.world.item.crafting.Recipe;
 import net.minecraft.world.item.crafting.ShapedRecipePattern;
 import net.minecraft.world.level.GameType;
 
-/** In-world checks of the IndustrialCraft 2 charge and batteries. */
+/** In-world checks of the IndustrialCraft 2 charge and batteries, and of the nano saber's hit under Weakness. */
 public class Ic2ItemGameTests {
+	/** Where the target of a saber hit stands. */
+	private static final BlockPos TARGET = new BlockPos(3, 1, 3);
+	/** Ticks since the last swing: far past the cooldown, and about half of it (12.5 ticks at a sword's speed). */
+	private static final int RESTED = 100;
+	private static final int HALF_RESTED = 6;
+	/** What the game leaves of a hit {@link #HALF_RESTED} ticks after the last: 0.2 + 0.8 × (6.5 ÷ 12.5)². */
+	private static final float HALF_RESTED_PART = 0.41632F;
+
 	/** A charge of 1234 goes through the game's stack codec, as a saved world does, and comes back 1234. */
 	@GameTest
 	public void chargeSurvivesTheStackCodec(GameTestHelper helper) {
@@ -267,6 +290,104 @@ public class Ic2ItemGameTests {
 			check(helper, empty.is(battery) && Ic2Electric.charge(empty) == 0, battery + " second entry " + empty);
 		}
 		helper.succeed();
+	}
+
+	/** Weakness I takes 2 from the lit saber's 20, the hit pays its 40 EU, and Strength I adds its 3 before that. */
+	@GameTest
+	public void litSaberUnderWeaknessHitsFor18(GameTestHelper helper) {
+		ItemStack saber = litSaber(SaberRule.CAPACITY);
+		assertSaberTakes(helper, weakened(helper, 0), saber, RESTED, 18.0F);
+		check(helper, Ic2Electric.charge(saber) == SaberRule.CAPACITY - SaberRule.EU_PER_HIT, "charge after the hit " + Ic2Electric.charge(saber));
+		Player strong = weakened(helper, 0);
+		strong.addEffect(new MobEffectInstance(MobEffects.STRENGTH, 200, 0));
+		assertSaberTakes(helper, strong, litSaber(SaberRule.CAPACITY), RESTED, 21.0F);
+		helper.succeed();
+	}
+
+	/** Weakness II takes 4 and Weakness IV takes 16; Weakness V would take 32, more than the saber has: no hit, nothing paid. */
+	@GameTest
+	public void litSaberUnderWeaknessTwoHitsFor16(GameTestHelper helper) {
+		assertSaberTakes(helper, weakened(helper, 1), litSaber(SaberRule.CAPACITY), RESTED, 16.0F);
+		assertSaberTakes(helper, weakened(helper, 3), litSaber(SaberRule.CAPACITY), RESTED, 4.0F);
+		ItemStack saber = litSaber(SaberRule.CAPACITY);
+		assertSaberTakes(helper, weakened(helper, 4), saber, RESTED, 0.0F);
+		check(helper, Ic2Electric.charge(saber) == SaberRule.CAPACITY, "a hit that did not happen left " + Ic2Electric.charge(saber));
+		helper.succeed();
+	}
+
+	/** The unlit saber hits for 4, which the game's Weakness I takes whole. */
+	@GameTest
+	public void unlitSaberUnderWeaknessDoesNotHit(GameTestHelper helper) {
+		assertSaberTakes(helper, weakened(helper, 0), Ic2Electric.charged(Ic2Tools.NANO_SABER), RESTED, 0.0F);
+		helper.succeed();
+	}
+
+	/** With less than the 40 EU of a hit, the lit saber still hits, through Weakness too, and then turns off with its charge untouched. */
+	@GameTest
+	public void litSaberThatCannotPayStillHitsUnderWeakness(GameTestHelper helper) {
+		ItemStack saber = litSaber(30);
+		assertSaberTakes(helper, weakened(helper, 0), saber, RESTED, 18.0F);
+		check(helper, !NanoSaberItem.isActive(saber), "the saber stayed on");
+		check(helper, Ic2Electric.charge(saber) == 30, "charge after the hit " + Ic2Electric.charge(saber));
+		helper.succeed();
+	}
+
+	/** Without Weakness: 20 at full strength, its part of 20 before the cooldown ends, 30 on a critical hit. */
+	@GameTest
+	public void litSaberWithoutWeaknessHitsFor20(GameTestHelper helper) {
+		assertScaledOnce(helper, helper.makeMockPlayer(GameType.SURVIVAL), 20.0F);
+		helper.succeed();
+	}
+
+	/** The cooldown and the critical hit scale the 18 of Weakness I whole, and once. */
+	@GameTest
+	public void cooldownAndCriticalScaleTheWeakenedHitOnce(GameTestHelper helper) {
+		assertScaledOnce(helper, weakened(helper, 0), 18.0F);
+		helper.succeed();
+	}
+
+	private static void assertScaledOnce(GameTestHelper helper, Player player, float full) {
+		assertSaberTakes(helper, player, litSaber(SaberRule.CAPACITY), RESTED, full);
+		assertSaberTakes(helper, player, litSaber(SaberRule.CAPACITY), HALF_RESTED, full * HALF_RESTED_PART);
+		player.setOnGround(false);
+		player.fallDistance = 1.0;
+		assertSaberTakes(helper, player, litSaber(SaberRule.CAPACITY), RESTED, full * 1.5F);
+	}
+
+	private static ItemStack litSaber(int charge) {
+		ItemStack saber = new ItemStack(Ic2Tools.NANO_SABER);
+		Ic2Electric.charge(saber, charge, SaberRule.TIER, true, false);
+		NanoSaberItem.setActive(saber, true);
+		return saber;
+	}
+
+	private static Player weakened(GameTestHelper helper, int amplifier) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 200, amplifier));
+		return player;
+	}
+
+	/**
+	 * A hit of {@code player} with {@code saber}, {@code ticks} after the last swing, takes {@code damage}
+	 * from a fresh iron golem (no armour). The saber's attributes are put on by hand: a mock player never ticks.
+	 */
+	private static void assertSaberTakes(GameTestHelper helper, Player player, ItemStack saber, int ticks, float damage) {
+		IronGolem target = helper.spawnWithNoFreeWill(EntityTypes.IRON_GOLEM, TARGET);
+		Multimap<Holder<Attribute>, AttributeModifier> modifiers = HashMultimap.create();
+		saber.forEachModifier(EquipmentSlot.MAINHAND, modifiers::put);
+		player.getAttributes().addTransientAttributeModifiers(modifiers);
+		player.setItemInHand(InteractionHand.MAIN_HAND, saber);
+		try {
+			Field ticker = LivingEntity.class.getDeclaredField("attackStrengthTicker");
+			ticker.setAccessible(true);
+			ticker.setInt(player, ticks);
+		} catch (ReflectiveOperationException e) {
+			throw helper.assertionException(Component.literal("attack strength: " + e));
+		}
+		player.attack(target);
+		float lost = target.getMaxHealth() - target.getHealth();
+		target.discard();
+		check(helper, Math.abs(lost - damage) < 0.001F, "the hit took " + lost + ", not " + damage);
 	}
 
 	private static void check(GameTestHelper helper, boolean condition, String message) {
