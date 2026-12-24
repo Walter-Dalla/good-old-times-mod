@@ -22,6 +22,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -35,6 +36,7 @@ import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of the project table, with recipes of the game. */
@@ -344,6 +346,28 @@ public class RedPowerBenchGameTests {
 		helper.succeed();
 	}
 
+	/** Sneaking, the table does not open and the block in the hand is placed; standing, it opens and nothing is placed. */
+	@GameTest
+	public void sneakingUsesTheItemInTheHandInstead(GameTestHelper helper) {
+		ProjectTableBlockEntity table = table(helper);
+		withMenu(helper, table, (player, menu) -> {
+			player.closeContainer();
+			player.setShiftKeyDown(true);
+			click(helper, player);
+			helper.assertTrue(player.containerMenu == player.inventoryMenu, "sneaking with an empty hand opened the table");
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STONE, 2));
+			click(helper, player);
+			helper.assertTrue(player.containerMenu == player.inventoryMenu, "sneaking with a block opened the table");
+			helper.assertBlockPresent(Blocks.STONE, TABLE.above());
+			helper.setBlock(TABLE.above(), Blocks.AIR);
+			player.setShiftKeyDown(false);
+			click(helper, player);
+			helper.assertTrue(player.containerMenu instanceof ProjectTableMenu, "standing, the table did not open");
+			helper.assertBlockPresent(Blocks.AIR, TABLE.above());
+		});
+		helper.succeed();
+	}
+
 	/** Two players at one table: what one takes from the grid the other can no longer craft. */
 	@GameTest
 	public void theResultFollowsAGridChangedByAnother(GameTestHelper helper) {
@@ -442,6 +466,12 @@ public class RedPowerBenchGameTests {
 				players.remove(player);
 			}
 		}
+	}
+
+	/** A right click on the top of the table with what the main hand holds, as the server receives it. */
+	private static void click(GameTestHelper helper, ServerPlayer player) {
+		BlockHitResult hit = new BlockHitResult(helper.absoluteVec(new Vec3(3.5, 4.0, 3.5)), Direction.UP, helper.absolutePos(TABLE), false);
+		player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, hit);
 	}
 
 	private static ItemStack result(ProjectTableMenu menu) {
