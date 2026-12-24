@@ -1,6 +1,6 @@
 # Equivalent Exchange 2: armazenamento
 
-O que o baú alquímico e a bolsa alquímica do Equivalent Exchange 2 (versão 1.4.6.7, a do FTB Retro SSP) fazem com o próprio conteúdo. As regras são as mesmas nos dois e ficam em `com.goodoldtimes.ee2.storage`, sem nenhuma classe do jogo; o baú e a bolsa só as acionam.
+O que o baú alquímico e a bolsa alquímica do Equivalent Exchange 2 (versão 1.4.6.7, a do FTB Retro SSP) fazem com o próprio conteúdo. As regras são as mesmas nos dois e ficam em `com.goodoldtimes.ee2.storage`, sem nenhuma classe do jogo. `StorageAdapter`, no mesmo pacote, é o único que as aplica às pilhas de verdade; o baú e a bolsa só o chamam.
 
 ## Efeitos
 
@@ -31,6 +31,22 @@ Por enquanto eles só agem dentro de um baú ou de uma bolsa; o que fazem na mã
 Nenhum dos ingredientes fica na bancada. No original, só a pedra filosofal, o Evertide, o Volcanite e três anéis (Harvest, Zero e Arcane) ficam. O Void Ring, portanto, consome o anel e a gema, e o EMC guardado na gema se perde, como no original.
 
 A receita aceita a gema e o anel (Black Hole Band) ativos. O original só os aceitava inativos, e o jogador podia desligá-los. Aqui nada os desliga por enquanto, e exigir os inativos deixaria sem uso na receita um item que já passou por um baú.
+
+## Baú alquímico
+
+O bloco `good-old-times:alchemical_chest` (`AlchemicalChestBlock`, `AlchemicalChestBlockEntity`) tem 104 espaços, em 8 fileiras de 13, e cada um aceita qualquer item.
+
+- **Receita:** pós de covalência baixa, média e alta; pedra, diamante, pedra; lingote de ferro, baú, lingote de ferro.
+- **Bloco:** dureza 1,5 e nenhuma resistência a explosões, porque o original nunca a define. Só cai com picareta. Ocupa o bloco inteiro para quem anda ou clica, mas nada se prende a ele, como tochas.
+- **Frente:** fica virada para quem o colocou (propriedade `facing`).
+- **Abrir:** funciona com qualquer bloco em cima, a até 8 blocos do centro. Um jogador agachado não o abre. Vários podem usá-lo ao mesmo tempo.
+- **Shift-clique:** do baú vai para o jogador a partir do fim da barra rápida; do jogador vai para o baú a partir do primeiro espaço.
+- **Tampa:** anda 0,1 por tick, até abrir de todo enquanto alguém usa o baú e até fechar depois. Os sons são os do baú do jogo, a meio volume: um quando ela sai do zero, o outro quando passa da metade ao fechar.
+- **Quebrar:** todo o conteúdo cai, com tudo o que cada item guarda (os pontos de uma estrela de Klein, o EMC de uma gema, nomes e encantamentos).
+- **Salvar:** só os itens e a frente são salvos. Os efeitos são lidos de novo do conteúdo; o contador do reparo e a tampa recomeçam do zero.
+- **Canos e funis:** os 104 espaços estão abertos por todos os lados, para pôr e tirar, sem filtro. Isso vale também para o talismã, a gema e os anéis: um cano pode ligar ou desligar um efeito.
+
+No original, uma tocha de interdição dentro do baú o fazia brilhar, e o relógio (Watch of Flowing Time) só era anotado. Nenhum dos dois itens existe aqui ainda.
 
 ## Reparo
 
@@ -63,7 +79,10 @@ Em cada tick:
 
 Enquanto a soma não paga nem um lingote de ferro, nada é consumido: 10 pedregulhos ficam como estão. Com 300 pedregulhos, o lingote de ferro sai no 26º tick, sobram 4 de EMC guardados e 40 pedregulhos intactos.
 
-Nunca são consumidos: item sem valor, estrela de Klein, Red Matter e bloco que guarda conteúdo.
+Nunca são consumidos: item sem valor, estrela de Klein, Red Matter e os blocos que no original tinham uma block entity (baús, fornalha, ejetor, jukebox, mesa de encantamentos e outros). Quem decide é o bloco da 1.2.5, não o de hoje (`TileAlchChest.java:438-455`):
+
+- o bloco musical, o bloco de Dark Matter e o de Red Matter são poupados, embora hoje não tenham block entity;
+- a placa de carvalho é consumida, embora hoje tenha: na 1.2.5 ela era um item comum.
 
 Com o armazenamento cheio, o consumo continua: até 10 materiais por tick viram EMC guardado, embora nenhum produto saia. Nada se perde; o EMC paga os produtos assim que houver um espaço.
 
@@ -88,9 +107,11 @@ As medidas partem do canto do bloco: o do baú ou, na bolsa, o do bloco em que e
 
 ## Correções
 
-Pela decisão do dono de corrigir os defeitos que apagam ou prendem itens, quatro pontos diferem do original:
+Pela decisão do dono de corrigir os defeitos que apagam ou prendem itens, seis pontos diferem do original:
 
-- **Produto fora da vista.** O original tem 113 espaços e mostra 104; um produto que caísse num dos 9 escondidos se perdia. Aqui o produto só vai para um espaço visível; sem lugar, ele não é feito e o EMC continua guardado.
+- **Produto fora da vista.** O original tem 113 espaços e mostra 104; o que caísse num dos 9 escondidos se perdia ao recarregar o baú. Aqui só existem os 104: o produto só vai para um espaço visível; sem lugar, ele não é feito e o EMC continua guardado.
 - **Pilha que não cabe.** O original apagava o item caído mesmo quando nenhum espaço o recebia. Aqui ele fica no mundo, inteiro.
 - **Item no centro exato.** O puxão do original dividia por zero quando o item estava no ponto exato para onde é puxado. Aqui ele não recebe velocidade nesse caso.
 - **Pilhas que não são iguais.** O original só comparava o item e o dano ao juntar pilhas. Aqui só se juntam pilhas iguais em tudo: um item com nome ou encantamento não se mistura a um simples, nem um produto novo entra numa pilha com nome.
+- **Pilha maior que um espaço.** O original cortava a pilha no tamanho máximo e apagava o resto. Aqui entra o que cabe, e o resto continua no mundo.
+- **Atração depois de recarregar.** O original não salvava que a atração estava ligada: depois de recarregar o mundo, o baú só voltava a atrair quando o conteúdo mudasse. Aqui ela volta sozinha.

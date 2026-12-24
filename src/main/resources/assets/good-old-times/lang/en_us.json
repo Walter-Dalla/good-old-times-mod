@@ -1547,5 +1547,6 @@
 	"message.good-old-times.ee2.stone_mode.cube": "Philosopher's Stone: cube mode",
 	"message.good-old-times.ee2.stone_mode.line": "Philosopher's Stone: line mode",
 	"message.good-old-times.ee2.stone_mode.panel": "Philosopher's Stone: panel mode",
-	"message.good-old-times.ee2.klein_points": "Klein Star: %s EMC"
+	"message.good-old-times.ee2.klein_points": "Klein Star: %s EMC",
+	"block.good-old-times.alchemical_chest": "Alchemical Chest"
 }

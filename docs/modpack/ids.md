@@ -1660,6 +1660,10 @@ Componente de dados da pedra, fora da tabela pelo mesmo motivo dos do laser: `go
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:alchemical_chest` | bloco | `ee2` | ee2-transmutation |
+| `good-old-times:alchemical_chest` | item | `ee2` | ee2-transmutation |
+| `good-old-times:alchemical_chest` | entidade de bloco | `ee2` | ee2-transmutation |
+| `good-old-times:ee2_alchemical_storage` | menu | `ee2` | ee2-transmutation |
 
 ### Equivalent Exchange 2: bolsas alquímicas
 
