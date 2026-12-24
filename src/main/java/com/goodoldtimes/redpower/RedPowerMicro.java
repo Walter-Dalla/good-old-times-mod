@@ -59,5 +59,6 @@ public final class RedPowerMicro {
 
 	static void register() {
 		CoreCreativeTab.addSearchOnly(CoreCreativeTab.Tab.REDPOWER_CORE, RedPowerMicro::all);
+		MicroBreaking.register();
 	}
 }

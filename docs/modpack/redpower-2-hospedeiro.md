@@ -38,6 +38,81 @@ O cliente recebe a mesma lista, com o chunk e a cada mudança.
 
 O contorno e a colisão são a soma das caixas inteiras das peças (`MicroGeometry.bounds`; `C/TileCoverable.java:81-172`). A cobertura oca conta inteira: ninguém passa nem mira pelo furo. São dois métodos, `aimShape` e `collisionShape`, hoje iguais.
 
+## Colocação
+
+`MicroPlacement`. O clique pergunta a `Micro.tries` os lugares, em ordem, e fica com o primeiro que o bloco aceita (`C/CoverLib.java:601-608`, `:726-927`; `RedPowerCore-2.0pr5b2/eloraam/base/ItemMicro.java:26-60`):
+
+- um microbloco aceita o que cabe com as peças que já tem, sem olhar criaturas;
+- um bloco substituível (ar, água, mato) dá o lugar a um microbloco novo com a peça, se nenhuma criatura toca a caixa dela. Vale também para o próprio bloco clicado;
+- qualquer outro recusa. Sem lugar, nada muda e nada se gasta.
+
+Cada clique põe uma peça e gasta uma, menos no criativo. O som é o de colocar pedra, com volume `(v + 1) / 2` e tom `t × 0,8` do bloco do material (`C/CoreLib.java:144-147`).
+
+**Quem age primeiro.** Em 1.2.5 o jogo chama `onItemUseFirst`, depois o bloco clicado, depois `useOn` (`SurvivalInteractionManager.java:154-177`). O item só age no primeiro com o jogador agachado e só no último com ele em pé (`ItemMicro.java:62-72`): agachado, a peça vai antes de o baú abrir; em pé, o baú abre e a peça não é posta. É a ordem do jogo de hoje.
+
+**Só o servidor coloca.** O cliente calcula o mesmo lugar, para responder se o clique valeu, e não muda bloco nenhum: um bloco previsto e recusado ficaria nele sem as peças.
+
+**Avisos.** Cada peça posta ou tirada avisa as 63 posições a até 3 passos, a do bloco incluída (`C/RedPowerLib.java:29-44`, `C/TileCovered.java:57,70`), para que um fio na diagonal saiba. O original avisa duas vezes seguidas; aqui, uma. Chunk não carregado não é avisado.
+
+**Bloco vazio.** Um bloco sem peças some, sem soltar nada, um tique depois do primeiro aviso, se continuar vazio (`C/TileCovered.java:27-31`, `C/BlockMultipart.java:19-25`). O original o tira na hora; aqui espera, porque um construtor põe o bloco e só depois carrega as peças. A última peça tirada leva o bloco na hora. Quem põe um bloco novo só avisa os vizinhos depois de pôr a peça.
+
+## Mira
+
+`MicroAim` acha a peça na linha do olhar: a caixa inteira mais próxima, mesmo a da oca. Onde duas caixas têm o mesmo ponto na mesma distância, vence o lugar de número menor (`C/BlockMultipart.java:129-141`). No clique para colocar vale o ponto que o jogo manda, com o mesmo desempate; no original a linha é traçada de novo a partir dos olhos (`C/CoreLib.java:129-135`), e o resultado é o mesmo.
+
+## Mira e prévia
+
+`MicroHighlight` (cliente). O que `C/RenderHighlight.java` faz, e o que é feito aqui:
+
+| Efeito do original | Aqui |
+|---|---|
+| Contorno do jogo só na peça mirada | desenhado, com a cor e a largura de hoje |
+| Grade no lugar do contorno, com um microbloco na mão e sem quebrar nada (`:22-68`) | desenhado; conta só a mão principal |
+| Grade de placa, oca, tira e coluna: a borda, o quadrado de 1/4 a 3/4 e as quatro diagonais (`drawSideBox`) | desenhado (`MicroAim.faceRegions`, com teste contra `Micro.tries`) |
+| Grade de canto: a borda e uma cruz no meio (`drawCornerBox`) | desenhado |
+| Linhas pretas, opacidade 0,9, largura 3, a 0,002 da face, no plano do ponto mirado | desenhado; a largura é 1,5 vez a do contorno do jogo, a razão de então (3 para 2) |
+| Prévia: a caixa inteira da peça onde o clique a poria, com a textura do material; nada quando ela não cabe (`drawPreview`) | desenhado, com a mesma regra do clique (`MicroPlacement.find`) |
+| Prévia somada ao fundo, a 0,8, com a luz do lugar e a de cada lado | desenhado; a oca aparece cheia, como no original |
+| Prévia sem gravar profundidade, puxada para a frente (`glDepthMask`, `glPolygonOffset`) | desenhado a 0,002 da face; grava profundidade, porque o tipo de desenho do jogo que soma cores a grava |
+| Rachaduras só na peça mirada (`drawBreaking`) | desenhado; as da quebra de outro jogador não aparecem, como em 1.2.5 |
+| Rachaduras próprias em todo bloco do RedPower | não desenhado aqui: os outros blocos usam as do jogo |
+
+Nada disso aparece quando o jogo esconde o contorno dele, como com a interface escondida.
+
+## Quebra
+
+`MicroBreaking`. Quebrar tira só a peça mirada (`C/BlockMultipart.java:49-70`, `C/TileCoverable.java:55-66`):
+
+- cai o item da peça, com a sua forma e o seu material, com qualquer ferramenta ou sem nenhuma;
+- a ferramenta gasta um uso, como com um bloco (`SurvivalInteractionManager.java:34-52`);
+- com a última peça, o bloco some;
+- sem peça na mira, nada sai.
+
+**Tempo.** É o do bloco do material da peça mirada, com a ferramenta que serve a ele (`C/TileCoverable.java:69-78`, `C/BlockMultipart.java:91-99`). A ferramenta "que colhe" só muda a velocidade: o original pergunta ao bloco do material (`ForgeHooks.blockStrength`) e nunca nega o item. A dureza 0,1 do bloco (`BlockMicro.java:12-15`) só vale para um material desconhecido.
+
+**Qualquer outro que quebre o bloco** (pedreira, minerador, laser, explosão) recebe todas as peças, um item cada (`C/BlockMultipart.java:35-44`), por `MicroHostBlock.getDrops`. A quebra do jogador nunca passa por ali.
+
+**O cliente recebe o bloco de volta.** Ele tira o bloco na hora do clique e perde as peças; no tique seguinte o servidor manda a esse jogador o bloco e, depois, as peças. Provado num cliente de verdade (`MicroDrawClientTest`, caso `mining`).
+
+**Escolher bloco** (botão do meio) dá a peça mirada, e nada sem peça na mira.
+
+## Explosão, raio e pistão
+
+**Resistência.** É a do bloco do material da peça que a linha reta entre a origem e o centro do bloco encontra primeiro; se ela não encontra peça, a do próprio bloco (`C/BlockCoverable.java:21-41`, `C/TileCoverable.java:191-200`). O número do original (`blastResistance / 5`) é o de hoje: pedra 6, obsidiana 1200. `MicroHostBlock.blastResistance` responde a todos os que perguntam:
+
+| Quem | Origem da linha | Onde pergunta |
+|---|---|---|
+| explosão do jogo (TNT, creeper, cama) | centro da explosão | `ExplosionResistanceMixin` |
+| explosões do IC2 | ponto da explosão | `Ic2Explosives.LevelView` |
+| laser de mineração | posição do laser | `MiningLaserEntity.hitBlock` |
+| raio sem fio | de onde ele saiu | `BoltServer` |
+
+**Itens.** A explosão do jogo tira o bloco inteiro, e cada peça cai se `nextFloat() <= 0.3`, sorteada sozinha (`Explosion.java:153-157`, `Block.java:600-609`). A chance não depende da força. Hoje a TNT solta tudo por padrão, então o sorteio é nosso, em `MicroHostBlock.onExplosionHit`; `getDrops` nunca sorteia. As explosões do IC2 usam a chance delas.
+
+**Pistão.** Não move: em 1.2.5 nenhum bloco com tile entity se movia, e hoje nenhum com block entity se move.
+
+As peças não precisam de apoio: nada cai quando o bloco ao lado sai.
+
 ## Desenho
 
 `MicroModels` tem um modelo de bloco e um de item, em código. As caixas, as faces e o recorte da textura vêm de `MicroGeometry`; as texturas são as do modelo do bloco de cada material, face por face, e por isso seguem o pacote de recursos. O modelo lê só os dados da entidade de bloco: antes de eles chegarem não desenha nada.
@@ -54,7 +129,7 @@ O que `C/CoverRenderer.java` e `C/RenderCovers.java` fazem, e o que é feito aqu
 | Sombra suave nos cantos (`renderGlobFaces`) | desenhado, pela conta do jogo de hoje |
 | Recuo de um milésimo de pixel na borda da textura (`C/RenderContext.java:275-280`) | não desenhado: o atlas de hoje não precisa |
 | Desenho com folga em volta (`renderShrink`, `startShrink`) | não desenhado aqui: é da prévia (`C/RenderHighlight.java`) |
-| Rachaduras da quebra sobre as peças (`RedPowerWiring-2.0pr5b2/eloraam/wiring/RenderRedwire.java:39-43`) | pelo jogo, com o mesmo modelo **(a verificar no cliente)** |
+| Rachaduras da quebra sobre as peças (`RedPowerWiring-2.0pr5b2/eloraam/wiring/RenderRedwire.java:39-43`) | desenhado por `MicroHighlight`, só na peça mirada (§ Mira e prévia): as do jogo não veem as peças |
 
 Uma face no lado do bloco que o vizinho tapa não é desenhada; o original a desenhava sem que se visse. O vidro usa a camada translúcida, como o do jogo.
 
@@ -94,4 +169,7 @@ A medida que decide, com a máquina quieta e o limite de 2, ainda não foi refei
 
 ## Diferenças
 
-- **Bloco vazio.** No original, um bloco sem peças some quando um vizinho muda (`C/TileCovered.java:27-31`). Aqui o bloco sem peças, que só um comando cria, fica: não tem caixa nem desenho.
+- **Agachado, sem lugar para a peça.** Em 1.2.5 o bloco clicado ainda agia (o baú abria), porque o jogo de então não olhava se o jogador estava agachado. Hoje nada acontece, como com qualquer item.
+- **Criativo.** O original solta o item da peça também no criativo; aqui, nada cai.
+- **Escolher bloco.** Em 1.2.5 o jogo só conhecia o número do bloco e não sabia dizer a peça (`Minecraft.java:1779-1812`). Era um limite de então, não uma regra.
+- **Criatura no caminho.** O original mede a caixa que o bloco compartilhado teve por último, de outra peça em outro lugar. Aqui se mede a da peça nova.

@@ -42,10 +42,10 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * get its ends and its seed, and draw the same bolt.
  */
 public final class BoltServer {
-	/** A block whose resistance to a bolt depends on the place; asked instead of its explosion resistance. */
+	/** A block whose resistance to a bolt, an explosion or a mining laser depends on the place; asked instead of its explosion resistance. */
 	public interface SpecialResistance {
-		/** The resistance on the scale of {@code getExplosionResistance}, to a bolt fired from {@code from}. */
-		float boltResistance(BlockGetter level, BlockPos pos, Vec3 from);
+		/** The resistance on the scale of {@code getExplosionResistance}, to what comes from {@code from}. */
+		float blastResistance(BlockGetter level, BlockPos pos, Vec3 from);
 	}
 
 	/** A bolt to draw. Id {@code good-old-times:wireless_bolt}, server to client. */
@@ -131,7 +131,7 @@ public final class BoltServer {
 		if (outline.isEmpty()) {
 			return null;
 		}
-		float resistance = state.getBlock() instanceof SpecialResistance special ? special.boltResistance(level, pos.immutable(), from)
+		float resistance = state.getBlock() instanceof SpecialResistance special ? special.blastResistance(level, pos.immutable(), from)
 				: state.getBlock().getExplosionResistance();
 		AABB box = outline.bounds();
 		return new Obstacle(resistance, inCell(box.minX), inCell(box.minY), inCell(box.minZ), inCell(box.maxX), inCell(box.maxY), inCell(box.maxZ));

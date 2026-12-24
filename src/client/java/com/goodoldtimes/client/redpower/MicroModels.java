@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.SortedMap;
+import java.util.TreeMap;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Predicate;
 
@@ -141,6 +142,14 @@ public final class MicroModels {
 				emitBox(out, piece, parts, sprites);
 			}
 		}
+	}
+
+	/** The whole box of a part, with its six faces, for what is drawn over the level. */
+	static Mesh box(int place, MicroPart part) {
+		MutableMesh mesh = Renderer.get().mutableMesh();
+		emitBox(mesh.emitter(), new MicroGeometry.Piece(place, MicroGeometry.bounds(place, part.shape()), MicroGeometry.ALL_FACES),
+				new TreeMap<>(Map.of(place, part)), new Sprites());
+		return mesh.immutableCopy();
 	}
 
 	private static void emitBox(QuadEmitter out, MicroGeometry.Piece piece, SortedMap<Integer, MicroPart> parts, Sprites sprites) {
