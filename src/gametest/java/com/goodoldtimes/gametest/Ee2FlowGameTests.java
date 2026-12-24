@@ -14,6 +14,8 @@ import java.util.TreeSet;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import io.netty.channel.embedded.EmbeddedChannel;
+
 import org.apache.commons.io.FileUtils;
 
 import com.goodoldtimes.GoodOldTimes;
@@ -21,6 +23,7 @@ import com.goodoldtimes.ee2.AlchemicalChestBlockEntity;
 import com.goodoldtimes.ee2.AlchemicalStorageGeometry;
 import com.goodoldtimes.ee2.AlchemicalStorageMenu;
 import com.goodoldtimes.ee2.AlchemyBagState;
+import com.goodoldtimes.ee2.Ee2Bag;
 import com.goodoldtimes.ee2.Ee2Chest;
 import com.goodoldtimes.ee2.Ee2Components;
 import com.goodoldtimes.ee2.Ee2Emc;
@@ -45,10 +48,13 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
@@ -58,6 +64,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -504,6 +511,76 @@ public class Ee2FlowGameTests {
 			check(helper, charged && chest.countItem(Items.GOLD_INGOT) == 3 && chest.countItem(Items.IRON_INGOT) == 2, "the chest lacks a stack");
 			chest.setItem(LAST, ItemStack.EMPTY);
 		});
+	}
+
+	/** Charged on the tablet, a star lies in a bag with nothing at work while its player leaves and comes back, and pays the same after. */
+	@GameTest
+	public void theBagKeepsItsContentForAPlayerWhoComesBack(GameTestHelper helper) {
+		helper.setBlock(TABLET, Ee2Tablet.TRANSMUTATION_TABLET);
+		ServerPlayer player = join(helper, BESIDE);
+		Item bag = Ee2Bag.DYE_ALCHEMY_BAG.get(DyeColor.RED.ordinal());
+		ItemStack worn = new ItemStack(Items.IRON_PICKAXE);
+		worn.setDamageValue(10);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(bag));
+		give(player, new ItemStack(Items.GOLD_INGOT, 3), new ItemStack(Ee2Klein.KLEIN_STAR_EIN), worn.copy(), new ItemStack(Items.CHARCOAL, 7));
+		openTablet(helper, player, TABLET);
+		place(helper, player, Items.GOLD_INGOT, TransmutationGrid.BURN);
+		place(helper, player, Ee2Klein.KLEIN_STAR_EIN, 0);
+		click(player, 0, 0, ContainerInput.QUICK_MOVE);
+		player.closeContainer();
+		openBag(helper, player);
+		place(helper, player, Ee2Klein.KLEIN_STAR_EIN, 0);
+		place(helper, player, Items.IRON_PICKAXE, 1);
+		place(helper, player, Items.CHARCOAL, LAST);
+		tickInventory(player, 25);
+		player.disconnect();
+		player.level().getServer().getPlayerList().remove(player);
+
+		ServerPlayer back = comeBack(helper, player);
+		check(helper, held(back, bag) == 1 && back.getInventory().countItem(Items.CHARCOAL) == 0, "the player came back with " + back.getInventory().getNonEquipmentItems());
+		tickInventory(back, 25);
+		openBag(helper, back);
+		for (int slot : new int[] {0, 1, LAST}) {
+			click(back, slot, 0, ContainerInput.QUICK_MOVE);
+		}
+		for (int slot = 0; slot <= LAST; slot++) {
+			check(helper, back.containerMenu.getSlot(slot).getItem().isEmpty(), "left in slot " + slot + ": " + back.containerMenu.getSlot(slot).getItem());
+		}
+		back.closeContainer();
+		check(helper, held(back, Items.CHARCOAL) == 7 && held(back, Items.IRON_PICKAXE) == 1 && held(back, Ee2Klein.KLEIN_STAR_EIN) == 1
+				&& back.getInventory().contains(stack -> ItemStack.matches(stack, worn)), "came out: " + back.getInventory().getNonEquipmentItems());
+		check(helper, dropped(helper).isEmpty(), "in the world " + dropped(helper));
+		TransmutationMenu tablet = openTablet(helper, back, TABLET);
+		place(helper, back, Ee2Klein.KLEIN_STAR_EIN, 0);
+		check(helper, tablet.energy() == 3 * 2048, "the star is worth " + tablet.energy());
+		click(back, 0, 0, ContainerInput.QUICK_MOVE);
+		helper.succeed();
+	}
+
+	private static void openBag(GameTestHelper helper, ServerPlayer player) {
+		player.gameMode.useItem(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
+		check(helper, player.containerMenu instanceof AlchemicalStorageMenu, "the bag did not open: " + player.containerMenu);
+	}
+
+	/** What the player carries works for so many ticks; the game does not do it for a mock player. */
+	private static void tickInventory(ServerPlayer player, int ticks) {
+		for (int tick = 0; tick < ticks; tick++) {
+			player.getInventory().tick();
+		}
+	}
+
+	/** The same account joins again, with what the game saved of the player. */
+	private static ServerPlayer comeBack(GameTestHelper helper, ServerPlayer gone) {
+		MinecraftServer server = helper.getLevel().getServer();
+		CommonListenerCookie cookie = CommonListenerCookie.createInitial(gone.getGameProfile(), false);
+		ServerPlayer player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+		CompoundTag saved = server.getPlayerList().loadPlayerData(player.nameAndId()).orElseThrow();
+		player.load(TagValueInput.create(ProblemReporter.DISCARDING, server.registryAccess(), saved));
+		Connection connection = new Connection(PacketFlow.SERVERBOUND);
+		new EmbeddedChannel(connection);
+		server.getPlayerList().placeNewPlayer(connection, player, cookie);
+		helper.runBeforeTestEnd(() -> server.getPlayerList().remove(player));
+		return player;
 	}
 
 	private static AlchemicalChestBlockEntity chest(GameTestHelper helper, BlockPos pos) {
