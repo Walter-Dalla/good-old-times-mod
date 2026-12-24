@@ -2,6 +2,7 @@ package com.goodoldtimes.client.forestry;
 
 import com.goodoldtimes.client.ClientRegistries;
 import com.goodoldtimes.forestry.ForestryBackpacks;
+import com.goodoldtimes.forestry.ForestryGear;
 
 import net.minecraft.client.gui.screens.MenuScreens;
 
@@ -12,5 +13,6 @@ final class ForestryStorageClient {
 
 	static void register() {
 		MenuScreens.register(ClientRegistries.menuScreens(), ForestryBackpacks.MENU, BackpackScreen::new);
+		MenuScreens.register(ClientRegistries.menuScreens(), ForestryGear.INFUSER_MENU, InfuserScreen::new);
 	}
 }

@@ -5,25 +5,39 @@ import java.util.List;
 import java.util.Map;
 import java.util.function.Consumer;
 
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreEvents;
 import com.goodoldtimes.core.CoreItems;
+import com.goodoldtimes.forestry.storage.InfuserRule;
+import com.mojang.serialization.MapCodec;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.HolderSet;
+import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.tags.TagKey;
+import net.minecraft.util.ExtraCodecs;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleMenuProvider;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.food.FoodProperties;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
@@ -44,6 +58,18 @@ import net.minecraft.world.level.block.state.BlockState;
  * of them and their kits, the food and the infuser. The creative tab lists the items in this order.
  */
 public final class ForestryGear {
+	/** The antidote of a curative mead, {@code good-old-times:antidote}: its chance to work, in percent. Saved and sent. */
+	public static final DataComponentType<Integer> ANTIDOTE = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE,
+			GoodOldTimes.id("antidote"), DataComponentType.<Integer>builder()
+					.persistent(ExtraCodecs.POSITIVE_INT)
+					.networkSynchronized(ByteBufCodecs.VAR_INT)
+					.build());
+	/** What a curative mead does when drunk, {@code good-old-times:antidote}. */
+	private static final ConsumeEffect.Type<AntidoteEffect> ANTIDOTE_EFFECT = Registry.register(BuiltInRegistries.CONSUME_EFFECT_TYPE,
+			GoodOldTimes.id("antidote"), new ConsumeEffect.Type<>(MapCodec.unit(AntidoteEffect.INSTANCE), StreamCodec.unit(AntidoteEffect.INSTANCE)));
+	/** The antidote of a mead that did not come out of an infuser: the one of the common pollen. */
+	private static final int DEFAULT_ANTIDOTE = 100;
+
 	private static final int TOOL_USES = 200;
 	private static final float TOOL_SPEED = 6.0F;
 
@@ -72,8 +98,12 @@ public final class ForestryGear {
 					.onConsume(new ApplyStatusEffectsConsumeEffect(new MobEffectInstance(MobEffects.REGENERATION, 800, 1))).build())
 			.component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
 	public static final Item SHORT_MEAD = CoreItems.register("short_mead", Mead::new, mead());
-	public static final Item CURATIVE_MEAD = CoreItems.register("curative_mead", Mead::new, mead());
-	public static final Item INFUSER = CoreItems.register("infuser", Item::new, new Item.Properties());
+	public static final Item CURATIVE_MEAD = CoreItems.register("curative_mead", Mead::new,
+			mead(AntidoteEffect.INSTANCE).component(ANTIDOTE, DEFAULT_ANTIDOTE));
+	public static final Item INFUSER = CoreItems.register("infuser", Infuser::new, new Item.Properties().stacksTo(1));
+	/** The screen of the infuser, {@code good-old-times:infuser}. */
+	public static final MenuType<InfuserMenu> INFUSER_MENU = Registry.register(BuiltInRegistries.MENU, GoodOldTimes.id("infuser"),
+			new MenuType<>(InfuserMenu::client, FeatureFlags.VANILLA_SET));
 
 	/** What a tool leaves when it breaks. */
 	private static final Map<Item, Item> REMAINS = Map.of(FORESTRY_BRONZE_PICKAXE, BROKEN_BRONZE_PICKAXE,
@@ -133,13 +163,50 @@ public final class ForestryGear {
 
 	/** A mead: its tooltip says what it does. */
 	private static final class Mead extends Item {
+		private static final String LANG = "mead.good-old-times.";
+
 		private Mead(Properties properties) {
 			super(properties);
 		}
 
 		@Override
 		public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
-			lines.accept(Component.translatable("mead.good-old-times.alcohol").withStyle(ChatFormatting.GRAY));
+			lines.accept(Component.translatable(LANG + "alcohol").withStyle(ChatFormatting.GRAY));
+			Integer antidote = stack.get(ANTIDOTE);
+			if (antidote != null) {
+				lines.accept(Component.translatable(LANG + "antidote", Math.min(antidote, 100)).withStyle(ChatFormatting.GRAY));
+			}
+		}
+	}
+
+	/** Takes every effect away, good ones too, when the mead's {@link #ANTIDOTE} works. */
+	private record AntidoteEffect() implements ConsumeEffect {
+		private static final AntidoteEffect INSTANCE = new AntidoteEffect();
+
+		@Override
+		public Type<AntidoteEffect> getType() {
+			return ANTIDOTE_EFFECT;
+		}
+
+		@Override
+		public boolean apply(Level level, ItemStack stack, LivingEntity drinker) {
+			return InfuserRule.cures(stack.getOrDefault(ANTIDOTE, 0), drinker.getRandom().nextFloat()) && drinker.removeAllEffects();
+		}
+	}
+
+	/** The infuser: used in the hand, opens its screen. */
+	private static final class Infuser extends Item {
+		private Infuser(Properties properties) {
+			super(properties);
+		}
+
+		@Override
+		public InteractionResult use(Level level, Player player, InteractionHand hand) {
+			if (!level.isClientSide()) {
+				player.openMenu(new SimpleMenuProvider((containerId, inventory, opener) -> InfuserMenu.server(containerId, inventory),
+						player.getItemInHand(hand).getHoverName()));
+			}
+			return InteractionResult.SUCCESS;
 		}
 	}
 }

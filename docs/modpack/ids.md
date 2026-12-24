@@ -1216,6 +1216,9 @@ As mochilas guardam o modo no componente de item `good-old-times:backpack_mode` 
 | `good-old-times:short_mead` | item | `forestry` | forestry-finish |
 | `good-old-times:curative_mead` | item | `forestry` | forestry-finish |
 | `good-old-times:infuser` | item | `forestry` | forestry-finish |
+| `good-old-times:infuser` | menu | `forestry` | forestry-finish |
+
+Componente de dados da área: `good-old-times:antidote` (a chance do antídoto de um hidromel curativo, em porcentagem, um inteiro positivo; salvo com a pilha e enviado ao cliente; `ForestryGear.ANTIDOTE`, pacote `forestry`, execução forestry-finish). Tipo de efeito de consumo da área: `good-old-times:antidote` (o que o hidromel curativo faz ao ser bebido). Ficam fora da tabela pelo mesmo motivo de `good-old-times:charge`.
 
 ### Portal Gun
 

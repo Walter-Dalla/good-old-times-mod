@@ -42,7 +42,12 @@ class ForestryGearDataTest {
 				Arguments.of("item.good-old-times.ambrosia", "Ambrosia", "Ambrosia"),
 				Arguments.of("item.good-old-times.short_mead", "Short Mead", "Hidromel"),
 				Arguments.of("item.good-old-times.curative_mead", "Curative Mead", "Hidromel Curativo"),
-				Arguments.of("item.good-old-times.infuser", "Infuser", "Infusor"));
+				Arguments.of("item.good-old-times.infuser", "Infuser", "Infusor"),
+				Arguments.of("mead.good-old-times.alcohol", "Makes you drunk", "Embriaga"),
+				Arguments.of("mead.good-old-times.antidote", "Antidote: %s%%", "Antídoto: %s%%"),
+				Arguments.of("infuser.good-old-times.nothing", "Does nothing", "Não faz nada"),
+				Arguments.of("infuser.good-old-times.strong", "Always cures", "Sempre cura"),
+				Arguments.of("infuser.good-old-times.weak", "May cure", "Pode curar"));
 	}
 
 	@ParameterizedTest

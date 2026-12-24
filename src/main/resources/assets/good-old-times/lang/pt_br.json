@@ -1398,5 +1398,9 @@
 	"item.good-old-times.short_mead": "Hidromel",
 	"item.good-old-times.curative_mead": "Hidromel Curativo",
 	"item.good-old-times.infuser": "Infusor",
-	"mead.good-old-times.alcohol": "Embriaga"
+	"mead.good-old-times.alcohol": "Embriaga",
+	"mead.good-old-times.antidote": "Antídoto: %s%%",
+	"infuser.good-old-times.nothing": "Não faz nada",
+	"infuser.good-old-times.strong": "Sempre cura",
+	"infuser.good-old-times.weak": "Pode curar"
 }

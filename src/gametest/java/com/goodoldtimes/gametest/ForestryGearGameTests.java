@@ -8,15 +8,19 @@ import java.util.function.Consumer;
 
 import com.goodoldtimes.forestry.CarpenterBlockEntity;
 import com.goodoldtimes.forestry.CrateItem;
+import com.goodoldtimes.forestry.ForestryBeeProducts;
 import com.goodoldtimes.forestry.ForestryCrates;
 import com.goodoldtimes.forestry.ForestryGear;
 import com.goodoldtimes.forestry.ForestryRecipes;
 import com.goodoldtimes.forestry.ForestryWorkshop;
+import com.goodoldtimes.forestry.InfuserMenu;
 import com.goodoldtimes.forestry.factory.CarpenterRule;
+import com.goodoldtimes.forestry.storage.InfuserRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -31,6 +35,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemUseAnimation;
@@ -354,6 +359,120 @@ public class ForestryGearGameTests {
 		}
 		check(helper, healed == 32.0F, "healed " + healed);
 		helper.succeed();
+	}
+
+	/** The mead is infused as soon as the pollen is in: one of each pollen is used, their strengths add up and the mead keeps its name. */
+	@GameTest
+	public void infuserMakesCurativeMead(GameTestHelper helper) {
+		withPlayer(helper, player -> {
+			InfuserMenu menu = openInfuser(helper, player);
+			ItemStack mead = new ItemStack(ForestryGear.SHORT_MEAD);
+			mead.set(DataComponents.CUSTOM_NAME, Component.literal("Reserve"));
+			menu.getSlot(InfuserRule.DRINK_SLOT).setByPlayer(mead);
+			check(helper, menu.getSlot(InfuserRule.RESULT_SLOT).getItem().isEmpty(), "infused with nothing");
+			menu.getSlot(3).setByPlayer(new ItemStack(ForestryBeeProducts.POLLEN, 5));
+			ItemStack strong = menu.getSlot(InfuserRule.RESULT_SLOT).getItem();
+			check(helper, strong.is(ForestryGear.CURATIVE_MEAD) && strong.getOrDefault(ForestryGear.ANTIDOTE, 0) == 100, "infused " + strong);
+			check(helper, strong.getHoverName().getString().equals("Reserve"), "the name is " + strong.getHoverName().getString());
+			check(helper, menu.getSlot(InfuserRule.DRINK_SLOT).getItem().isEmpty(), "the short mead is still there");
+			check(helper, menu.getSlot(3).getItem().getCount() == 4, "pollen left " + menu.getSlot(3).getItem());
+
+			menu.getSlot(5).setByPlayer(new ItemStack(ForestryBeeProducts.CRYSTALLINE_POLLEN));
+			menu.getSlot(InfuserRule.DRINK_SLOT).setByPlayer(new ItemStack(ForestryGear.SHORT_MEAD));
+			check(helper, menu.getSlot(InfuserRule.DRINK_SLOT).hasItem(), "infused over a full result");
+			menu.quickMoveStack(player, InfuserRule.RESULT_SLOT);
+			ItemStack both = menu.getSlot(InfuserRule.RESULT_SLOT).getItem();
+			check(helper, both.getOrDefault(ForestryGear.ANTIDOTE, 0) == 150, "infused " + both);
+			check(helper, menu.getSlot(3).getItem().getCount() == 3 && !menu.getSlot(5).hasItem(), "one of each pollen was not used");
+			check(helper, player.getInventory().countItem(ForestryGear.CURATIVE_MEAD) == 1, "the first mead is not in the inventory");
+			player.closeContainer();
+		});
+	}
+
+	/** Each slot takes only what it is for; the result takes a mead by hand, and the drink no curative one. */
+	@GameTest
+	public void infuserSlotsTakeWhatTheyAreFor(GameTestHelper helper) {
+		withPlayer(helper, player -> {
+			InfuserMenu menu = openInfuser(helper, player);
+			ItemStack mead = new ItemStack(ForestryGear.SHORT_MEAD);
+			ItemStack curative = new ItemStack(ForestryGear.CURATIVE_MEAD);
+			ItemStack sugar = new ItemStack(Items.SUGAR);
+			Slot drink = menu.getSlot(InfuserRule.DRINK_SLOT);
+			Slot result = menu.getSlot(InfuserRule.RESULT_SLOT);
+			check(helper, drink.mayPlace(mead) && !drink.mayPlace(curative) && !drink.mayPlace(sugar), "the drink slot");
+			check(helper, result.mayPlace(mead) && result.mayPlace(curative) && !result.mayPlace(sugar), "the result slot");
+			check(helper, menu.getSlot(InfuserRule.FIRST_INGREDIENT).mayPlace(sugar), "the ingredient slot");
+			player.closeContainer();
+		});
+	}
+
+	/** Everything in the infuser falls when its screen closes, and nothing goes back to the inventory. */
+	@GameTest
+	public void closingTheInfuserDropsItsItems(GameTestHelper helper) {
+		withPlayer(helper, player -> {
+			InfuserMenu menu = openInfuser(helper, player);
+			menu.getSlot(InfuserRule.RESULT_SLOT).setByPlayer(new ItemStack(ForestryGear.CURATIVE_MEAD));
+			menu.getSlot(InfuserRule.DRINK_SLOT).setByPlayer(new ItemStack(ForestryGear.SHORT_MEAD));
+			menu.getSlot(4).setByPlayer(new ItemStack(ForestryBeeProducts.POLLEN));
+			player.closeContainer();
+			onlyDrop(helper, ForestryGear.CURATIVE_MEAD);
+			onlyDrop(helper, ForestryGear.SHORT_MEAD);
+			onlyDrop(helper, ForestryBeeProducts.POLLEN);
+			check(helper, player.getInventory().countItem(ForestryBeeProducts.POLLEN) == 0, "the pollen went to the inventory");
+		});
+	}
+
+	private static InfuserMenu openInfuser(GameTestHelper helper, ServerPlayer player) {
+		ItemStack infuser = new ItemStack(ForestryGear.INFUSER);
+		check(helper, infuser.getMaxStackSize() == 1, "infusers stack");
+		player.setItemInHand(InteractionHand.MAIN_HAND, infuser);
+		infuser.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+		if (player.containerMenu instanceof InfuserMenu menu) {
+			return menu;
+		}
+		throw helper.assertionException(Component.literal("the infuser opened " + player.containerMenu));
+	}
+
+	/** The antidote of the common pollen always works, on good effects too and on the nausea of its own mead. */
+	@GameTest
+	public void antidoteClearsGoodEffectsToo(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		for (int mead = 0; mead < 100; mead++) {
+			check(helper, drinkCurative(helper, player, 100) && player.getActiveEffects().isEmpty(), "left " + player.getActiveEffects());
+		}
+		helper.succeed();
+	}
+
+	/** The antidote of the crystalline pollen works half of the times; when it does not, everything stays, the mead's nausea included. */
+	@GameTest
+	public void weakAntidoteFollowsItsRoll(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.getRandom().setSeed(125);
+		int cured = 0;
+		int drunk = 0;
+		for (int mead = 0; mead < 1000; mead++) {
+			if (drinkCurative(helper, player, 50)) {
+				cured++;
+				check(helper, player.getActiveEffects().isEmpty(), "left " + player.getActiveEffects());
+			} else {
+				check(helper, player.hasEffect(MobEffects.POISON), "the poison is gone and the speed is not");
+				drunk += player.hasEffect(MobEffects.NAUSEA) ? 1 : 0;
+			}
+		}
+		check(helper, cured > 430 && cured < 570, cured + " of 1000 cured");
+		check(helper, drunk > 60 && drunk < 140, drunk + " drunk and not cured");
+		helper.succeed();
+	}
+
+	/** Drinks one with speed and poison on; whether the speed is gone. */
+	private static boolean drinkCurative(GameTestHelper helper, Player player, int antidote) {
+		player.removeAllEffects();
+		player.addEffect(new MobEffectInstance(MobEffects.SPEED, 1000));
+		player.addEffect(new MobEffectInstance(MobEffects.POISON, 1000));
+		ItemStack mead = new ItemStack(ForestryGear.CURATIVE_MEAD);
+		mead.set(ForestryGear.ANTIDOTE, antidote);
+		mead.finishUsingItem(helper.getLevel(), player);
+		return !player.hasEffect(MobEffects.SPEED);
 	}
 
 	private static ItemStack lastUse(Item tool) {
