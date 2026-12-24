@@ -1292,5 +1292,7 @@
 	"block.good-old-times.beehive_desert": "Colmeia do Deserto",
 	"block.good-old-times.beehive_jungle": "Colmeia da Selva",
 	"block.good-old-times.beehive_end": "Colmeia do End",
-	"block.good-old-times.beehive_snow": "Colmeia da Neve"
+	"block.good-old-times.beehive_snow": "Colmeia da Neve",
+	"block.good-old-times.apiary": "Apiário",
+	"container.good-old-times.apiary": "Apiário"
 }

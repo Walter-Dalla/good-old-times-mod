@@ -1292,5 +1292,7 @@
 	"block.good-old-times.beehive_desert": "Desert Hive",
 	"block.good-old-times.beehive_jungle": "Jungle Hive",
 	"block.good-old-times.beehive_end": "End Hive",
-	"block.good-old-times.beehive_snow": "Snow Hive"
+	"block.good-old-times.beehive_snow": "Snow Hive",
+	"block.good-old-times.apiary": "Apiary",
+	"container.good-old-times.apiary": "Apiary"
 }
