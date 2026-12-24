@@ -356,6 +356,23 @@ public class PortalGunEnergyGameTests {
 		});
 	}
 
+	/** A pellet saved after 3 bounces and loaded again shows 3 before it bounces. */
+	@GameTest
+	public void reloadedPelletShowsItsBounces(GameTestHelper helper) {
+		PelletEntity pellet = launch(helper, new BlockPos(3, 2, 1));
+		for (int i = 0; i < 3; i++) {
+			pellet.turnBack();
+		}
+		TagValueOutput saved = TagValueOutput.createWithContext(ProblemReporter.DISCARDING, helper.getLevel().registryAccess());
+		pellet.saveWithoutId(saved);
+		pellet.discard();
+		PelletEntity loaded = new PelletEntity(PortalGunEnergy.ENERGY_PELLET, helper.getLevel());
+		check(helper, loaded.shownBounces() == 0, "a new pellet shows " + loaded.shownBounces());
+		loaded.load(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved.buildResult()));
+		check(helper, loaded.bounces() == 3 && loaded.shownBounces() == 3, "it has " + loaded.bounces() + " and shows " + loaded.shownBounces());
+		helper.succeed();
+	}
+
 	/** A pellet keeps its launcher, its bounces and its place in the hum. */
 	@GameTest
 	public void pelletDataSurvivesSaving(GameTestHelper helper) {
