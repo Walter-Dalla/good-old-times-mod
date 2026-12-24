@@ -1,0 +1,29 @@
+# RedPower 2: serras e receitas dos microblocos
+
+Fonte: **RedPower 2 pr5b2** (`RedPowerCore-2.0pr5b2`, `RedPowerWorld-2.0pr5b2`), lido como especificação em `.reference/ftb-retro/decompiled-named/`. Texto em palavras próprias. `C/` = `RedPowerCore-2.0pr5b2/eloraam/core/`.
+
+O que cada corte e cada junção dá é regra pura (`Micro`), descrita em `redpower-2-microblocos.md` § Cortar e juntar. Aqui fica o que está em volta dela: como a grade é lida, as serras e as receitas que usam microblocos.
+
+## Cortar, juntar e virar
+
+Uma receita só, `good-old-times:microblock_crafting` (`MicroCraftingRecipe`), cobre os três casos. O arquivo dela tem apenas o tipo. Fonte: `C/CoverRecipe.java:264-339`.
+
+**Como a grade é lida.** O original percorre as 9 casas de uma grade de 3 × 3. Na grade de 2 × 2 do inventário as casas que faltam contam como vazias, então tudo que cabe nela também funciona lá. Cada casa ocupada é uma serra ou uma peça, e a quantidade da pilha não importa: cada casa gasta um item.
+
+| Na grade | O que acontece |
+|---|---|
+| uma serra e uma peça | corte |
+| uma peça, sem serra | virar |
+| duas ou mais peças, sem serra | junção |
+| duas serras, ou uma serra e duas peças | nada |
+| qualquer item que não é serra, microbloco ou, no corte, bloco inteiro de um material | nada |
+
+- **Corte.** A peça é um microbloco ou o bloco inteiro de um dos 59 materiais. Serra e peça têm de se tocar por um lado: acima ou abaixo corta a espessura, ao lado corta o comprimento. Em diagonal ou com uma casa de distância, nada. A posição das duas na grade é livre.
+- **Afiação.** A serra corta o material se a sua afiação é igual ou maior do que a dureza dele. A serra de ferro tem 0 e não corta nem pedra: só o que tem dureza 0, como terra, madeira e lã. É assim no original.
+- **Junção.** Só microblocos, todos da mesma família e do mesmo material; as espessuras podem ser diferentes. As casas são livres.
+- **Anel.** Oito peças iguais em volta do centro vazio da grade de 3 × 3 são o anel que abre o furo. Vale só para coberturas de 1 oitavo. Com o centro ocupado, ou com outra casa vazia, é uma junção comum.
+- **Material desconhecido.** Uma peça de um material que esta versão não conhece fica como está: não corta, não junta e não vira.
+
+A serra fica na grade com um uso a menos; o resto é consumido.
+
+**Nada sai de graça.** Nenhum corte, junção ou virada devolve mais do que recebeu, contando quanto de um bloco é preciso para cortar cada peça (`RedPowerCuttingDataTest.nothingComesOutBiggerThanItWentIn`).
