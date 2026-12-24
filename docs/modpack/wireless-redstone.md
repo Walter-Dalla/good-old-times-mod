@@ -39,3 +39,28 @@ Classe `Ether`, um objeto para todas as dimensões, testada em `EtherTest`.
 **O que é gravado.** Os emissores, cada um com seu estado, os nomes e as cores (`Ether.Snapshot`). O original gravava só os emissores ligados (`WC/SaveManager.java:322`); o desligado volta com a peça, então gravá-lo não muda nada. Receptores e aparelhos portáteis ficam de fora.
 
 **Frequências privadas** não existem: em um jogador o original responde que toda frequência é livre (`CodeChickenCore-Client_0.5.3/codechicken/core/CoreUtils.java:20-22`; `WC/RedstoneEther.java:548-549`), e é assim aqui (decisão do dono).
+
+## Interferência
+
+Regra `JamRule`, testada em `JamRuleTest`. Um relógio por alvo, um número só: em zero ou abaixo, o alvo espera o primeiro raio; acima de zero, está bloqueado e o número é o que falta. O relógio anda um por tique.
+
+**Alcance.** Distância menor que 10 blocos entre as posições (`WC/RedstoneEther.java:398-406`, `:418-431`); a 10 exatos já não alcança. O bloqueador funciona sem sinal e desliga com sinal (`RP/codechicken/wirelessredstone/redpower/TileRPJammer.java:38-51`).
+
+### Blocos
+
+- Ao entrar no alcance, a contagem começa entre 0 e -199 (`:179-189`, `:200-210`, `:448`; é `atraso = 200` com sorteio).
+- A cada tique ela desce um e o raio sai quando chega a 0 ou, abaixo de 0, num múltiplo de 400 (`:290-322`). O primeiro raio sai então **de 201 a 400 tiques** depois de entrar, e não "em até 10 segundos", como diz o comentário da configuração.
+- Nos tiques do mundo múltiplos de 600, a contagem de quem está no alcance e ainda não foi bloqueado é sorteada de novo (`:324-336`, `:486-502`). Isso pode adiar o primeiro raio, até no máximo 799 tiques depois de entrar. O sorteio vem depois da contagem do mesmo tique (`:244-250`). O bloqueado fica de fora porque o bloqueio o tira do éter (`:456-460`).
+- Toda chamada que muda o estado de um transmissor no alcance recomeça a contagem (`:179-189`): um pulso rápido nunca é bloqueado.
+- O bloqueio dura `1200 + sorteio(800) - 400`, **de 800 a 1599 tiques** (`:514-516`).
+- Ao zerar com um bloqueador por perto, sai um raio novo, e o alvo segue bloqueado enquanto o raio viaja (`:316-318`). Sem bloqueador por perto, o alvo se libera sozinho (`:305-311`). É assim que acaba o bloqueio feito por um REP.
+- Trocar a frequência de uma peça bloqueada a mantém bloqueada, com prazo novo (`TileRPTransmitter.java:114-121`, `TileRPReceiver.java:111-122`).
+- Raio cortado no caminho: o alvo bloqueado é liberado e o relógio é esquecido (`:504-512`). O que ainda esperava só tem o relógio esquecido, e volta a contar no próximo sorteio ou na próxima mudança.
+
+### Criaturas
+
+- O sorteio dá um raio de 1 a 100 tiques depois (`:452-454`, com período de 100), mas é **refeito a cada 10 tiques** do mundo enquanto a criatura está por perto e não é um jogador já bloqueado (`:372-386`). O atraso real não tem teto.
+- "Por perto", nesse sorteio, é a caixa de 10 blocos para cada lado do centro do bloqueador (`:377-379`). Na hora do raio vale a distância menor que 10 (`:348`, `:433-446`): quem está no canto da caixa é sorteado, mas nunca atingido.
+- Numa criatura que não é jogador, o sorteio refeito apaga também o bloqueio, e o ciclo recomeça logo.
+- Um jogador bloqueado guarda o prazo e, no alcance, leva outro raio a cada múltiplo de 200 do que falta (`:347`). Fora do alcance, espera o prazo acabar.
+- O raio contra uma criatura não tem alvo registrado (`TileRPJammer.java:125-129`): ela só é bloqueada se algum raio a ferir (`WC/WirelessBolt.java:184-199`). Um raio cortado não libera criatura nenhuma.
