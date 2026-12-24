@@ -74,7 +74,7 @@ Ficam de fora os blocos posteriores à 1.2.5: terra grossa, podzol, areia e aren
 
 ### Troncos e folhas
 
-Clicar num tronco ou numa folha muda só aquele bloco, com qualquer modo e carga: carvalho → abeto → bétula → carvalho, e selva → carvalho. O tronco mantém o eixo, que não existia na 1.2.5. A folha perde a marca de "posta por um jogador", como no original, e passa a cair se estiver longe de um tronco. Não há fumaça. Troncos descascados e blocos de madeira (`oak_wood`) não mudam.
+Clicar num tronco ou numa folha muda só aquele bloco, com qualquer modo e carga: carvalho → abeto → bétula → carvalho, e selva → carvalho. O tronco mantém o eixo, que não existia na 1.2.5. A folha perde a marca de "posta por um jogador", como no original. Só a folha posta que não tem tronco por perto (distância 7) mantém a marca: na 1.2.5 a folha trocada não caía até um vizinho ser removido, e na 26.4 ela sumiria sozinha. Não há fumaça. Troncos descascados e blocos de madeira (`oak_wood`) não mudam.
 
 ## Uso no ar
 

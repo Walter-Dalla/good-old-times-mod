@@ -146,10 +146,17 @@ public class PhilosophersStoneItem extends Item implements Ee2KeyItem {
 		}
 	}
 
-	/** {@code block} with the axis of a log, or the distance to the trunk of leaves, which no longer count as placed by a player. */
+	/**
+	 * {@code block} with the axis of a log, or the distance to the trunk of leaves. As in the original, the new leaves
+	 * do not count as placed by a player; only the placed ones without a trunk near still do, or they would vanish.
+	 */
 	private static BlockState sameTreePart(Block block, BlockState before) {
 		BlockState state = block.withPropertiesOf(before);
-		return state.hasProperty(LeavesBlock.PERSISTENT) ? state.setValue(LeavesBlock.PERSISTENT, false) : state;
+		if (!state.hasProperty(LeavesBlock.PERSISTENT)) {
+			return state;
+		}
+		boolean hedge = before.getValue(LeavesBlock.PERSISTENT) && before.getValue(LeavesBlock.DISTANCE) == LeavesBlock.DECAY_DISTANCE;
+		return state.setValue(LeavesBlock.PERSISTENT, hedge);
 	}
 
 	@Override

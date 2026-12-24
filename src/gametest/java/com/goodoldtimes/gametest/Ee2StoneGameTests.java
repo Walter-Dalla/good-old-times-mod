@@ -169,6 +169,31 @@ public class Ee2StoneGameTests {
 		helper.succeed();
 	}
 
+	/** A leaf placed far from any trunk stays; beside one, it no longer counts as placed. */
+	@GameTest
+	public void aPlacedLeafWithoutATrunkDoesNotVanish(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		BlockState placed = Blocks.OAK_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true);
+		BlockPos hedge = new BlockPos(1, 1, 1);
+		BlockPos wild = new BlockPos(1, 4, 1);
+		BlockPos crown = new BlockPos(5, 1, 5);
+		helper.setBlock(hedge, placed);
+		helper.setBlock(wild, placed.setValue(LeavesBlock.PERSISTENT, false));
+		helper.setBlock(crown.below(), Blocks.OAK_LOG);
+		helper.setBlock(crown, placed.setValue(LeavesBlock.DISTANCE, 1));
+		for (BlockPos pos : List.of(hedge, wild, crown)) {
+			useOn(helper, player, stone(0), pos, Direction.UP);
+			helper.assertBlockPresent(Blocks.SPRUCE_LEAVES, pos);
+			helper.randomTick(pos);
+		}
+		leave(player);
+		check(helper, helper.getBlockState(hedge).is(Blocks.SPRUCE_LEAVES), "the hedge vanished");
+		check(helper, helper.getBlockState(wild).isAir(), "a leaf nobody placed stayed without a trunk");
+		BlockState leaf = helper.getBlockState(crown);
+		check(helper, leaf.is(Blocks.SPRUCE_LEAVES) && !leaf.getValue(LeavesBlock.PERSISTENT), "beside the trunk: " + leaf);
+		helper.succeed();
+	}
+
 	/** Neither the plant nor its soil falls while the two change. */
 	@GameTest
 	public void aPlantChangesWithItsSoil(GameTestHelper helper) {
