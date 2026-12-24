@@ -6,22 +6,24 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.random.RandomGenerator;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.client.wirelessredstone.RemoteGesture.View;
 import com.goodoldtimes.wirelessredstone.DevicePayloads.NeedlePayload;
 import com.goodoldtimes.wirelessredstone.DevicePayloads.Reading;
+import com.goodoldtimes.wirelessredstone.DevicePayloads.ReleasePayload;
 import com.goodoldtimes.wirelessredstone.RemoteItem;
 import com.goodoldtimes.wirelessredstone.WirelessDevices;
 import com.goodoldtimes.wirelessredstone.WirelessFrequency;
 import com.goodoldtimes.wirelessredstone.ether.NeedleRule;
 import com.goodoldtimes.wirelessredstone.ether.NeedleRule.Needle;
+import com.mojang.blaze3d.platform.InputConstants;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.keymapping.v1.KeyMappingHelper;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
-import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
 
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.color.item.ItemTintSource;
@@ -33,6 +35,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.ItemStack;
 import org.jspecify.annotations.Nullable;
+import org.lwjgl.sdl.SDLMouse;
 
 /**
  * Client side of the remote and the triangulator: the remote in the frequency screen, where it works
@@ -61,6 +64,9 @@ public final class WirelessDevicesClient {
 	/** By frequency, those the server told of; emptied on leaving it. */
 	private static final Map<Integer, Dial> DIALS = new ConcurrentHashMap<>();
 
+	/** What the button of the remote was doing in the last tick. */
+	private static RemoteGesture gesture = RemoteGesture.IDLE;
+
 	private WirelessDevicesClient() {
 	}
 
@@ -70,16 +76,6 @@ public final class WirelessDevicesClient {
 		Registry.register(BuiltInClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE, GoodOldTimes.id("wireless_needle"), NeedleProperty.MAP_CODEC);
 		WirelessDevices.nameColoursWith(WirelessFrequencyClient::colour);
 		FrequencyScreen.onRightClick(WirelessDevicesClient::pressInScreen);
-		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
-			if (screen instanceof FrequencyScreen) {
-				ScreenMouseEvents.afterMouseRelease(screen).register((released, event, taken) -> {
-					if (event.isRightMouse()) {
-						releaseInScreen(client);
-					}
-					return taken;
-				});
-			}
-		});
 		ClientPlayNetworking.registerGlobalReceiver(NeedlePayload.TYPE,
 				(payload, context) -> DIALS.computeIfAbsent(payload.frequency(), frequency -> new Dial()).reading = payload.reading());
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> DIALS.clear());
@@ -100,40 +96,61 @@ public final class WirelessDevicesClient {
 		return dial == null ? NeedleProperty.NONE : dial.frame;
 	}
 
+	/** A right click in the frequency screen: the same use as in the world. */
 	private static void pressInScreen() {
 		Minecraft client = Minecraft.getInstance();
-		if (client.player == null || client.gameMode == null || client.player.isSecondaryUseActive()) {
+		if (client.player == null || client.gameMode == null) {
 			return;
 		}
 		for (InteractionHand hand : InteractionHand.values()) {
-			if (client.player.getItemInHand(hand).getItem() instanceof RemoteItem) {
-				client.gameMode.useItem(client.player, hand);
+			ItemStack held = client.player.getItemInHand(hand);
+			if (held.getItem() instanceof RemoteItem) {
+				if (gesture.pressesInScreen(RemoteItem.isLit(held), client.player.isSecondaryUseActive())) {
+					client.gameMode.useItem(client.player, hand);
+				}
 				return;
 			}
 		}
 	}
 
-	/** Sent even when the remote is not known to be on: the server may not have answered the press yet. */
-	private static void releaseInScreen(Minecraft client) {
-		if (client.player != null && client.gameMode != null && (RemoteItem.isOn(client.player) || !client.player.isUsingItem())) {
-			client.gameMode.releaseUsingItem(client.player);
+	/** Before the game reads its keys in this tick: tells the server of the release, and keeps the drop key from a remote that is on. */
+	private static void tickRemote(Minecraft client) {
+		if (client.player == null) {
+			gesture = RemoteGesture.IDLE;
+			return;
+		}
+		ItemStack main = client.player.getMainHandItem();
+		ItemStack off = client.player.getOffhandItem();
+		Screen screen = client.gui.screen();
+		View view = screen == null ? View.WORLD : screen instanceof FrequencyScreen ? View.FREQUENCY_SCREEN : View.OTHER_SCREEN;
+		gesture = gesture.tick(view, isUseHeld(client, view), main.getItem() instanceof RemoteItem || off.getItem() instanceof RemoteItem,
+				RemoteItem.isLit(main) || RemoteItem.isLit(off));
+		if (gesture.tellsRelease() && ClientPlayNetworking.canSend(ReleasePayload.TYPE)) {
+			ClientPlayNetworking.send(new ReleasePayload());
+		}
+		// The original refuses to drop a remote that is on.
+		while (RemoteItem.isLit(main) && client.options.keyDrop.consumeClick()) {
+			continue;
 		}
 	}
 
-	/** While the remote is on, any screen but the frequency one turns it off, and the drop key does nothing. */
-	private static void tickRemote(Minecraft client) {
-		if (client.player == null || client.gameMode == null || !RemoteItem.isOn(client.player)) {
-			return;
-		}
-		Screen screen = client.gui.screen();
-		if (screen != null && !(screen instanceof FrequencyScreen)) {
-			client.gameMode.releaseUsingItem(client.player);
-			return;
-		}
-		// Before the game reads the key in this tick. A drop would take the remote out of the hand while it transmits.
-		while (client.options.keyDrop.consumeClick()) {
-			continue;
-		}
+	/**
+	 * Whether the button that uses an item is down, or, in the frequency screen, the right button, which
+	 * does it there whatever the key bindings say. Asked of the device: the game lets go of its key mappings when a screen opens.
+	 */
+	private static boolean isUseHeld(Minecraft client, View view) {
+		int buttons = SDLMouse.nSDL_GetMouseState(0L, 0L);
+		InputConstants.Key use = KeyMappingHelper.getBoundKeyOf(client.options.keyUse);
+		boolean isUseDown = switch (use.getType()) {
+			case MOUSE -> isPressed(buttons, use.getValue());
+			case KEYBOARD -> !use.equals(InputConstants.UNKNOWN) && InputConstants.isKeyDown(use.getValue());
+		};
+		return isUseDown || view == View.FREQUENCY_SCREEN && isPressed(buttons, InputConstants.MOUSE_BUTTON_RIGHT);
+	}
+
+	/** Buttons count from 1, and each is one bit of the state. */
+	private static boolean isPressed(int buttons, int button) {
+		return (buttons & 1 << button - 1) != 0;
 	}
 
 	/** {@code good-old-times:wireless_frequency}: the colour of the frequency the stack carries, white when it has none. */

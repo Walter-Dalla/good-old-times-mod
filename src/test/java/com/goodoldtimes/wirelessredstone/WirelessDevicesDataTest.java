@@ -87,10 +87,11 @@ class WirelessDevicesDataTest {
 
 	/** In use the remote shows its lit picture; in both states the frequency tints the second layer, and nothing the first. */
 	@Test
-	void theRemoteIsLitInUseAndTintedByItsFrequency() throws IOException {
+	void theRemoteIsLitWhileOnAndTintedByItsFrequency() throws IOException {
 		JsonObject model = read(ASSETS.resolve("items/wireless_remote.json")).getAsJsonObject("model");
 		assertEquals("minecraft:condition", model.get("type").getAsString());
-		assertEquals("minecraft:using_item", model.get("property").getAsString());
+		assertEquals("minecraft:has_component", model.get("property").getAsString());
+		assertEquals(NS + "wireless_remote_on", model.get("component").getAsString());
 		assertTinted(model.getAsJsonObject("on_true"), "wireless_remote_on", "wireless_remote_tint");
 		assertTinted(model.getAsJsonObject("on_false"), "wireless_remote", "wireless_remote_tint");
 	}

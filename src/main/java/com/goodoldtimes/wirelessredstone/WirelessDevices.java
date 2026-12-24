@@ -7,7 +7,6 @@ import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.wirelessredstone.ether.Ether;
 import com.goodoldtimes.wirelessredstone.ether.FrequencyRule.Colour;
 
-import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -15,15 +14,10 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.component.UseEffects;
 
 /** Wireless Redstone: the remote and the triangulator. */
 public final class WirelessDevices {
-	/** Holding its use slows nobody down and does not stop a sprint: the game's own default does both. */
-	private static final UseEffects NO_SLOWDOWN = new UseEffects(true, true, 1.0F);
-
-	public static final RemoteItem REMOTE = CoreItems.register("wireless_remote", RemoteItem::new,
-			device().component(DataComponents.USE_EFFECTS, NO_SLOWDOWN));
+	public static final RemoteItem REMOTE = CoreItems.register("wireless_remote", RemoteItem::new, device());
 	public static final TriangulatorItem TRIANGULATOR = CoreItems.register("wireless_triangulator", TriangulatorItem::new, device());
 
 	private static final String NAME_KEY = "item.good-old-times.wireless_device.";

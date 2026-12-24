@@ -23,14 +23,18 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ServerboundPlayerActionPacket;
 import net.minecraft.network.protocol.game.ServerboundSetCarriedItemPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Unit;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.Block;
@@ -61,6 +65,10 @@ public class WirelessRemoteGameTests {
 	private static final int SAVED = 4311;
 	/** And the next one. */
 	private static final int NAMED = 4312;
+	private static final int WORKING = 4314;
+	private static final int STALE = 4315;
+	/** And the next one. */
+	private static final int TUNED = 4316;
 
 	/** Stands in for the wireless blocks of a later run: a block entity that takes the frequency of a remote. */
 	private static final Block HOLDER = Registry.register(BuiltInRegistries.BLOCK, blockKey(),
@@ -96,7 +104,7 @@ public class WirelessRemoteGameTests {
 		}
 	}
 
-	/** The receiver is on exactly while the use is held. */
+	/** The receiver is on, and the stack lit, exactly from the use to the release; the uses a held button repeats change nothing. */
 	@GameTest
 	public void theUseTransmitsUntilItIsReleased(GameTestHelper helper) {
 		WirelessTestKit.receiver(helper, NODE, HELD);
@@ -105,9 +113,74 @@ public class WirelessRemoteGameTests {
 		WirelessTestKit.emits(helper, NODE, true);
 		helper.startSequence().thenExecuteAfter(5, () -> {
 			WirelessTestKit.emits(helper, NODE, true);
-			check(helper, RemoteItem.isOn(player), "the remote went off by itself");
-			player.releaseUsingItem();
+			check(helper, RemoteItem.isOn(player) && RemoteItem.isLit(player.getMainHandItem()), "the remote went off by itself");
+			use(player);
+			WirelessTestKit.emits(helper, NODE, true);
+			RemoteItem.release(player);
 			WirelessTestKit.emits(helper, NODE, false);
+			check(helper, !RemoteItem.isOn(player) && !RemoteItem.isLit(player.getMainHandItem()), "still lit after the release");
+			remove(helper, player);
+		}).thenSucceed();
+	}
+
+	/** It is no item in use, so the player hits and mines with it on, and going on or off starts neither the mining nor the hand again. */
+	@GameTest
+	public void thePlayerHitsAndMinesWithItOn(GameTestHelper helper) {
+		helper.setBlock(NODE, Blocks.DIRT);
+		Pig pig = helper.spawn(EntityTypes.PIG, NODE.above());
+		ServerPlayer player = playerWith(helper, WORKING);
+		BlockPos pos = helper.absolutePos(NODE);
+		player.snapTo(Vec3.atCenterOf(pos).add(1.5, 0.0, 0.0));
+		ItemStack before = player.getMainHandItem().copy();
+		use(player);
+		ItemStack remote = player.getMainHandItem();
+		check(helper, !player.isUsingItem(), "it is an item in use");
+		check(helper, remote.getItem().allowContinuingBlockBreaking(player, before, remote)
+				&& !remote.getItem().allowComponentsUpdateAnimation(player, InteractionHand.MAIN_HAND, before, remote), "the light restarts the hand");
+		float health = pig.getHealth();
+		player.attack(pig);
+		check(helper, pig.getHealth() < health, "the hit did nothing");
+		player.gameMode.handleBlockBreakAction(pos, ServerboundPlayerActionPacket.Action.START_DESTROY_BLOCK, Direction.UP,
+				helper.getLevel().getMaxY(), 0);
+		helper.assertBlockPresent(Blocks.AIR, NODE);
+		check(helper, RemoteItem.isOn(player), "it went off");
+		WirelessTestKit.frequencyIs(helper, WORKING, true);
+		remove(helper, player);
+		helper.succeed();
+	}
+
+	/** A stack saved lit, in the hand or not, goes out by itself and transmits nothing; the one that is on stays lit. */
+	@GameTest
+	public void aLitStackNobodyHasOnGoesOut(GameTestHelper helper) {
+		ServerPlayer player = playerWith(helper, STALE);
+		ItemStack inHand = player.getMainHandItem();
+		ItemStack stored = remote(STALE);
+		inHand.set(RemoteItem.LIT, Unit.INSTANCE);
+		stored.set(RemoteItem.LIT, Unit.INSTANCE);
+		player.getInventory().setItem(9, stored);
+		check(helper, !RemoteItem.isOn(player), "a lit stack is on");
+		player.getInventory().tick();
+		check(helper, !RemoteItem.isLit(inHand) && !RemoteItem.isLit(stored), "still lit");
+		WirelessTestKit.frequencyIs(helper, STALE, false);
+		use(player);
+		stored.set(RemoteItem.LIT, Unit.INSTANCE);
+		player.getInventory().tick();
+		check(helper, RemoteItem.isLit(inHand) && !RemoteItem.isLit(stored), "the wrong one went out");
+		remove(helper, player);
+		helper.succeed();
+	}
+
+	/** Tuned while on, it goes on with the old frequency until the next use. */
+	@GameTest
+	public void aNewFrequencyWaitsForTheNextUse(GameTestHelper helper) {
+		ServerPlayer player = playerWith(helper, TUNED);
+		use(player);
+		WirelessFrequency.set(player.getMainHandItem(), TUNED + 1);
+		helper.startSequence().thenExecuteAfter(2, () -> {
+			WirelessTestKit.frequencyIs(helper, TUNED, true);
+			use(player);
+			WirelessTestKit.frequencyIs(helper, TUNED, false);
+			WirelessTestKit.frequencyIs(helper, TUNED + 1, true);
 			remove(helper, player);
 		}).thenSucceed();
 	}
@@ -133,12 +206,12 @@ public class WirelessRemoteGameTests {
 		JamServer.jamEntity(player, 100);
 		use(player);
 		WirelessTestKit.frequencyIs(helper, JAMMED, false);
-		check(helper, !RemoteItem.isOn(player), "the remote of a jammed player is in use");
+		check(helper, !RemoteItem.isOn(player), "the remote of a jammed player is on");
 		remove(helper, player);
 		helper.succeed();
 	}
 
-	/** What else ends the use without a release: a jam, a menu, a death, a player who leaves. */
+	/** What else turns it off without a release: a jam, a menu, a death, a player who leaves. */
 	@GameTest
 	public void aJamAMenuADeathAndALeaveTurnItOff(GameTestHelper helper) {
 		ServerPlayer jammed = playerWith(helper, JAMMED_LATER);
@@ -159,7 +232,7 @@ public class WirelessRemoteGameTests {
 			for (int frequency : new int[] {JAMMED_LATER, MENU, DEAD, LEFT}) {
 				WirelessTestKit.frequencyIs(helper, frequency, false);
 			}
-			check(helper, !jammed.isUsingItem() && !browsing.isUsingItem(), "the use goes on with the remote off");
+			check(helper, !RemoteItem.isLit(jammed.getMainHandItem()) && !RemoteItem.isLit(browsing.getMainHandItem()), "lit with the remote off");
 			for (ServerPlayer player : new ServerPlayer[] {jammed, browsing, dying}) {
 				remove(helper, player);
 			}
@@ -170,7 +243,7 @@ public class WirelessRemoteGameTests {
 	@GameTest
 	public void aRemoteWithNoFrequencyStaysOff(GameTestHelper helper) {
 		ServerPlayer player = playerWith(helper, Ether.NO_FREQUENCY);
-		check(helper, use(player) == InteractionResult.PASS && !player.isUsingItem(), "it is in use");
+		check(helper, use(player) == InteractionResult.PASS && !RemoteItem.isOn(player), "it is on");
 		remove(helper, player);
 		helper.succeed();
 	}
@@ -204,7 +277,7 @@ public class WirelessRemoteGameTests {
 		player.setItemInHand(InteractionHand.MAIN_HAND, remote(ON_BLOCK));
 		check(helper, click(helper, player) == InteractionResult.PASS, "the block was not used");
 		WirelessTestKit.frequencyIs(helper, ON_BLOCK, true);
-		player.releaseUsingItem();
+		RemoteItem.release(player);
 		WirelessTestKit.frequencyIs(helper, ON_BLOCK, false);
 		remove(helper, player);
 		helper.succeed();

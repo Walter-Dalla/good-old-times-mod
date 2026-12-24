@@ -7,6 +7,7 @@ import java.util.concurrent.CompletableFuture;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.client.wirelessredstone.NeedleProperty;
 import com.goodoldtimes.client.wirelessredstone.WirelessDevicesClient;
+import com.goodoldtimes.wirelessredstone.RemoteItem;
 import com.goodoldtimes.wirelessredstone.WirelessDevices;
 import com.goodoldtimes.wirelessredstone.WirelessItems;
 import com.goodoldtimes.wirelessredstone.ether.NeedleRule;
@@ -89,7 +90,7 @@ final class WirelessDevicesData {
 
 		@Override
 		public void generateItemModels(ItemModelGenerators generators) {
-			generators.itemModelOutput.accept(WirelessDevices.REMOTE, ItemModelUtils.conditional(ItemModelUtils.isUsingItem(),
+			generators.itemModelOutput.accept(WirelessDevices.REMOTE, ItemModelUtils.conditional(ItemModelUtils.hasComponent(RemoteItem.LIT),
 					tinted(generators, "wireless_remote_on", "wireless_remote_tint"), tinted(generators, "wireless_remote", "wireless_remote_tint")));
 			generators.itemModelOutput.accept(WirelessDevices.TRIANGULATOR, ItemModelUtils.composite(
 					tinted(generators, "wireless_triangulator", "wireless_triangulator_tint"), needle(generators)));

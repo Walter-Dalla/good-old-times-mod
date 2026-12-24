@@ -1,6 +1,7 @@
 {
   "model": {
     "type": "minecraft:condition",
+    "component": "good-old-times:wireless_remote_on",
     "on_false": {
       "type": "minecraft:model",
       "model": "good-old-times:item/wireless_remote",
@@ -27,6 +28,6 @@
         }
       ]
     },
-    "property": "minecraft:using_item"
+    "property": "minecraft:has_component"
   }
 }
