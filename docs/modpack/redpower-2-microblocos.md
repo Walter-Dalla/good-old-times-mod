@@ -18,6 +18,29 @@ Uma peça tem uma **família** e uma **espessura** em oitavos de bloco (`Micro.S
 
 Na coluna, o número é a metade do lado: `column_3` tem 6/8 de lado. O texto é o que se grava no mundo; o número do original não é gravado. Ele não segue a espessura: em coberturas de face a ordem é 1, 2, 4, 3, 5, 6, 7 oitavos, e em cantos e tiras também (`C/CoverLib.java:460-525`). Só o desenho depende dessa ordem.
 
+## Materiais
+
+São 59, cada um com um id nosso, um bloco e uma dureza: 34 de `RedPowerBase.java:258-291` e as 16 lãs de `:294`, em `RedPowerCore-2.0pr5b2`, e 9 de `RedPowerWorld-2.0pr5b2/RedPowerWorld.java:297-376`. `tools/extract/redpower-covers.py` extrai a lista, escreve `tools/tables/redpower-covers.json` e gera `MicroMaterials`; uma linha que o script não conhece é erro.
+
+- O **id** é o que se grava no mundo, junto com o texto da forma. É a chave do original em minúsculas (`marbleBrick` vira `marble_brick`); as lãs usam o nome de cor de hoje (`light_gray_wool`).
+- A **dureza** é o nível mínimo da serra: 0, 1 ou 2.
+- Só o **vidro** é transparente: não tapa o que está atrás e não serve de apoio.
+
+Blocos de 1.2.5 que hoje são outros ou vários, conferidos no metadado e nas texturas da época:
+
+| Material | 1.2.5 | Hoje |
+|---|---|---|
+| `pumpkin` | abóbora, com rosto | `minecraft:carved_pumpkin` |
+| `slab` | laje de pedra, metadado 0 | `minecraft:smooth_stone` |
+| `snow` | bloco de neve (id 80), não a camada | `minecraft:snow_block` |
+| `sandstone`, `sandstone1`, `sandstone2` | arenito, metadados 0, 1 e 2 | arenito, cinzelado, cortado |
+| `stonebrick`, `stonebrick1`, `stonebrick2`, `stonebrick3` | tijolos de pedra, metadados 0 a 3 | lisos, musgosos, rachados, cinzelados |
+| `wood`, `wood1`, `wood2`, `wood3` e `planks`… | troncos e tábuas, metadados 0 a 3 | carvalho, abeto, bétula, selva |
+| `rplog` | tronco de seringueira do RedPower | `good-old-times:rubber_wood` |
+| `emerald_block` | bloco de esmeralda do RedPower | `minecraft:emerald_block` |
+
+Diferença: no original os lados do material `slab` têm a borda da laje; `minecraft:smooth_stone` tem a mesma face nos seis lados.
+
 ## Lugares
 
 São 29 lugares, um por peça:

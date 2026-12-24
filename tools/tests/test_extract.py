@@ -27,6 +27,8 @@ CRATES = REPO / "tools/extract/forestry-crates.py"
 CRATES_TABLE = REPO / "tools/tables/forestry-crates.json"
 EMC = REPO / "tools/extract/ee2-emc.py"
 EMC_CHECK = REPO / "tools/extract/ee2-emc-check.py"
+COVERS = REPO / "tools/extract/redpower-covers.py"
+COVERS_BASE = "decompiled-named/RedPowerCore-2.0pr5b2/RedPowerBase.java"
 FORESTRY = "decompiled-named/forestry-client-A-1.4.4.5-FTB/forestry"
 
 
@@ -188,7 +190,29 @@ def emc(options, folder):
         expect(f"sections '{title}' in check.txt", sum(line.startswith(title) for line in report), 1)
 
 
-CASES = {"bees": bees, "crates": crates, "emc": emc}
+def covers(options, folder):
+    printed = run(COVERS, "--reference", folder / "absent", "--check")
+    expect("lines without a reference", len(printed.splitlines()), 1)
+    if not options.reference.is_dir():
+        raise Skip(f"no reference at {options.reference}")
+    expect("the committed table", run(COVERS, "--reference", options.reference, "--check"), "redpower covers OK: 59\n")
+
+    # an addMaterial of an unknown form, a block without a block of today and a changed value are errors, not a silent loss
+    for module in ("RedPowerCore-2.0pr5b2", "RedPowerWorld-2.0pr5b2"):
+        shutil.copytree(options.reference / "decompiled-named" / module, folder / "changed/decompiled-named" / module)
+    base = folder / "changed" / COVERS_BASE
+    text = base.read_text(encoding="utf-8")
+    known = 'CoverLib.addMaterial(1, 1, Block.STONE, "stone", "Stone");'
+    expect("places to put the change", text.count(known), 1)
+    for change, complaint in (("CoverLib.addMaterial(unknownForm());", "unknownForm"),
+                              (known.replace("Block.STONE", "Block.SPONGE"), "no block of today for Block.SPONGE"),
+                              (known.replace("(1, 1,", "(1, 2,"), "MicroMaterials.java differs")):
+        base.write_text(text.replace(known, change), encoding="utf-8")
+        failed = execute(COVERS, "--reference", folder / "changed", "--check")
+        expect(f"{change} fails", failed.returncode != 0 and complaint in failed.stderr, True)
+
+
+CASES = {"bees": bees, "covers": covers, "crates": crates, "emc": emc}
 
 
 def main(argv):
