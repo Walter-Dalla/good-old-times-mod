@@ -9,6 +9,7 @@ import com.goodoldtimes.forestry.ForestryApiarist;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.client.model.geom.builders.CubeListBuilder;
@@ -27,13 +28,14 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.world.phys.Vec3;
 import org.jspecify.annotations.Nullable;
 
-/** Client registration of the Forestry apiarist: how the apiarist's chest is drawn. */
+/** Client registration of the Forestry apiarist: how the apiarist's chest is drawn, and its screen. */
 final class ForestryApiaristClient {
 	private ForestryApiaristClient() {
 	}
 
 	static void register() {
 		BlockEntityRenderers.register(ClientRegistries.blockEntityRenderers(), ForestryApiarist.CHEST_ENTITY, context -> new ChestRenderer());
+		MenuScreens.register(ClientRegistries.menuScreens(), ForestryApiarist.CHEST_MENU, ApiaristChestScreen::new);
 	}
 
 	/** Draws the whole chest, whose block model only gives the particle: the one box of {@link ApiaristChestGeometry}. */

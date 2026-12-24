@@ -3,9 +3,15 @@ package com.goodoldtimes.client.forestry;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import com.goodoldtimes.client.forestry.ApiaristChestGeometry.Place;
+import com.goodoldtimes.client.forestry.ApiaristChestGeometry.Point;
+import com.goodoldtimes.client.forestry.ApiaristChestGeometry.Rect;
 import com.goodoldtimes.client.forestry.BioGeneratorGeometry.Facing;
 import com.goodoldtimes.client.forestry.PlanterGeometry.Face;
 import com.goodoldtimes.client.forestry.PlanterGeometry.FaceUv;
+
+import java.util.HashSet;
+import java.util.Set;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -39,6 +45,53 @@ class ApiaristChestGeometryTest {
 		// latch side, and at the low end of the north one, where the sheet runs the other way
 		assertEquals(48, ApiaristChestGeometry.itemFace(Face.EAST).u0());
 		assertEquals(48, ApiaristChestGeometry.itemFace(Face.NORTH).u0());
+	}
+
+	@Test
+	void everySlotHasItsPlace() {
+		Set<Place> places = new HashSet<>();
+		int slot = 0;
+		for (int page = 0; page < 5; page++) {
+			for (int row = 0; row < 5; row++) {
+				for (int column = 0; column < 5; column++) {
+					Place place = ApiaristChestGeometry.place(slot++);
+					assertEquals(new Place(page, row, column, 100 + 18 * column, 21 + 18 * row), place);
+					places.add(place);
+				}
+			}
+		}
+		assertEquals(125, places.size());
+	}
+
+	@Test
+	void theEdgesOfThePages() {
+		assertEquals(new Place(0, 0, 0, 100, 21), ApiaristChestGeometry.place(0));
+		assertEquals(new Place(0, 4, 4, 172, 93), ApiaristChestGeometry.place(24));
+		assertEquals(new Place(1, 0, 0, 100, 21), ApiaristChestGeometry.place(25));
+		assertEquals(new Place(4, 4, 4, 172, 93), ApiaristChestGeometry.place(124));
+	}
+
+	@Test
+	void buttonsOfTheOriginal() {
+		assertEquals(new Rect(99, 7, 10, 12), ApiaristChestGeometry.PREVIOUS);
+		assertEquals(new Rect(179, 7, 10, 12), ApiaristChestGeometry.NEXT);
+	}
+
+	@Test
+	void pairingsGoInTwoRows() {
+		assertEquals(new Point(8, 18), ApiaristChestGeometry.pairing(0));
+		assertEquals(new Point(80, 18), ApiaristChestGeometry.pairing(4));
+		assertEquals(new Point(8, 36), ApiaristChestGeometry.pairing(5));
+		assertEquals(new Point(80, 36), ApiaristChestGeometry.pairing(9));
+	}
+
+	/** Chance, then the place of the mark on the sheet for a mutation not found and for a found one. */
+	@ParameterizedTest
+	@CsvSource({"4, 196, 0, 48", "5, 212, 0, 48", "9, 212, 0, 48", "10, 228, 0, 48", "11, 228, 0, 48", "12, 196, 16, 64", "14, 196, 16, 64",
+			"15, 212, 16, 64", "19, 212, 16, 64", "20, 228, 16, 64", "100, 228, 16, 64"})
+	void marksTellTheChance(int chance, int u, int unknownV, int foundV) {
+		assertEquals(new Point(u, unknownV), ApiaristChestGeometry.mark(chance, false));
+		assertEquals(new Point(u, foundV), ApiaristChestGeometry.mark(chance, true));
 	}
 
 	private static FaceUv sorted(FaceUv uv) {

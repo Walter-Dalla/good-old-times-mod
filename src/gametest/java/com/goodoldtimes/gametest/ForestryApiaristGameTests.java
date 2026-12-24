@@ -6,9 +6,11 @@ import com.goodoldtimes.forestry.ApiaristChestBlockEntity;
 import com.goodoldtimes.forestry.ApiaristChestMenu;
 import com.goodoldtimes.forestry.BackpackItem;
 import com.goodoldtimes.forestry.BeePages;
+import com.goodoldtimes.forestry.BeeTracker;
 import com.goodoldtimes.forestry.ForestryApiarist;
 import com.goodoldtimes.forestry.ForestryBackpacks;
 import com.goodoldtimes.forestry.ForestryBees;
+import com.goodoldtimes.forestry.apiculture.BeeTables;
 import com.goodoldtimes.forestry.apiculture.Genome;
 import com.goodoldtimes.forestry.storage.BackpackRule.Mode;
 
@@ -142,6 +144,77 @@ public class ForestryApiaristGameTests {
 		player.closeContainer();
 		pickUp(helper, player, bee("forest"));
 		equal(helper, 1, used(bag), "bees in the bag with the chest closed");
+		finish(helper, player);
+	}
+
+	/** The bees of the second page stay while the first is open: its slots are not in the menu, whatever the click. */
+	@GameTest
+	public void hiddenPageSlotCannotBeClicked(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ApiaristChestBlockEntity chest = chest(helper);
+		for (int slot = BeePages.PAGE_SLOTS; slot < BeePages.SLOTS; slot++) {
+			chest.setItem(slot, bee("forest"));
+		}
+		int hidden = BeePages.SLOTS - BeePages.PAGE_SLOTS;
+		ApiaristChestMenu menu = open(helper, player);
+		equal(helper, BeePages.PAGE_SLOTS + 36, menu.slots.size(), "slots of the menu");
+		for (int slot = 0; slot < BeePages.PAGE_SLOTS; slot++) {
+			menu.clicked(slot, 0, ContainerInput.PICKUP, player);
+			check(helper, menu.getCarried().isEmpty(), "a click on slot " + slot + " took a bee of another page");
+			menu.clicked(slot, 0, ContainerInput.QUICK_MOVE, player);
+			menu.clicked(slot, 0, ContainerInput.THROW, player);
+			menu.clicked(slot, 3, ContainerInput.SWAP, player);
+		}
+		equal(helper, hidden, bees(chest), "bees of the hidden pages");
+		equal(helper, 0, player.getInventory().countItem(ForestryBees.DRONE), "bees of the player");
+		// a shift-click fills the open page only
+		for (int bee = 0; bee < BeePages.PAGE_SLOTS + 1; bee++) {
+			player.getInventory().setItem(9 + bee, bee("wintry"));
+			menu.clicked(PLAYER + bee, 0, ContainerInput.QUICK_MOVE, player);
+		}
+		equal(helper, hidden + BeePages.PAGE_SLOTS, bees(chest), "bees with the open page full");
+		equal(helper, 1, player.getInventory().countItem(ForestryBees.DRONE), "bees that did not fit");
+		menu.clickMenuButton(player, BeePages.BUTTON_NEXT);
+		menu.clicked(0, 0, ContainerInput.PICKUP, player);
+		check(helper, !menu.getCarried().isEmpty() && chest.getItem(BeePages.PAGE_SLOTS).isEmpty(), "the second page does not open its first slot");
+		finish(helper, player);
+	}
+
+	/** The page, the counts and the mutations found, as the screen reads them on the client from the data slots. */
+	@GameTest
+	public void apiaristChestMenuValuesAreReadBack(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		chest(helper);
+		BeeTracker tracker = BeeTracker.get(helper.getLevel());
+		// the record is the world's, shared with the other tests: it only grows
+		tracker.registerDrone(Genome.template("leporine"));
+		tracker.registerPrincess(Genome.template("forest"));
+		tracker.registerQueen(Genome.template("forest"));
+		tracker.registerMutation("common_a");
+		ApiaristChestMenu menu = open(helper, player);
+		menu.clickMenuButton(player, BeePages.BUTTON_NEXT);
+		menu.clickMenuButton(player, BeePages.BUTTON_NEXT);
+		BeePages client = new BeePages();
+		for (int index = 0; index < menu.pages().data().getCount(); index++) {
+			client.data().set(index, menu.pages().data().get(index));
+		}
+		equal(helper, 25, BeePages.SPECIES_TOTAL, "species in the total");
+		for (BeePages pages : List.of(menu.pages(), client)) {
+			equal(helper, 2, pages.page(), "page");
+			equal(helper, tracker.speciesSeen(), pages.speciesSeen(), "species seen");
+			equal(helper, tracker.queens(), pages.queens(), "queens");
+			equal(helper, tracker.princesses(), pages.princesses(), "princesses");
+			equal(helper, tracker.drones(), pages.drones(), "drones");
+			for (BeeTables.Mutation mutation : BeeTables.MUTATIONS) {
+				boolean shown = mutation.registered() && !mutation.secret();
+				for (String parent : List.of(mutation.a(), mutation.b())) {
+					String partner = parent.equals(mutation.a()) ? mutation.b() : mutation.a();
+					BeePages.Pairing pairing = new BeePages.Pairing(partner, mutation.chance(), tracker.mutations().contains(mutation.id()));
+					equal(helper, shown, pages.pairings(parent).contains(pairing), mutation.id() + " under " + parent);
+				}
+			}
+			check(helper, pages.pairings("forest").contains(new BeePages.Pairing("meadows", 15, true)), "forest with meadows was found");
+		}
 		finish(helper, player);
 	}
 
