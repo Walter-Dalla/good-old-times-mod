@@ -242,9 +242,13 @@ public class Ee2FlowGameTests {
 		TransmutationMenu hers = openTablet(helper, alice, TABLET);
 		TransmutationMenu his = openTablet(helper, bob, TABLET);
 		place(helper, alice, Items.COBBLESTONE, 0);
-		place(helper, bob, Items.GOLD_INGOT, 0);
-		place(helper, bob, Items.LAPIS_LAZULI, TransmutationGrid.TARGET);
 		place(helper, alice, Items.DIAMOND, TransmutationGrid.BURN);
+		place(helper, bob, Items.GOLD_INGOT, 0);
+		// Of the original's values: diamond 8192, gold 2048, lapis 864, cobblestone 1; the dearest first, none above the target.
+		check(helper, offered(hers).equals(List.of(Items.DIAMOND, Items.COBBLESTONE)), "Alice is offered " + offered(hers));
+		check(helper, offered(his).equals(List.of(Items.GOLD_INGOT)), "Bob is offered " + offered(his));
+		place(helper, bob, Items.LAPIS_LAZULI, TransmutationGrid.TARGET);
+		check(helper, offered(his).equals(List.of(Items.LAPIS_LAZULI)), "Bob, who wants lapis, is offered " + offered(his));
 		check(helper, hers.energy() == 8193 && his.energy() == 2048, "energy " + hers.energy() + " and " + his.energy());
 		check(helper, state(alice).known().equals(Set.of("minecraft:cobblestone", "minecraft:diamond")), "Alice knows " + state(alice).known());
 		check(helper, state(bob).known().equals(Set.of("minecraft:gold_ingot")), "Bob knows " + state(bob).known());
@@ -663,6 +667,12 @@ public class Ee2FlowGameTests {
 			}
 		}
 		throw helper.assertionException(Component.literal("the tablet does not offer " + item));
+	}
+
+	/** What the result slots show, in their order. */
+	private static List<Item> offered(TransmutationMenu tablet) {
+		return tablet.slots.subList(TransmutationGrid.FIRST_RESULT, TransmutationGrid.SLOTS).stream().filter(Slot::hasItem).map(slot -> slot.getItem().getItem())
+				.toList();
 	}
 
 	private static TransmutationState.Entry state(ServerPlayer player) {
