@@ -38,6 +38,28 @@ O cliente recebe a mesma lista, com o chunk e a cada mudança.
 
 O contorno e a colisão são a soma das caixas inteiras das peças (`MicroGeometry.bounds`; `C/TileCoverable.java:81-172`). A cobertura oca conta inteira: ninguém passa nem mira pelo furo. São dois métodos, `aimShape` e `collisionShape`, hoje iguais.
 
+## Desenho
+
+`MicroModels` tem um modelo de bloco e um de item, em código. As caixas, as faces e o recorte da textura vêm de `MicroGeometry`; as texturas são as do modelo do bloco de cada material, face por face, e por isso seguem o pacote de recursos. O modelo lê só os dados da entidade de bloco: antes de eles chegarem não desenha nada.
+
+O que `C/CoverRenderer.java` e `C/RenderCovers.java` fazem, e o que é feito aqui:
+
+| Efeito do original | Aqui |
+|---|---|
+| Peças encolhidas, na ordem do original, e só as faces que aparecem (`render`, `renderShell`, `renderOthers`) | desenhado (`MicroGeometry.pieces`) |
+| Cubo do bloco para as faces de fora, um material por lado (`renderShell`) | desenhado |
+| Textura cortada pela caixa, sem esticar nem mudar de lugar (`setTexFlags(55)`, `C/RenderContext.java:321-366`) | desenhado; a face de baixo segue o modelo de hoje, espelhada em relação à de 1.2.5, como a de qualquer bloco |
+| Textura por face do material (`setTex`) | desenhado; o rosto da abóbora olha para o sul, como no original |
+| Luz de cada lado: 0,5, 1, 0,8 e 0,6 (`setLocalLights`) | desenhado: são os valores do jogo |
+| Sombra suave nos cantos (`renderGlobFaces`) | desenhado, pela conta do jogo de hoje |
+| Recuo de um milésimo de pixel na borda da textura (`C/RenderContext.java:275-280`) | não desenhado: o atlas de hoje não precisa |
+| Desenho com folga em volta (`renderShrink`, `startShrink`) | não desenhado aqui: é da prévia (`C/RenderHighlight.java`) |
+| Rachaduras da quebra sobre as peças (`RedPowerWiring-2.0pr5b2/eloraam/wiring/RenderRedwire.java:39-43`) | pelo jogo, com o mesmo modelo **(a verificar no cliente)** |
+
+Uma face no lado do bloco que o vizinho tapa não é desenhada; o original a desenhava sem que se visse. O vidro usa a camada translúcida, como o do jogo.
+
+**O item** (`RenderRedwire.java:106-420`) é a peça sozinha no meio do bloco: a placa em pé, a oca com quatro barras, o canto como um cubo, a tira como uma barra em pé e a coluna com uma base e um topo de 1/8 de altura, 0,05 mais largos de cada lado. O original arredonda a metade da espessura para três casas (0,063); aqui é exata.
+
 ## Nomes e busca
 
 - O nome do item é o da forma com o nome do bloco do material no meio: "Laje de Mármore". São 31 chaves, `item.good-old-times.microblock.<forma>`. Um material desconhecido mostra o seu id.

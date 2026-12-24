@@ -1,0 +1,314 @@
+package com.goodoldtimes.client.redpower;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.SortedMap;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Predicate;
+
+import org.joml.Matrix4fc;
+import org.joml.Vector3f;
+import org.joml.Vector3fc;
+import org.jspecify.annotations.Nullable;
+
+import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.redpower.MicroHostBlockEntity;
+import com.goodoldtimes.redpower.MicroPart;
+import com.goodoldtimes.redpower.RedPowerMicro;
+import com.goodoldtimes.redpower.micro.Micro;
+import com.goodoldtimes.redpower.micro.MicroGeometry;
+import com.goodoldtimes.redpower.micro.MicroMaterials;
+import com.mojang.serialization.MapCodec;
+
+import net.fabricmc.fabric.api.client.model.loading.v1.CustomUnbakedBlockStateModel;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView;
+import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.block.BlockAndTintGetter;
+import net.minecraft.client.renderer.block.BlockStateModelSet;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModel;
+import net.minecraft.client.renderer.block.dispatch.BlockStateModelPart;
+import net.minecraft.client.renderer.chunk.ChunkSectionLayer;
+import net.minecraft.client.renderer.item.ItemModel;
+import net.minecraft.client.renderer.item.ItemModelResolver;
+import net.minecraft.client.renderer.item.ItemStackRenderState;
+import net.minecraft.client.resources.model.ModelBaker;
+import net.minecraft.client.resources.model.cuboid.ItemTransforms;
+import net.minecraft.client.resources.model.geometry.BakedQuad;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Registry;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.entity.ItemOwner;
+import net.minecraft.world.item.ItemDisplayContext;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+
+/**
+ * The drawing of every microblock: one model of the block and one of the item. {@link MicroGeometry} says
+ * which boxes and faces; the sprites are the ones of the material's block, so resource packs apply.
+ */
+public final class MicroModels {
+	private static final int FACES = 6;
+
+	private static volatile boolean shrink = true;
+
+	private MicroModels() {
+	}
+
+	static void register() {
+		CustomUnbakedBlockStateModel.register(GoodOldTimes.id("microblock"), UnbakedBlock.CODEC);
+		Registry.register(BuiltInClientRegistries.ITEM_MODEL_TYPE, GoodOldTimes.id("microblock"), UnbakedItem.CODEC);
+	}
+
+	/**
+	 * For {@code MicroDrawClientTest} alone, to see its detector fail: with {@code false} the sections built from
+	 * then on draw the whole box of each part, with its six faces, and overlap.
+	 */
+	public static void setShrink(boolean on) {
+		shrink = on;
+	}
+
+	/** The sprites of each material, by face, read once from the baked models of one load of the resources. */
+	private static final class Sprites {
+		private final Map<String, Material.Baked[]> byMaterial = new ConcurrentHashMap<>();
+
+		Material.Baked of(MicroPart part, int face) {
+			return byMaterial.computeIfAbsent(part.material(), unused -> read(part.block()))[face];
+		}
+
+		private static Material.Baked[] read(@Nullable Block block) {
+			BlockStateModelSet models = Minecraft.getInstance().getModelManager().getBlockStateModelSet();
+			BlockStateModel model = block == null ? models.missingModel() : models.get(state(block));
+			List<BlockStateModelPart> parts = new ArrayList<>();
+			model.collectParts(RandomSource.create(0), parts);
+			Material.Baked[] sprites = new Material.Baked[FACES];
+			for (int face = 0; face < FACES; face++) {
+				sprites[face] = sprite(model, parts, Direction.from3DDataValue(face));
+			}
+			return sprites;
+		}
+
+		/** The face of a pumpkin looks south, as 1.2.5's metadata 0 has it. */
+		private static BlockState state(Block block) {
+			BlockState state = block.defaultBlockState();
+			return state.hasProperty(BlockStateProperties.HORIZONTAL_FACING)
+					? state.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.SOUTH) : state;
+		}
+
+		private static Material.Baked sprite(BlockStateModel model, List<BlockStateModelPart> parts, Direction face) {
+			for (BlockStateModelPart part : parts) {
+				for (BakedQuad quad : part.getQuads(face)) {
+					// The game's glass asks for the translucent layer: so does its microblock.
+					return new Material.Baked(quad.materialInfo().sprite(), quad.materialInfo().layer() == ChunkSectionLayer.TRANSLUCENT);
+				}
+			}
+			return model.particleMaterial();
+		}
+	}
+
+	/** Draws the parts of a block, each piece with the sprites of the parts its faces show. */
+	private static void emitParts(QuadEmitter out, SortedMap<Integer, MicroPart> parts, Sprites sprites) {
+		if (!shrink) {
+			parts.forEach((place, part) -> emitBox(out,
+					new MicroGeometry.Piece(place, MicroGeometry.bounds(place, part.shape()), MicroGeometry.ALL_FACES), parts, sprites));
+			return;
+		}
+		Micro.@Nullable Shape[] shapes = new Micro.Shape[Micro.PLACES];
+		int transparent = 0;
+		for (Map.Entry<Integer, MicroPart> entry : parts.entrySet()) {
+			shapes[entry.getKey()] = entry.getValue().shape();
+			if (isTransparent(entry.getValue())) {
+				transparent |= 1 << entry.getKey();
+			}
+		}
+		for (MicroGeometry.Piece piece : MicroGeometry.pieces(shapes, transparent)) {
+			if (!piece.box().isEmpty()) {
+				emitBox(out, piece, parts, sprites);
+			}
+		}
+	}
+
+	private static void emitBox(QuadEmitter out, MicroGeometry.Piece piece, SortedMap<Integer, MicroPart> parts, Sprites sprites) {
+		for (int face = 0; face < FACES; face++) {
+			if ((piece.faces() & 1 << face) != 0) {
+				emitFace(out, piece.box(), face, sprites.of(parts.get(piece.part(face)), face));
+			}
+		}
+	}
+
+	private static void emitFace(QuadEmitter out, MicroGeometry.Box box, int face, Material.Baked sprite) {
+		for (int i = 0; i < 4; i++) {
+			MicroGeometry.Corner corner = MicroGeometry.corner(box, face, i);
+			out.pos(i, corner.x(), corner.y(), corner.z()).uv(i, corner.u(), corner.v());
+		}
+		Direction direction = Direction.from3DDataValue(face);
+		out.nominalFace(direction);
+		// A face on the side of the block goes when the neighbour hides it, as any block's does.
+		out.cullFace(onTheSide(box, face) ? direction : null);
+		out.materialBake(sprite, MutableQuadView.BAKE_NORMALIZED);
+		out.color(-1, -1, -1, -1);
+		out.emit();
+	}
+
+	private static boolean onTheSide(MicroGeometry.Box box, int face) {
+		return switch (face) {
+			case 0 -> box.y0() == 0;
+			case 1 -> box.y1() == 1;
+			case 2 -> box.z0() == 0;
+			case 3 -> box.z1() == 1;
+			case 4 -> box.x0() == 0;
+			default -> box.x1() == 1;
+		};
+	}
+
+	private static boolean isTransparent(MicroPart part) {
+		MicroMaterials.Material material = part.knownMaterial();
+		return material != null && material.transparent();
+	}
+
+	private static Material.Baked missing() {
+		return Minecraft.getInstance().getModelManager().getBlockStateModelSet().missingModel().particleMaterial();
+	}
+
+	/** Reads only the block entity's data, so it draws at any position; without it, nothing. */
+	private static final class BlockModel implements BlockStateModel {
+		private final Sprites sprites = new Sprites();
+
+		private static @Nullable SortedMap<Integer, MicroPart> parts(BlockAndTintGetter level, BlockPos pos) {
+			return level.getBlockEntityRenderData(pos) instanceof MicroHostBlockEntity.RenderData data ? data.parts() : null;
+		}
+
+		@Override
+		public void emitQuads(QuadEmitter out, BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random,
+				Predicate<@Nullable Direction> cull) {
+			SortedMap<Integer, MicroPart> parts = parts(level, pos);
+			if (parts != null) {
+				emitParts(out, parts, sprites);
+			}
+		}
+
+		/** No key: two blocks of the same state differ in their parts. */
+		@Override
+		public @Nullable Object createGeometryKey(BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random) {
+			return null;
+		}
+
+		/** The dust of the block is the one of its first part. */
+		@Override
+		public Material.Baked particleMaterial(BlockAndTintGetter level, BlockPos pos, BlockState state) {
+			SortedMap<Integer, MicroPart> parts = parts(level, pos);
+			return parts == null || parts.isEmpty() ? missing() : sprites.of(parts.firstEntry().getValue(), 0);
+		}
+
+		@Override
+		public Material.Baked particleMaterial() {
+			return missing();
+		}
+
+		@Override
+		public int materialFlags(BlockAndTintGetter level, BlockPos pos, BlockState state, RandomSource random) {
+			SortedMap<Integer, MicroPart> parts = parts(level, pos);
+			return parts != null && parts.values().stream().anyMatch(MicroModels::isTransparent) ? BakedQuad.FLAG_TRANSLUCENT : 0;
+		}
+
+		@Override
+		public int materialFlags() {
+			return 0;
+		}
+
+		@Override
+		public void collectParts(RandomSource random, List<BlockStateModelPart> parts) {
+		}
+	}
+
+	private record UnbakedBlock() implements CustomUnbakedBlockStateModel {
+		private static final MapCodec<UnbakedBlock> CODEC = MapCodec.unit(new UnbakedBlock());
+
+		@Override
+		public MapCodec<UnbakedBlock> codec() {
+			return CODEC;
+		}
+
+		@Override
+		public BlockStateModel bake(ModelBaker baker) {
+			return new BlockModel();
+		}
+
+		@Override
+		public void resolveDependencies(Resolver resolver) {
+		}
+	}
+
+	/** The part of the stack, alone in the middle, held and shown as a block is. */
+	private record PartItemModel(ItemTransforms transforms, Matrix4fc transform, Sprites sprites) implements ItemModel {
+		@Override
+		public void update(ItemStackRenderState state, ItemStack stack, ItemModelResolver resolver, ItemDisplayContext context,
+				@Nullable ClientLevel level, @Nullable ItemOwner owner, int seed) {
+			state.appendModelIdentityElement(this);
+			MicroPart part = stack.get(RedPowerMicro.PART);
+			if (part == null) {
+				return;
+			}
+			state.appendModelIdentityElement(part);
+			List<MicroGeometry.Piece> pieces = MicroGeometry.itemPieces(part.shape());
+			ItemStackRenderState.LayerRenderState layer = state.newLayer();
+			if (stack.hasFoil()) {
+				layer.setFoilType(ItemStackRenderState.FoilType.STANDARD);
+				state.setAnimated();
+				state.appendModelIdentityElement(ItemStackRenderState.FoilType.STANDARD);
+			}
+			layer.setUsesBlockLight(true);
+			layer.setExtents(() -> extents(pieces));
+			layer.setLocalTransform(transform);
+			layer.setItemTransform(transforms.getTransform(context));
+			layer.setParticleMaterial(sprites.of(part, 0));
+			QuadEmitter out = layer.emitter();
+			for (MicroGeometry.Piece piece : pieces) {
+				for (int face = 0; face < FACES; face++) {
+					if ((piece.faces() & 1 << face) != 0) {
+						emitFace(out, piece.box(), face, sprites.of(part, face));
+					}
+				}
+			}
+		}
+
+		private static Vector3fc[] extents(List<MicroGeometry.Piece> pieces) {
+			List<Vector3fc> corners = new ArrayList<>();
+			for (MicroGeometry.Piece piece : pieces) {
+				corners.add(new Vector3f(piece.box().x0(), piece.box().y0(), piece.box().z0()));
+				corners.add(new Vector3f(piece.box().x1(), piece.box().y1(), piece.box().z1()));
+			}
+			return corners.toArray(Vector3fc[]::new);
+		}
+	}
+
+	private record UnbakedItem() implements ItemModel.Unbaked {
+		private static final MapCodec<UnbakedItem> CODEC = MapCodec.unit(new UnbakedItem());
+		/** The game's parent of every block model: how a block is held and shown. */
+		private static final Identifier AS_A_BLOCK = Identifier.withDefaultNamespace("block/block");
+
+		@Override
+		public MapCodec<UnbakedItem> type() {
+			return CODEC;
+		}
+
+		@Override
+		public ItemModel bake(ItemModel.BakingContext context, Matrix4fc transform) {
+			return new PartItemModel(context.blockModelBaker().getModel(AS_A_BLOCK).getTopTransforms(), transform, new Sprites());
+		}
+
+		@Override
+		public void resolveDependencies(Resolver resolver) {
+			resolver.markDependency(AS_A_BLOCK);
+		}
+	}
+}

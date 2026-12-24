@@ -15,12 +15,24 @@ import org.jspecify.annotations.Nullable;
 public final class MicroGeometry {
 	/** The {@link Piece#place} of the cube of the block, whose sides show the opaque covers. */
 	public static final int SHELL = -1;
-	private static final int ALL_FACES = 63;
+	public static final int ALL_FACES = 63;
+	/** The faces of a bar between two others along x. */
+	private static final int NOT_ALONG_X = 15;
+	/** How much wider the foot and the head of a column item are, on each side. */
+	private static final float RIM = 0.05F;
 	/** The thicknesses of the strips in drawing order: the original's own numbers, not the size, order them. */
 	private static final int[] STRIP_ORDER = {7, 6, 5, 3, 4, 2, 1};
 
 	/** A box inside the block, 0 to 1. */
 	public record Box(float x0, float y0, float z0, float x1, float y1, float z1) {
+		/** Whether nothing of it is left: a strip that its neighbours took whole. */
+		public boolean isEmpty() {
+			return x1 <= x0 || y1 <= y0 || z1 <= z0;
+		}
+	}
+
+	/** A corner of a face, with its place on the texture: {@code u} to the right and {@code v} down, 0 to 1. */
+	public record Corner(float x, float y, float z, float u, float v) {
 	}
 
 	/**
@@ -52,6 +64,69 @@ public final class MicroGeometry {
 	 */
 	public static List<Piece> pieces(@Nullable Shape[] parts, int transparent) {
 		return new Drawing(parts, transparent).draw();
+	}
+
+	/**
+	 * A corner of a face, seen from outside the box: 0 top left, 1 bottom left, 2 bottom right, 3 top right. The
+	 * texture is the one of a whole block's face, cut where the box is: it neither stretches nor moves.
+	 */
+	public static Corner corner(Box box, int face, int corner) {
+		boolean right = corner >= 2;
+		boolean top = corner == 0 || corner == 3;
+		return switch (face) {
+			case 0 -> flat(right ? box.x1 : box.x0, box.y0, top ? box.z1 : box.z0, true);
+			case 1 -> flat(right ? box.x1 : box.x0, box.y1, top ? box.z0 : box.z1, false);
+			case 2 -> alongX(right ? box.x0 : box.x1, top ? box.y1 : box.y0, box.z0, true);
+			case 3 -> alongX(right ? box.x1 : box.x0, top ? box.y1 : box.y0, box.z1, false);
+			case 4 -> alongZ(box.x0, top ? box.y1 : box.y0, right ? box.z1 : box.z0, false);
+			case 5 -> alongZ(box.x1, top ? box.y1 : box.y0, right ? box.z0 : box.z1, true);
+			default -> throw new IllegalArgumentException("face " + face);
+		};
+	}
+
+	private static Corner flat(float x, float y, float z, boolean fromBelow) {
+		return new Corner(x, y, z, x, fromBelow ? 1 - z : z);
+	}
+
+	private static Corner alongX(float x, float y, float z, boolean mirrored) {
+		return new Corner(x, y, z, mirrored ? 1 - x : x, 1 - y);
+	}
+
+	private static Corner alongZ(float x, float y, float z, boolean mirrored) {
+		return new Corner(x, y, z, mirrored ? 1 - z : z, 1 - y);
+	}
+
+	/**
+	 * What to draw of a part as an item: alone, in the middle of the block; a cover stands up, and a column has a
+	 * wider foot and head. The place of these pieces means nothing.
+	 */
+	public static List<Piece> itemPieces(Shape shape) {
+		float half = shape.eighths() / 16F;
+		float low = 0.5F - half;
+		float high = 0.5F + half;
+		return switch (shape.family()) {
+			case COVER -> List.of(whole(new Box(0, 0, low, 1, 1, high)));
+			case HOLLOW -> List.of(
+					whole(new Box(0, 0, low, 0.25F, 1, high)),
+					whole(new Box(0.75F, 0, low, 1, 1, high)),
+					new Piece(0, new Box(0.25F, 0, low, 0.75F, 0.25F, high), NOT_ALONG_X),
+					new Piece(0, new Box(0.25F, 0.75F, low, 0.75F, 1, high), NOT_ALONG_X));
+			case CORNER -> List.of(whole(new Box(low, low, low, high, high, high)));
+			case STRIP -> List.of(whole(new Box(low, 0, low, high, 1, high)));
+			case COLUMN -> {
+				// Its number is already half its side.
+				float from = 0.5F - 2 * half;
+				float to = 0.5F + 2 * half;
+				yield List.of(
+						whole(new Box(from, 0.125F, from, to, 0.875F, to)),
+						whole(new Box(from - RIM, 0, from - RIM, to + RIM, 0.125F, to + RIM)),
+						whole(new Box(from - RIM, 0.875F, from - RIM, to + RIM, 1, to + RIM)));
+			}
+		};
+	}
+
+	private static Piece whole(Box box) {
+		return new Piece(0, box, ALL_FACES);
 	}
 
 	/** A box in eighths, by axis: y, z, x, as the faces are numbered. */
