@@ -16,12 +16,16 @@ import com.goodoldtimes.buildcraft.BlueprintBlockRules;
 import com.goodoldtimes.redpower.MicroPart;
 import com.goodoldtimes.redpower.RedPowerMicro;
 
+import io.netty.channel.embedded.EmbeddedChannel;
+
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Vec3i;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.protocol.game.ClientboundSoundPacket;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -166,6 +170,37 @@ public class RedPowerMicroPlaceGameTests {
 			helper.assertTrue(RedPowerMicroKit.dropped(helper).isEmpty(), "it dropped " + RedPowerMicroKit.dropped(helper));
 			helper.succeed();
 		});
+	}
+
+	/** The sound of stone for every material, higher or lower as the material's block is: metal 1.5, stone 1. */
+	@GameTest
+	public void aPartIsPlacedWithTheSoundOfStoneAtThePitchOfItsMaterial(GameTestHelper helper) {
+		helper.setBlock(STONE, Blocks.STONE);
+		EmbeddedChannel sent = new EmbeddedChannel();
+		ServerPlayer player = RedPowerMicroKit.recordedPlayer(helper, GameType.SURVIVAL, sent);
+		player.snapTo(helper.absoluteVec(new Vec3(0.5, 1.0, 0.5)));
+		// What is sent within a tick may leave only at its end.
+		helper.runAfterDelay(2, () -> {
+			click(helper, player, stack("cover_1", "stone", 1), STONE, Direction.UP, middleOf(Direction.UP));
+			click(helper, player, stack("cover_1", "gold", 1), STONE, Direction.EAST, middleOf(Direction.EAST));
+		});
+		helper.runAfterDelay(4, () -> {
+			assertPlacingSound(helper, sent, "stone", Direction.UP, 0.8F);
+			assertPlacingSound(helper, sent, "gold", Direction.EAST, 1.2F);
+			helper.succeed();
+		});
+	}
+
+	private static void assertPlacingSound(GameTestHelper helper, EmbeddedChannel sent, String material, Direction face, float pitch) {
+		helper.assertTrue(isHost(helper, STONE.relative(face)), "no cover of " + material);
+		Vec3 middle = Vec3.atCenterOf(helper.absolutePos(STONE.relative(face)));
+		List<ClientboundSoundPacket> sounds = sent.outboundMessages().stream().filter(ClientboundSoundPacket.class::isInstance)
+				.map(ClientboundSoundPacket.class::cast).filter(sound -> middle.distanceTo(new Vec3(sound.getX(), sound.getY(), sound.getZ())) < 0.2).toList();
+		helper.assertValueEqual(sounds.size(), 1, "sounds of a cover of " + material);
+		ClientboundSoundPacket sound = sounds.getFirst();
+		helper.assertValueEqual(sound.getSound().value().location(), Identifier.withDefaultNamespace("block.stone.place"), "sound of " + material);
+		helper.assertValueEqual(sound.getVolume(), 1.0F, "volume of " + material);
+		helper.assertValueEqual(sound.getPitch(), pitch, "pitch of " + material);
 	}
 
 	/** Two parts at {@code STONE}, to be copied beside a block that answers every notice. */
