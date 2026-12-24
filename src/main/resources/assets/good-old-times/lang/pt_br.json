@@ -1645,5 +1645,8 @@
 	"item.good-old-times.microblock.strip_7": "Tira de %s (7/8)",
 	"item.good-old-times.microblock.column_1": "Coluna de %s (2/8)",
 	"item.good-old-times.microblock.column_2": "Coluna de %s (4/8)",
-	"item.good-old-times.microblock.column_3": "Coluna de %s (6/8)"
+	"item.good-old-times.microblock.column_3": "Coluna de %s (6/8)",
+	"item.good-old-times.wireless_tracker": "Rastreador Sem Fio",
+	"item.good-old-times.wireless_tracker.tuned": "Rastreador Sem Fio %s",
+	"entity.good-old-times.wireless_tracker": "Rastreador Sem Fio"
 }

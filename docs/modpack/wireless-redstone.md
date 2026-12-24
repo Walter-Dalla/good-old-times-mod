@@ -215,3 +215,34 @@ Desenhado:
 Diferente do original: a névoa e o corte pela distância são os do jogo atual.
 
 Não desenhado: nada; a classe não tem outro efeito. O original não toca som.
+
+## Rastreador e REP no mundo
+
+O que liga `TrackerRule` e `RepRule` ao jogo: os itens e as entidades lançadas, no pacote `com.goodoldtimes.wirelessredstone`, conferidos em `WirelessTrackerGameTests` e `WirelessRepGameTests`.
+
+### Rastreador na mão
+
+Pilha de 1 (`WA/ItemWirelessTracker.java:12`). Usar agachado abre a tela da frequência; de pé, lança e gasta um fora do criativo, com o som do arco, baixo e grave. Sem frequência nada acontece. Com frequência, o nome termina no número, sem a cor dela (`:42-54`).
+
+Sai 0,12 bloco acima dos olhos. No original em um jogador a posição do jogador já era a dos olhos, e a altura deles, 0,12, ainda era somada (`MC/entity/mob/player/PlayerEntity.java:601-603`).
+
+### Rastreador no mundo
+
+- **Contato.** Gruda **um tique depois de encostar**, como o original: a cada tique ele procura ao longo do trecho andado no tique anterior, do fim para o começo, a passos de 0,05. O original esticava para trás o passo do tique atual (`WA/EntityTracker.java:229-235`); aqui vale o trecho de fato andado, que só difere dele logo depois de uma batida.
+- **Lugar no alvo.** Fica do lado em que encostou, na face da caixa do alvo (`:248-287`), e gira com o corpo dele, não com a cabeça. Num alvo que não é ser vivo, como um barco, o original girava o rastreador para o lado contrário (`:395-397`); aqui ele gira junto.
+- **Partes do dragão** não seguram o rastreador, porque não existem fora dele.
+- **Pistão.** Conta o pistão grudento em movimento de volta, a 2 células da célula do meio do rastreador.
+- **Lava** também destrói o rastreador levado por um alvo. Portal não o leva: só o alvo o faz mudar de dimensão.
+- **Alvo descarregado.** Se o alvo só saiu da área carregada, o rastreador espera, calado, seja jogador ou bicho.
+
+Efeitos de `WA/RenderTracker.java`, todos desenhados por `TrackerRenderer` com as medidas de `TrackerGeometry`:
+
+- base de obsidiana em cruz, com 6 pixels de lado e 1 de espessura, e um pedestal de 2 × 2 × 2 no meio, com a textura da obsidiana do jogo (`:22-69`, `:75-94`);
+- pérola de vinte faces sobre o pedestal, com luz a 75% sem frequência e inteira com ela (`:101`);
+- a pérola gira mais depressa quanto maior a frequência, fica parada sem ela, e sobe e desce 0,02 bloco (`:96-99`);
+- sem sombreado por face, com a luz do lugar (`:74`, `:103`);
+- grudado, fica de pé para fora do alvo e acompanha o movimento dele entre um tique e outro (`:110-128`);
+- como item, gira e balança (`:129-134`);
+- o item na mão, no chão e no inventário é o mesmo desenho, nas três posições do original, e a pérola se move também no inventário (`:145-163`).
+
+Não desenhado: nada. Diferente do original: o giro com o corpo do alvo é suavizado entre um tique e outro; na mão e no inventário a luz é a do jogo atual.

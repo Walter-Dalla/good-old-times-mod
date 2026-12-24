@@ -1,0 +1,12 @@
+{
+  "model": {
+    "type": "good-old-times:moving",
+    "model": {
+      "type": "minecraft:special",
+      "base": "good-old-times:item/wireless_tracker",
+      "model": {
+        "type": "good-old-times:wireless_tracker"
+      }
+    }
+  }
+}
