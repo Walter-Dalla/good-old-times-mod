@@ -1,0 +1,11 @@
+{
+  "type": "good-old-times:beehive",
+  "hive": "good-old-times:beehive_desert",
+  "humidity": [
+    "#good-old-times:bee_humidity/arid"
+  ],
+  "support": "sand",
+  "temperature": [
+    "#good-old-times:bee_temperature/hot"
+  ]
+}

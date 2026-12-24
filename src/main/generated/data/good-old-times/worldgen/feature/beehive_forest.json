@@ -1,0 +1,8 @@
+{
+  "type": "good-old-times:beehive",
+  "hive": "good-old-times:beehive_forest",
+  "support": "forest_leaves",
+  "temperature": [
+    "#good-old-times:bee_temperature/normal"
+  ]
+}

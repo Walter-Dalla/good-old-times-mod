@@ -1,17 +1,22 @@
 package com.goodoldtimes.gametest;
 
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.FactoryMachine;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.forestry.BeeData;
 import com.goodoldtimes.forestry.BeeItem;
 import com.goodoldtimes.forestry.BeeTracker;
 import com.goodoldtimes.forestry.ForestryBees;
+import com.goodoldtimes.forestry.HiveFeature;
+import com.goodoldtimes.forestry.HiveFeature.Support;
 import com.goodoldtimes.forestry.apiculture.Genome;
+import com.goodoldtimes.forestry.apiculture.Genome.Gene;
 
 import io.netty.buffer.Unpooled;
 
@@ -19,7 +24,10 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderSet;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
@@ -29,7 +37,10 @@ import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.tags.TagKey;
+import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -42,9 +53,15 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
 import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 
@@ -167,18 +184,31 @@ public class ForestryHiveGameTests {
 		helper.succeed();
 	}
 
-	/** Leporine comes first in the pair but is recessive: the bee is a meadows one in all but the hybrid line. */
+	/**
+	 * Leporine comes first in the pair but is recessive: the bee is a meadows one in all but the hybrid line. Each gene of
+	 * the tooltip has two different alleles, the one that counts now first and now second, so a line that reads the
+	 * inactive one shows.
+	 */
 	@GameTest
 	public void aHybridShowsItsActiveSpecies(GameTestHelper helper) {
 		List<String> alleles = new ArrayList<>(Genome.template("meadows").asText());
 		alleles.set(0, "leporine");
+		pair(alleles, Gene.SPEED, "speed_norm", "speed_slowest");
+		pair(alleles, Gene.LIFESPAN, "lifespan_shorter", "lifespan_longest");
+		pair(alleles, Gene.TEMPERATURE_TOLERANCE, "tolerance_both_2", "tolerance_up_1");
+		pair(alleles, Gene.HUMIDITY_TOLERANCE, "tolerance_down_1", "tolerance_none");
+		pair(alleles, Gene.FLOWER_PROVIDER, "flowers_cacti", "flowers_vanilla");
 		ItemStack hybrid = ForestryBees.stack(ForestryBees.DRONE, Genome.fromText(alleles));
 		helper.assertValueEqual(hybrid.getHoverName(), name("species.meadows", "bee_drone"), "name");
 		helper.assertValueEqual(tooltip(hybrid), List.of(line("unknown_genome")), "tooltip before the analysis");
 		analyze(hybrid);
-		List<Component> lines = tooltip(hybrid);
-		check(helper, lines.size() == 6, "lines " + lines);
-		helper.assertValueEqual(lines.getFirst(), line("hybrid", text("species.meadows"), text("species.leporine")), "hybrid line");
+		helper.assertValueEqual(tooltip(hybrid), List.of(
+				line("hybrid", text("species.meadows"), text("species.leporine")),
+				line("speed", text("allele.speed_slowest")),
+				line("lifespan", text("allele.lifespan_shorter")),
+				line("temperature", text("temperature.normal"), text("allele.tolerance_up_1")),
+				line("humidity", text("humidity.normal"), text("allele.tolerance_down_1")),
+				line("flowers", text("allele.flowers_vanilla"))), "tooltip of a hybrid");
 		check(helper, !hybrid.hasFoil(), "the glint of the inactive species shows");
 		helper.assertValueEqual(BeeItem.look(hybrid), BeeData.Look.PLAIN, "look");
 		helper.assertValueEqual(BeeItem.colour(hybrid), 0xFFEF131E, "colour");
@@ -229,6 +259,196 @@ public class ForestryHiveGameTests {
 		}
 		check(helper, count(shown, ForestryBees.hive("end").asItem()) == 0, "the End hive is in the tab");
 		helper.succeed();
+	}
+
+	/** Every biome the running server knows, so one that comes with an update shows here. */
+	@GameTest
+	public void everyBiomeHasOneTemperatureAndOneHumidity(GameTestHelper helper) {
+		List<Holder.Reference<Biome>> biomes = helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME).listElements().toList();
+		check(helper, biomes.size() >= 68, "biomes " + biomes.size());
+		for (Holder.Reference<Biome> biome : biomes) {
+			check(helper, levels(biome, ForestryBees.TEMPERATURE.values()) == 1, "temperatures of " + biome.key().identifier());
+			check(helper, levels(biome, ForestryBees.HUMIDITY.values()) == 1, "humidities of " + biome.key().identifier());
+		}
+		helper.succeed();
+	}
+
+	private static long levels(Holder<Biome> biome, Collection<TagKey<Biome>> tags) {
+		return tags.stream().filter(biome::is).count();
+	}
+
+	/** The original looked at the metadata of the leaves and left out only the jungle's. */
+	@GameTest
+	public void forestHiveHangsUnderLeaves(GameTestHelper helper) {
+		scene(helper, Support.FOREST_LEAVES, true, Blocks.STONE, Blocks.AIR, Blocks.AIR, Blocks.OAK_LEAVES);
+		scene(helper, Support.FOREST_LEAVES, true, Blocks.STONE, Blocks.AIR, Blocks.AIR, Blocks.CHERRY_LEAVES);
+		scene(helper, Support.FOREST_LEAVES, false, Blocks.STONE, Blocks.AIR, Blocks.AIR, Blocks.JUNGLE_LEAVES);
+		scene(helper, Support.FOREST_LEAVES, false, Blocks.STONE, Blocks.STONE, Blocks.AIR, Blocks.OAK_LEAVES);
+		scene(helper, Support.FOREST_LEAVES, false, Blocks.STONE, Blocks.AIR, Blocks.AIR, Blocks.OAK_LOG);
+		scene(helper, Support.FOREST_LEAVES, false, Blocks.STONE, Blocks.AIR, Blocks.OAK_LEAVES, Blocks.OAK_LEAVES);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void jungleHiveNeedsTwoOfAir(GameTestHelper helper) {
+		scene(helper, Support.JUNGLE_LEAVES, true, Blocks.AIR, Blocks.AIR, Blocks.AIR, Blocks.JUNGLE_LEAVES);
+		scene(helper, Support.JUNGLE_LEAVES, true, Blocks.AIR, Blocks.AIR, Blocks.AIR, Blocks.OAK_LEAVES);
+		scene(helper, Support.JUNGLE_LEAVES, false, Blocks.STONE, Blocks.AIR, Blocks.AIR, Blocks.JUNGLE_LEAVES);
+		scene(helper, Support.JUNGLE_LEAVES, false, Blocks.AIR, Blocks.STONE, Blocks.AIR, Blocks.JUNGLE_LEAVES);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void meadowsHiveSitsOnGrass(GameTestHelper helper) {
+		scene(helper, Support.GRASS, true, Blocks.STONE, Blocks.GRASS_BLOCK, Blocks.AIR, Blocks.AIR);
+		scene(helper, Support.GRASS, false, Blocks.STONE, Blocks.DIRT, Blocks.AIR, Blocks.AIR);
+		scene(helper, Support.GRASS, false, Blocks.STONE, Blocks.GRASS_BLOCK, Blocks.SHORT_GRASS, Blocks.AIR);
+		scene(helper, Support.GRASS, false, Blocks.STONE, Blocks.GRASS_BLOCK, Blocks.AIR, Blocks.OAK_LEAVES);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void desertHiveSitsOnSand(GameTestHelper helper) {
+		scene(helper, Support.SAND, true, Blocks.STONE, Blocks.SAND, Blocks.AIR, Blocks.AIR);
+		scene(helper, Support.SAND, true, Blocks.STONE, Blocks.RED_SAND, Blocks.AIR, Blocks.AIR);
+		scene(helper, Support.SAND, false, Blocks.STONE, Blocks.SANDSTONE, Blocks.AIR, Blocks.AIR);
+		scene(helper, Support.SAND, false, Blocks.STONE, Blocks.SAND, Blocks.AIR, Blocks.STONE);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void endHiveSitsOnEndStone(GameTestHelper helper) {
+		scene(helper, Support.END_STONE, true, Blocks.STONE, Blocks.END_STONE, Blocks.AIR, Blocks.AIR);
+		scene(helper, Support.END_STONE, false, Blocks.STONE, Blocks.OBSIDIAN, Blocks.AIR, Blocks.AIR);
+		scene(helper, Support.END_STONE, false, Blocks.STONE, Blocks.END_STONE, Blocks.AIR, Blocks.END_STONE);
+		scene(helper, Support.END_STONE, true, Blocks.STONE, Blocks.END_STONE, Blocks.AIR, Blocks.AIR);
+		check(helper, hiveFeature(helper, "end").placeAt(helper.getLevel(), helper.absolutePos(HIVE)), "no hive on the end stone");
+		helper.assertBlockPresent(ForestryBees.hive("end"), HIVE);
+		helper.assertBlockPresent(Blocks.AIR, HIVE.above());
+		helper.succeed();
+	}
+
+	/** The snow the hive took the place of ends up on top of it, and the grass under it shows green sides. */
+	@GameTest
+	public void snowHiveReplacesSnowLayer(GameTestHelper helper) {
+		scene(helper, Support.SNOW, true, Blocks.STONE, Blocks.DIRT, Blocks.SNOW, Blocks.AIR);
+		scene(helper, Support.SNOW, false, Blocks.STONE, Blocks.STONE, Blocks.SNOW, Blocks.AIR);
+		scene(helper, Support.SNOW, false, Blocks.STONE, Blocks.GRASS_BLOCK, Blocks.AIR, Blocks.AIR);
+		scene(helper, Support.SNOW, false, Blocks.STONE, Blocks.GRASS_BLOCK, Blocks.SNOW, Blocks.OAK_LEAVES);
+		scene(helper, Support.SNOW, true, Blocks.STONE, Blocks.GRASS_BLOCK, Blocks.SNOW, Blocks.AIR);
+		check(helper, hiveFeature(helper, "snow").placeAt(helper.getLevel(), helper.absolutePos(HIVE)), "no hive on the snow");
+		helper.assertBlockPresent(ForestryBees.hive("snow"), HIVE);
+		helper.assertBlockPresent(Blocks.SNOW, HIVE.above());
+		check(helper, !helper.getBlockState(HIVE.below()).getValue(BlockStateProperties.SNOWY), "the grass is still snowy");
+		check(helper, !hiveFeature(helper, "snow").placeAt(helper.getLevel(), helper.absolutePos(HIVE)), "a hive in a hive");
+		helper.succeed();
+	}
+
+	/** Where each hive generates, by the features the game loaded. */
+	@GameTest
+	public void eachHiveLivesInItsBiomes(GameTestHelper helper) {
+		lives(helper, "forest", List.of(Biomes.FOREST, Biomes.PLAINS, Biomes.SWAMP, Biomes.MANGROVE_SWAMP), List.of(Biomes.JUNGLE, Biomes.TAIGA));
+		lives(helper, "jungle", List.of(Biomes.JUNGLE, Biomes.SPARSE_JUNGLE), List.of(Biomes.FOREST, Biomes.DESERT));
+		lives(helper, "meadows", List.of(Biomes.PLAINS, Biomes.WINDSWEPT_HILLS, Biomes.SWAMP), List.of(Biomes.FOREST, Biomes.BEACH, Biomes.STONY_SHORE));
+		lives(helper, "desert", List.of(Biomes.DESERT, Biomes.BADLANDS), List.of(Biomes.BEACH, Biomes.NETHER_WASTES));
+		lives(helper, "end", List.of(Biomes.THE_END, Biomes.END_HIGHLANDS), List.of(Biomes.TAIGA, Biomes.NETHER_WASTES));
+		lives(helper, "snow", List.of(Biomes.SNOWY_PLAINS, Biomes.TAIGA), List.of(Biomes.FOREST, Biomes.WINDSWEPT_HILLS));
+		helper.succeed();
+	}
+
+	private static void lives(GameTestHelper helper, String kind, List<ResourceKey<Biome>> in, List<ResourceKey<Biome>> out) {
+		HiveFeature hive = hiveFeature(helper, kind);
+		helper.assertValueEqual(hive.hive(), ForestryBees.hive(kind), "block of the feature");
+		var biomes = helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
+		in.forEach(biome -> check(helper, hive.livesIn(biomes.getOrThrow(biome)), kind + " not in " + biome.identifier()));
+		out.forEach(biome -> check(helper, !hive.livesIn(biomes.getOrThrow(biome)), kind + " in " + biome.identifier()));
+	}
+
+	@GameTest
+	public void aTryMovesUpToSevenSidewaysAndThreeUpOrDown(GameTestHelper helper) {
+		RandomSource random = RandomSource.create(1L);
+		int x = 0;
+		int y = 0;
+		int z = 0;
+		for (int i = 0; i < 5000; i++) {
+			BlockPos spot = HiveFeature.moved(random, BlockPos.ZERO);
+			x = Math.max(x, Math.abs(spot.getX()));
+			y = Math.max(y, Math.abs(spot.getY()));
+			z = Math.max(z, Math.abs(spot.getZ()));
+		}
+		check(helper, x == 7 && y == 3 && z == 7, "farthest " + x + " " + y + " " + z);
+		helper.succeed();
+	}
+
+	/** Fixed seeds, so the count is always the same: 7 in 100 of 2000 chests is 140, give or take 11. */
+	@GameTest
+	public void dungeonChestCanHoldASteadfastDrone(GameTestHelper helper) {
+		LootTable table = helper.getLevel().getServer().reloadableRegistries().getLootTable(BuiltInLootTables.SIMPLE_DUNGEON);
+		LootParams params = new LootParams.Builder(helper.getLevel())
+				.withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(helper.absolutePos(HIVE)))
+				.create(LootContextParamSets.CHEST);
+		int found = 0;
+		for (long seed = 1; seed <= 2000; seed++) {
+			List<ItemStack> bees = table.getRandomItems(params, seed).stream().filter(stack -> stack.has(ForestryBees.BEE)).toList();
+			for (ItemStack bee : bees) {
+				check(helper, ItemStack.matches(bee, ForestryBees.stack(ForestryBees.DRONE, Genome.template("steadfast"))),
+						"not a steadfast drone: " + bee + " " + bee.get(ForestryBees.BEE));
+			}
+			check(helper, bees.size() <= 1, "drones in one chest " + bees.size());
+			found += bees.size();
+		}
+		check(helper, found >= 100 && found <= 180, "drones in 2000 chests " + found);
+		helper.succeed();
+	}
+
+	/** The draws of the original, in its order: x, y and z, two for each. The only grass is at the spot they lead to. */
+	@GameTest
+	public void aTryReadsTheBiomeAndPlacesWhereItMoved(GameTestHelper helper) {
+		long seed = 0;
+		BlockPos move = BlockPos.ZERO;
+		while (move.getX() == 0 || move.getY() == 0 || move.getZ() == 0) {
+			RandomSource draws = RandomSource.create(++seed);
+			move = new BlockPos(draws.nextInt(8) - draws.nextInt(8), draws.nextInt(4) - draws.nextInt(4), draws.nextInt(8) - draws.nextInt(8));
+		}
+		scene(helper, Support.GRASS, true, Blocks.STONE, Blocks.GRASS_BLOCK, Blocks.AIR, Blocks.AIR);
+		BlockPos start = helper.absolutePos(HIVE).subtract(move);
+		Holder<Biome> here = helper.getLevel().getBiome(start);
+		var biomes = helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME);
+		Holder<Biome> other = biomes.getOrThrow(here.is(Biomes.DESERT) ? Biomes.PLAINS : Biomes.DESERT);
+
+		check(helper, !place(helper, other, seed, start), "a hive in a biome that is not its own");
+		helper.assertBlockPresent(Blocks.AIR, HIVE);
+		check(helper, place(helper, here, seed, start), "no hive after a move of " + move);
+		helper.assertBlockPresent(ForestryBees.hive("meadows"), HIVE);
+		helper.succeed();
+	}
+
+	/** One whole try of a hive on grass that lives only in {@code biome}. */
+	private static boolean place(GameTestHelper helper, Holder<Biome> biome, long seed, BlockPos start) {
+		HiveFeature hive = new HiveFeature(ForestryBees.hive("meadows"), List.of(), List.of(), Optional.of(HolderSet.direct(biome)), Support.GRASS);
+		return hive.place(helper.getLevel(), helper.getLevel().getChunkSource().getGenerator(), RandomSource.create(seed), start);
+	}
+
+	private static HiveFeature hiveFeature(GameTestHelper helper, String kind) {
+		return (HiveFeature) helper.getLevel().registryAccess().lookupOrThrow(Registries.FEATURE)
+				.getOrThrow(ResourceKey.create(Registries.FEATURE, GoodOldTimes.id("beehive_" + kind))).value();
+	}
+
+	/** Builds the four blocks from the second below the spot to the one above it, and asks whether a hive fits. */
+	private static void scene(GameTestHelper helper, Support support, boolean fits, Block... column) {
+		for (int i = column.length - 1; i >= 0; i--) {
+			helper.setBlock(HIVE.above(i - 2), Blocks.AIR);
+		}
+		for (int i = 0; i < column.length; i++) {
+			helper.setBlock(HIVE.above(i - 2), column[i]);
+		}
+		check(helper, HiveFeature.fits(support, helper.getLevel(), helper.absolutePos(HIVE)) == fits,
+				support + (fits ? " does not fit in " : " fits in ") + List.of(column));
+	}
+
+	private static void pair(List<String> alleles, Gene gene, String primary, String secondary) {
+		alleles.set(2 * gene.ordinal(), primary);
+		alleles.set(2 * gene.ordinal() + 1, secondary);
 	}
 
 	private static void analyze(ItemStack stack) {

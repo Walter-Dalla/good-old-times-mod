@@ -1,0 +1,9 @@
+{
+  "type": "good-old-times:beehive",
+  "hive": "good-old-times:beehive_snow",
+  "support": "snow",
+  "temperature": [
+    "#good-old-times:bee_temperature/icy",
+    "#good-old-times:bee_temperature/cold"
+  ]
+}

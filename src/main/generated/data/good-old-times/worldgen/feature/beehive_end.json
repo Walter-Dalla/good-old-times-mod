@@ -1,0 +1,6 @@
+{
+  "type": "good-old-times:beehive",
+  "biomes": "#minecraft:is_end",
+  "hive": "good-old-times:beehive_end",
+  "support": "end_stone"
+}
