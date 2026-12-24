@@ -1,0 +1,78 @@
+package com.goodoldtimes.forestry;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+
+import java.io.IOException;
+import java.nio.file.Path;
+
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+
+/** Reads the data of the apiarist's things written by {@code runDatagen} and the lang files as plain JSON. No game class is loaded. */
+class ForestryApiaristDataTest {
+	private static final Path DATA = Path.of("src/main/generated/data/good-old-times");
+	private static final Path ASSETS = Path.of("src/main/generated/assets/good-old-times");
+	private static final Path LANG = Path.of("src/main/resources/assets/good-old-times/lang");
+	private static final String NS = "good-old-times:";
+
+	private static JsonObject recipe(String id) throws IOException {
+		JsonObject json = ForestryDataTest.read(DATA.resolve("recipe/" + id + ".json"));
+		assertEquals("minecraft:crafting_shaped", json.get("type").getAsString(), id);
+		assertEquals(JsonParser.parseString("{\"id\": \"" + NS + id + "\"}"), json.get("result"), id);
+		return json;
+	}
+
+	@Test
+	void chestRecipe() throws IOException {
+		JsonObject json = recipe("apiarist_chest");
+		assertEquals(JsonParser.parseString("[\" # \", \"XYX\", \"XXX\"]"), json.get("pattern"));
+		assertEquals(JsonParser.parseString("{\"#\": \"minecraft:glass\", \"X\": \"good-old-times:honey_comb\", \"Y\": \"minecraft:chest\"}"),
+				json.get("key"));
+	}
+
+	@Test
+	void bagRecipe() throws IOException {
+		JsonObject json = recipe("apiarist_bag");
+		assertEquals(JsonParser.parseString("[\"SWS\", \"KCK\", \"SWS\"]"), json.get("pattern"));
+		assertEquals(JsonParser.parseString("""
+				{"S": "minecraft:string", "W": "#minecraft:wool", "K": "minecraft:stick", "C": "good-old-times:apiarist_chest"}"""), json.get("key"));
+	}
+
+	@Test
+	void theBagTradesWithTheChest() throws IOException {
+		assertEquals(JsonParser.parseString("[\"good-old-times:apiarist_chest\"]"),
+				ForestryDataTest.read(DATA.resolve("tags/block/apiarist_bag_targets.json")).get("values"));
+	}
+
+	/** In the world only the renderer draws the chest; the item is one box over the chest's sheet. */
+	@Test
+	void chestModels() throws IOException {
+		assertFalse(ForestryDataTest.read(ASSETS.resolve("models/block/apiarist_chest_particle.json")).has("elements"));
+		JsonObject whole = ForestryDataTest.read(ASSETS.resolve("models/block/apiarist_chest.json"));
+		assertEquals(NS + "block/apiarist_chest_base", whole.getAsJsonObject("textures").get("base").getAsString());
+		assertEquals(1, whole.getAsJsonArray("elements").size());
+		assertEquals(6, whole.getAsJsonArray("elements").get(0).getAsJsonObject().getAsJsonObject("faces").size());
+	}
+
+	@Test
+	void chestDropsItselfToAPickaxe() throws IOException {
+		JsonObject pool = ForestryDataTest.read(DATA.resolve("loot_table/blocks/apiarist_chest.json")).getAsJsonArray("pools").get(0).getAsJsonObject();
+		assertEquals(NS + "apiarist_chest", pool.getAsJsonArray("entries").get(0).getAsJsonObject().get("name").getAsString());
+		assertEquals(1, ForestryDataTest.read(Path.of("src/main/generated/data/minecraft/tags/block/mineable/pickaxe.json")).getAsJsonArray("values")
+				.asList().stream().filter(value -> value.getAsString().equals(NS + "apiarist_chest")).count());
+	}
+
+	@ParameterizedTest
+	@CsvSource(delimiter = '|', quoteCharacter = '"', value = {
+			"block.good-old-times.apiarist_chest | Apiarist's Chest | Baú do Apicultor",
+			"container.good-old-times.apiarist_chest | Apiarist's Chest | Baú do Apicultor"})
+	void bothLanguagesHaveTheName(String key, String english, String portuguese) throws IOException {
+		assertEquals(english, ForestryDataTest.read(LANG.resolve("en_us.json")).get(key).getAsString(), key);
+		assertEquals(portuguese, ForestryDataTest.read(LANG.resolve("pt_br.json")).get(key).getAsString(), key);
+	}
+}

@@ -1384,5 +1384,7 @@
 	"gui.good-old-times.bee_pages.species": "Species: %s/%s",
 	"gui.good-old-times.bee_pages.queens": "Queens: %s",
 	"gui.good-old-times.bee_pages.princesses": "Princesses: %s",
-	"gui.good-old-times.bee_pages.drones": "Drones: %s"
+	"gui.good-old-times.bee_pages.drones": "Drones: %s",
+	"block.good-old-times.apiarist_chest": "Apiarist's Chest",
+	"container.good-old-times.apiarist_chest": "Apiarist's Chest"
 }

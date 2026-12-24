@@ -1384,5 +1384,7 @@
 	"gui.good-old-times.bee_pages.species": "Espécies: %s/%s",
 	"gui.good-old-times.bee_pages.queens": "Rainhas: %s",
 	"gui.good-old-times.bee_pages.princesses": "Princesas: %s",
-	"gui.good-old-times.bee_pages.drones": "Zangões: %s"
+	"gui.good-old-times.bee_pages.drones": "Zangões: %s",
+	"block.good-old-times.apiarist_chest": "Baú do Apicultor",
+	"container.good-old-times.apiarist_chest": "Baú do Apicultor"
 }

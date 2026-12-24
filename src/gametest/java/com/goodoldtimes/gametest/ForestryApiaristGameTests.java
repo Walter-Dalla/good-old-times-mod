@@ -1,5 +1,231 @@
 package com.goodoldtimes.gametest;
 
+import java.util.List;
+
+import com.goodoldtimes.forestry.ApiaristChestBlockEntity;
+import com.goodoldtimes.forestry.ApiaristChestMenu;
+import com.goodoldtimes.forestry.BackpackItem;
+import com.goodoldtimes.forestry.BeePages;
+import com.goodoldtimes.forestry.ForestryApiarist;
+import com.goodoldtimes.forestry.ForestryBackpacks;
+import com.goodoldtimes.forestry.ForestryBees;
+import com.goodoldtimes.forestry.apiculture.Genome;
+import com.goodoldtimes.forestry.storage.BackpackRule.Mode;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.NonNullList;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.ContainerInput;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
 /** In-world checks of the apiarist's gear. */
 public class ForestryApiaristGameTests {
+	private static final BlockPos CHEST = new BlockPos(2, 1, 2);
+	/** The first slot of the player in the chest's menu. */
+	private static final int PLAYER = BeePages.PAGE_SLOTS;
+
+	/** By hand and by pipe, on every face; and a pipe takes any of them out on every face. */
+	@GameTest
+	public void apiaristChestTakesOnlyBees(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ApiaristChestBlockEntity chest = chest(helper);
+		player.getInventory().setItem(9, new ItemStack(Items.DIRT, 5));
+		player.getInventory().setItem(10, bee("forest"));
+		ApiaristChestMenu menu = open(helper, player);
+		menu.clicked(PLAYER, 0, ContainerInput.QUICK_MOVE, player);
+		menu.clicked(PLAYER, 0, ContainerInput.PICKUP, player);
+		menu.clicked(0, 0, ContainerInput.PICKUP, player);
+		menu.clicked(PLAYER, 0, ContainerInput.PICKUP, player);
+		check(helper, chest.isEmpty(), "dirt went into the chest");
+		equal(helper, 5, player.getInventory().getItem(9).getCount(), "dirt of the player");
+		menu.clicked(PLAYER + 1, 0, ContainerInput.QUICK_MOVE, player);
+		equal(helper, 1, bees(chest), "bees put in by hand");
+		chest.clearContent();
+		for (Direction side : Direction.values()) {
+			Storage<ItemVariant> storage = ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(CHEST), side);
+			check(helper, storage != null, "no storage on " + side);
+			try (Transaction transaction = Transaction.openOuter()) {
+				equal(helper, 0L, storage.insert(ItemVariant.of(Items.DIRT), 1, transaction), "dirt piped in from " + side);
+				equal(helper, 1L, storage.insert(ItemVariant.of(bee("forest")), 1, transaction), "bees piped in from " + side);
+				transaction.commit();
+			}
+			equal(helper, 1, bees(chest), "bees after a pipe on " + side);
+			try (Transaction transaction = Transaction.openOuter()) {
+				equal(helper, 1L, storage.extract(ItemVariant.of(bee("forest")), 1, transaction), "bees piped out from " + side);
+				transaction.commit();
+			}
+		}
+		check(helper, chest.isEmpty(), "a bee stayed");
+		finish(helper, player);
+	}
+
+	/** Into the chest, and out of it in the mode that receives. */
+	@GameTest
+	public void apiaristBagEmptiesIntoTheApiaristChest(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		player.setShiftKeyDown(true);
+		ApiaristChestBlockEntity chest = chest(helper);
+		chest.setItem(0, bee("wintry"));
+		ItemStack bag = hold(player, bag(bee("forest"), bee("forest"), bee("tropical")));
+		equal(helper, true, rightClick(helper, player).consumesAction(), "click on the chest");
+		equal(helper, 0, used(bag), "bees in the bag");
+		equal(helper, 4, bees(chest), "bees in the chest");
+		bag.set(ForestryBackpacks.MODE, Mode.RECEIVE);
+		rightClick(helper, player);
+		equal(helper, 4, used(bag), "bees back in the bag");
+		equal(helper, 0, bees(chest), "bees left in the chest");
+		finish(helper, player);
+	}
+
+	@GameTest
+	public void apiaristChestKeepsItsBeesAfterSaveAndLoad(GameTestHelper helper) {
+		ApiaristChestBlockEntity chest = chest(helper);
+		ItemStack first = bee("forest");
+		ItemStack last = bee("ended");
+		chest.setItem(0, first.copy());
+		chest.setItem(BeePages.SLOTS - 1, last.copy());
+		CompoundTag saved = chest.saveWithFullMetadata(helper.getLevel().registryAccess());
+		BlockEntity loaded = BlockEntity.loadStatic(chest.getBlockPos(), chest.getBlockState(), saved, helper.getLevel().registryAccess());
+		check(helper, loaded instanceof ApiaristChestBlockEntity, "loaded " + loaded);
+		ApiaristChestBlockEntity same = (ApiaristChestBlockEntity) loaded;
+		equal(helper, BeePages.SLOTS, same.getContainerSize(), "slots");
+		equal(helper, 2, bees(same), "bees");
+		check(helper, ItemStack.matches(first, same.getItem(0)), "first slot: " + same.getItem(0));
+		check(helper, ItemStack.matches(last, same.getItem(BeePages.SLOTS - 1)), "last slot: " + same.getItem(BeePages.SLOTS - 1));
+		helper.succeed();
+	}
+
+	@GameTest
+	public void brokenApiaristChestDropsItsBees(GameTestHelper helper) {
+		ApiaristChestBlockEntity chest = chest(helper);
+		chest.setItem(0, bee("forest"));
+		chest.setItem(BeePages.SLOTS - 1, bee("ended"));
+		helper.getLevel().destroyBlock(helper.absolutePos(CHEST), false);
+		int dropped = helper.getEntities(EntityTypes.ITEM).stream().map(ItemEntity::getItem).filter(stack -> stack.is(ForestryBees.BEES))
+				.mapToInt(ItemStack::getCount).sum();
+		equal(helper, 2, dropped, "bees on the ground");
+		helper.succeed();
+	}
+
+	/** With the chest open, a bee picked up goes to the player and not to the bag. */
+	@GameTest
+	public void openApiaristChestStopsTheBag(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		chest(helper);
+		ItemStack bag = bag();
+		player.getInventory().setItem(20, bag);
+		open(helper, player);
+		pickUp(helper, player, bee("forest"));
+		equal(helper, 0, used(bag), "bees in the bag with the chest open");
+		equal(helper, 1, player.getInventory().countItem(ForestryBees.DRONE), "bees of the player");
+		player.closeContainer();
+		pickUp(helper, player, bee("forest"));
+		equal(helper, 1, used(bag), "bees in the bag with the chest closed");
+		finish(helper, player);
+	}
+
+	private static ApiaristChestBlockEntity chest(GameTestHelper helper) {
+		helper.setBlock(CHEST, ForestryApiarist.CHEST);
+		return helper.getBlockEntity(CHEST, ApiaristChestBlockEntity.class);
+	}
+
+	private static int bees(ApiaristChestBlockEntity chest) {
+		int bees = 0;
+		for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+			bees += chest.getItem(slot).is(ForestryBees.BEES) ? chest.getItem(slot).getCount() : 0;
+		}
+		return bees;
+	}
+
+	/** A drone of a pure species. */
+	private static ItemStack bee(String species) {
+		return ForestryBees.stack(ForestryBees.DRONE, Genome.template(species));
+	}
+
+	private static ItemStack bag(ItemStack... bees) {
+		ItemStack bag = new ItemStack(ForestryBackpacks.APIARIST_BAG);
+		if (bees.length > 0) {
+			bag.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(bees)));
+		}
+		return bag;
+	}
+
+	private static int used(ItemStack bag) {
+		NonNullList<ItemStack> items = NonNullList.withSize(BackpackItem.APIARIST_SLOTS, ItemStack.EMPTY);
+		bag.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(items);
+		return (int) items.stream().filter(stack -> !stack.isEmpty()).count();
+	}
+
+	/** Opens the chest with a click of the empty hand. */
+	private static ApiaristChestMenu open(GameTestHelper helper, ServerPlayer player) {
+		rightClick(helper, player);
+		check(helper, player.containerMenu instanceof ApiaristChestMenu, "the chest did not open");
+		return (ApiaristChestMenu) player.containerMenu;
+	}
+
+	/** A survival player of the server's list, inside the structure. */
+	private static ServerPlayer player(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+		player.snapTo(helper.absoluteVec(new Vec3(2.5, 1, 0.5)));
+		player.getInventory().clearContent();
+		return player;
+	}
+
+	private static ItemStack hold(ServerPlayer player, ItemStack stack) {
+		player.getInventory().setItem(player.getInventory().getSelectedSlot(), stack);
+		return stack;
+	}
+
+	/** The server's handling of a right-click on the chest with what the player holds. */
+	private static InteractionResult rightClick(GameTestHelper helper, ServerPlayer player) {
+		BlockPos pos = helper.absolutePos(CHEST);
+		return player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND,
+				new BlockHitResult(Vec3.atCenterOf(pos).add(0, 0.5, 0), Direction.UP, pos, false));
+	}
+
+	/** The player touches this stack on the ground, with no delay. */
+	private static ItemEntity pickUp(GameTestHelper helper, ServerPlayer player, ItemStack stack) {
+		Vec3 pos = helper.absoluteVec(new Vec3(5.5, 1, 5.5));
+		ItemEntity item = new ItemEntity(helper.getLevel(), pos.x, pos.y, pos.z, stack);
+		helper.getLevel().addFreshEntity(item);
+		item.playerTouch(player);
+		return item;
+	}
+
+	private static void finish(GameTestHelper helper, ServerPlayer player) {
+		helper.getLevel().getServer().getPlayerList().remove(player);
+		helper.succeed();
+	}
+
+	private static void equal(GameTestHelper helper, Object expected, Object actual, String what) {
+		check(helper, expected.equals(actual), what + ": expected " + expected + ", was " + actual);
+	}
+
+	private static void check(GameTestHelper helper, boolean condition, String message) {
+		if (!condition) {
+			throw helper.assertionException(Component.literal(message));
+		}
+	}
 }

@@ -1,0 +1,83 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "rotation": 90,
+          "texture": "#base",
+          "uv": [
+            4.0,
+            16.0,
+            0.0,
+            8.0
+          ]
+        },
+        "east": {
+          "rotation": 90,
+          "texture": "#base",
+          "uv": [
+            12.0,
+            0.0,
+            8.0,
+            8.0
+          ]
+        },
+        "north": {
+          "rotation": 90,
+          "texture": "#base",
+          "uv": [
+            12.0,
+            8.0,
+            16.0,
+            16.0
+          ]
+        },
+        "south": {
+          "rotation": 90,
+          "texture": "#base",
+          "uv": [
+            8.0,
+            16.0,
+            4.0,
+            8.0
+          ]
+        },
+        "up": {
+          "rotation": 90,
+          "texture": "#base",
+          "uv": [
+            12.0,
+            16.0,
+            8.0,
+            8.0
+          ]
+        },
+        "west": {
+          "rotation": 90,
+          "texture": "#base",
+          "uv": [
+            8.0,
+            8.0,
+            4.0,
+            0.0
+          ]
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "base": "good-old-times:block/apiarist_chest_base",
+    "particle": "good-old-times:block/apiarist_chest_base"
+  }
+}
