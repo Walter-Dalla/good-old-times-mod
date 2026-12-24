@@ -56,6 +56,7 @@ public final class WirelessWorld {
 	static void register() {
 		ServerChunkEvents.CHUNK_LOAD.register((level, chunk, isNew) -> LOADED_CHUNKS.put(chunk, WAKE_TICKS));
 		JamServer.register();
+		BoltServer.register();
 		ServerTickEvents.END_SERVER_TICK.register(WirelessWorld::tick);
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> clear());
 	}
@@ -86,10 +87,12 @@ public final class WirelessWorld {
 		confirmLoadedNodes(server);
 		tellWoken(server);
 		JamServer.tick(server);
+		BoltServer.tick();
 	}
 
 	private static void clear() {
 		JamServer.clear();
+		BoltServer.clear();
 		LOADED_CHUNKS.clear();
 		LOADED_NODES.clear();
 		WAKES.clear();

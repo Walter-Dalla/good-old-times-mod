@@ -150,3 +150,21 @@ O que liga as regras acima ao jogo, no pacote `com.goodoldtimes.wirelessredstone
 **Bloqueio.** `JamServer` guarda os relógios de `JamRule`: por posição para as peças, por criatura para os seres vivos. Nada é salvo. A peça bloqueada sai do éter; a mudança de sinal dela não a traz de volta, e no fim do prazo ela entra com o sinal que tiver. Recarregar o chunk a libera, como no original (`RP/codechicken/wirelessredstone/redpower/TileRPWireless.java:45`), e quebrá-la apaga o relógio. Quem morre ou sai do jogo também é esquecido (`WC/RedstoneEther.java:345-368`). Sem o bloqueador, que ainda não existe, todo prazo termina sozinho.
 
 **Dano.** O tipo é `good-old-times:bolt`, sem variar com a dificuldade: na 1.2.5 só varia o golpe de monstro ou de flecha (`MC/entity/mob/player/PlayerEntity.java:626-637`), e o raio não tem autor (`WR-CBE_Core-Client_1.2.2/WirelessRedstoneCore.java:74`). A armadura protege.
+
+**Voo do raio.** `BoltServer.fire` monta o raio com uma semente nova e o faz andar um tique por tique do servidor. O jogo só responde o que há em cada posição (contorno e resistência); quem percorre o caminho é `BoltRule`. Um bloco que responde pela posição implementa `BoltServer.SpecialResistance`, o papel do `ISpecialResistance` do original (`WC/WirelessBolt.java:173-175`); ele recebe o ponto de onde o raio partiu, e não o começo do trecho. Um chunk descarregado conta como vazio. O corpo atingido é o de quem tem a ponta de um trecho **dentro** da caixa, sem contar as faces (`MC/util/math/Box.java:201-207`). Quem é tocado fica bloqueado mesmo sem perder vida, como um jogador no criativo ou ainda invulnerável do golpe anterior (`WC/WirelessBolt.java:184-199` não olha a resposta do dano).
+
+### Desenho do raio
+
+Em `BoltRenderer`, com a conta em `BoltGeometry`; as linhas são de `WC/RenderWirelessBolt.java`. O servidor manda as pontas e a semente a quem tem a área carregada, e o cliente refaz o raio com os blocos que conhece.
+
+Desenhado:
+
+- Duas camadas, nesta ordem: o halo claro (`bolt_glowstone.png`) e o raio vermelho por cima (`bolt_redstone.png`), as duas com transparência, sem escrever profundidade e com luz cheia (`:33-55`).
+- Transparência: inteira durante a viagem; depois, ao longo da vida, o halo vai de 40% a 0 e o raio de 100% a 50% (`:64-70`), vezes a luz do trecho (`:85`).
+- Crescimento e sumiço: o raio cresce até o alvo e, no fim da vida, apaga-se do começo para a ponta, em metade do tempo da viagem (`:72-74`).
+- Largura: cada trecho é uma fita virada para a câmera, com meia largura de `0,0125 × (distância / 5 + 1) × (1 + luz)`, alargada nas emendas pelo seno do meio ângulo (`:79-84`).
+- Pontas arredondadas onde nenhum trecho segue; a ponta feita por um corte fica reta (`:90-104`).
+
+Diferente do original: a névoa e o corte pela distância são os do jogo atual.
+
+Não desenhado: nada; a classe não tem outro efeito. O original não toca som.
