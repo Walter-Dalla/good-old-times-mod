@@ -19,7 +19,7 @@ Um efeito fica ligado enquanto o item que o liga está num dos 104 espaços vis�
 
 ## Os quatro itens
 
-Por enquanto eles só agem dentro de um baú ou de uma bolsa; o que fazem na mão ou no inventário do jogador chega numa execução posterior. Não empilham. A gema, a banda e o Void Ring têm uma segunda textura, que aparece enquanto estão ativos. A tabela que gera registro, nomes, receitas e testes é `tools/tables/ee2-passive.json`.
+Por enquanto eles só agem dentro de um baú ou de uma bolsa; o que fazem na mão ou no inventário do jogador chega numa execução posterior. Não empilham. A gema, a Black Hole Band e o Void Ring têm uma segunda textura, que aparece enquanto estão ativos. A tabela que gera registro, nomes, receitas e testes é `tools/tables/ee2-passive.json`.
 
 | Resultado | Receita |
 |---|---|
@@ -28,9 +28,9 @@ Por enquanto eles só agem dentro de um baú ou de uma bolsa; o que fazem na mã
 | Black Hole Band | uma fileira de linha; Dark Matter, Iron Band, Dark Matter; outra fileira de linha |
 | Void Ring | sem forma: uma Black Hole Band, uma Gem of Eternal Density e duas Red Matter |
 
-Nenhum dos ingredientes fica na bancada. No original, só a pedra filosofal, o Evertide, o Volcanite e três anéis (Harvest, Zero e Arcane) ficam. O Void Ring, portanto, consome a banda e a gema, e o EMC guardado na gema se perde, como no original.
+Nenhum dos ingredientes fica na bancada. No original, só a pedra filosofal, o Evertide, o Volcanite e três anéis (Harvest, Zero e Arcane) ficam. O Void Ring, portanto, consome o anel e a gema, e o EMC guardado na gema se perde, como no original.
 
-A receita aceita a gema e a banda ativas. O original só as aceitava inativas, e o jogador podia desligá-las. Aqui nada as desliga por enquanto, e exigir as inativas deixaria sem uso na receita um item que já passou por um baú.
+A receita aceita a gema e o anel (Black Hole Band) ativos. O original só os aceitava inativos, e o jogador podia desligá-los. Aqui nada os desliga por enquanto, e exigir os inativos deixaria sem uso na receita um item que já passou por um baú.
 
 ## Reparo
 
