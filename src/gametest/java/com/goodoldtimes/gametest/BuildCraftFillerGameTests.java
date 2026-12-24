@@ -35,7 +35,7 @@ public class BuildCraftFillerGameTests {
 	/** The filler's usual spot: west of the origin, outside the box. */
 	private static final BlockPos FILLER = new BlockPos(0, 2, 1);
 	private static final int CELLS = 18;
-	/** What a full store holds: three blocks' worth plus the 25 MJ the filler never spends. */
+	/** What a full store holds: one tick places three blocks from it and leaves 25 MJ for the next. */
 	private static final float FULL = FillerRule.CAPACITY;
 
 	/**
@@ -64,6 +64,28 @@ public class BuildCraftFillerGameTests {
 					check(helper, placed == CELLS, placed + " cobblestone in the box, not " + CELLS);
 					check(helper, filler.getItem(FillerRule.FIRST_MATERIAL_SLOT).isEmpty(),
 							"the material slot holds " + filler.getItem(FillerRule.FIRST_MATERIAL_SLOT));
+				})
+				.thenSucceed();
+	}
+
+	/**
+	 * The store brought every tick to the 25 MJ of one work, which only its own update spends: two
+	 * ticks place two blocks.
+	 */
+	@GameTest(maxTicks = 200)
+	public void fillerWorksEveryTickWithPower(GameTestHelper helper) {
+		FillerBlockEntity filler = markedFiller(helper, FILLER);
+		grid(filler, Items.BRICKS);
+		filler.setItem(FillerRule.FIRST_MATERIAL_SLOT, new ItemStack(Items.COBBLESTONE, CELLS));
+		helper.onEachTick(() -> filler.buffer().setStored(FillerRule.WORK_COST));
+		int[] before = new int[1];
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, count(helper, Blocks.COBBLESTONE) > 0, "the filler did not start"))
+				.thenExecute(() -> before[0] = count(helper, Blocks.COBBLESTONE))
+				.thenIdle(2)
+				.thenExecute(() -> {
+					int placed = count(helper, Blocks.COBBLESTONE) - before[0];
+					check(helper, placed == 2, placed + " blocks placed in two ticks, not 2");
 				})
 				.thenSucceed();
 	}
