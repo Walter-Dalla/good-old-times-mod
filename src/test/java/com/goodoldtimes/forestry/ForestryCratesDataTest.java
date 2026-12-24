@@ -18,6 +18,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import com.google.gson.JsonPrimitive;
 
 /**
  * Reads the data of Forestry crates written by {@code runDatagen} and the lang files as plain
@@ -26,6 +27,7 @@ import com.google.gson.JsonParser;
 class ForestryCratesDataTest {
 	private static final Path DATA = Path.of("src/main/generated/data");
 	private static final Path ASSETS = Path.of("src/main/generated/assets/good-old-times");
+	private static final Path CARPENTER = DATA.resolve("good-old-times/recipe/forestry_carpenter");
 	private static final Path LANG = Path.of("src/main/resources/assets/good-old-times/lang");
 	private static final String NS = "good-old-times:";
 
@@ -111,6 +113,64 @@ class ForestryCratesDataTest {
 				assertTrue(Files.isRegularFile(ASSETS.resolve("items/" + content.substring(NS.length()) + ".json")), content);
 			}
 		}
+	}
+
+	/** The crates that take every item of an ore-dictionary name in the original, and the tag that is that name today. */
+	private static final Map<String, String> CRATED_BY_TAG = Map.of("crated_tin_ingot", "c:ingots/tin", "crated_copper_ingot", "c:ingots/copper",
+			"crated_bronze_ingot", "c:ingots/bronze", "crated_silver_ingot", "c:ingots/silver", "crated_brass_ingot", "c:ingots/brass");
+
+	/** A crate has one recipe that packs it and one that opens it, and no other recipe has their prefixes. */
+	@Test
+	void everyCrateHasItsTwoRecipes() throws IOException {
+		Set<String> expected = CONTENTS.keySet().stream().map(crate -> crate.substring("crated_".length()))
+				.flatMap(content -> Stream.of("crating_" + content + ".json", "uncrating_" + content + ".json")).collect(Collectors.toSet());
+		try (Stream<Path> files = Files.list(CARPENTER)) {
+			assertEquals(expected, files.map(file -> file.getFileName().toString())
+					.filter(name -> name.startsWith("crating_") || name.startsWith("uncrating_")).collect(Collectors.toSet()));
+		}
+		assertEquals(114, expected.size());
+	}
+
+	static Stream<Arguments> contents() {
+		return CONTENTS.entrySet().stream().map(crate -> Arguments.of(crate.getKey(), crate.getValue()));
+	}
+
+	/** Nine of the content, an empty crate and 100 of water make the crate; the crate alone gives the nine back. */
+	@ParameterizedTest
+	@MethodSource("contents")
+	void cratingAndUncratingAreARoundTrip(String crate, String content) throws IOException {
+		String name = crate.substring("crated_".length());
+		String ingredient = CRATED_BY_TAG.containsKey(crate) ? "#" + CRATED_BY_TAG.get(crate) : content;
+		JsonObject crating = read(CARPENTER.resolve("crating_" + name + ".json"));
+		assertEquals(JsonParser.parseString("""
+				{"type": "good-old-times:forestry_carpenter", "time": 5, "fluid": "minecraft:water", "amount": 100, "box": "good-old-times:crate",
+				"pattern": ["###", "###", "###"], "key": {"#": "%s"}, "result": {"id": "good-old-times:%s"}}""".formatted(ingredient, crate)), crating);
+		JsonObject uncrating = read(CARPENTER.resolve("uncrating_" + name + ".json"));
+		assertEquals(JsonParser.parseString("""
+				{"type": "good-old-times:forestry_carpenter", "time": 5, "pattern": ["#"], "key": {"#": "good-old-times:%s"},
+				"result": {"id": "%s", "count": 9}}""".formatted(crate, content)), uncrating);
+		assertEquals(crating.getAsJsonObject("result").get("id"), uncrating.getAsJsonObject("key").get("#"));
+	}
+
+	/** The content is in the tag that is crated; copper's is the game's own ingot, in the tag of the Fabric API. */
+	@Test
+	void theTagsHoldTheContents() throws IOException {
+		for (Map.Entry<String, String> crate : CRATED_BY_TAG.entrySet()) {
+			String content = CONTENTS.get(crate.getKey());
+			if (content.startsWith(NS)) {
+				JsonObject tag = read(DATA.resolve(crate.getValue().replace("c:", "c/tags/item/") + ".json"));
+				assertTrue(tag.getAsJsonArray("values").contains(new JsonPrimitive(content)), content);
+			}
+		}
+	}
+
+	/** Four logs of any wood round an empty middle, with 1000 of water, make 24 empty crates. */
+	@Test
+	void emptyCrateRecipe() throws IOException {
+		assertEquals(JsonParser.parseString("""
+				{"type": "good-old-times:forestry_carpenter", "time": 20, "fluid": "minecraft:water", "amount": 1000,
+				"pattern": [" # ", "# #", " # "], "key": {"#": "#minecraft:logs"}, "result": {"id": "good-old-times:crate", "count": 24}}"""),
+				read(CARPENTER.resolve("crate.json")));
 	}
 
 	/** Lang key, English name, Portuguese name. */
@@ -254,132 +314,6 @@ class ForestryCratesDataTest {
 		assertEquals(parent, model.get("parent").getAsString(), id);
 		assertEquals(path, model.getAsJsonObject("textures").get(slot).getAsString(), id);
 		assertEquals(path, read(ASSETS.resolve("items/" + id + ".json")).getAsJsonObject("model").get("model").getAsString(), id);
-	}
-
-	/** Recipe type, recipe id. */
-	static Stream<Arguments> machineRecipes() {
-		return Stream.of(
-				Arguments.of("forestry_carpenter", "crate"),
-				Arguments.of("forestry_carpenter", "crating_oak_log"),
-				Arguments.of("forestry_carpenter", "uncrating_oak_log"),
-				Arguments.of("forestry_carpenter", "crating_cobblestone"),
-				Arguments.of("forestry_carpenter", "uncrating_cobblestone"),
-				Arguments.of("forestry_carpenter", "crating_dirt"),
-				Arguments.of("forestry_carpenter", "uncrating_dirt"),
-				Arguments.of("forestry_carpenter", "crating_stone"),
-				Arguments.of("forestry_carpenter", "uncrating_stone"),
-				Arguments.of("forestry_carpenter", "crating_bricks"),
-				Arguments.of("forestry_carpenter", "uncrating_bricks"),
-				Arguments.of("forestry_carpenter", "crating_cactus"),
-				Arguments.of("forestry_carpenter", "uncrating_cactus"),
-				Arguments.of("forestry_carpenter", "crating_sand"),
-				Arguments.of("forestry_carpenter", "uncrating_sand"),
-				Arguments.of("forestry_carpenter", "crating_obsidian"),
-				Arguments.of("forestry_carpenter", "uncrating_obsidian"),
-				Arguments.of("forestry_carpenter", "crating_netherrack"),
-				Arguments.of("forestry_carpenter", "uncrating_netherrack"),
-				Arguments.of("forestry_carpenter", "crating_soul_sand"),
-				Arguments.of("forestry_carpenter", "uncrating_soul_sand"),
-				Arguments.of("forestry_carpenter", "crating_sandstone"),
-				Arguments.of("forestry_carpenter", "uncrating_sandstone"),
-				Arguments.of("forestry_carpenter", "crating_bog_earth"),
-				Arguments.of("forestry_carpenter", "uncrating_bog_earth"),
-				Arguments.of("forestry_carpenter", "crating_humus"),
-				Arguments.of("forestry_carpenter", "uncrating_humus"),
-				Arguments.of("forestry_carpenter", "crating_nether_bricks"),
-				Arguments.of("forestry_carpenter", "uncrating_nether_bricks"),
-				Arguments.of("forestry_carpenter", "crating_peat"),
-				Arguments.of("forestry_carpenter", "uncrating_peat"),
-				Arguments.of("forestry_carpenter", "crating_apatite"),
-				Arguments.of("forestry_carpenter", "uncrating_apatite"),
-				Arguments.of("forestry_carpenter", "crating_forestry_fertilizer"),
-				Arguments.of("forestry_carpenter", "uncrating_forestry_fertilizer"),
-				Arguments.of("forestry_carpenter", "crating_tin_ingot"),
-				Arguments.of("forestry_carpenter", "uncrating_tin_ingot"),
-				Arguments.of("forestry_carpenter", "crating_copper_ingot"),
-				Arguments.of("forestry_carpenter", "uncrating_copper_ingot"),
-				Arguments.of("forestry_carpenter", "crating_bronze_ingot"),
-				Arguments.of("forestry_carpenter", "uncrating_bronze_ingot"),
-				Arguments.of("forestry_carpenter", "crating_wheat"),
-				Arguments.of("forestry_carpenter", "uncrating_wheat"),
-				Arguments.of("forestry_carpenter", "crating_mycelium"),
-				Arguments.of("forestry_carpenter", "uncrating_mycelium"),
-				Arguments.of("forestry_carpenter", "crating_mulch"),
-				Arguments.of("forestry_carpenter", "uncrating_mulch"),
-				Arguments.of("forestry_carpenter", "crating_silver_ingot"),
-				Arguments.of("forestry_carpenter", "uncrating_silver_ingot"),
-				Arguments.of("forestry_carpenter", "crating_brass_ingot"),
-				Arguments.of("forestry_carpenter", "uncrating_brass_ingot"),
-				Arguments.of("forestry_carpenter", "crating_nikolite"),
-				Arguments.of("forestry_carpenter", "uncrating_nikolite"),
-				Arguments.of("forestry_carpenter", "crating_cookie"),
-				Arguments.of("forestry_carpenter", "uncrating_cookie"),
-				Arguments.of("forestry_carpenter", "crating_beeswax"),
-				Arguments.of("forestry_carpenter", "uncrating_beeswax"),
-				Arguments.of("forestry_carpenter", "crating_pollen"),
-				Arguments.of("forestry_carpenter", "uncrating_pollen"),
-				Arguments.of("forestry_carpenter", "crating_propolis"),
-				Arguments.of("forestry_carpenter", "uncrating_propolis"),
-				Arguments.of("forestry_carpenter", "crating_honeydew"),
-				Arguments.of("forestry_carpenter", "uncrating_honeydew"),
-				Arguments.of("forestry_carpenter", "crating_royal_jelly"),
-				Arguments.of("forestry_carpenter", "uncrating_royal_jelly"),
-				Arguments.of("forestry_carpenter", "crating_redstone"),
-				Arguments.of("forestry_carpenter", "uncrating_redstone"),
-				Arguments.of("forestry_carpenter", "crating_lapis_lazuli"),
-				Arguments.of("forestry_carpenter", "uncrating_lapis_lazuli"),
-				Arguments.of("forestry_carpenter", "crating_sugar_cane"),
-				Arguments.of("forestry_carpenter", "uncrating_sugar_cane"),
-				Arguments.of("forestry_carpenter", "crating_clay_ball"),
-				Arguments.of("forestry_carpenter", "uncrating_clay_ball"),
-				Arguments.of("forestry_carpenter", "crating_glowstone_dust"),
-				Arguments.of("forestry_carpenter", "uncrating_glowstone_dust"),
-				Arguments.of("forestry_carpenter", "crating_apple"),
-				Arguments.of("forestry_carpenter", "uncrating_apple"),
-				Arguments.of("forestry_carpenter", "crating_nether_wart"),
-				Arguments.of("forestry_carpenter", "uncrating_nether_wart"),
-				Arguments.of("forestry_carpenter", "crating_sticky_resin"),
-				Arguments.of("forestry_carpenter", "uncrating_sticky_resin"),
-				Arguments.of("forestry_carpenter", "crating_rubber"),
-				Arguments.of("forestry_carpenter", "uncrating_rubber"),
-				Arguments.of("forestry_carpenter", "crating_scrap"),
-				Arguments.of("forestry_carpenter", "uncrating_scrap"),
-				Arguments.of("forestry_carpenter", "crating_uu_matter"),
-				Arguments.of("forestry_carpenter", "uncrating_uu_matter"),
-				Arguments.of("forestry_carpenter", "crating_honey_comb"),
-				Arguments.of("forestry_carpenter", "uncrating_honey_comb"),
-				Arguments.of("forestry_carpenter", "crating_cocoa_comb"),
-				Arguments.of("forestry_carpenter", "uncrating_cocoa_comb"),
-				Arguments.of("forestry_carpenter", "crating_simmering_comb"),
-				Arguments.of("forestry_carpenter", "uncrating_simmering_comb"),
-				Arguments.of("forestry_carpenter", "crating_stringy_comb"),
-				Arguments.of("forestry_carpenter", "uncrating_stringy_comb"),
-				Arguments.of("forestry_carpenter", "crating_frozen_comb"),
-				Arguments.of("forestry_carpenter", "uncrating_frozen_comb"),
-				Arguments.of("forestry_carpenter", "crating_dripping_comb"),
-				Arguments.of("forestry_carpenter", "uncrating_dripping_comb"),
-				Arguments.of("forestry_carpenter", "crating_refractory_wax"),
-				Arguments.of("forestry_carpenter", "uncrating_refractory_wax"),
-				Arguments.of("forestry_carpenter", "crating_phosphor"),
-				Arguments.of("forestry_carpenter", "uncrating_phosphor"),
-				Arguments.of("forestry_carpenter", "crating_ash"),
-				Arguments.of("forestry_carpenter", "uncrating_ash"),
-				Arguments.of("forestry_carpenter", "crating_charcoal"),
-				Arguments.of("forestry_carpenter", "uncrating_charcoal"),
-				Arguments.of("forestry_carpenter", "crating_gravel"),
-				Arguments.of("forestry_carpenter", "uncrating_gravel"),
-				Arguments.of("forestry_carpenter", "crating_coal"),
-				Arguments.of("forestry_carpenter", "uncrating_coal"),
-				Arguments.of("forestry_carpenter", "crating_wheat_seeds"),
-				Arguments.of("forestry_carpenter", "uncrating_wheat_seeds"),
-				Arguments.of("forestry_carpenter", "crating_oak_sapling"),
-				Arguments.of("forestry_carpenter", "uncrating_oak_sapling"));
-	}
-
-	@ParameterizedTest
-	@MethodSource("machineRecipes")
-	void machineRecipeIsWritten(String type, String id) throws IOException {
-		assertEquals(NS + type, read(DATA.resolve("good-old-times/recipe/" + type + "/" + id + ".json")).get("type").getAsString(), id);
 	}
 
 	private static JsonObject read(Path file) throws IOException {
