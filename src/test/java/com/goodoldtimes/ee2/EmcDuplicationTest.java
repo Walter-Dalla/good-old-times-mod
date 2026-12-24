@@ -73,6 +73,8 @@ class EmcDuplicationTest {
 			"minecraft:crafting_special_repairitem",
 			"minecraft:crafting_special_shielddecoration",
 			"minecraft:smithing_trim",
+			// The same item, repaired: what it gains over a worn one is the original's.
+			"good-old-times:ee2_covalence_repair",
 			"good-old-times:ender_chest_dye",
 			"good-old-times:forestry_fermenter",
 			"good-old-times:forestry_still",
