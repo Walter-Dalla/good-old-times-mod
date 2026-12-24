@@ -216,7 +216,7 @@ O apiário chama o efeito em todo tick de trabalho (`apiculture/MachineApiary.ja
 
 **A área** é uma caixa do tamanho do território ativo, centrada no apiário como a das flores (`Aggressive.java:35-39`). A da radioativa tem o dobro em cada direção (`Radioactive.java:35`).
 
-**O efeito inativo** só age junto quando os **dois** são combináveis: o radioativo, o creeper e o de ignição (`Bee.java:107-124`). Cada um dos dois tem a sua contagem. Por isso uma abelha pura de creeper ou de ignição age **duas vezes** por intervalo.
+**O efeito inativo** só age junto quando os **dois** são combináveis: o radioativo, o creeper e o de ignição (`Bee.java:107-124`). Cada um dos dois tem a sua contagem, que passa de uma rainha para a seguinte; a rainha com `effect_none` ou `effect_festive_easter` ativo zera a do ativo e apaga o pavio aceso (`None.java:15-17`). Por isso uma abelha pura de creeper ou de ignição age **duas vezes** por intervalo.
 
 **A armadura do apicultor** conta de 0 a 4 peças vestidas (`apiculture/ItemArmorApiarist.java:45-64`), as da tag `good-old-times:apiarist_armor`. O jogador com as quatro não sofre dano, veneno, fogo nem provoca a explosão. A chance e a força do creeper e da ignição também mudam:
 

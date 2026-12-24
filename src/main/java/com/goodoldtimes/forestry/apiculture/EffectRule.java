@@ -42,7 +42,8 @@ public final class EffectRule {
 	public static final int STATE = 8;
 	/**
 	 * The numbers of one effect: the ticks since it last fired, the intervals left on the fuse (0 when none is
-	 * lit), the force of that explosion, and one that is always 0. They stay when the bee changes.
+	 * lit), the force of that explosion, and one that is always 0. They stay when the bee
+	 * changes, but an active effect that does nothing clears its own.
 	 */
 	public static final int SLOT = 4;
 	private static final int TICKS = 0;
@@ -128,6 +129,7 @@ public final class EffectRule {
 
 	private static void run(Effect effect, int[] state, int slot, Fire fire) {
 		if (effect.kind() == Kind.NOTHING) {
+			Arrays.fill(state, slot, slot + SLOT, 0);
 			return;
 		}
 		if (++state[slot + TICKS] < effect.interval()) {

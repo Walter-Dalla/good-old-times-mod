@@ -144,6 +144,16 @@ class EffectRuleTest {
 		assertArrayEquals(new int[] {0, 0, 8, 0, 0, 0, 0, 0}, state);
 	}
 
+	@ParameterizedTest
+	@ValueSource(strings = {"effect_none", "effect_festive_easter"})
+	void aBeeWithNoEffectPutsOutTheFuse(String none) {
+		Log log = new Log();
+		int[] state = run(log, new int[] {7, 2, 8, 0, 3, 1, 6, 0}, 1, none, "effect_creeper");
+		assertArrayEquals(new int[] {0, 0, 0, 0, 3, 1, 6, 0}, state);
+		run(log, state, 60, "effect_creeper", none);
+		assertEquals(List.of("21 effect_creeper", "41 effect_creeper", "61 effect_creeper"), log.lines, "no explosion");
+	}
+
 	@Test
 	void theArmourHoldsBackTheDamage() {
 		for (String id : List.of("effect_aggressive", "effect_misanthrope", "effect_radioactive")) {
