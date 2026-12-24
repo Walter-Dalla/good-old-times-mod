@@ -64,3 +64,23 @@ Regra `JamRule`, testada em `JamRuleTest`. Um relógio por alvo, um número só:
 - Numa criatura que não é jogador, o sorteio refeito apaga também o bloqueio, e o ciclo recomeça logo.
 - Um jogador bloqueado guarda o prazo e, no alcance, leva outro raio a cada múltiplo de 200 do que falta (`:347`). Fora do alcance, espera o prazo acabar.
 - O raio contra uma criatura não tem alvo registrado (`TileRPJammer.java:125-129`): ela só é bloqueada se algum raio a ferir (`WC/WirelessBolt.java:184-199`). Um raio cortado não libera criatura nenhuma.
+
+## Raio
+
+Regra `BoltRule`, testada em `BoltRuleTest`. A mesma semente, com as mesmas pontas e os mesmos blocos, dá o mesmo raio: o servidor manda as pontas e a semente, e o cliente o refaz.
+
+**Desenho.** Uma linha reta quebrada ao meio sete vezes, 128 trechos no tronco (`WC/WirelessBolt.java:94-161`). A cada quebra, o meio é desviado para um lado sorteado, até o comprimento do raio dividido por 1,5, 4, 15, 30, 60, 100 e 400, nessa ordem. Nas quatro primeiras quebras pode nascer um ramo no meio de cada trecho, com chance de 70% na primeira e 50% nas outras. Um ramo tem metade da luz de onde sai.
+
+**Corte.** Cada trecho gasta a resistência do primeiro bloco que encontra, mais 0,3 (`:163-182`). O tronco para depois do trecho em que o gasto chega a 40. Um ramo começa sem gasto e com um limite proporcional à sua luz: 20, 10, 5… (`:215-258`). Um ramo que sai de um ponto já cortado some inteiro.
+
+**O que conta como encontrar um bloco.** O trecho precisa **atravessar uma face** do contorno do bloco (`MC/block/Block.java:632-714`). Um trecho que começa e termina dentro do mesmo bloco não gasta nada. Então o mesmo bloco costuma contar duas vezes, na entrada e na saída, e mais uma a cada passagem de um bloco para o vizinho. O traçado do jogo atual responde diferente: ele acusa o bloco também quando o trecho começa dentro dele, e cortaria o raio num único bloco de pedra. Por isso a regra faz a conta ela mesma e só pede ao jogo o que há em cada posição.
+
+- O contorno é uma caixa só por bloco, a mesma que se vê ao mirar nele. Contam também os blocos sem colisão, como tocha e flor; não contam líquidos nem fogo (`MC/block/LiquidBlock.java:93-95`, `MC/block/FireBlock.java:210-212`).
+- A resistência é a de hoje (`getExplosionResistance`), sem conversão: a 1.2.5 guardava o triplo e devolvia dividido por 5 (`MC/block/Block.java:430-433`, `:628-630`), a mesma escala. Pedra é 6, obsidiana é 1200.
+- Na prática, uma parede de obsidiana sempre protege, e a de pedra só quando é grossa. Em 20 mil raios de 5 a 9 blocos por medida, passaram 99% com 1 bloco de pedra, cerca de 80% com 2, de 14% a 32% com 3 e de 3% a 5% com 4.
+
+**Tempo.** O raio avança 3 tiques por bloco de comprimento, arredondando para baixo (`WC/WirelessBolt.java:60`, `:203`), e segue vivo por mais 10 a 29 tiques, sorteados pela semente (`:59`, `:301`).
+
+**Dano.** A cada tique, do primeiro ao último, o raio fere quem tem uma ponta de trecho dentro do corpo, nos trechos já alcançados: 5 em criaturas, 3 em jogadores (`:184-213`, `:306-312`). Só a invulnerabilidade do jogo depois de um golpe limita a repetição. Quem é ferido fica bloqueado (`:196`).
+
+**Chegada.** No tique da chegada, a peça que era alvo é bloqueada se o tronco chegou inteiro, e liberada se ele foi cortado (`:255-257`, `:270-292`, `:297-299`). Só uma peça pode ser alvo; ver as criaturas na seção anterior. Contra um alvo a menos de 1/3 de bloco, o original pulava o tique da chegada e nunca bloqueava; aqui a chegada é no primeiro tique.
