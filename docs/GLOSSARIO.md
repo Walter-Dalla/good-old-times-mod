@@ -87,6 +87,11 @@ Termos do projeto e o nome que cada um tem no código. A coluna "Código" usa os
 | carpinteira | `carpenter` (`CarpenterRule`) | Receita em grade com líquido. "carpinteiro" |
 | umidificador | `moistener` (`MoistenerRule`) | Apodrece o trigo no escuro; não gasta MJ |
 | centrífuga do Forestry | `forestry_centrifuge` (`CentrifugeRule`) | Separa por chance; não é o extrator centrífugo do Advanced Machines |
+| plantador | `PlanterKind`, `PlanterRule` (`ForestryPlanters`) | Máquina que limpa o terreno, põe o solo e a água e planta; são sete |
+| colhedor | `HarvesterKind`, `HarvesterRule` (`ForestryHarvesters`) | Máquina que corta o que está no ponto em volta dela; são nove |
+| moinho | `MillRule` (`ForestryMills`: `forester`, `rainmaker`, `forestry_treetap`) | Os três blocos auxiliares da fazenda: silvicultor, fazedor de chuva e moinho de seiva. Não é o moinho de água nem o de vento do IC2 |
+| húmus | `humus` (`HumusRule`) | O solo das fazendas, que se gasta com o uso até virar areia |
+| muda de fazenda | `sapling_germling`, `rubber_germling`, `mushroom_germling` (`GermlingRule`) | As três mudas que o plantador põe e que crescem em árvore, seringueira ou cogumelo gigante. Não é a muda do jogo nem a de seringueira do IC2 |
 | abelha | `BeeData`, `BeeItem` (`bee_queen`, `bee_princess`, `bee_drone`) | Rainha, princesa ou zangão; genoma, par, saúde e se foi analisada ficam no componente `good-old-times:bee` |
 | genoma, gene, alelo | `Genome`, `Genome.Gene`, `BeeTables.Allele` | Cada gene tem dois alelos; o ativo é o que age, o outro é o inativo. "cromossomo" |
 | espécie | `BeeTables.Species` | O primeiro gene; dá a cor, o clima e os produtos |

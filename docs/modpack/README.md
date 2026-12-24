@@ -127,7 +127,7 @@ A maior parte das chaves são ids numéricos de bloco e item, que não existem m
 | Forestry | `config/forestry/base.conf` | Geração de apatita e colmeias | ligada |
 | Forestry | | Geração de cobre e estanho | desligada (vêm do IC2 e do RedPower) |
 | Forestry | | Receita de bronze | desligada |
-| Forestry | | Intervalo do colhedor / do plantador | 200 / 10 |
+| Forestry | | Blocos olhados por passo de trabalho, colhedor / plantador | 200 / 10 |
 | Wireless Redstone | `config/WirelessRedstone.cfg` | Alcance / tempo limite | 10 / 60 |
 
 Os valores do IC2 marcados como "energia" são os da configuração; a unidade e a fórmula exatas de cada gerador estão no código e ainda não foram lidas.
