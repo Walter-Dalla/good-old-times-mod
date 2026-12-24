@@ -48,6 +48,7 @@ d27061382df20a4a2e6fde244ff6d8a09a72f197 data/c/tags/item/storage_blocks/ruby.js
 f67427210c11338545dee35b2ddd0612d1918fc8 data/c/tags/item/storage_blocks/sapphire.json
 08e8048ba351c8a849c7a62c8d8d227f53e52407 data/c/tags/item/storage_blocks/tin.json
 8e266e8af351b26b20c88afb6dc4845a59cdfac7 data/c/tags/item/storage_blocks/uranium.json
+023f02e0211df68f631ca4d6f21b252177df06a6 data/good-old-times/tags/item/apiarist_armor.json
 35133e95f1c8fdd7a1c21afcc231fc0bffefb9a8 data/good-old-times/tags/item/backpack/adventurer.json
 a630005447bbda0700f2721a3f6283217a015d6e data/good-old-times/tags/item/backpack/apiarist.json
 3d2819aa908cb6e116fcd4f85e46982f957495c2 data/good-old-times/tags/item/backpack/builder.json
@@ -61,8 +62,12 @@ c267965b232880a22c3e4cb4fe24853514e8498a data/good-old-times/tags/item/boxable.j
 f5a03e46d5fa1f32439b71b63f58518b58a04588 data/good-old-times/tags/item/planters.json
 f030e4fad22d36e252c1fec7870875a93cc32f48 data/good-old-times/tags/item/recycler_blacklist.json
 311a93db78d3a9ec5e30d8baf33e96b028e72258 data/minecraft/tags/item/axes.json
+529e577555de4fcb7e07b6dfe0e7995a7d14459a data/minecraft/tags/item/chest_armor.json
+cb674e8b5a95aea719345bb6575100e8dd1da282 data/minecraft/tags/item/foot_armor.json
+097ac01f89b0f3e55500945fcea291798b80b77c data/minecraft/tags/item/head_armor.json
 b75168a22440444a879d7f6e2d955ee4d8c9ca62 data/minecraft/tags/item/hoes.json
 b32a675ca2224ea6a4fe84faddabc155ed53c359 data/minecraft/tags/item/leaves.json
+7997e366b8165a0dfaca065f1b1467cc5e978d65 data/minecraft/tags/item/leg_armor.json
 8576f38a6db3079f6539108a0b488f7a85fc6ac0 data/minecraft/tags/item/logs.json
 8576f38a6db3079f6539108a0b488f7a85fc6ac0 data/minecraft/tags/item/logs_that_burn.json
 2d7406e4c98b2cd59d4265ddbedb8b5bd70ef0d4 data/minecraft/tags/item/pickaxes.json

@@ -15,6 +15,7 @@ d27061382df20a4a2e6fde244ff6d8a09a72f197 data/c/tags/block/storage_blocks/ruby.j
 f67427210c11338545dee35b2ddd0612d1918fc8 data/c/tags/block/storage_blocks/sapphire.json
 08e8048ba351c8a849c7a62c8d8d227f53e52407 data/c/tags/block/storage_blocks/tin.json
 8e266e8af351b26b20c88afb6dc4845a59cdfac7 data/c/tags/block/storage_blocks/uranium.json
+75529853e6fb8e7612218a91c38e1ace09cf5d16 data/good-old-times/tags/block/apiarist_bag_targets.json
 40fc28555ba86485c2fdf3bc327bb05602bd7cb5 data/good-old-times/tags/block/bee_flowers/cacti.json
 fdf0229f5dd8b82a9a07d37302c8eab1ed4ebeab data/good-old-times/tags/block/bee_flowers/end.json
 468504f1bf9457cdfd092b8a5734bc6757cff04d data/good-old-times/tags/block/bee_flowers/jungle.json
@@ -31,7 +32,7 @@ b32a675ca2224ea6a4fe84faddabc155ed53c359 data/minecraft/tags/block/leaves.json
 8576f38a6db3079f6539108a0b488f7a85fc6ac0 data/minecraft/tags/block/logs_that_burn.json
 a77dee364d1681a43342b561474014bd82a581e5 data/minecraft/tags/block/mineable/axe.json
 b32a675ca2224ea6a4fe84faddabc155ed53c359 data/minecraft/tags/block/mineable/hoe.json
-4338cc5fd12d1f2c4dbc010e04bbb78fcd31f8a6 data/minecraft/tags/block/mineable/pickaxe.json
+fce4bac09049a15b69407ec9de23819c019bb7d5 data/minecraft/tags/block/mineable/pickaxe.json
 45c0c0a673fda57fa261d20f3471cb04bcf3aba0 data/minecraft/tags/block/mineable/shovel.json
 d0fd86b3ea4f50de739de1d9b8b4f32a04bf0440 data/minecraft/tags/block/needs_iron_tool.json
 5907cbedf60ae207440bdebdcbf32b065ae04fcf data/minecraft/tags/block/needs_stone_tool.json

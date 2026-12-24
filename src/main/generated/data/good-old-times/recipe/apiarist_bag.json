@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "C": "good-old-times:apiarist_chest",
+    "K": "minecraft:stick",
+    "S": "minecraft:string",
+    "W": "#minecraft:wool"
+  },
+  "pattern": [
+    "SWS",
+    "KCK",
+    "SWS"
+  ],
+  "result": {
+    "id": "good-old-times:apiarist_bag"
+  }
+}

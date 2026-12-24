@@ -8,13 +8,14 @@ import com.goodoldtimes.forestry.BeePages;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
+import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.entity.player.Inventory;
 
 /**
  * The screen of a backpack: one sheet for each tier and no text, as in the original. The apiarist's bag has the
- * pages and the counts of {@link BeePagesPanel}.
+ * pages of {@link BeePagesPanel} and the {@link BeeInventoryPanel}.
  */
 public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu> {
 	private static final int WIDTH = 176;
@@ -22,6 +23,9 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu> 
 	private static final int TIER_2_HEIGHT = 192;
 	private static final Identifier TIER_1 = GoodOldTimes.id("textures/gui/container/forestry_factory/backpack.png");
 	private static final Identifier TIER_2 = GoodOldTimes.id("textures/gui/container/forestry_factory/backpack_t2.png");
+
+	/** Used only by the apiarist's bag. */
+	private final BeeInventoryPanel panel = new BeeInventoryPanel();
 
 	public BackpackScreen(BackpackMenu menu, Inventory inventory, Component title) {
 		super(menu, inventory, title, menu.pages() == null ? WIDTH : BeePagesPanel.WIDTH, height(menu));
@@ -53,6 +57,13 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu> 
 	}
 
 	@Override
+	public boolean mouseReleased(MouseButtonEvent event) {
+		boolean handled = super.mouseReleased(event);
+		panel.released(getHoveredSlot());
+		return handled;
+	}
+
+	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics) {
 		super.extractBackground(graphics);
 		if (menu.pages() != null) {
@@ -68,7 +79,7 @@ public final class BackpackScreen extends AbstractContainerScreen<BackpackMenu> 
 		BeePages pages = menu.pages();
 		if (pages != null) {
 			BeePagesPanel.drawPage(graphics, font, pages);
-			BeePagesPanel.drawCounts(graphics, font, pages);
+			panel.draw(graphics, font, pages);
 		}
 	}
 }
