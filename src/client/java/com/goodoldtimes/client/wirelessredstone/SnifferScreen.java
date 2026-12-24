@@ -31,10 +31,7 @@ final class SnifferScreen extends Screen {
 
 	private final boolean isPrivate;
 	private int page;
-	private boolean jammed;
-	/** By frequency less one. */
-	private final boolean[] on = new boolean[Ether.MAX_FREQUENCY];
-	private final int[] brightness = new int[Ether.MAX_FREQUENCY];
+	private final SnifferGeometry.Lights lights = new SnifferGeometry.Lights();
 
 	SnifferScreen(boolean isPrivate) {
 		super((isPrivate ? WirelessSniffers.PRIVATE_SNIFFER : WirelessSniffers.WIRELESS_SNIFFER).getDefaultInstance().getHoverName());
@@ -45,33 +42,18 @@ final class SnifferScreen extends Screen {
 		return Component.translatable(KEY + key, values);
 	}
 
-	/** The state of every frequency, which also ends a jam. */
 	void receive(SnifferPayloads.State state) {
-		jammed = false;
-		for (int index = 0; index < Ether.MAX_FREQUENCY; index++) {
-			on[index] = state.isOn(index + 1);
-		}
+		lights.setAll(state::isOn);
 	}
 
-	/** One that goes on is bright at once, so that a pulse shorter than a tick is seen. */
 	void receive(SnifferPayloads.Change change) {
-		if (!Ether.isFrequency(change.frequency())) {
-			return;
-		}
-		int index = change.frequency() - 1;
-		on[index] = change.on();
-		if (change.on()) {
-			brightness[index] = SnifferGeometry.BRIGHTEST;
+		if (Ether.isFrequency(change.frequency())) {
+			lights.set(change.frequency(), change.on());
 		}
 	}
 
-	/** Everything goes dark until the next state: what went off meanwhile must not fade as if it had just done so. */
 	void jam() {
-		jammed = true;
-		for (int index = 0; index < Ether.MAX_FREQUENCY; index++) {
-			on[index] = false;
-			brightness[index] = 0;
-		}
+		lights.jam();
 	}
 
 	@Override
@@ -90,9 +72,7 @@ final class SnifferScreen extends Screen {
 	@Override
 	public void tick() {
 		super.tick();
-		for (int index = 0; index < Ether.MAX_FREQUENCY; index++) {
-			brightness[index] = SnifferGeometry.glow(brightness[index], on[index]);
-		}
+		lights.tick();
 	}
 
 	@Override
@@ -129,23 +109,23 @@ final class SnifferScreen extends Screen {
 	}
 
 	private void fill(GuiGraphicsExtractor graphics, int x, int y, int frequency) {
-		int glow = brightness[frequency - 1];
+		int glow = lights.brightness(frequency);
 		int far = SnifferGeometry.SQUARE;
-		graphics.fill(x, y, x + far, y + far, SnifferGeometry.border(WirelessFrequencyClient.colour(frequency), glow, jammed));
-		graphics.fill(x + 1, y + 1, x + far - 1, y + far - 1, SnifferGeometry.centre(glow, jammed));
+		graphics.fill(x, y, x + far, y + far, SnifferGeometry.border(WirelessFrequencyClient.colour(frequency), glow, lights.isJammed()));
+		graphics.fill(x + 1, y + 1, x + far - 1, y + far - 1, SnifferGeometry.centre(glow, lights.isJammed()));
 	}
 
 	private void centred(GuiGraphicsExtractor graphics, Component text, int y) {
 		graphics.text(font, text, width / 2 - font.width(text) / 2, y, TEXT_COLOUR, false);
 	}
 
-	/** The private sniffer never tells the name, and is the only one to tell of the jam. */
 	private Component tipOf(int frequency) {
 		String name = WirelessFrequencyClient.name(frequency);
-		if (isPrivate && jammed) {
-			return text("jammed", frequency);
-		}
-		return isPrivate || name.isEmpty() ? Component.literal(Integer.toString(frequency)) : text("named", frequency, name);
+		return switch (SnifferGeometry.tip(isPrivate, lights.isJammed(), name)) {
+			case NUMBER -> Component.literal(Integer.toString(frequency));
+			case NUMBER_AND_NAME -> text("named", frequency, name);
+			case JAMMED -> text("jammed", frequency);
+		};
 	}
 
 	/** Over the pointer and starting at it, as in 1.2.5; the game's own tip would cover the squares beside. */

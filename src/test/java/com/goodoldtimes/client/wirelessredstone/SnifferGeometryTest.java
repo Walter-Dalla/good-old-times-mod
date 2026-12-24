@@ -1,12 +1,16 @@
 package com.goodoldtimes.client.wirelessredstone;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
 import com.goodoldtimes.client.wirelessredstone.FrequencyScreenGeometry.Box;
+import com.goodoldtimes.client.wirelessredstone.SnifferGeometry.Lights;
+import com.goodoldtimes.client.wirelessredstone.SnifferGeometry.Tip;
 import com.goodoldtimes.wirelessredstone.ether.Ether;
 import com.goodoldtimes.wirelessredstone.ether.FrequencyRule;
 import com.goodoldtimes.wirelessredstone.ether.FrequencyRule.Colour;
@@ -78,6 +82,46 @@ class SnifferGeometryTest {
 	void aColourOfItsOwnIsTheBorderWhateverTheGlow() {
 		assertEquals(Colour.BLUE.argb(), SnifferGeometry.border(Colour.BLUE.ordinal(), 0, false));
 		assertEquals(Colour.BLUE.argb(), SnifferGeometry.border(Colour.BLUE.ordinal(), 64, false));
+	}
+
+	/** The private sniffer never tells the name; only it says that the player is jammed. */
+	@ParameterizedTest
+	@CsvSource({
+			"false, false, '', NUMBER", "false, false, door, NUMBER_AND_NAME", "false, true, '', NUMBER", "false, true, door, NUMBER_AND_NAME",
+			"true, false, '', NUMBER", "true, false, door, NUMBER", "true, true, '', JAMMED", "true, true, door, JAMMED"})
+	void eachSnifferHasItsTip(boolean isPrivate, boolean jammed, String name, Tip tip) {
+		assertEquals(tip, SnifferGeometry.tip(isPrivate, jammed, name));
+	}
+
+	/** On and off between two ticks still shows, and fades. */
+	@Test
+	void aPulseIsBrightAtOnce() {
+		Lights lights = new Lights();
+		lights.set(7, true);
+		assertEquals(64, lights.brightness(7));
+		lights.set(7, false);
+		assertEquals(64, lights.brightness(7));
+		lights.tick();
+		assertEquals(57, lights.brightness(7));
+		assertEquals(0, lights.brightness(8));
+	}
+
+	/** What was on before the jam and is off after it does not fade; what is on after it glows. */
+	@Test
+	void aJamDarkensEverythingUntilTheNextState() {
+		Lights lights = new Lights();
+		lights.set(1, true);
+		lights.set(5000, true);
+		lights.jam();
+		assertTrue(lights.isJammed());
+		assertEquals(0, lights.brightness(1));
+		lights.tick();
+		assertEquals(0, lights.brightness(1), "it was still taken to be on");
+		lights.setAll(frequency -> frequency == 5000);
+		assertFalse(lights.isJammed());
+		lights.tick();
+		assertEquals(0, lights.brightness(1));
+		assertEquals(64, lights.brightness(5000));
 	}
 
 	@Test
