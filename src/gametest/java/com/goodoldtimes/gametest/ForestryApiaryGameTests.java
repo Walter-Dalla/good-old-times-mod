@@ -29,6 +29,7 @@ import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -139,6 +140,27 @@ public class ForestryApiaryGameTests {
 		back.setItem(ApiaryRule.QUEEN_SLOT, ForestryBeeKit.queen(ForestryBeeKit.hardy("forest"), null, 20));
 		ForestryBeeKit.ticks(helper, back, 1);
 		ForestryBeeKit.checkStatus(helper, back, BeeRule.Status.INVALID_BIOME);
+		helper.succeed();
+	}
+
+	/** Placed in a desert that then becomes plains, a glacial queen still works as in the desert: her water does not freeze. */
+	@GameTest
+	public void effectsUseTheBiomeOfThePlacement(GameTestHelper helper) {
+		helper.setBiome(Biomes.DESERT);
+		ApiaryBlockEntity apiary = ForestryBeeKit.apiary(helper, null);
+		ForestryBeeKit.ticks(helper, apiary, 1);
+		helper.setBiome(Biomes.PLAINS);
+		BlockPos pool = ForestryBeeKit.APIARY.above();
+		BlockPos.betweenClosed(pool.offset(-1, 0, -1), pool.offset(1, 0, 1)).forEach(pos -> helper.setBlock(pos, Blocks.STONE));
+		helper.setBlock(pool, Blocks.WATER);
+		Genome glacial = ForestryBeeKit.with(ForestryBeeKit.hardy("modest"), Gene.EFFECT, "effect_glacial");
+		apiary.setItem(ApiaryRule.QUEEN_SLOT, ForestryBeeKit.queen(glacial, null, 20));
+		// ten spots in each interval of 200 ticks: in plains the water would be all but sure to freeze
+		ForestryBeeKit.ticks(helper, apiary, 200 * 500);
+		ForestryBeeKit.checkStatus(helper, apiary, BeeRule.Status.NO_FLOWER);
+		helper.assertBlockPresent(Blocks.WATER, pool);
+		helper.setBlock(pool, Blocks.STONE);
+		apiary.clearContent();
 		helper.succeed();
 	}
 
