@@ -664,33 +664,31 @@ public class ForestryBeeFlowGameTests {
 			sequence.thenExecute(() -> ForestryBeeKit.atNoon(helper, () -> {
 				int before = apiaries.stream().mapToInt(ForestryBeeKit::products).sum();
 				long start = System.nanoTime();
-				// the tick after the cycle too, in which an old queen dies
-				for (int tick = 0; tick <= ApiaryRule.CYCLE_TICKS; tick++) {
+				// after the cycle, a tick in which an old queen dies and one with her place empty
+				for (int tick = 0; tick < ApiaryRule.CYCLE_TICKS + 2; tick++) {
 					apiaries.forEach(apiary -> ForestryBeeKit.ticks(helper, apiary, 1));
 				}
 				nanos[0] += System.nanoTime() - start;
 				made[0] += apiaries.stream().mapToInt(ForestryBeeKit::products).sum() - before;
+				// not after the rest: a night or a rain of another test hides the lack of flowers until the next cycle ends
+				for (int i = 0; i < CROWD; i++) {
+					ForestryBeeKit.checkStatus(helper, apiaries.get(i), expected(helper, apiaries.get(i), places.get(i)));
+				}
 			})).thenIdle(CROWD_REST);
 		}
 		sequence.thenExecute(() -> {
-			ForestryBeeKit.atNoon(helper, () -> {
-				for (int i = 0; i < CROWD; i++) {
-					ForestryBeeKit.ticks(helper, apiaries.get(i), 1);
-					ForestryBeeKit.checkStatus(helper, apiaries.get(i), expected(helper, apiaries.get(i), places.get(i)));
-				}
-			});
 			int inHoppers = hoppers.stream().map(pos -> helper.getBlockEntity(pos, HopperBlockEntity.class))
 					.mapToInt(hopper -> IntStream.range(0, hopper.getContainerSize()).map(slot -> hopper.getItem(slot).getCount()).sum()).sum();
 			int left = apiaries.stream().mapToInt(ForestryBeeKit::products).sum();
 			GoodOldTimes.LOGGER.info("thirtyApiariesWorkSideBySide: {} items, {} through the hoppers, {} us for one tick of all",
-					made[0], inHoppers, nanos[0] / 1000 / (CROWD_CYCLES * (ApiaryRule.CYCLE_TICKS + 1)));
+					made[0], inHoppers, nanos[0] / 1000 / (CROWD_CYCLES * (ApiaryRule.CYCLE_TICKS + 2)));
 			check(helper, inHoppers > 0 && left > 0, inHoppers + " items in the hoppers and " + left + " in the apiaries");
 			check(helper, inHoppers + left == made[0], "made " + made[0] + ", there are " + (inHoppers + left));
 			apiaries.forEach(ApiaryBlockEntity::clearContent);
 		}).thenSucceed();
 	}
 
-	/** The one status the bee of this apiary may have now. */
+	/** The one status the bee of this apiary may have at the end of a cycle. */
 	private static BeeRule.Status expected(GameTestHelper helper, ApiaryBlockEntity apiary, TestPlace place) {
 		BeeData queen = ForestryBeeKit.beeIn(apiary, ApiaryRule.QUEEN_SLOT);
 		if (queen == null) {
