@@ -398,11 +398,15 @@ public class MicroHostBlockEntity extends BlockEntity implements Rotatable {
 
 	/**
 	 * Takes the whole block up, with its covers and its core, to land elsewhere: nothing drops, and the core is told that it
-	 * was lifted, not removed. Only on the server. This block entity is over after it.
+	 * was lifted, not removed. Only on the server. This block entity is over after it, and one that is over is not lifted:
+	 * what it had may be somewhere else already.
 	 */
 	public MicroHostSwap.Lifted lift() {
 		if (level == null || level.isClientSide()) {
 			throw new IllegalStateException("lifted out of a server's level: " + worldPosition);
+		}
+		if (isRemoved()) {
+			throw new IllegalStateException("lifted after it was removed: " + worldPosition);
 		}
 		return MicroHostSwap.lift(this, level);
 	}

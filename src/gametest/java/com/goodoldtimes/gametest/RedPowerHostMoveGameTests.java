@@ -80,6 +80,24 @@ public class RedPowerHostMoveGameTests {
 		helper.succeed();
 	}
 
+	/** What was lifted once is owned by who lifted it: a second lift would make the covers twice. */
+	@GameTest
+	public void aBlockEntityIsLiftedOnlyOnce(GameTestHelper helper) {
+		MicroHostBlockEntity host = scene(helper, new FakeCore("lifted_once").wires(1 << BOTTOM));
+		host.lift();
+		helper.setBlock(FROM, Blocks.STONE);
+		boolean refused = false;
+		try {
+			host.lift();
+		} catch (IllegalStateException expected) {
+			refused = true;
+		}
+		helper.assertTrue(refused, "a block entity that is over was lifted again");
+		helper.assertBlockPresent(Blocks.STONE, FROM);
+		helper.assertValueEqual(notices("lifted_once"), List.of("placed", "lifted"), "notices");
+		helper.succeed();
+	}
+
 	@GameTest
 	public void theLightLandsWithTheCore(GameTestHelper helper) {
 		helper.assertTrue(RedPowerHostKit.place(helper, FROM, new FakeCore("carried_light").onFace(BOTTOM)), "the core of the scene was refused");
