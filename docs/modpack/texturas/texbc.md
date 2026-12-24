@@ -17,4 +17,3 @@ Nenhuma: canos, brilho de energia e vedante são sprites originais.
 
 - `block/refinery.png`: o original não tem tile; a refinaria é desenhada por `RenderRefinery` com a folha de entidade `factory/gui/refinery.png` (64 × 32)
 - `entity/factory/refinery_magnet.png`: a folha original (`refinery.png`, 64 × 32, caixas em disposição de modelo) não bate com os UVs do `RefineryRenderer`
-- `entity/factory/builder_robot.png`: a folha original (`robot.png`, 64 × 32, cubo 8 × 8 × 8) não bate com os UVs do cubo dos renderizadores

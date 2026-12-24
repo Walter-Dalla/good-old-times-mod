@@ -1,7 +1,7 @@
 """Textures of BuildCraft's factory: the refinery's tank face and its moving
-magnets and the builder robot.
+magnets.
 
-The other block tiles, the quarry's arm and head, the pump's tube and the laser
+The other block tiles, the quarry's arm and head, the robot, the pump's tube and the laser
 stripes and the refinery's screen are the original sprites (tools/tables/sprites/); the automatic
 crafting table's screen is the game's own crafting table panel.
 
@@ -9,7 +9,7 @@ The file names are the ids the models and the renderers reference: a rename
 breaks them.
 """
 
-from textures import TRANSPARENT, Canvas, fill_rect, grain, shade
+from textures import TRANSPARENT, Canvas, grain, shade
 
 SIZE = 16  # a tile's side
 REFINERY_METAL = (104, 124, 112)
@@ -51,21 +51,6 @@ def refinery():
 # ------------------------------------------------ entities
 
 
-def builder_robot():
-    c = Canvas()
-    for y in range(SIZE):
-        for x in range(SIZE):
-            c.set(x, y, shade((140, 140, 146), grain(x, y, 173) * 5))
-    c.hline(0, SIZE - 1, 0, (176, 176, 182))
-    c.vline(0, 0, SIZE - 1, (176, 176, 182))
-    c.hline(0, SIZE - 1, SIZE - 1, (70, 70, 76))
-    c.vline(SIZE - 1, 0, SIZE - 1, (70, 70, 76))
-    fill_rect(c, 5, 6, 6, 4, (50, 20, 22))
-    fill_rect(c, 6, 7, 4, 2, (224, 36, 30))
-    c.set(6, 7, (255, 150, 140))
-    return c
-
-
 def refinery_magnet():
     c = Canvas()
     for y in range(SIZE):
@@ -83,6 +68,5 @@ def refinery_magnet():
 
 TEXTURES = {
     "block/refinery.png": refinery,
-    "entity/factory/builder_robot.png": builder_robot,
     "entity/factory/refinery_magnet.png": refinery_magnet,
 }

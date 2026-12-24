@@ -31,9 +31,9 @@ import org.jspecify.annotations.Nullable;
  * ({@link QuarryRenderGeometry} for the sizes). In the dig phase, the mechanical arm at the synced
  * head: the beams along x and z and the upright in {@code quarry_arm.png}, the head in
  * {@code quarry_head.png}. In the frame phase, the box's twelve edges as striped lasers and the
- * builder robot, a cube in {@code builder_robot.png} drifting inside the box on a path of its own,
- * with the builder robot's energy laser ({@link BuilderRenderer#line}) to the cell of the next frame
- * action when there is one. Nothing before the box is known.
+ * builder robot ({@link BuilderRenderer#robot}) drifting inside the box on a path of its
+ * own, with its energy laser ({@link BuilderRenderer#line}) to the cell of the next frame action
+ * when there is one. Nothing before the box is known.
  * <p>
  * The laser is the builder's: {@code energy_laser_1} to {@code _4} by the mean fill of the robot's
  * queue ({@link QuarryBlockEntity#queuedCount()}) over the last 100 ticks, its texture running along
@@ -47,7 +47,6 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity, Qu
 	private static final Identifier ARM_TEXTURE = texture("quarry_arm");
 	private static final Identifier HEAD_TEXTURE = texture("quarry_head");
 	private static final Identifier LASER_TEXTURE = texture("laser_stripes");
-	private static final Identifier ROBOT_TEXTURE = texture("builder_robot");
 	/** Blocks from the camera to the nearest point of the box within which the quarry is drawn. */
 	static final int VIEW_DISTANCE = 96;
 
@@ -73,7 +72,7 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity, Qu
 		state.arm = new ArrayList<>();
 		state.head = new ArrayList<>();
 		state.lasers = new ArrayList<>();
-		state.robot = new ArrayList<>();
+		state.robot = null;
 		state.beamFrom = null;
 		state.beamTo = null;
 		QuarryArea box = quarry.box();
@@ -104,12 +103,11 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity, Qu
 		}
 		double time = level == null ? 0.0 : level.getGameTime() + (double) partialTicks;
 		double[] centre = QuarryRenderGeometry.robot(box, pos.asLong(), time);
-		double half = QuarryRenderGeometry.ROBOT / 2;
-		add(state.robot, new double[] {centre[0] - half, centre[1] - half, centre[2] - half,
-				centre[0] + half, centre[1] + half, centre[2] + half}, pos, level, state.lightCoords);
+		state.robot = new Vec3(centre[0] - pos.getX(), centre[1] - pos.getY(), centre[2] - pos.getZ());
+		state.robotLight = RenderBoxes.light(level, centre[0], centre[1], centre[2], state.lightCoords);
 		QuarryArea.Cell queued = quarry.queuedCell();
 		if (queued != null) {
-			state.beamFrom = new Vec3(centre[0] - pos.getX(), centre[1] - pos.getY(), centre[2] - pos.getZ());
+			state.beamFrom = state.robot;
 			state.beamTo = BuilderRenderer.centre(queued, pos);
 			state.beamLevel = RobotBeamGeometry.level(average.mean());
 			state.beamStage = RobotBeamGeometry.stage(time);
@@ -133,7 +131,9 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity, Qu
 		submit(collector, poseStack, ARM_TEXTURE, state.arm);
 		submit(collector, poseStack, HEAD_TEXTURE, state.head);
 		submit(collector, poseStack, LASER_TEXTURE, state.lasers);
-		submit(collector, poseStack, ROBOT_TEXTURE, state.robot);
+		if (state.robot != null) {
+			BuilderRenderer.robot(collector, poseStack, state.robot, state.robotLight);
+		}
 		Vec3 from = state.beamFrom;
 		Vec3 to = state.beamTo;
 		if (from != null && to != null) {
@@ -191,11 +191,13 @@ public class QuarryRenderer implements BlockEntityRenderer<QuarryBlockEntity, Qu
 	}
 
 	public static final class State extends BlockEntityRenderState {
-		/** Pieces of the beams and the upright, of the head, of the outline and of the robot. */
+		/** Pieces of the beams and the upright, of the head and of the outline. */
 		public List<Piece> arm = List.of();
 		public List<Piece> head = List.of();
 		public List<Piece> lasers = List.of();
-		public List<Piece> robot = List.of();
+		/** The robot's centre, relative to the quarry, and its light; null when there is no robot. */
+		public @Nullable Vec3 robot;
+		public int robotLight;
 		/** Ends of the robot's beam, relative to the quarry; null when there is none. */
 		public @Nullable Vec3 beamFrom;
 		public @Nullable Vec3 beamTo;
