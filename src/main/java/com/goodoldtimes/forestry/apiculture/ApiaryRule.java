@@ -257,8 +257,8 @@ public final class ApiaryRule {
 		return worked;
 	}
 
-	/** What the life bar shows: the health of the queen, or how long the princess has been with the drone. */
-	public int life() {
+	/** What the bar of the screen shows: the health of the queen, or how long the princess has been with the drone. */
+	public int barValue() {
 		return switch (host.kindAt(QUEEN_SLOT)) {
 			case QUEEN -> host.beeAt(QUEEN_SLOT).health();
 			case PRINCESS -> breedingTime;
@@ -266,8 +266,8 @@ public final class ApiaryRule {
 		};
 	}
 
-	/** The value of {@link #life} that fills the bar; 0 when there is none to show. */
-	public int maxLife() {
+	/** The value of {@link #barValue} that fills the bar; 0 when there is none to show. */
+	public int barFull() {
 		return switch (host.kindAt(QUEEN_SLOT)) {
 			case QUEEN -> BeeRule.maxHealth(host.beeAt(QUEEN_SLOT).genome());
 			case PRINCESS -> BREEDING_TICKS;

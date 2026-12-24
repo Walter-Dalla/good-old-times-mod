@@ -197,7 +197,7 @@ public class ForestryApiaryGameTests {
 		helper.succeed();
 	}
 
-	/** The screen's menu reads back both values of the life bar, for a princess and for a queen, and each error. */
+	/** The screen's menu reads back both values of the bar, for a princess and for a queen, and each error. */
 	@GameTest
 	public void apiaryMenuValuesAreReadBack(GameTestHelper helper) {
 		ApiaryBlockEntity apiary = ForestryBeeKit.apiary(helper, ForestryBeeKit.MILD);
@@ -219,8 +219,8 @@ public class ForestryApiaryGameTests {
 		helper.succeed();
 	}
 
-	private static void checkBar(GameTestHelper helper, ApiaryMenu menu, int life, int maxLife) {
-		ForestryBeeKit.check(helper, menu.life() == life && menu.maxLife() == maxLife, "life " + menu.life() + " of " + menu.maxLife());
+	private static void checkBar(GameTestHelper helper, ApiaryMenu menu, int value, int full) {
+		ForestryBeeKit.check(helper, menu.barValue() == value && menu.barFull() == full, "bar " + menu.barValue() + " of " + menu.barFull());
 	}
 
 	/** By hand anything goes in any slot, the products' too, and a shift-click fills them in order. */
@@ -394,7 +394,7 @@ public class ForestryApiaryGameTests {
 		ForestryBeeKit.checkSlot(helper, apiary, 6, ForestryBeeProducts.HONEY_COMB, 64);
 		ForestryBeeKit.checkSlot(helper, apiary, 5, Items.COBBLESTONE, 1);
 		ForestryBeeKit.checkStatus(helper, apiary, BeeRule.Status.OK);
-		ForestryBeeKit.check(helper, apiary.rule().life() == 1 && apiary.rule().pending().isEmpty(), "life " + apiary.rule().life());
+		ForestryBeeKit.check(helper, apiary.rule().barValue() == 1 && apiary.rule().pending().isEmpty(), "bar " + apiary.rule().barValue());
 		helper.succeed();
 	}
 
@@ -416,9 +416,9 @@ public class ForestryApiaryGameTests {
 		apiary = ForestryBeeKit.reloaded(helper, apiary, ForestryBeeKit.MILD);
 		ForestryBeeKit.check(helper, apiary.rule().throttle() == 300, "throttle " + apiary.rule().throttle());
 		ForestryBeeKit.ticks(helper, apiary, 249);
-		ForestryBeeKit.check(helper, apiary.rule().life() == 20, "aged before the end of the cycle");
+		ForestryBeeKit.check(helper, apiary.rule().barValue() == 20, "aged before the end of the cycle");
 		ForestryBeeKit.ticks(helper, apiary, 1);
-		ForestryBeeKit.check(helper, apiary.rule().life() == 19, "life " + apiary.rule().life());
+		ForestryBeeKit.check(helper, apiary.rule().barValue() == 19, "bar " + apiary.rule().barValue());
 
 		for (int slot = ApiaryRule.PRODUCT_SLOT; slot < ApiaryRule.SLOTS; slot++) {
 			apiary.setItem(slot, new ItemStack(Items.COBBLESTONE));

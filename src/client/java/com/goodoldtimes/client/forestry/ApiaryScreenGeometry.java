@@ -19,13 +19,13 @@ final class ApiaryScreenGeometry {
 	private ApiaryScreenGeometry() {
 	}
 
-	/** The life bar, the lowest rows of it; with no queen and no princess (no full mark) there is none. */
-	static Part life(int life, int maxLife) {
-		int height = scaled(life, maxLife, BAR_HEIGHT);
+	/** The bar, the lowest rows of it; with no queen and no princess (no full mark) there is none. */
+	static Part bar(int value, int full) {
+		int height = scaled(value, full, BAR_HEIGHT);
 		if (height == 0) {
 			return Part.NOTHING;
 		}
-		return new Part(BAR_X, BAR_BOTTOM - height, COLOURS_U + BAR_WIDTH * colour(scaled(life, maxLife, 100)), COLOURS_BOTTOM - height,
+		return new Part(BAR_X, BAR_BOTTOM - height, COLOURS_U + BAR_WIDTH * colour(scaled(value, full, 100)), COLOURS_BOTTOM - height,
 				BAR_WIDTH, height);
 	}
 
@@ -38,7 +38,7 @@ final class ApiaryScreenGeometry {
 	}
 
 	/** Kept within the size: the two values reach the screen one after the other. */
-	private static int scaled(int life, int maxLife, int size) {
-		return Math.clamp(ForestryEngineGeometry.scaled(life, maxLife, size), 0, size);
+	private static int scaled(int value, int full, int size) {
+		return Math.clamp(ForestryEngineGeometry.scaled(value, full, size), 0, size);
 	}
 }
