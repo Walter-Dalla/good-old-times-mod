@@ -588,5 +588,25 @@
 	},
 	"musicbox.oot_secret": {
 		"sounds": [ { "name": "good-old-times:musicbox/oot_secret", "stream": true } ]
+	},
+	"ee2.transmute": {
+		"sounds": ["good-old-times:ee2/transmute"],
+		"subtitle": "subtitles.good-old-times.ee2.transmute"
+	},
+	"ee2.charge_tick": {
+		"sounds": ["good-old-times:ee2/chargetick"],
+		"subtitle": "subtitles.good-old-times.ee2.charge_tick"
+	},
+	"ee2.flash": {
+		"sounds": ["good-old-times:ee2/flash"],
+		"subtitle": "subtitles.good-old-times.ee2.flash"
+	},
+	"ee2.break": {
+		"sounds": ["good-old-times:ee2/break"],
+		"subtitle": "subtitles.good-old-times.ee2.break"
+	},
+	"ee2.heal": {
+		"sounds": ["good-old-times:ee2/heal"],
+		"subtitle": "subtitles.good-old-times.ee2.heal"
 	}
 }
