@@ -28,8 +28,8 @@ import net.minecraft.world.phys.Vec3;
 
 /** Client registration of the IndustrialCraft 2 electric items, tools, armour and laser; called from {@link Ic2Client#register()}. */
 public final class Ic2ItemsClient {
-	/** The mod's category in the controls screen, {@code key.category.good-old-times.main}. */
-	private static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(GoodOldTimes.id("main"));
+	/** The mod's category in the controls screen, {@code key.category.good-old-times.main}: the one registered object, for the keys of every mod here. */
+	public static final KeyMapping.Category CATEGORY = KeyMapping.Category.register(GoodOldTimes.id("main"));
 	/** The three keys of the original, with its defaults: left Alt, left Ctrl and M. */
 	private static final KeyMapping ALT = key("alt", InputConstants.KEY_LALT);
 	private static final KeyMapping BOOST = key("boost", InputConstants.KEY_LCONTROL);

@@ -30,7 +30,10 @@ import com.goodoldtimes.buildcraft.factory.LiquidPumpRule;
 import com.goodoldtimes.buildcraft.factory.RefineryRule;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.buildcraft.transport.TravelingItem;
+import com.goodoldtimes.ee2.Ee2Stone;
 import com.goodoldtimes.forestry.ForestryFluids;
+import com.goodoldtimes.redpower.RedPowerMaterials;
+import com.goodoldtimes.redpower.RedPowerPaint;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
@@ -40,6 +43,7 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.world.Container;
@@ -151,6 +155,91 @@ public class BuildCraftFactoryMachineGameTests {
 			check(helper, beside.countItem(Items.OAK_LOG) == 0, "the chest still holds " + beside.countItem(Items.OAK_LOG) + " logs");
 			helper.succeed();
 		});
+	}
+
+	/** By hand each stays in its slot: the drawplate with one more use of wear, the stone as a new one, the milk's bucket empty. */
+	@GameTest
+	public void autoWorkbenchLeavesWhatACraftGivesBack(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(3, 2, 3);
+		helper.setBlock(pos, BuildCraftFactoryMachines.AUTO_WORKBENCH);
+		AutoWorkbenchBlockEntity table = table(helper, pos);
+		Container grid = table.grid();
+
+		grid.setItem(0, new ItemStack(Items.IRON_INGOT));
+		grid.setItem(1, drawplate(7));
+		ItemStack made = table.craftByHand();
+		check(helper, made.is(RedPowerMaterials.FINE_IRON_WIRE), "the drawplate made " + made);
+		check(helper, grid.getItem(0).isEmpty() && ItemStack.matches(grid.getItem(1), drawplate(8)), "the drawplate left " + grid.getItem(1));
+
+		grid.setItem(0, new ItemStack(Items.DIAMOND));
+		grid.setItem(1, new ItemStack(Ee2Stone.PHILOSOPHERS_STONE));
+		made = table.craftByHand();
+		check(helper, made.is(Items.GOLD_INGOT) && made.getCount() == 4, "the stone made " + made);
+		check(helper, grid.getItem(0).isEmpty() && ItemStack.matches(grid.getItem(1), new ItemStack(Ee2Stone.PHILOSOPHERS_STONE)),
+				"the stone left " + grid.getItem(1));
+
+		Item[] cake = {Items.MILK_BUCKET, Items.MILK_BUCKET, Items.MILK_BUCKET, Items.SUGAR, Items.EGG, Items.SUGAR, Items.WHEAT, Items.WHEAT, Items.WHEAT};
+		for (int slot = 0; slot < cake.length; slot++) {
+			grid.setItem(slot, new ItemStack(cake[slot]));
+		}
+		made = table.craftByHand();
+		check(helper, made.is(Items.CAKE), "the milk made " + made);
+		for (int slot = 0; slot < cake.length; slot++) {
+			ItemStack left = grid.getItem(slot);
+			check(helper, slot < 3 ? left.is(Items.BUCKET) && left.getCount() == 1 : left.isEmpty(), "slot " + slot + " holds " + left);
+		}
+		helper.succeed();
+	}
+
+	/** By pipe the stone of the chest beside works and goes back there, so it serves every craft. */
+	@GameTest
+	public void autoWorkbenchPipePullKeepsTheStone(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(2, 2, 3);
+		AutoWorkbenchBlockEntity table = tableWithChest(helper, pos, new ItemStack(Items.DIAMOND, 3), new ItemStack(Ee2Stone.PHILOSOPHERS_STONE));
+		Container chest = BuildCraftItemPipeGameTests.chest(helper, pos.north());
+		for (int craft = 0; craft < 2; craft++) {
+			ItemStack made = table.extractForPipe(Direction.EAST);
+			check(helper, made.is(Items.GOLD_INGOT) && made.getCount() == 4, "craft " + craft + " gave " + made);
+			check(helper, ItemStack.matches(chest.getItem(0), new ItemStack(Ee2Stone.PHILOSOPHERS_STONE)), "the chest holds " + chest.getItem(0));
+			check(helper, table.grid().getItem(1).is(Ee2Stone.PHILOSOPHERS_STONE), "the grid holds " + table.grid().getItem(1));
+		}
+		check(helper, table.extractForPipe(Direction.EAST).isEmpty() && table.grid().getItem(0).getCount() == 1, "the last diamond was spent");
+		helper.succeed();
+	}
+
+	/** By pipe the drawplate of the chest beside comes back worn; it is no longer the one of the grid, so the next pull waits. */
+	@GameTest
+	public void autoWorkbenchPipePullWearsTheDrawplateBeside(GameTestHelper helper) {
+		BlockPos pos = new BlockPos(2, 2, 3);
+		AutoWorkbenchBlockEntity table = tableWithChest(helper, pos, new ItemStack(Items.IRON_INGOT, 3), drawplate(0));
+		Container chest = BuildCraftItemPipeGameTests.chest(helper, pos.north());
+		ItemStack made = table.extractForPipe(Direction.EAST);
+		check(helper, made.is(RedPowerMaterials.FINE_IRON_WIRE), "the first pull gave " + made);
+		made = table.extractForPipe(Direction.EAST);
+		check(helper, made.isEmpty(), "the second pull gave " + made);
+		check(helper, ItemStack.matches(chest.getItem(0), drawplate(1)), "the chest holds " + chest.getItem(0));
+		check(helper, ItemStack.matches(table.grid().getItem(1), drawplate(0)), "the grid holds " + table.grid().getItem(1));
+		check(helper, table.grid().getItem(0).getCount() == 2, "the grid holds " + table.grid().getItem(0));
+		helper.succeed();
+	}
+
+	/** A table with {@code material} and {@code tool} in its grid, and one more {@code tool} in a chest to the north. */
+	private static AutoWorkbenchBlockEntity tableWithChest(GameTestHelper helper, BlockPos pos, ItemStack material, ItemStack tool) {
+		helper.setBlock(pos, BuildCraftFactoryMachines.AUTO_WORKBENCH);
+		helper.setBlock(pos.north(), Blocks.CHEST);
+		BuildCraftItemPipeGameTests.chest(helper, pos.north()).setItem(0, tool.copy());
+		AutoWorkbenchBlockEntity table = table(helper, pos);
+		table.grid().setItem(0, material);
+		table.grid().setItem(1, tool);
+		return table;
+	}
+
+	private static ItemStack drawplate(int damage) {
+		ItemStack drawplate = new ItemStack(RedPowerPaint.DIAMOND_DRAWPLATE);
+		if (damage > 0) {
+			drawplate.set(DataComponents.DAMAGE, damage);
+		}
+		return drawplate;
 	}
 
 	/**

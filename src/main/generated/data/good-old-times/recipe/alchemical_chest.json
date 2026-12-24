@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "minecraft:chest",
+    "D": "minecraft:diamond",
+    "H": "good-old-times:high_covalence_dust",
+    "I": "minecraft:iron_ingot",
+    "L": "good-old-times:low_covalence_dust",
+    "M": "good-old-times:medium_covalence_dust",
+    "S": "minecraft:stone"
+  },
+  "pattern": [
+    "LMH",
+    "SDS",
+    "ICI"
+  ],
+  "result": {
+    "id": "good-old-times:alchemical_chest"
+  }
+}

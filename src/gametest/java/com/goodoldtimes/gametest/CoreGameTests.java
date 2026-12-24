@@ -61,7 +61,7 @@ public class CoreGameTests {
 	private static final List<String> TAB_IDS = List.of("ironchests", "ic2", "advancedmachines", "compactsolars", "buildcraft_core",
 			"buildcraft_builders", "buildcraft_energy", "buildcraft_factory", "buildcraft_transport", "buildcraft_silicon",
 			"logisticspipes", "forestry", "redpower_core", "redpower_world", "redpower_lighting", "enderstorage", "portalgun",
-			"musicbox");
+			"musicbox", "equivalentexchange");
 
 	/** The tin ore resists like the game's iron ore (1.2.5 gave both 5, on the old scale). */
 	@GameTest

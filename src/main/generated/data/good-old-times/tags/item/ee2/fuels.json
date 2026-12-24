@@ -1,0 +1,19 @@
+{
+  "values": [
+    "minecraft:redstone",
+    "minecraft:blaze_powder",
+    "minecraft:coal",
+    "minecraft:charcoal",
+    "minecraft:blaze_rod",
+    "minecraft:glowstone",
+    "minecraft:glowstone_dust",
+    "minecraft:gunpowder",
+    "good-old-times:alchemical_coal",
+    "good-old-times:mobius_fuel",
+    "good-old-times:aeternalis_fuel",
+    "good-old-times:lava_cell",
+    "good-old-times:uranium_drop",
+    "good-old-times:nikolite",
+    "good-old-times:oil_bucket"
+  ]
+}

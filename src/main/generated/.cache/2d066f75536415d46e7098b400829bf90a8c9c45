@@ -1,0 +1,8 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Equivalent Exchange 2 transmutation tablet models
+e8697f5503919cba857042e9dd41164602347446 assets/good-old-times/blockstates/transmutation_tablet.json
+b6e223e932d618424bdca37c610b9892d7a262f0 assets/good-old-times/items/alchemical_tome.json
+56f06167dee9074d20371648b4b6876cbe15fd61 assets/good-old-times/items/portable_transmutation_tablet.json
+4762b84fafd688a799b45ff38063fd8f4baa984c assets/good-old-times/items/transmutation_tablet.json
+b593df252eea5c9b4620ee60fe70f77458c31a93 assets/good-old-times/models/block/transmutation_tablet.json
+315b40aa56eb795edecd71749c4b5ebfea04568c assets/good-old-times/models/item/alchemical_tome.json
+ad588393bfe8147019ad5315c44f948e03939281 assets/good-old-times/models/item/portable_transmutation_tablet.json

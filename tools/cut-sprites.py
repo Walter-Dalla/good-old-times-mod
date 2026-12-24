@@ -4,7 +4,8 @@
 The owner's rule (docs/modpack/README.md, rule for the original material): the
 original sprites are reused, adapted only as the 26.4 format needs. A 1.2.5
 atlas (256 x 256, a 16 x 16 grid of tiles, index = row * 16 + column) is cut
-into one PNG per block face, item or icon; a whole file is copied byte for byte.
+into one PNG per block face, item or icon; a whole file is copied byte for byte
+(a chest skin is the exception: its regions move, see CHEST_SKIN).
 Each tile index comes from the original code that names it, never from the
 picture. Python 3 standard library only (zipfile + zlib + struct, no PIL).
 
@@ -42,6 +43,7 @@ DEFAULT_REFERENCE = ROOT / ".reference/ftb-retro"
 TABLES_DIR = ROOT / "tools/tables"
 
 WHOLE = "whole"
+CHEST_SKIN = "chest_skin"  # a whole 1.2.5 chest skin, its regions moved as the 26.4 ChestModel needs
 
 # Archives (or loose mod folders), relative to <reference>/original/mods/.
 BC_CORE = "buildcraft-client-A-core-3.1.5.zip"
@@ -695,6 +697,9 @@ for _name, _entry in _LOGISTICS_SCREENS.items():
 SPRITES["entity/portalgun/portal_rim_top.png"] = _tile(PORTALGUN_BLOCKS, 3)
 SPRITES["entity/portalgun/portal_rim_bottom.png"] = _tile(PORTALGUN_BLOCKS, 4)
 
+# Equivalent Exchange 2: the alchemical chest's skin (TileAlchChestRenderer draws the game's chest model with it).
+SPRITES["entity/ee2/alchemical_chest.png"] = ("EE2ClientV1.4.6.7.jar", "ee/art/sprites/alchchest.png", CHEST_SKIN)
+
 
 # ---------------------------------------------------------------- sprites of the tables
 
@@ -705,6 +710,15 @@ def _gen_simple():
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
+
+
+def _chest_skin(rows):
+    """tools/import-original-textures.py's 1.2.5 -> 26.4 chest skin conversion."""
+    sys.dont_write_bytecode = True
+    spec = importlib.util.spec_from_file_location("import_original", ROOT / "tools/import-original-textures.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.chest_skin(rows)
 
 
 def _unique(pairs):
@@ -889,6 +903,8 @@ class Sources:
         return encode([row[x0:x0 + size] for row in rows[y0:y0 + size]])
 
     def sprite(self, archive, entry, spec):
+        if spec == CHEST_SKIN:
+            return encode(_chest_skin(decode(self.entry(archive, entry), f"{archive}!{entry}")[2]))
         return self.entry(archive, entry) if spec == WHOLE else self.tile(archive, entry, spec)
 
 

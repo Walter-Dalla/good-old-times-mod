@@ -131,7 +131,7 @@ final class RedPowerAlloyData {
 					melt(Items.RAIL, 8, Items.IRON_INGOT, 3);
 					melt(Items.BUCKET, 1, Items.IRON_INGOT, 3);
 					melt(Items.MINECART, 1, Items.IRON_INGOT, 5);
-					melt(Items.IRON_DOOR, 1, Items.IRON_INGOT, 6);
+					melt(Items.IRON_DOOR, 1, Items.IRON_INGOT, 2); // the original gives 6, but six ingots now make three doors
 					melt(Items.IRON_BARS, 8, Items.IRON_INGOT, 3);
 					melt(Items.IRON_SWORD, 1, Items.IRON_INGOT, 2);
 					melt(Items.IRON_PICKAXE, 1, Items.IRON_INGOT, 3);

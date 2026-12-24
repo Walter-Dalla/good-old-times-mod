@@ -51,7 +51,7 @@ class RedPowerAlloyRecipeDataTest {
 		row(table, "iron_ingot_from_rail", 3, IRON, "8 minecraft:rail");
 		row(table, "iron_ingot_from_bucket", 3, IRON, "1 minecraft:bucket");
 		row(table, "iron_ingot_from_minecart", 5, IRON, "1 minecraft:minecart");
-		row(table, "iron_ingot_from_iron_door", 6, IRON, "1 minecraft:iron_door");
+		row(table, "iron_ingot_from_iron_door", 2, IRON, "1 minecraft:iron_door");
 		row(table, "iron_ingot_from_iron_bars", 3, IRON, "8 minecraft:iron_bars");
 		row(table, "iron_ingot_from_iron_sword", 2, IRON, "1 minecraft:iron_sword");
 		row(table, "iron_ingot_from_iron_pickaxe", 3, IRON, "1 minecraft:iron_pickaxe");

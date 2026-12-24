@@ -1,0 +1,25 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Equivalent Exchange 2 materials models
+a4c2570490f6c7cfc8e3359a394e7b24b68c9e5a assets/good-old-times/blockstates/dark_matter_block.json
+28974c4d52f287d853f984e4b2af34c978e94d9d assets/good-old-times/blockstates/red_matter_block.json
+fa598220a8608790e5a10b0b4fd550ef5eeab189 assets/good-old-times/items/aeternalis_fuel.json
+06b3290995cba4300ad5b15107821e840cb5a965 assets/good-old-times/items/alchemical_coal.json
+6f55928b91c0d0463aa60413d8ea287df5a2d8a2 assets/good-old-times/items/dark_matter.json
+fb9ce449ecbab54c26f99899c5293e9e085ed9f5 assets/good-old-times/items/dark_matter_block.json
+3e49aff0bb7bc91820ad604fe30ff2cb9bd7c3ec assets/good-old-times/items/high_covalence_dust.json
+78842add1aff25fd87ffd730a6169171ec3cf22c assets/good-old-times/items/iron_band.json
+cae02b61d0034a074d33e5a67550771e2df79baf assets/good-old-times/items/low_covalence_dust.json
+7220287daa8ece1e487e640442c0e60bab5b60b9 assets/good-old-times/items/medium_covalence_dust.json
+68142159a10cd924c985bc6aef878c11092ba3e3 assets/good-old-times/items/mobius_fuel.json
+44f55504f41f0a31da995aeca9c83923e62d1490 assets/good-old-times/items/red_matter.json
+bc79c8e8ab43786f798fb8f5ce8ab4c10d0bab81 assets/good-old-times/items/red_matter_block.json
+1fa32d2a1ad3595817568c0f7ae2e531b03404f3 assets/good-old-times/models/block/dark_matter_block.json
+a3c5132a6482c06f8c4658cb6084201d1f1910f7 assets/good-old-times/models/block/red_matter_block.json
+7e8c86324d69ecd199a409e10bfdfa212e9b5b4a assets/good-old-times/models/item/aeternalis_fuel.json
+d82b7c793192479dad1e8026098ed7f3f8a0cd92 assets/good-old-times/models/item/alchemical_coal.json
+d0a60462d50a3de43d018873431090c21e459fbb assets/good-old-times/models/item/dark_matter.json
+3680c07a824da2a5e9bbcc48ae12ae85cd27493f assets/good-old-times/models/item/high_covalence_dust.json
+e37bbd98ec718ee4206d2936c6a2c738c7cfcfd5 assets/good-old-times/models/item/iron_band.json
+7b7b25a01aad285a2e5622b04e125a19a39e83eb assets/good-old-times/models/item/low_covalence_dust.json
+16c2267252dbf678b80c410853c206df2651632f assets/good-old-times/models/item/medium_covalence_dust.json
+3a01464caba886813e3a40e33f3f4e0f39b00b35 assets/good-old-times/models/item/mobius_fuel.json
+31214fdb49a27344d1dbe0a5f1958293f882931d assets/good-old-times/models/item/red_matter.json

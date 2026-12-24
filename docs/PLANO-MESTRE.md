@@ -42,7 +42,7 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | 32 | `portalgun-devices` | Portal Gun (2/3) | P-038 | 31 | 19 raias / 79 itens em 4 ondas | feita (PR, ver `docs/reports/2026-12-18-portalgun-devices.md`) |
 | 33 | `portalgun-view` | Portal Gun (3/3) | P-039 | 31 | 5 raias / 17 itens em 4 ondas, com parada do dono após o protótipo | feita (PR, ver `docs/reports/2026-12-23-portalgun-view.md`); câmera que segue o jogador: P-094 |
 | 37 | `redpower-microblocks` | RedPower 2 microblocos + Wireless Redstone parte A | P-031, P-012 | 21, 44 | ~7 raias / ~34 itens | a fazer |
-| 38 | `ee2-transmutation` | Equivalent Exchange 2 (transmutação) | P-009 | 44 | ~5 raias / ~23 itens | a fazer |
+| 38 | `ee2-transmutation` | Equivalent Exchange 2 (1/3: transmutação) | P-009 | 44 | 14 raias / 49 itens em 4 ondas | feita (PR, ver `docs/reports/2026-12-24-ee2-transmutation.md`) |
 | 39 | `forestry-finish` | Forestry abelhas, mochilas e integrações | P-029, P-030 | 18, 44 | 19 raias / 67 itens em 7 ondas | feita (PR, ver `docs/reports/2026-12-23-forestry-finish.md`) |
 | 40 | `redpower-signals` | RedPower 2 fios, portas e Wireless Redstone parte B | P-032, P-033, P-037 | 37 | ~8 raias / ~33 itens | a fazer |
 | 41 | `redpower-machines` | RedPower 2 tubos, máquinas e computador | P-034, P-036 | 40 | ~8 raias / ~38 itens | a fazer |
@@ -50,7 +50,7 @@ Situação: `feita` (PR integrado), `em andamento` (branch `impl/<slug>` aberta)
 | 43 | `ee2-finish` | Equivalent Exchange 2 máquinas e itens de poder | P-040, P-041 | 38 | ~10 raias / ~41 itens | a fazer |
 | 44 | `generator-and-fixes` | gerador por tabela, extratores, correções de fidelidade e sprites originais | P-092, P-093, P-058, P-081, P-082, P-088, P-091 | 18, 32 | 21 raias / 73 itens em 4 ondas | feita (PR #37, ver `docs/reports/2026-12-23-generator-and-fixes.md`) |
 
-Total restante: 7 execuções, as de 37 a 43 (2026-12-23). Liberadas: a 37, a 38 e a 39. As demais esperam: 40 (37), 41 (40), 42 (41) e 43 (38).
+Total restante: 5 execuções, a 37 e as de 40 a 43 (2026-12-24). Liberadas: a 37 e a 43. As demais esperam: 40 (37), 41 (40) e 42 (41).
 
 Custo medido (transcripts até 2026-12-12): cada execução leva cerca de 1 h fixa (análise, QA, PR) mais ~2,4 min por item de tempo ativo, e ~6 M tokens lidos do cache e ~32 k de saída por item; 87% dos tokens são das raias. Por isso as execuções pequenas foram unidas em pares (4+30, 7+8, 12+13, 14+15) e as raias ficam com até 5 itens.
 
@@ -87,11 +87,11 @@ Custo medido (transcripts até 2026-12-12): cada execução leva cerca de 1 h fi
 
 ## Regras entre execuções
 
-- Só a coluna "Depois de" obriga. Duas execuções sem dependência entre si podem ser planejadas e executadas em paralelo, em sessões separadas, cada uma com sua branch e seu PR; se mexem no mesmo pacote, uma é integrada antes de a outra começar. Os arquivos que todas tocam (`docs/modpack/ids.md`, arquivos de tradução, `src/main/generated/`, este arquivo e `docs/OBJETIVO.md`) dão conflito: a segunda a integrar faz merge do `master` e roda `runDatagen` de novo. Podem andar juntas hoje: `redpower-microblocks` e `ee2-transmutation`.
+- Só a coluna "Depois de" obriga. Duas execuções sem dependência entre si podem ser planejadas e executadas em paralelo, em sessões separadas, cada uma com sua branch e seu PR; se mexem no mesmo pacote, uma é integrada antes de a outra começar. Os arquivos que todas tocam (`docs/modpack/ids.md`, arquivos de tradução, `src/main/generated/`, este arquivo e `docs/OBJETIVO.md`) dão conflito: a segunda a integrar faz merge do `master` e roda `runDatagen` de novo. Podem andar juntas hoje: `redpower-microblocks` e `ee2-finish`.
 - Ids de registro são contrato: a tabela de ids e a regra de prefixo para substantivos genéricos (bomba, chave, motor, tanque…) nascem na `core-foundation`; cada execução acrescenta as suas linhas.
 - Cada execução começa lendo as classes do original em `.reference/ftb-retro/decompiled-named/` e descrevendo o comportamento com palavras próprias em `docs/modpack/<mod>.md`; um número só vira teste a partir desse documento. Nada do original é copiado.
 - Integração entre dois mods recriados pertence à execução que vier depois.
-- Execução integrada depois da `ee2-transmutation` acrescenta o EMC dos seus próprios itens.
+- Execução integrada depois da `ee2-transmutation` acrescenta o EMC dos seus próprios itens: `python3 -I tools/ee2-emc-table.py`, passos em `docs/modpack/equivalent-exchange-2.md` § Como uma execução nova acrescenta os seus itens.
 - Depois da última execução: revisar `docs/design/mapa-insanity.md` (conversão do mapa padrão do modpack de origem) e só então criar a pendência e a linha dela na tabela.
 
 ## Decisões do dono (2026-12-11)

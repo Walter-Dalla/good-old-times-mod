@@ -111,4 +111,5 @@ Bloco: de madeira, dureza 1. Não usa MJ. Um cano de madeira tira o resultado in
 Diferenças do 1.2.5:
 
 - No 1.2.5 a sobra substituía o que estava no compartimento, mesmo que ainda houvesse itens nele (que se perdiam). Aqui a sobra só ocupa o compartimento quando ele ficou vazio; senão é devolvida a quem pediu a fabricação, que a joga no mundo.
+- **Ferramenta que se gasta por cano (correção).** Por cano, o 1.2.5 destruía a ferramenta de fabricação do RedPower (a trefila de diamante, a carda de lã) tirada do vizinho, tivesse os usos que tivesse: o desgaste só existia na fabricação à mão. Aqui a sobra é perguntada à pilha, à mão e por cano, e a ferramenta volta ao lugar com um uso a menos. A que volta ao vizinho já não é igual à da mesa, que não se gastou, e por isso não serve à fabricação seguinte. A pedra filosofal volta nova, e uma pedra nova na grade serve sempre. Uma pedra com modo, carga ou uso recente não é igual a uma nova: com ela na grade, por cano, a mesa fabrica uma vez, se o vizinho tiver uma igual, ou nenhuma. Guarde ali pedras novas.
 - As conquistas do 1.2.5 ligadas a tirar certos itens do compartimento do resultado não são reproduzidas.

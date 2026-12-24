@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "good-old-times:philosophers_stone",
+    "good-old-times:mobius_fuel",
+    "good-old-times:mobius_fuel",
+    "good-old-times:mobius_fuel",
+    "good-old-times:mobius_fuel"
+  ],
+  "result": {
+    "id": "good-old-times:aeternalis_fuel"
+  }
+}

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "D": "good-old-times:dark_matter_block",
+    "S": "minecraft:stone",
+    "T": "good-old-times:transmutation_tablet"
+  },
+  "pattern": [
+    "DSD",
+    "STS",
+    "DSD"
+  ],
+  "result": {
+    "id": "good-old-times:portable_transmutation_tablet"
+  }
+}

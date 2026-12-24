@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "L": "minecraft:glowstone_dust",
+    "R": "minecraft:redstone",
+    "X": "minecraft:diamond"
+  },
+  "pattern": [
+    "RLR",
+    "LXL",
+    "RLR"
+  ],
+  "result": {
+    "id": "good-old-times:philosophers_stone"
+  }
+}

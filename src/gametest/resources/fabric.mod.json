@@ -97,7 +97,15 @@
 			"com.goodoldtimes.gametest.PortalGunLinksGameTests",
 			"com.goodoldtimes.gametest.PortalGunFlowGameTests",
 			"com.goodoldtimes.gametest.MusicBoxGameTests",
-			"com.goodoldtimes.gametest.Ee2GameTests"
+			"com.goodoldtimes.gametest.Ee2GameTests",
+			"com.goodoldtimes.gametest.Ee2EmcGameTests",
+			"com.goodoldtimes.gametest.Ee2KleinGameTests",
+			"com.goodoldtimes.gametest.Ee2PowerGameTests",
+			"com.goodoldtimes.gametest.Ee2TabletGameTests",
+			"com.goodoldtimes.gametest.Ee2StoneGameTests",
+			"com.goodoldtimes.gametest.Ee2ChestGameTests",
+			"com.goodoldtimes.gametest.Ee2BagGameTests",
+			"com.goodoldtimes.gametest.Ee2FlowGameTests"
 		],
 		"fabric-client-gametest": [
 			"com.goodoldtimes.gametest.client.PortalViewClientTest",

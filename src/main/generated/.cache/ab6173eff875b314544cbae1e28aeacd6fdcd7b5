@@ -58,6 +58,8 @@ f3730b0bc17cec505047de7e8007b0c326190b96 data/good-old-times/tags/item/backpack/
 6325f45e25465fea9b2af6fc711cd424c1a5c7ad data/good-old-times/tags/item/backpack/miner.json
 fe860742e9586bbee4fadc3ead31ec43e815b006 data/good-old-times/tags/item/bees.json
 c267965b232880a22c3e4cb4fe24853514e8498a data/good-old-times/tags/item/boxable.json
+712c0ebaf5a52c3c1330835a59116d268cca10df data/good-old-times/tags/item/ee2/alchemy_bags.json
+2fb271caba3048a245366a97f9dd1f5768878108 data/good-old-times/tags/item/ee2/fuels.json
 95bb910b8f02cda44e5c8149e1b9c5b9d219ff18 data/good-old-times/tags/item/not_boxable.json
 f5a03e46d5fa1f32439b71b63f58518b58a04588 data/good-old-times/tags/item/planters.json
 ac5c5e2793fd47e18e04bbdb722c5463892c1870 data/good-old-times/tags/item/recycler_blacklist.json

@@ -95,7 +95,7 @@ As 39 receitas:
 | 6 | 8 trilhos | 3 lingotes de ferro |
 | 7 | 1 balde | 3 lingotes de ferro |
 | 8 | 1 carrinho de mina | 5 lingotes de ferro |
-| 9 | 1 porta de ferro | 6 lingotes de ferro |
+| 9 | 1 porta de ferro | 2 lingotes de ferro (6 no pacote: lá, seis lingotes faziam uma porta; na 26.4 fazem três) |
 | 10 | 8 barras de ferro | 3 lingotes de ferro |
 | 11 | 1 espada de ferro | 2 lingotes de ferro |
 | 12 | 1 picareta de ferro | 3 lingotes de ferro |
