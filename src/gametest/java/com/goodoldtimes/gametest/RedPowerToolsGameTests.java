@@ -225,7 +225,7 @@ public class RedPowerToolsGameTests {
 		check(helper, actual == uses, tool + " has " + actual + " uses, not " + uses);
 	}
 
-	/** Grass blocks under, and {@code block} on,every cell up to {@code reach} from {@link #CENTER} but the middle one. */
+	/** Grass blocks under, and {@code block} on, every cell up to {@code reach} from {@link #CENTER} but the middle one. */
 	private static void surround(GameTestHelper helper, int reach, Block block) {
 		for (int dx = -reach; dx <= reach; dx++) {
 			for (int dz = -reach; dz <= reach; dz++) {
