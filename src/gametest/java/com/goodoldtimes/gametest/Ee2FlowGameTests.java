@@ -1,6 +1,12 @@
 package com.goodoldtimes.gametest;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
 import java.util.Set;
+
+import org.apache.commons.io.FileUtils;
 
 import com.goodoldtimes.ee2.AlchemicalChestBlockEntity;
 import com.goodoldtimes.ee2.AlchemicalStorageGeometry;
@@ -9,6 +15,7 @@ import com.goodoldtimes.ee2.Ee2Chest;
 import com.goodoldtimes.ee2.Ee2Components;
 import com.goodoldtimes.ee2.Ee2Emc;
 import com.goodoldtimes.ee2.Ee2Klein;
+import com.goodoldtimes.ee2.Ee2Materials;
 import com.goodoldtimes.ee2.Ee2Passive;
 import com.goodoldtimes.ee2.Ee2Power;
 import com.goodoldtimes.ee2.Ee2Stone;
@@ -18,16 +25,22 @@ import com.goodoldtimes.ee2.TransmutationMenu;
 import com.goodoldtimes.ee2.TransmutationState;
 import com.goodoldtimes.ee2.charge.ChargeRule;
 import com.goodoldtimes.ee2.transmutation.TransmutationGrid;
+import com.goodoldtimes.ee2.transmutation.TransmutationGrid.Lock;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.inventory.Slot;
@@ -37,6 +50,8 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.storage.SavedDataStorage;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -199,6 +214,310 @@ public class Ee2FlowGameTests {
 			check(helper, state(player).known().equals(Set.of("minecraft:diamond_pickaxe")), "known " + state(player).known());
 			helper.succeed();
 		});
+	}
+
+	/** The same block opened in one tick: knowledge, energy and, at the end, the stacks stay with their owners. */
+	@GameTest
+	public void twoPlayersAtOneTabletKeepWhatIsTheirs(GameTestHelper helper) {
+		helper.setBlock(TABLET, Ee2Tablet.TRANSMUTATION_TABLET);
+		ServerPlayer alice = join(helper, new Vec3(1.5, 3.0, 3.5));
+		ServerPlayer bob = join(helper, new Vec3(6.5, 3.0, 3.5));
+		give(alice, new ItemStack(Items.COBBLESTONE, 5), new ItemStack(Items.DIAMOND));
+		give(bob, new ItemStack(Items.GOLD_INGOT, 3), new ItemStack(Items.LAPIS_LAZULI, 2));
+		TransmutationMenu hers = openTablet(helper, alice, TABLET);
+		TransmutationMenu his = openTablet(helper, bob, TABLET);
+		place(helper, alice, Items.COBBLESTONE, 0);
+		place(helper, bob, Items.GOLD_INGOT, 0);
+		place(helper, bob, Items.LAPIS_LAZULI, TransmutationGrid.TARGET);
+		place(helper, alice, Items.DIAMOND, TransmutationGrid.BURN);
+		check(helper, hers.energy() == 8193 && his.energy() == 2048, "energy " + hers.energy() + " and " + his.energy());
+		check(helper, state(alice).known().equals(Set.of("minecraft:cobblestone", "minecraft:diamond")), "Alice knows " + state(alice).known());
+		check(helper, state(bob).known().equals(Set.of("minecraft:gold_ingot")), "Bob knows " + state(bob).known());
+		alice.closeContainer();
+		bob.closeContainer();
+
+		List<ItemEntity> thrown = dropped(helper);
+		int right = 0;
+		for (ItemEntity entity : thrown) {
+			ServerPlayer owner = entity.getItem().is(Items.COBBLESTONE) ? alice : bob;
+			right += entity.distanceTo(owner) < 2 ? entity.getItem().getCount() : 0;
+			entity.discard();
+		}
+		check(helper, thrown.size() == 3 && right == 10, right + " items at their owner's feet, of " + thrown);
+		check(helper, alice.getInventory().isEmpty() && bob.getInventory().isEmpty(), "a copy in an inventory");
+		check(helper, state(alice).latent() == 8192 && state(bob).latent() == 0, "latent " + state(alice).latent() + " and " + state(bob).latent());
+		helper.succeed();
+	}
+
+	/**
+	 * A stack between two chests that both pull it: 40 at every tick, wherever they are. This near, both pull with the original's
+	 * full speed and hold it in place, until one of the bands is taken out.
+	 */
+	@GameTest(maxTicks = 200)
+	public void twoBandsPullOneStackAndNoneIsLost(GameTestHelper helper) {
+		BlockPos.betweenClosed(new BlockPos(0, 1, 1), new BlockPos(7, 1, 5)).forEach(pos -> helper.setBlock(pos, Blocks.STONE));
+		AlchemicalChestBlockEntity first = chest(helper, new BlockPos(1, 2, 3));
+		AlchemicalChestBlockEntity second = chest(helper, new BlockPos(5, 2, 3));
+		first.setItem(0, new ItemStack(Ee2Passive.BLACK_HOLE_BAND));
+		second.setItem(0, new ItemStack(Ee2Passive.BLACK_HOLE_BAND));
+		ItemEntity stack = drop(helper, new ItemStack(Items.EMERALD, 40), new Vec3(3.2, 2.0, 3.5));
+		helper.onEachTick(() -> {
+			int inChests = first.countItem(Items.EMERALD) + second.countItem(Items.EMERALD);
+			int inWorld = stack.isAlive() ? stack.getItem().getCount() : 0;
+			check(helper, inChests + inWorld == 40, inChests + " in the chests and " + inWorld + " in the world");
+		});
+		helper.runAfterDelay(40, () -> second.setItem(0, ItemStack.EMPTY));
+		helper.succeedWhen(() -> {
+			check(helper, !stack.isAlive() && first.countItem(Items.EMERALD) == 40, "still in the world at " + helper.relativeVec(stack.position()));
+			first.setItem(0, ItemStack.EMPTY);
+		});
+	}
+
+	/** Both click the same slots in the same tick while the gem works on them: the EMC of everything never changes. */
+	@GameTest(maxTicks = 60)
+	public void twoPlayersAndAGemShareOneChest(GameTestHelper helper) {
+		AlchemicalChestBlockEntity chest = chest(helper, CHEST);
+		ServerPlayer alice = join(helper, new Vec3(1.5, 3.0, 5.5));
+		ServerPlayer bob = join(helper, new Vec3(4.5, 3.0, 5.5));
+		openChest(helper, alice, CHEST);
+		openChest(helper, bob, CHEST);
+		chest.setItem(0, new ItemStack(Items.IRON_INGOT, 64));
+		chest.setItem(1, new ItemStack(Items.IRON_INGOT, 64));
+		click(alice, 0, 0, ContainerInput.PICKUP);
+		click(bob, 0, 0, ContainerInput.PICKUP);
+		click(bob, 1, 0, ContainerInput.QUICK_MOVE);
+		click(alice, 1, 0, ContainerInput.QUICK_MOVE);
+		check(helper, alice.containerMenu.getCarried().getCount() == 64 && bob.containerMenu.getCarried().isEmpty(), "both hold the first stack");
+		check(helper, held(bob, Items.IRON_INGOT) == 64 && held(alice, Items.IRON_INGOT) == 0, "both have the second stack");
+		chest.setItem(LAST, new ItemStack(Ee2Passive.GEM_OF_ETERNAL_DENSITY));
+		click(alice, 0, 0, ContainerInput.PICKUP);
+		click(bob, 0, 0, ContainerInput.PICKUP);
+		click(bob, 0, 0, ContainerInput.PICKUP);
+		helper.onEachTick(() -> {
+			for (int slot = 0; slot < LAST; slot++) {
+				if (chest.getItem(slot).is(Items.DIAMOND)) {
+					click(alice, slot, 0, ContainerInput.QUICK_MOVE);
+					click(bob, slot, 0, ContainerInput.QUICK_MOVE);
+				}
+			}
+			long total = stored(chest.getItem(LAST)) + worth(chest) + worth(alice.getInventory()) + worth(bob.getInventory());
+			check(helper, total == 128 * 256, "the EMC of everything is " + total);
+		});
+		helper.succeedWhen(() -> check(helper, held(alice, Items.DIAMOND) + held(bob, Items.DIAMOND) == 2 && chest.countItem(Items.IRON_INGOT) == 0,
+				held(alice, Items.DIAMOND) + " and " + held(bob, Items.DIAMOND) + " diamonds, " + chest.countItem(Items.IRON_INGOT) + " iron left"));
+	}
+
+	/** The input leaves and a result is clicked in one tick, in both orders: the gold is spent once. */
+	@GameTest
+	public void theSameGoldIsNotSpentTwice(GameTestHelper helper) {
+		helper.setBlock(TABLET, Ee2Tablet.TRANSMUTATION_TABLET);
+		ServerPlayer player = join(helper, BESIDE);
+		give(player, new ItemStack(Items.IRON_INGOT), new ItemStack(Items.GOLD_INGOT));
+		TransmutationMenu tablet = openTablet(helper, player, TABLET);
+		place(helper, player, Items.IRON_INGOT, TransmutationGrid.TARGET);
+		place(helper, player, Items.GOLD_INGOT, 0);
+		int iron = result(helper, tablet, Items.IRON_INGOT);
+		click(player, 0, 0, ContainerInput.PICKUP);
+		click(player, iron, 0, ContainerInput.QUICK_MOVE);
+		check(helper, tablet.getCarried().is(Items.GOLD_INGOT) && held(player, Items.IRON_INGOT) == 0 && tablet.energy() == 0, "iron for gold taken back");
+		click(player, 0, 0, ContainerInput.PICKUP);
+		click(player, iron, 0, ContainerInput.QUICK_MOVE);
+		click(player, 0, 0, ContainerInput.PICKUP);
+		check(helper, tablet.getCarried().isEmpty() && held(player, Items.IRON_INGOT) == 8 && tablet.energy() == 0,
+				"back came " + tablet.getCarried() + " with " + held(player, Items.IRON_INGOT) + " iron, energy " + tablet.energy());
+		helper.succeed();
+	}
+
+	/** The world is saved while the tablet is open: a second storage reads the same state, and closing gives each stack back once. */
+	@GameTest
+	public void aSaveWithTheTabletOpenLosesNothing(GameTestHelper helper) throws IOException {
+		helper.setBlock(TABLET, Ee2Tablet.TRANSMUTATION_TABLET);
+		ServerPlayer player = join(helper, BESIDE);
+		TransmutationGrid old = new TransmutationGrid();
+		old.setLatent(Integer.MAX_VALUE);
+		old.setLock(Lock.FUEL);
+		old.learn("minecraft:redstone");
+		state(player).keep(old);
+		give(player, new ItemStack(Ee2Materials.AETERNALIS_FUEL, 64), new ItemStack(Ee2Tablet.ALCHEMICAL_TOME), new ItemStack(Items.CHARCOAL, 3),
+				new ItemStack(Ee2Klein.KLEIN_STAR_EIN));
+		openTablet(helper, player, TABLET);
+		place(helper, player, Ee2Materials.AETERNALIS_FUEL, TransmutationGrid.BURN);
+		place(helper, player, Ee2Tablet.ALCHEMICAL_TOME, TransmutationGrid.BURN);
+		place(helper, player, Items.CHARCOAL, 0);
+		place(helper, player, Ee2Klein.KLEIN_STAR_EIN, 1);
+		long latent = Integer.MAX_VALUE + 64L * emc(Ee2Materials.AETERNALIS_FUEL) - 50_000;
+		Set<String> known = Set.of("minecraft:redstone", "minecraft:charcoal", "good-old-times:aeternalis_fuel", "good-old-times:alchemical_tome",
+				"good-old-times:klein_star_ein");
+
+		MinecraftServer server = helper.getLevel().getServer();
+		Path folder = Files.createTempDirectory("ee2-flow");
+		try {
+			try (SavedDataStorage storage = new SavedDataStorage(folder, server.getFixerUpper(), server.registryAccess())) {
+				storage.set(TransmutationState.TYPE, TransmutationState.of(server));
+				storage.saveAndJoin();
+			}
+			try (SavedDataStorage storage = new SavedDataStorage(folder, server.getFixerUpper(), server.registryAccess())) {
+				TransmutationState saved = storage.get(TransmutationState.TYPE);
+				check(helper, saved != null && saved != TransmutationState.of(server), "nothing was read from the file");
+				TransmutationState.Entry read = saved.entry(player.getUUID());
+				check(helper, latent > 1L << 31 && read.latent() == latent, "latent " + read.latent() + ", expected " + latent);
+				check(helper, read.lock() == Lock.FUEL && read.tomeRead() && read.known().equals(known),
+						read.lock() + ", tome " + read.tomeRead() + ", known " + read.known());
+			}
+		} finally {
+			FileUtils.deleteDirectory(folder.toFile());
+		}
+
+		player.closeContainer();
+		List<ItemEntity> thrown = dropped(helper);
+		thrown.forEach(ItemEntity::discard);
+		check(helper, thrown.size() == 2 && thrown.stream().anyMatch(entity -> ItemStack.matches(entity.getItem(), new ItemStack(Items.CHARCOAL, 3)))
+				&& thrown.stream().anyMatch(entity -> KleinStarItem.points(entity.getItem()) == 50_000), "thrown " + thrown);
+		check(helper, player.getInventory().isEmpty() && state(player).latent() == latent, "latent after closing " + state(player).latent());
+		helper.succeed();
+	}
+
+	/**
+	 * Saved and loaded in the middle of the work, nothing touching the content afterwards: the condensation ends as it would have,
+	 * and in the other chest, where no condensing calls {@code setChanged}, the band and the talisman work again.
+	 */
+	@GameTest(maxTicks = 80)
+	public void theChestsGoOnAfterAReload(GameTestHelper helper) {
+		BlockPos condensing = new BlockPos(1, 2, 1);
+		BlockPos pulling = new BlockPos(5, 2, 5);
+		AlchemicalChestBlockEntity condenser = chest(helper, condensing);
+		for (int slot = 0; slot < 5; slot++) {
+			condenser.setItem(slot, new ItemStack(Items.COBBLESTONE, 60));
+		}
+		condenser.setItem(LAST, new ItemStack(Ee2Passive.GEM_OF_ETERNAL_DENSITY));
+		AlchemicalChestBlockEntity puller = chest(helper, pulling);
+		ItemStack trident = new ItemStack(Items.TRIDENT);
+		trident.setDamageValue(10);
+		puller.setItem(0, trident);
+		puller.setItem(1, new ItemStack(Ee2Passive.BLACK_HOLE_BAND));
+		puller.setItem(2, new ItemStack(Ee2Passive.TALISMAN_OF_REPAIR));
+		helper.runAfterDelay(10, () -> {
+			AlchemicalChestBlockEntity condenserAgain = reload(helper, condenser);
+			AlchemicalChestBlockEntity pullerAgain = reload(helper, puller);
+			long eaten = stored(condenserAgain.getItem(LAST));
+			check(helper, eaten > 0 && eaten < 256 && eaten + condenserAgain.countItem(Items.COBBLESTONE) == 300, "half-way the gem holds " + eaten);
+			check(helper, pullerAgain.getItem(0).getDamageValue() == 10, "repaired before the reload");
+			ItemEntity item = drop(helper, new ItemStack(Items.EMERALD), new Vec3(5.5, 6.5, 5.5));
+			item.setNoGravity(true);
+			helper.runAfterDelay(3, () -> {
+				check(helper, item.getDeltaMovement().y < 0, "the band does not pull after the reload");
+				item.discard();
+			});
+			helper.runAfterDelay(30, () -> {
+				check(helper, pullerAgain.getItem(0).getDamageValue() == 9, "damage after the reload " + pullerAgain.getItem(0).getDamageValue());
+				check(helper, condenserAgain.countItem(Items.IRON_INGOT) == 1 && condenserAgain.countItem(Items.COBBLESTONE) == 40
+						&& stored(condenserAgain.getItem(LAST)) == 4, condenserAgain.countItem(Items.IRON_INGOT) + " iron, "
+						+ condenserAgain.countItem(Items.COBBLESTONE) + " cobblestone, " + stored(condenserAgain.getItem(LAST)) + " EMC");
+				pullerAgain.clearContent();
+				helper.succeed();
+			});
+		});
+	}
+
+	/** Twenty gold ingots become a star's charge, lie in a working chest across a reload, and become twenty gold ingots again. */
+	@GameTest(maxTicks = 40)
+	public void aStarKeepsItsEnergyThroughTheChest(GameTestHelper helper) {
+		helper.setBlock(TABLET, Ee2Tablet.TRANSMUTATION_TABLET);
+		AlchemicalChestBlockEntity chest = chest(helper, CHEST);
+		ServerPlayer player = join(helper, BESIDE);
+		give(player, new ItemStack(Items.GOLD_INGOT, 20), new ItemStack(Ee2Klein.KLEIN_STAR_EIN), new ItemStack(Ee2Passive.GEM_OF_ETERNAL_DENSITY),
+				new ItemStack(Ee2Passive.TALISMAN_OF_REPAIR));
+		TransmutationMenu tablet = openTablet(helper, player, TABLET);
+		place(helper, player, Items.GOLD_INGOT, TransmutationGrid.BURN);
+		place(helper, player, Ee2Klein.KLEIN_STAR_EIN, 0);
+		long energy = 20L * emc(Items.GOLD_INGOT);
+		check(helper, tablet.energy() == energy && state(player).latent() == 0, "energy " + tablet.energy() + ", latent " + state(player).latent());
+		click(player, 0, 0, ContainerInput.QUICK_MOVE);
+		check(helper, tablet.energy() == 0, "energy without the star " + tablet.energy());
+		player.closeContainer();
+
+		openChest(helper, player, CHEST);
+		place(helper, player, Ee2Klein.KLEIN_STAR_EIN, 0);
+		place(helper, player, Ee2Passive.GEM_OF_ETERNAL_DENSITY, 1);
+		place(helper, player, Ee2Passive.TALISMAN_OF_REPAIR, 2);
+		player.closeContainer();
+		helper.runAfterDelay(5, () -> reload(helper, chest));
+		helper.runAfterDelay(30, () -> {
+			openChest(helper, player, CHEST);
+			click(player, 0, 0, ContainerInput.QUICK_MOVE);
+			player.closeContainer();
+			TransmutationMenu again = openTablet(helper, player, TABLET);
+			place(helper, player, Ee2Klein.KLEIN_STAR_EIN, 3);
+			check(helper, again.energy() == energy && KleinStarItem.points(again.getSlot(3).getItem()) == energy, "energy after the chest " + again.energy());
+			click(player, result(helper, again, Items.GOLD_INGOT), 0, ContainerInput.QUICK_MOVE);
+			check(helper, held(player, Items.GOLD_INGOT) == 20 && again.energy() == 0, held(player, Items.GOLD_INGOT) + " gold, energy " + again.energy());
+			helper.succeed();
+		});
+	}
+
+	/** Left in the world by a player who disconnects, the stacks of the tablet are all found by a chest beside it. */
+	@GameTest(maxTicks = 200)
+	public void aBandGathersWhatALeavingPlayerDropped(GameTestHelper helper) {
+		BlockPos.betweenClosed(new BlockPos(0, 1, 0), new BlockPos(7, 1, 7)).forEach(pos -> helper.setBlock(pos, Blocks.STONE));
+		BlockPos tabletPos = new BlockPos(4, 2, 3);
+		helper.setBlock(tabletPos, Ee2Tablet.TRANSMUTATION_TABLET);
+		AlchemicalChestBlockEntity chest = chest(helper, new BlockPos(2, 2, 3));
+		ServerPlayer player = join(helper, new Vec3(3.5, 2.0, 4.5));
+		ItemStack star = new ItemStack(Ee2Klein.KLEIN_STAR_EIN);
+		KleinStarItem.setPoints(star, 1234);
+		give(player, star.copy(), new ItemStack(Items.GOLD_INGOT, 3), new ItemStack(Items.IRON_INGOT, 2));
+		openTablet(helper, player, tabletPos);
+		place(helper, player, Ee2Klein.KLEIN_STAR_EIN, 0);
+		place(helper, player, Items.GOLD_INGOT, 1);
+		place(helper, player, Items.IRON_INGOT, TransmutationGrid.TARGET);
+		player.disconnect();
+		player.level().getServer().getPlayerList().remove(player);
+		List<ItemEntity> thrown = dropped(helper);
+		check(helper, thrown.size() == 3 && player.getInventory().isEmpty(), "in the world " + thrown);
+		chest.setItem(LAST, new ItemStack(Ee2Passive.BLACK_HOLE_BAND));
+		helper.succeedWhen(() -> {
+			check(helper, thrown.stream().noneMatch(ItemEntity::isAlive), "not gathered yet");
+			boolean charged = false;
+			for (int slot = 0; slot < LAST; slot++) {
+				charged |= ItemStack.matches(chest.getItem(slot), star);
+			}
+			check(helper, charged && chest.countItem(Items.GOLD_INGOT) == 3 && chest.countItem(Items.IRON_INGOT) == 2, "the chest lacks a stack");
+			chest.setItem(LAST, ItemStack.EMPTY);
+		});
+	}
+
+	private static AlchemicalChestBlockEntity chest(GameTestHelper helper, BlockPos pos) {
+		helper.setBlock(pos, Ee2Chest.ALCHEMICAL_CHEST);
+		return helper.getBlockEntity(pos, AlchemicalChestBlockEntity.class);
+	}
+
+	/** Puts in the chest's place what its saved data gives. */
+	private static AlchemicalChestBlockEntity reload(GameTestHelper helper, AlchemicalChestBlockEntity chest) {
+		CompoundTag saved = chest.saveWithFullMetadata(helper.getLevel().registryAccess());
+		AlchemicalChestBlockEntity loaded = new AlchemicalChestBlockEntity(chest.getBlockPos(), chest.getBlockState());
+		loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
+		helper.getLevel().setBlockEntity(loaded);
+		return loaded;
+	}
+
+	/** A stack without speed at a position of the structure. */
+	private static ItemEntity drop(GameTestHelper helper, ItemStack stack, Vec3 at) {
+		Vec3 pos = helper.absoluteVec(at);
+		ItemEntity entity = new ItemEntity(helper.getLevel(), pos.x, pos.y, pos.z, stack, 0, 0, 0);
+		helper.getLevel().addFreshEntity(entity);
+		return entity;
+	}
+
+	private static List<ItemEntity> dropped(GameTestHelper helper) {
+		return helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.getBounds().inflate(2));
+	}
+
+	private static long worth(Container container) {
+		long worth = 0;
+		for (int slot = 0; slot < container.getContainerSize(); slot++) {
+			worth += (long) Ee2Emc.of(container.getItem(slot)) * container.getItem(slot).getCount();
+		}
+		return worth;
 	}
 
 	/** A player in survival with nothing in the inventory, taken out of the world with the test. */
