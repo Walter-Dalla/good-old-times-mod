@@ -12,35 +12,35 @@ class SiliconClientTest {
 
 	@Test
 	void theBeamTextureFollowsTheMeanPower() {
-		assertEquals(1, LaserRenderer.textureLevel(0.0F));
-		assertEquals(1, LaserRenderer.textureLevel(1.0F));
-		assertEquals(2, LaserRenderer.textureLevel(1.01F));
-		assertEquals(2, LaserRenderer.textureLevel(2.0F));
-		assertEquals(3, LaserRenderer.textureLevel(2.5F));
-		assertEquals(3, LaserRenderer.textureLevel(3.0F));
-		assertEquals(4, LaserRenderer.textureLevel(3.5F));
-		assertEquals(4, LaserRenderer.textureLevel(4.0F));
+		assertEquals(1, RobotBeamGeometry.level(0.0F));
+		assertEquals(1, RobotBeamGeometry.level(1.0F));
+		assertEquals(2, RobotBeamGeometry.level(1.01F));
+		assertEquals(2, RobotBeamGeometry.level(2.0F));
+		assertEquals(3, RobotBeamGeometry.level(2.5F));
+		assertEquals(3, RobotBeamGeometry.level(3.0F));
+		assertEquals(4, RobotBeamGeometry.level(3.5F));
+		assertEquals(4, RobotBeamGeometry.level(4.0F));
 	}
 
 	/** The queue's fill times four, against the same thresholds. */
 	@Test
 	void theBuildersBeamFollowsTheMeanOfItsQueue() {
-		assertEquals(0, BuilderRenderer.power(0));
-		assertEquals(4, BuilderRenderer.power(20));
-		assertEquals(0, BuilderRenderer.energyLevel(BuilderRenderer.power(5)));
-		assertEquals(1, BuilderRenderer.energyLevel(BuilderRenderer.power(10)));
-		assertEquals(2, BuilderRenderer.energyLevel(BuilderRenderer.power(15)));
-		assertEquals(3, BuilderRenderer.energyLevel(BuilderRenderer.power(16)));
+		assertEquals(0, RobotBeamGeometry.power(0));
+		assertEquals(4, RobotBeamGeometry.power(20));
+		assertEquals(1, RobotBeamGeometry.level(RobotBeamGeometry.power(5)));
+		assertEquals(2, RobotBeamGeometry.level(RobotBeamGeometry.power(10)));
+		assertEquals(3, RobotBeamGeometry.level(RobotBeamGeometry.power(15)));
+		assertEquals(4, RobotBeamGeometry.level(RobotBeamGeometry.power(16)));
 	}
 
 	@Test
 	void theBeamStageStepsEveryFewTicksAndWraps() {
-		assertEquals(0, LaserRenderer.stage(0.0));
-		assertEquals(0, LaserRenderer.stage(2.9));
-		assertEquals(1, LaserRenderer.stage(3.0));
-		assertEquals(39, LaserRenderer.stage(119.0));
-		assertEquals(0, LaserRenderer.stage(120.0));
-		assertEquals(39, LaserRenderer.stage(-1.0));
+		assertEquals(0, RobotBeamGeometry.stage(0.0));
+		assertEquals(0, RobotBeamGeometry.stage(2.9));
+		assertEquals(1, RobotBeamGeometry.stage(3.0));
+		assertEquals(39, RobotBeamGeometry.stage(119.0));
+		assertEquals(0, RobotBeamGeometry.stage(120.0));
+		assertEquals(39, RobotBeamGeometry.stage(-1.0));
 	}
 
 	@Test

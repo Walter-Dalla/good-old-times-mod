@@ -34,7 +34,7 @@ O balde de combustível (`fuel_bucket`) é um item simples, não um balde do jog
 
 ### Aparência
 
-Texturas próprias, desenhadas em `tools/textures/buildcraft.py`: óleo preto e opaco, combustível amarelo. Cada fluido tem um sprite parado de 16 × 16 e um corrente de 32 × 32 (o renderizador do jogo amostra só a metade central do sprite corrente). Os dois fluidos têm modelo de fluido registrado no cliente; o do combustível serve ao mostrador do motor de combustão.
+O original não tem imagem para os dois líquidos: repinta o sprite a cada tique, óleo quase preto e combustível amarelo, ambos opacos. Aqui esses quadros vêm dos efeitos do próprio original, gravados por `tools/liquid-frames.py` em tiras animadas de 32 quadros, um por tique. **Diferença:** a animação se repete a cada 32 tiques; a do original é sorteada e nunca se repete (2026-12-23). Cada fluido tem um sprite parado de 16 × 16 e um corrente de 32 × 32, o quadro repetido 2 × 2 (o renderizador do jogo amostra só a metade central do sprite corrente). O combustível corrente não existe no original e repete os quadros do parado. Os dois fluidos têm modelo de fluido registrado no cliente; o do combustível serve ao mostrador do motor de combustão.
 
 ### Diferenças com a 1.2.5
 

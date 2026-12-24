@@ -2,7 +2,7 @@
 
 Fonte: **IndustrialCraft 2 1.95b**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/industrialcraft-2-client_1.95b/`. Este documento descreve as regras com as nossas palavras; nada do código nem dos textos originais foi copiado; as texturas e os sons que existem no original são os do próprio mod, e o que ficou desenhado está em `texturas/README.md`.
 
-Código: registro em `com.goodoldtimes.ic2.Ic2Resources` (blocos `RubberWoodBlock` e `RubberLeavesBlock`); dados (etiquetas, loot, modelos, receitas) em `Ic2ResourcesData`, no datagen do cliente; texturas originais, cortadas pelas tabelas de `tools/tables/sprites/`, menos as folhas da seringueira, desenhadas em `tools/textures/ic2_resources.py`. Os ids são os nomes da 1.2.5 e ficam na tabela `### IC2: recursos` de `ids.md`.
+Código: registro em `com.goodoldtimes.ic2.Ic2Resources` (blocos `RubberWoodBlock` e `RubberLeavesBlock`); dados (etiquetas, loot, modelos, receitas) em `Ic2ResourcesData`, no datagen do cliente; texturas originais, cortadas pelas tabelas de `tools/tables/sprites/`, menos a das folhas da seringueira, que é a do próprio jogo. Os ids são os nomes da 1.2.5 e ficam na tabela `### IC2: recursos` de `ids.md`.
 
 Decisões do dono do projeto: **uma só seringueira para o mod inteiro, esta** (a do RedPower 2 não é recriada); o cobre é o do jogo (não há minério de cobre do IndustrialCraft 2).
 
@@ -38,7 +38,7 @@ Na aba criativa, nesta ordem, depois dos cabos: madeira, folhas, muda.
 ### Folhas
 
 - A classe de folhas do jogo: dureza 0,2, som de grama, enxada (e tesoura) para quebrar rápido, caem quando ficam a mais de 6 blocos de um tronco (`minecraft:logs`). A 1.2.5 procurava tronco num raio de 4 blocos com a regra de folhas da época; vale a regra de distância de hoje.
-- **Cor.** Em 1.2.5 eram pintadas com a cor de folhagem da bétula em qualquer bioma. Aqui a textura já é desse verde e o bloco não recebe tinta do bioma; as folhinhas que caem dele são do mesmo verde fixo.
+- **Aparência.** Como em 1.2.5, a textura das folhas de carvalho do próprio jogo (`minecraft:block/oak_leaves`), pintada com a cor fixa de folhagem da bétula (`0x80A755`, a mesma nas duas versões) em qualquer bioma, no mundo e no inventário. O desenho da folha é o do jogo de hoje, e gráficos rápidos ou bonitos seguem o jogo. As folhinhas que caem dele são do mesmo verde fixo.
 - **Quebradas:** com tesoura, soltam a si mesmas; sem tesoura (e ao caírem sozinhas), uma muda com chance de uma em 35, sem bônus de Fortuna e sem gravetos, como em 1.2.5.
 - **Fogo:** 30 para o fogo chegar e 20 para a folha se consumir, como na 1.2.5 (as folhas do jogo têm 30 e 60; decisão do dono, D14, 2026-12-22).
 - **Etiquetas:** `minecraft:leaves`, de bloco e de item.
@@ -71,7 +71,7 @@ Na aba criativa, depois da muda: torneira, resina pegajosa, borracha.
 
 ### Torneira
 
-- 16 usos, pilha de um (`TreetapItem`).
+- 17 usos, como durava na 1.2.5 (16 declarados; quebrava quando o dano passava disso), pilha de um (`TreetapItem`).
 - **Usada no lado do furo de uma madeira de seringueira:**
   - furo `wet`: vira `dry`; saem de uma a três resinas pegajosas do meio do bloco, um pouco para fora do lado do furo, que o jogador só pega depois de 10 ticks; a olhada do furo vazio é agendada (100 ticks);
   - furo `dry`: uma chance em cinco de o furo fechar para sempre (o bloco vira `natural`) e, sorteada à parte, uma chance em cinco de sair uma resina.

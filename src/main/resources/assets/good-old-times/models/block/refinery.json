@@ -1,44 +1,48 @@
 {
 	"parent": "block/block",
+	"ambientocclusion": false,
 	"textures": {
-		"particle": "good-old-times:block/refinery",
+		"particle": "minecraft:block/grass_block_top",
 		"tank": "good-old-times:block/refinery"
 	},
 	"elements": [
 		{
 			"from": [4, 0, 0],
 			"to": [12, 16, 8],
+			"shade_direction_override": "up",
 			"faces": {
-				"down": {"uv": [0, 0, 16, 16], "texture": "#tank"},
-				"up": {"uv": [0, 0, 16, 16], "texture": "#tank"},
-				"north": {"uv": [0, 0, 16, 16], "texture": "#tank"},
-				"south": {"uv": [0, 0, 16, 16], "texture": "#tank"},
-				"west": {"uv": [0, 0, 16, 16], "texture": "#tank"},
-				"east": {"uv": [0, 0, 16, 16], "texture": "#tank"}
+				"down": {"uv": [2, 0, 4, 4], "rotation": 90, "texture": "#tank"},
+				"up": {"uv": [6, 0, 4, 4], "rotation": 90, "texture": "#tank"},
+				"north": {"uv": [6, 12, 4, 4], "texture": "#tank"},
+				"south": {"uv": [2, 12, 0, 4], "texture": "#tank"},
+				"west": {"uv": [4, 12, 2, 4], "texture": "#tank"},
+				"east": {"uv": [8, 12, 6, 4], "texture": "#tank"}
 			}
 		},
 		{
 			"from": [0, 0, 8],
 			"to": [8, 16, 16],
+			"shade_direction_override": "up",
 			"faces": {
-				"down": {"uv": [0, 0, 16, 16], "texture": "#tank"},
-				"up": {"uv": [0, 0, 16, 16], "texture": "#tank"},
-				"north": {"uv": [0, 0, 16, 16], "texture": "#tank"},
-				"south": {"uv": [0, 0, 16, 16], "texture": "#tank"},
-				"west": {"uv": [0, 0, 16, 16], "texture": "#tank"},
-				"east": {"uv": [0, 0, 16, 16], "texture": "#tank"}
+				"down": {"uv": [2, 0, 4, 4], "rotation": 90, "texture": "#tank"},
+				"up": {"uv": [6, 0, 4, 4], "rotation": 90, "texture": "#tank"},
+				"north": {"uv": [6, 12, 4, 4], "texture": "#tank"},
+				"south": {"uv": [2, 12, 0, 4], "texture": "#tank"},
+				"west": {"uv": [4, 12, 2, 4], "texture": "#tank"},
+				"east": {"uv": [8, 12, 6, 4], "texture": "#tank"}
 			}
 		},
 		{
 			"from": [8, 0, 8],
 			"to": [16, 16, 16],
+			"shade_direction_override": "up",
 			"faces": {
-				"down": {"uv": [0, 0, 16, 16], "texture": "#tank"},
-				"up": {"uv": [0, 0, 16, 16], "texture": "#tank"},
-				"north": {"uv": [0, 0, 16, 16], "texture": "#tank"},
-				"south": {"uv": [0, 0, 16, 16], "texture": "#tank"},
-				"west": {"uv": [0, 0, 16, 16], "texture": "#tank"},
-				"east": {"uv": [0, 0, 16, 16], "texture": "#tank"}
+				"down": {"uv": [2, 0, 4, 4], "rotation": 90, "texture": "#tank"},
+				"up": {"uv": [6, 0, 4, 4], "rotation": 90, "texture": "#tank"},
+				"north": {"uv": [6, 12, 4, 4], "texture": "#tank"},
+				"south": {"uv": [2, 12, 0, 4], "texture": "#tank"},
+				"west": {"uv": [4, 12, 2, 4], "texture": "#tank"},
+				"east": {"uv": [8, 12, 6, 4], "texture": "#tank"}
 			}
 		}
 	]

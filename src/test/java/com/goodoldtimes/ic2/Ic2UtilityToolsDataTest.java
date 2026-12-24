@@ -1,15 +1,20 @@
 package com.goodoldtimes.ic2;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.Reader;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Stream;
+
+import javax.imageio.ImageIO;
 
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -64,11 +69,14 @@ class Ic2UtilityToolsDataTest {
 		return value == null ? null : value.getAsString();
 	}
 
-	/** A held model {@code item/<model>} textured by {@code item/<model>}, with its 16 × 16 texture. */
+	/** A held model {@code item/<model>} textured by {@code item/<model>}. */
 	private static void assertHeldModel(String model) throws IOException {
 		JsonObject held = read(ASSETS.resolve("models/item/" + model + ".json"));
 		assertEquals("minecraft:item/handheld", held.get("parent").getAsString(), model);
 		assertEquals(NS + "item/" + model, held.getAsJsonObject("textures").get("layer0").getAsString(), model);
+	}
+
+	private static void assertSquareTexture(String model) throws IOException {
 		Ic2DustsDataTest.assertSixteenSquare(TEXTURES.resolve("item/" + model + ".png"));
 	}
 
@@ -79,6 +87,7 @@ class Ic2UtilityToolsDataTest {
 			JsonObject model = read(ASSETS.resolve("items/" + id + ".json")).getAsJsonObject("model");
 			assertEquals(NS + "item/" + id, model.get("model").getAsString(), id);
 			assertHeldModel(id);
+			assertSquareTexture(id);
 		}
 		assertEquals(english, name("item.good-old-times." + id, "en_us"), "en_us " + id);
 		assertEquals(portuguese, name("item.good-old-times." + id, "pt_br"), "pt_br " + id);
@@ -100,7 +109,19 @@ class Ic2UtilityToolsDataTest {
 		assertEquals(NS + "item/nano_saber_active", model.getAsJsonObject("on_true").get("model").getAsString());
 		assertEquals(NS + "item/nano_saber", model.getAsJsonObject("on_false").get("model").getAsString());
 		assertHeldModel("nano_saber");
+		assertSquareTexture("nano_saber");
 		assertHeldModel("nano_saber_active");
+	}
+
+	/** The lit saber's texture is two different 16 × 16 frames, one over the other, one tick each. */
+	@Test
+	void litSaberAlternatesTwoFrames() throws IOException {
+		BufferedImage strip = ImageIO.read(TEXTURES.resolve("item/nano_saber_active.png").toFile());
+		assertEquals(16, strip.getWidth());
+		assertEquals(32, strip.getHeight());
+		assertFalse(Arrays.equals(strip.getRGB(0, 0, 16, 16, null, 0, 16), strip.getRGB(0, 16, 16, 16, null, 0, 16)), "the two frames are the same");
+		JsonObject animation = read(TEXTURES.resolve("item/nano_saber_active.png.mcmeta")).getAsJsonObject("animation");
+		assertEquals(1, animation.get("frametime").getAsInt());
 	}
 
 	@ParameterizedTest

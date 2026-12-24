@@ -460,8 +460,8 @@ TEXTURES.update({
     "item/guard_turret.png": lambda: _turret(RED),
     "item/singing_turret.png": lambda: _turret((140, 210, 255)),
     "item/faulty_turret.png": lambda: _turret((240, 200, 40), frame_only=True),
-    "item/music_disc_closing_song.png": lambda: _disc_item(BLUE),
-    "item/music_disc_radio_tune.png": lambda: _disc_item((150, 156, 166)),
-    "item/music_disc_second_closing_song.png": lambda: _disc_item(ORANGE),
+    "item/still_alive.png": lambda: _disc_item(BLUE),
+    "item/radio_loop.png": lambda: _disc_item((150, 156, 166)),
+    "item/want_you_gone.png": lambda: _disc_item(ORANGE),
     "entity/equipment/humanoid/fall_boots.png": _boots_layer,
 })

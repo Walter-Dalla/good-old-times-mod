@@ -35,8 +35,9 @@ import org.jspecify.annotations.Nullable;
  * facing to the synced end point on the assembly table, made of a box one block long repeated
  * along it (the last one cut to what remains), unlit. The texture follows the mean power of the
  * beam's last 100 ticks ({@link LaserBlockEntity#meanPower()}): {@code energy_laser_1} up to 1 MJ,
- * {@code _2} up to 2, {@code _3} up to 3, {@code _4} above. The box's texture start slides along the sheet, one of {@link #STAGES} places
- * every {@link #STAGE_TICKS} ticks, so the beam seems to flow, as the original's did.
+ * {@code _2} up to 2, {@code _3} up to 3, {@code _4} above. The box's texture start slides along the
+ * sheet, one of {@link RobotBeamGeometry#STAGES} places every {@link RobotBeamGeometry#STAGE_TICKS}
+ * ticks, so the beam seems to flow, as the original's did.
  * <p>
  * No beam while the laser has no target. The beam reaches a few blocks out: the renderer draws
  * off screen, in view while the camera is within the view distance of the box holding the beam.
@@ -46,42 +47,33 @@ public class LaserRenderer implements BlockEntityRenderer<LaserBlockEntity, Lase
 	/** Size of each texture, in pixels. */
 	private static final int SHEET_WIDTH = 64;
 	private static final int SHEET_HEIGHT = 32;
-	/** Places of the box's texture start along the sheet, from {@link #STAGES} pixels in down to 1. */
-	static final int STAGES = 40;
-	/** Ticks each place lasts. */
-	static final int STAGE_TICKS = 3;
 	/** Shortest last piece drawn. */
 	private static final float MIN_REST = 1.0e-4F;
 
-	private final ModelPart[] beams = new ModelPart[STAGES];
+	/** The box of each place of the running texture; the robots of the builder and of the quarry draw the same ones. */
+	private static final ModelPart[] BEAMS = bakeBeams();
 
 	public LaserRenderer(BlockEntityRendererProvider.Context context) {
-		for (int i = 0; i < STAGES; i++) {
+	}
+
+	private static ModelPart[] bakeBeams() {
+		ModelPart[] beams = new ModelPart[RobotBeamGeometry.STAGES];
+		for (int i = 0; i < beams.length; i++) {
 			MeshDefinition mesh = new MeshDefinition();
-			mesh.getRoot().addOrReplaceChild("beam", CubeListBuilder.create().texOffs(STAGES - i, 0).addBox(0.0F, -0.5F, -0.5F, 16.0F, 1.0F, 1.0F),
-					PartPose.ZERO);
+			mesh.getRoot().addOrReplaceChild("beam",
+					CubeListBuilder.create().texOffs(beams.length - i, 0).addBox(0.0F, -0.5F, -0.5F, 16.0F, 1.0F, 1.0F), PartPose.ZERO);
 			beams[i] = LayerDefinition.create(mesh, SHEET_WIDTH, SHEET_HEIGHT).bakeRoot();
 		}
+		return beams;
+	}
+
+	/** One block of beam along +x, its texture at the place {@code stage} ({@link RobotBeamGeometry#stage}). */
+	static ModelPart beam(int stage) {
+		return BEAMS[stage];
 	}
 
 	private static Identifier texture(int level) {
 		return GoodOldTimes.id("textures/entity/silicon/energy_laser_" + level + ".png");
-	}
-
-	/** Texture number, 1 to 4, for the mean MJ a tick. */
-	static int textureLevel(float meanPower) {
-		if (meanPower <= 1.0F) {
-			return 1;
-		}
-		if (meanPower <= 2.0F) {
-			return 2;
-		}
-		return meanPower <= 3.0F ? 3 : 4;
-	}
-
-	/** Index of the beam box shown at {@code time} ticks. */
-	static int stage(double time) {
-		return (int) Math.floorMod((long) Math.floor(time / STAGE_TICKS), (long) STAGES);
 	}
 
 	/** The beam's start relative to the laser's block: the centre, {@link LaserBlockEntity#BEAM_START} along {@code facing}. */
@@ -112,9 +104,9 @@ public class LaserRenderer implements BlockEntityRenderer<LaserBlockEntity, Lase
 		BlockPos pos = laser.getBlockPos();
 		state.from = start(facing(laser));
 		state.to = new Vec3(laser.beamX() - pos.getX(), laser.beamY() - pos.getY(), laser.beamZ() - pos.getZ());
-		state.texture = textureLevel(laser.meanPower());
+		state.texture = RobotBeamGeometry.level(laser.meanPower());
 		Level level = laser.getLevel();
-		state.stage = stage(level == null ? 0.0 : level.getGameTime() + (double) partialTicks);
+		state.stage = RobotBeamGeometry.stage(level == null ? 0.0 : level.getGameTime() + (double) partialTicks);
 	}
 
 	@Override
@@ -132,7 +124,7 @@ public class LaserRenderer implements BlockEntityRenderer<LaserBlockEntity, Lase
 		// Turned as the old laser: about y towards the end's horizontal direction, then about z up to it.
 		float yaw = (float) Math.toDegrees(Math.atan2(beam.z, beam.x));
 		float pitch = (float) Math.toDegrees(Math.atan2(beam.y, Math.sqrt(beam.x * beam.x + beam.z * beam.z)));
-		ModelPart part = beams[state.stage];
+		ModelPart part = beam(state.stage);
 		RenderType renderType = RenderTypes.entitySolid(TEXTURES[state.texture - 1]);
 		poseStack.pushPose();
 		poseStack.translate(from.x, from.y, from.z);
@@ -185,7 +177,7 @@ public class LaserRenderer implements BlockEntityRenderer<LaserBlockEntity, Lase
 		public @Nullable Vec3 to;
 		/** Texture number, 1 to 4. */
 		public int texture = 1;
-		/** Index of the beam box, 0 to {@link LaserRenderer#STAGES} - 1. */
+		/** Index of the beam box, 0 to {@link RobotBeamGeometry#STAGES} - 1. */
 		public int stage;
 	}
 }

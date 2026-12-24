@@ -1,6 +1,7 @@
 package com.goodoldtimes.client.forestry;
 
 import java.util.EnumMap;
+import java.util.List;
 import java.util.Map;
 
 import com.goodoldtimes.GoodOldTimes;
@@ -21,7 +22,6 @@ import net.minecraft.client.renderer.blockentity.BlockEntityRenderer;
 import net.minecraft.client.renderer.blockentity.BlockEntityRendererProvider;
 import net.minecraft.client.renderer.blockentity.state.BlockEntityRenderState;
 import net.minecraft.client.renderer.feature.ModelFeatureRenderer.CrumblingOverlay;
-import net.minecraft.client.renderer.rendertype.RenderType;
 import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
@@ -89,43 +89,39 @@ public class ForestryEngineRenderer implements BlockEntityRenderer<ForestryEngin
 		state.kind = engine.kind();
 		state.facing = engine.getBlockState().getValueOrElse(ForestryEngineBlock.FACING, Direction.WEST);
 		state.stage = engine.stage();
-		state.step = ForestryEngineGeometry.step(engine.progress());
+		state.boxes = ForestryEngineGeometry.boxes(engine.progress());
 	}
 
 	@Override
 	public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
 		poseStack.pushPose();
 		poseStack.rotateAround(UprightTurn.rotation(state.facing), 0.5F, 0.5F, 0.5F);
-		int light = state.lightCoords;
-
-		poseStack.pushPose();
-		poseStack.translate(0.0F, state.step * PIXEL, 0.0F);
-		submit(collector, PISTON, poseStack, RenderTypes.entityCutout(PISTON_SHEETS.get(state.kind)), light);
-		poseStack.popPose();
-
-		RenderType slice = RenderTypes.entityCutout(SLICE_SHEETS.get(state.kind));
-		int slices = ForestryEngineGeometry.slices(state.step);
-		for (int i = 0; i < slices; i++) {
+		for (ForestryEngineGeometry.Box box : state.boxes) {
 			poseStack.pushPose();
-			poseStack.translate(0.0F, i * ForestryEngineGeometry.SLICE_PITCH * PIXEL, 0.0F);
-			submit(collector, SLICE, poseStack, slice, light);
+			poseStack.translate(0.0F, box.offset() * PIXEL, 0.0F);
+			switch (box.part()) {
+				case BOILER -> {
+					// the block model draws it
+				}
+				case PISTON -> submit(collector, PISTON, poseStack, PISTON_SHEETS.get(state.kind), state.lightCoords);
+				case SLICE -> submit(collector, SLICE, poseStack, SLICE_SHEETS.get(state.kind), state.lightCoords);
+				case TRUNK -> submit(collector, TRUNK, poseStack, TRUNK_SHEETS.get(state.stage), state.lightCoords);
+			}
 			poseStack.popPose();
 		}
-
-		submit(collector, TRUNK, poseStack, RenderTypes.entityCutout(TRUNK_SHEETS.get(state.stage)), light);
 		poseStack.popPose();
 	}
 
 	/** A part with its own sheet (the UV mapping is the identity). */
-	private static void submit(SubmitNodeCollector collector, ModelPart part, PoseStack poseStack, RenderType renderType, int light) {
-		collector.submitModelPart(part, poseStack, renderType, light, OverlayTexture.NO_OVERLAY, null);
+	private static void submit(SubmitNodeCollector collector, ModelPart part, PoseStack poseStack, Identifier sheet, int light) {
+		collector.submitModelPart(part, poseStack, RenderTypes.entityCutout(sheet), light, OverlayTexture.NO_OVERLAY, null);
 	}
 
 	public static final class State extends BlockEntityRenderState {
 		public ForestryEngineKind kind = ForestryEngineKind.PEAT_FIRED;
 		public Direction facing = Direction.WEST;
 		public HeatStage stage = HeatStage.COOL;
-		/** Piston offset from rest, in pixels. */
-		public float step;
+		/** The boxes of the stroke's progress. */
+		List<ForestryEngineGeometry.Box> boxes = List.of();
 	}
 }

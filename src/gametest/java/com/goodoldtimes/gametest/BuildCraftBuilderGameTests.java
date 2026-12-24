@@ -166,6 +166,23 @@ public class BuildCraftBuilderGameTests {
 				.thenSucceed();
 	}
 
+	/** The store kept at its 25 MJ while the robot's queue has room: two ticks are two works. */
+	@GameTest(maxTicks = 200)
+	public void builderWorksEveryTickWithPower(GameTestHelper helper) {
+		floor(helper);
+		BuilderBlockEntity builder = placeBuilder(helper, BUILDER);
+		builder.setItem(1, new ItemStack(Items.COBBLESTONE, 9));
+		builder.setItem(BuilderBlockEntity.TEMPLATE_SLOT, template(helper, filled(3, 1, 3), "rhythm"));
+		int[] works = countWorks(helper, builder);
+		int[] before = new int[1];
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, works[0] > 0, "the builder did not start"))
+				.thenExecute(() -> before[0] = works[0])
+				.thenIdle(2)
+				.thenExecute(() -> check(helper, works[0] - before[0] == 2, works[0] - before[0] + " works in two ticks, not 2"))
+				.thenSucceed();
+	}
+
 	/**
 	 * A 3 x 1 x 1 blueprint whose first cell is cobblestone and the other two air, built where the
 	 * world holds dirt in those two: the dirt is cleared (dropping nothing, as the original) and the

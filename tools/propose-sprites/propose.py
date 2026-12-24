@@ -29,8 +29,6 @@ sys.dont_write_bytecode = True
 from catalog import Catalog, GROUPS, ROOT, reference_missing, reference_option  # noqa: E402
 from minijava import Override, Unknown, paths  # noqa: E402
 
-# the original moves these; one still tile is not its look
-ANIMATED = {"block/oil_still.png", "block/oil_flow.png", "block/fuel_still.png", "block/fuel_flow.png"}
 WOOL = ["white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray", "light_gray", "cyan", "purple", "blue",
         "brown", "green", "red", "black"]
 COLOUR = {**{c.replace("_", " "): c for c in WOOL}, "cloud": "light_blue", "light grey": "light_gray", "dark grey": "gray",
@@ -463,12 +461,6 @@ class Matcher:
         return out
 
     def propose(self, t):
-        r = self.match(t)
-        if r["path"] in ANIMATED:
-            r["status"], r["why"] = "DOUBT", r["why"] + ["animated in game"]
-        return r
-
-    def match(self, t):
         r = {"path": t["path"], "status": "NONE", "row": None, "why": [], "from": None}
         cat = t["cat"]
         tileable = cat.split("/")[0] in ("block", "item") or cat.startswith("gui/")

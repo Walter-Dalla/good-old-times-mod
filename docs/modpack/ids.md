@@ -6,7 +6,7 @@ Tabela de todo id que o mod registra e as regras para dar nome a um id novo. Cad
 
 1. **Espaço de nomes.** Todo id vive em `good-old-times:`. Nada é registrado no espaço `minecraft` nem no de outro mod.
 2. **Nome genérico com prefixo do mod.** Um id que seria só um substantivo genérico que dois mods recriados compartilham leva a palavra do mod como prefixo: bomba, chave inglesa, motor, tanque, bateria, painel solar, cano, filtro, relé, baú, gerador, transformador, fornalha (`buildcraft_wrench`, `ic2_pump`). Os demais ficam com o nome simples, como `iron_chest` e `tin_ingot`: o qualificativo já distingue.
-3. **Id não muda.** Um id, depois do merge, nunca é renomeado: os mundos salvos guardam o id e perderiam o bloco ou o item.
+3. **Id não muda.** Um id, depois do merge, nunca é renomeado: os mundos salvos guardam o id e perderiam o bloco ou o item. Única exceção: os três discos do Portal Gun (`still_alive`, `radio_loop` e `want_you_gone`) foram renomeados por ordem do dono em 2026-12-23, e os discos de mundos anteriores se perdem.
 4. **Blocos** se registram por `CoreBlocks.register(path, fábrica, propriedades, ferramenta, nível)`, que anota a ferramenta e o nível; o datagen escreve `minecraft:mineable/*` e `minecraft:needs_*_tool` a partir dessa anotação. Itens e itens de bloco se registram por `CoreItems.register`.
 5. **Etiquetas de bloco e de item** só por `CoreData.blockTag` e `CoreData.itemTag`, chamados do `addProviders` do mod; nunca um provedor de etiquetas próprio. Motivo, medido: um segundo provedor de etiquetas do mesmo registro faz o `runDatagen` parar com `Duplicate provider` ou, com outro nome, sobrescreve em silêncio o arquivo que o primeiro escreveu.
 6. **Todo outro provedor** do datagen (receitas, loot, modelos) tem o seu `getName()` próprio, com o nome do mod (`"Iron Chests recipes"`, `"Core loot"`).
@@ -1307,13 +1307,13 @@ Tag de bloco da área: `good-old-times:portal_support_below` (blocos que deixam 
 | `good-old-times:friendly_cube_vent` | item | `portalgun` | portalgun-devices |
 | `good-old-times:prism_cube_vent` | item | `portalgun` | portalgun-devices |
 | `good-old-times:test_radio` | item | `portalgun` | portalgun-devices |
-| `good-old-times:music_disc_closing_song` | item | `portalgun` | portalgun-devices |
-| `good-old-times:music_disc_radio_tune` | item | `portalgun` | portalgun-devices |
-| `good-old-times:music_disc_second_closing_song` | item | `portalgun` | portalgun-devices |
+| `good-old-times:still_alive` | item | `portalgun` | pending-061-103 |
+| `good-old-times:radio_loop` | item | `portalgun` | pending-061-103 |
+| `good-old-times:want_you_gone` | item | `portalgun` | pending-061-103 |
 
 Entidades da área: `good-old-times:test_cube` (os três cubos, com o tipo nos dados; chaves salvas `kind`, que é `weight`, `friendly` ou `prism`, `bouncy`, `from_vent` e, num cubo de duto, `vent`, a posição do duto; `PortalGunCubes.TEST_CUBE`) e `good-old-times:test_radio` (o rádio; chaves salvas `on` e `piece`, o próximo trecho, de 1 a 22; `PortalGunCubes.TEST_RADIO`); pacote `portalgun`, execução portalgun-devices.
 
-Músicas de vitrola da área: `good-old-times:closing_song`, `good-old-times:radio_tune` e `good-old-times:second_closing_song` (uma por disco, em `data/good-old-times/jukebox_song/`); pacote `portalgun`, execução portalgun-devices.
+Música de vitrola da área: `good-old-times:radio_loop` (em `data/good-old-times/jukebox_song/`); pacote `portalgun`, execução pending-061-103. Os outros dois discos tocam as músicas da caixa de música, `good-old-times:still_alive` e `good-old-times:want_you_gone`.
 
 ### Portal Gun: energia
 

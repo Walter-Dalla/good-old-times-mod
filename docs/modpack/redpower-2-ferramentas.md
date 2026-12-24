@@ -4,13 +4,13 @@ Especificação das ferramentas de gema, das foices, do athame e do encantamento
 
 Regra pura da foice: `SickleRule` (teste `SickleRuleTest`).
 
-**Durabilidade.** Os números de uso abaixo são a durabilidade do item. A 1.2.5 quebrava quando o dano passava dela; aqui é a durabilidade do jogo, que quebra quando o dano chega a ela (um uso a menos), como na chave comum do IndustrialCraft 2.
+**Durabilidade.** As ferramentas duram o mesmo que na 1.2.5. Lá a ferramenta quebrava só quando o dano passava do número declarado no código; no jogo atual ela quebra quando o dano chega à durabilidade. Por isso os números de uso abaixo são o declarado mais um (501 para 500, 101 para 100), e são a durabilidade do item (decisão do dono, 2026-12-23).
 
 ## Ferramentas de gema
 
 Picareta, machado, pá, enxada e espada de rubi, de esmeralda (a do jogo) e de safira. As três gemas são iguais em tudo:
 
-- 500 usos;
+- 501 usos;
 - velocidade de escavação 8, a do diamante;
 - nível de mineração do ferro: tiram minério de diamante, não tiram obsidiana;
 - valor de encantamento 15; o da espada é 10.
@@ -33,12 +33,12 @@ Um item por pilha. Usos:
 
 | Foice | Usos |
 |---|---|
-| Madeira | 59 |
-| Pedra | 131 |
-| Ferro | 250 |
-| Ouro | 32 |
-| Diamante | 1561 |
-| Rubi, esmeralda, safira | 500 |
+| Madeira | 60 |
+| Pedra | 132 |
+| Ferro | 251 |
+| Ouro | 33 |
+| Diamante | 1562 |
+| Rubi, esmeralda, safira | 501 |
 
 **Corte.** Quando um jogador quebra qualquer bloco com a foice, ela ceifa o quadrado de 5 × 5 centrado nele, só na mesma altura: cada planta ali é retirada e solta o que soltaria se o jogador a tivesse quebrado. Os outros blocos ficam, e o que está acima ou abaixo não é olhado.
 
@@ -58,7 +58,7 @@ G M .
 
 ## Athame
 
-Uma adaga de prata com 100 usos, da família das espadas: aceita os encantamentos delas, com valor de encantamento 30.
+Uma adaga de prata com 101 usos, da família das espadas: aceita os encantamentos delas, com valor de encantamento 30.
 
 - Dano 1 em qualquer alvo, o dragão do End incluído, e **25** no enderman.
 - O código do original também declara 25 no dragão, mas isso nunca se via no jogo: na 1.2.5 o jogador sempre acerta uma parte do corpo do dragão, que a comparação do mod não reconhecia, e o dano ficava em 1. O mesmo valia para a Disjunção, porque nenhum encantamento de dano agia sobre as partes. Aqui vale o que se via: nenhum dos dois dá dano a mais no dragão (decisão do dono, 2026-12-22). Fora da cabeça, o dragão reduz o golpe, como faz com qualquer arma.

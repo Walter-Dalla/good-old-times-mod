@@ -62,8 +62,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CookingBookCategory;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.level.FoliageColor;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.levelgen.GenerationStep;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.VerticalAnchor;
@@ -327,7 +329,7 @@ final class Ic2ResourcesData {
 	/**
 	 * The rubber wood has one model per look: the plain log (rings on top and bottom, bark around)
 	 * and the log with a wet or a dry hole on its north face, turned to {@code facing}. The leaves
-	 * are the game's leaves model, the sapling a cross. The resin sheet is the game's two-pixel snow
+	 * are the game's oak leaves in its birch colour, the sapling a cross. The resin sheet is the game's two-pixel snow
 	 * layer with its own texture. The treetap is held like a tool.
 	 */
 	static final class Models extends FabricModelProvider {
@@ -342,7 +344,9 @@ final class Ic2ResourcesData {
 		@Override
 		public void generateBlockStateModels(BlockModelGenerators generators) {
 			rubberWood(generators);
-			generators.createTrivialBlock(Ic2Resources.RUBBER_LEAVES, TexturedModel.LEAVES);
+			generators.createTintedLeaves(Ic2Resources.RUBBER_LEAVES,
+					TexturedModel.LEAVES.updateTexture(mapping -> mapping.put(TextureSlot.ALL, TextureMapping.getBlockTexture(Blocks.OAK_LEAVES))),
+					FoliageColor.FOLIAGE_BIRCH);
 			generators.createCrossBlockWithDefaultItem(Ic2Resources.RUBBER_SAPLING, BlockModelGenerators.PlantType.NOT_TINTED);
 			generators.createTrivialCube(Ic2Resources.URANIUM_ORE);
 			Identifier sheet = RESIN_SHEET.create(Ic2Resources.RESIN_SHEET,

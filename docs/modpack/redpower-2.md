@@ -72,7 +72,8 @@ No modpack é o RedPower que repõe o item da mão. Quando a última unidade do 
 A reposição vale quando a ação é do item: colocar um bloco, usar o item no ar, usá-lo numa criatura (tingir a ovelha, selar o porco), quebrar a ferramenta. Não vale, como no original:
 
 - ao comer ou beber, que termina depois do uso: o último pão deixa a mão vazia;
-- quando quem pega o item é a criatura ou o bloco: o último trigo dado à vaca ou posto na composteira não é reposto.
+- quando quem pega o item é a criatura ou o bloco: o último trigo dado à vaca ou posto na composteira não é reposto;
+- ao vestir uma peça com o clique direito: ela mudou de espaço, não acabou.
 
 Só a mão principal é reposta. No criativo nada se gasta, então nada é reposto. Regra em `HandRefillRule`, aplicação em `HandRefill`.
 

@@ -37,7 +37,7 @@ DEFAULT_SOURCE = Path.home() / "good-old-times/.reference/ftb-retro/original/mod
 # Sources: ("file", <stem>) one .ogg of sound/portalgun/; ("family", <prefix>) the files of
 # sound/portalgun/turret/ named the prefix plus an optional "_" and a number (the count is
 # checked); ("hum", <n>) heploop/energy_sing_<n>_loop.ogg; ("radio", <n>) radioloop<n>a.wav;
-# ("stream", <source file under streaming/>, <our name>); ("existing", <sound name>).
+# ("stream", <source file under streaming/>, <our name>).
 # Volume: (constant, value) or None. Subtitle: (English, Portuguese) or None.
 
 EFFECTS = [
@@ -128,9 +128,7 @@ HUM = ("Energy Pellet hums", "Esfera de Energia zumbe")
 RADIO = ("Radio plays", "Rádio toca")
 VOICE = ("Turret speaks", "Torreta fala")
 SERENADE = ("turret_serenade", "turret_wife_serenade.ogg", "turret_song", ("Turrets sing", "Torretas cantam"))
-DISC_RADIO = ("disc_radio_tune", "radioloop.ogg", "radio_tune")
-DISC_CLOSING = ("disc_closing_song", "good-old-times:musicbox/still_alive")
-DISC_SECOND = ("disc_second_closing_song", "good-old-times:musicbox/want_you_gone")
+DISC_RADIO = ("disc_radio_loop", "radioloop.ogg", "radio_loop")
 
 PREFIX = "good-old-times:portalgun/"
 
@@ -202,9 +200,7 @@ def build(source):
     add(name, [PREFIX + f"music/{ours}"], subtitle, None, "Four singing turrets sing the song.", stream=True)
     name, original, ours = DISC_RADIO
     jobs.append(("copy", streaming / original, TARGET / "music" / f"{ours}.ogg"))
-    add(name, [PREFIX + f"music/{ours}"], None, None, "The radio tune disc plays in a jukebox.", stream=True)
-    add(DISC_CLOSING[0], [DISC_CLOSING[1]], None, None, "The closing song disc plays in a jukebox.", stream=True)
-    add(DISC_SECOND[0], [DISC_SECOND[1]], None, None, "The second closing song disc plays in a jukebox.", stream=True)
+    add(name, [PREFIX + f"music/{ours}"], None, None, "The radio loop disc plays in a jukebox.", stream=True)
     return events, jobs
 
 
@@ -281,10 +277,7 @@ def test_rows(events):
     rows = []
     for event in events:
         names = event["sounds"]
-        if len(names) > 1 and all(n.startswith(PREFIX) for n in names):
-            files = "List.of(" + ", ".join(f'"{n[len(PREFIX):]}"' for n in names) + ")"
-        else:
-            files = "List.of(" + ", ".join(f'"{n[len(PREFIX):]}"' if n.startswith(PREFIX) else f'"{n}"' for n in names) + ")"
+        files = "List.of(" + ", ".join(f'"{n[len(PREFIX):]}"' for n in names) + ")"
         if event["subtitle"]:
             rows.append(f'\t\t\tnew Event("{event["name"]}", {files}, "{event["subtitle"][0]}", "{event["subtitle"][1]}")')
         else:

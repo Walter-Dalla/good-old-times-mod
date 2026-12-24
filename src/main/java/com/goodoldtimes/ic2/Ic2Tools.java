@@ -108,13 +108,13 @@ public final class Ic2Tools {
 			new Item.Properties().stacksTo(1));
 
 	/**
-	 * The bronze tools' material: iron's level, speed and damage, 350 uses, enchant value 13,
-	 * repaired with {@code c:ingots/bronze}.
+	 * The bronze tools' material: iron's level, speed and damage, 351 uses (1.2.5 declared 350 and
+	 * broke a tool only past them), enchant value 13, repaired with {@code c:ingots/bronze}.
 	 */
-	public static final ToolMaterial BRONZE = new ToolMaterial(BlockTags.INCORRECT_FOR_IRON_TOOL, 350, ToolMaterial.IRON.speed(),
+	public static final ToolMaterial BRONZE = new ToolMaterial(BlockTags.INCORRECT_FOR_IRON_TOOL, 351, ToolMaterial.IRON.speed(),
 			ToolMaterial.IRON.attackDamageBonus(), 13, CoreTags.BRONZE_INGOTS);
 	/** The bronze hoe's: as {@link #BRONZE}, but its class kept iron's enchant value. */
-	public static final ToolMaterial BRONZE_HOE_MATERIAL = new ToolMaterial(BlockTags.INCORRECT_FOR_IRON_TOOL, 350, ToolMaterial.IRON.speed(),
+	public static final ToolMaterial BRONZE_HOE_MATERIAL = new ToolMaterial(BlockTags.INCORRECT_FOR_IRON_TOOL, 351, ToolMaterial.IRON.speed(),
 			ToolMaterial.IRON.attackDamageBonus(), ToolMaterial.IRON.enchantmentValue(), CoreTags.BRONZE_INGOTS);
 
 	// Damage and attack speed of the game's iron tool of each type.

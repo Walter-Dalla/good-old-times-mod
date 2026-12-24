@@ -87,13 +87,13 @@ class PortalGunCubesDataTest {
 
 	@Test
 	void discRecipes() throws IOException {
-		assertSmelting("music_disc_closing_song", "friendly_cube");
-		assertSmelting("music_disc_radio_tune", "music_disc_closing_song");
-		JsonObject second = recipe("music_disc_second_closing_song");
+		assertSmelting("still_alive", "friendly_cube");
+		assertSmelting("radio_loop", "still_alive");
+		JsonObject second = recipe("want_you_gone");
 		assertEquals("minecraft:crafting_shapeless", second.get("type").getAsString());
-		String disc = "good-old-times:music_disc_closing_song";
+		String disc = "good-old-times:still_alive";
 		assertEquals(List.of(disc, disc), second.getAsJsonArray("ingredients").asList().stream().map(JsonElement::getAsString).toList());
-		assertGivesOne("music_disc_second_closing_song", second);
+		assertGivesOne("want_you_gone", second);
 	}
 
 	/** The furnace's usual time and no experience. */
@@ -109,20 +109,20 @@ class PortalGunCubesDataTest {
 	@Test
 	void radioRecipe() throws IOException {
 		assertShaped("test_radio", List.of("III", "IDI"),
-				Map.of("I", "minecraft:iron_ingot", "D", "good-old-times:music_disc_radio_tune"));
+				Map.of("I", "minecraft:iron_ingot", "D", "good-old-times:radio_loop"));
 	}
 
 	@Test
 	void songsHaveTheirLengthAndEvent() throws IOException {
-		assertSong("closing_song", 176.48, 1);
-		assertSong("radio_tune", 22.0, 2);
-		assertSong("second_closing_song", 141.51, 3);
+		assertSong("still_alive", "musicbox.still_alive", 176.48, 1);
+		assertSong("radio_loop", "portalgun.disc_radio_loop", 22.0, 2);
+		assertSong("want_you_gone", "musicbox.want_you_gone", 141.51, 1);
 	}
 
-	private static void assertSong(String name, double seconds, int comparator) throws IOException {
+	private static void assertSong(String name, String event, double seconds, int comparator) throws IOException {
 		JsonObject song = read(Path.of("src/main/resources/data/good-old-times/jukebox_song", name + ".json"));
 		assertEquals(Set.of("comparator_output", "description", "length_in_seconds", "sound_event"), song.keySet(), name);
-		assertEquals("good-old-times:portalgun.disc_" + name, song.get("sound_event").getAsString());
+		assertEquals("good-old-times:" + event, song.get("sound_event").getAsString());
 		assertEquals("jukebox_song.good-old-times." + name, song.getAsJsonObject("description").get("translate").getAsString());
 		assertEquals(seconds, song.get("length_in_seconds").getAsDouble(), name);
 		assertEquals(comparator, song.get("comparator_output").getAsInt(), name);

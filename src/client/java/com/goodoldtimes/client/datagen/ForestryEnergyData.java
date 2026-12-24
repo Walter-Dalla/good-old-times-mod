@@ -5,6 +5,7 @@ import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.client.core.UprightTurn;
+import com.goodoldtimes.client.forestry.ForestryEngineGeometry;
 import com.goodoldtimes.core.CoreTags;
 import com.goodoldtimes.forestry.ForestryEnergy;
 import com.goodoldtimes.forestry.ForestryEngineBlock;
@@ -108,8 +109,8 @@ final class ForestryEnergyData {
 	/**
 	 * Each engine in the world: its boiler, {@code block/<kind>_base}, pointing up and turned by
 	 * {@code facing} (the block entity renderer draws the moving parts). The item shows the whole
-	 * engine pointing up at rest, {@code block/<kind>}: boiler, cool trunk and piston. The sheets are
-	 * 64 x 32 box unwraps ({@link BoxModels#unwrapped}).
+	 * engine pointing up, a quarter through its stroke and cool, {@code block/<kind>}: the boxes of
+	 * {@link ForestryEngineGeometry#boxes}. The sheets are 64 x 32 box unwraps ({@link BoxModels#unwrapped}).
 	 */
 	static final class Models extends FabricModelProvider {
 		Models(FabricPackOutput output) {
@@ -139,17 +140,31 @@ final class ForestryEnergyData {
 			return BoxModels.model(BoxModels.BLOCK, BoxModels.textures("particle", base, "base", base), List.of(boiler()));
 		}
 
-		/** The boiler, the trunk (8 x 12 x 8, from 4 up) and the piston at rest (12 x 4 x 12, on the boiler). */
+		/** Every box of the engine at the item's progress, on whole pixels (the piston is 0.005 off). */
 		private static JsonObject wholeModel(ForestryEngineKind kind) {
 			String base = GoodOldTimes.id("block/" + kind.id() + "_base").toString();
 			String trunk = GoodOldTimes.id("block/forestry_engine_trunk_low").toString();
 			String piston = GoodOldTimes.id("block/" + kind.id() + "_piston").toString();
-			// the trunk's bottom is inside the boiler, the piston's bottom lies on the boiler's top
+			String extension = GoodOldTimes.id("block/" + kind.id() + "_extension").toString();
 			return BoxModels.model(BoxModels.BLOCK,
-					BoxModels.textures("particle", base, "base", base, "trunk", trunk, "piston", piston),
-					List.of(boiler(),
-							BoxModels.unwrapped("#trunk", new int[] {4, 4, 4}, new int[] {8, 12, 8}, List.of("down"), List.of()),
-							BoxModels.unwrapped("#piston", new int[] {2, 6, 2}, new int[] {12, 4, 12}, List.of("down"), List.of())));
+					BoxModels.textures("particle", base, "base", base, "trunk", trunk, "piston", piston, "extension", extension),
+					ForestryEngineGeometry.boxes(ForestryEngineGeometry.ITEM_PROGRESS).stream().map(Models::element).toList());
+		}
+
+		/** The faces left out are inside the other boxes: the trunk's bottom, the top and the bottom of a bellows slice. */
+		private static JsonObject element(ForestryEngineGeometry.Box box) {
+			int[] from = new int[3];
+			int[] size = new int[3];
+			for (int axis = 0; axis < 3; axis++) {
+				from[axis] = Math.round(box.corners()[axis]);
+				size[axis] = Math.round(box.corners()[axis + 3]) - from[axis];
+			}
+			return switch (box.part()) {
+				case BOILER -> boiler();
+				case PISTON -> BoxModels.unwrapped("#piston", from, size, List.of(), List.of());
+				case SLICE -> BoxModels.unwrapped("#extension", from, size, List.of("down", "up"), List.of());
+				case TRUNK -> BoxModels.unwrapped("#trunk", from, size, List.of("down"), List.of());
+			};
 		}
 
 		private static JsonObject boiler() {

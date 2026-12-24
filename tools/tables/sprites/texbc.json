@@ -61,5 +61,8 @@
   "entity/factory/quarry_arm.png": {"from": "BC_BLOCKS", "tile": 33},
   "entity/factory/quarry_head.png": {"from": "BC_BLOCKS", "tile": 42},
   "entity/factory/pump_tube.png": {"from": "BC_BLOCKS", "tile": 102},
-  "entity/factory/laser_stripes.png": {"from": "BC_BLOCKS", "tile": 3}
+  "entity/factory/laser_stripes.png": {"from": "BC_BLOCKS", "tile": 3},
+  "entity/factory/builder_robot.png": {"from": ["buildcraft-client-A-core-3.1.5.zip", "net/minecraft/src/buildcraft/core/gui/robot.png"], "whole": true},
+  "block/refinery.png": {"from": ["buildcraft-client-A-core-3.1.5.zip", "net/minecraft/src/buildcraft/factory/gui/refinery.png"], "whole": true},
+  "entity/factory/refinery_magnet.png": {"from": ["buildcraft-client-A-core-3.1.5.zip", "net/minecraft/src/buildcraft/factory/gui/refinery.png"], "whole": true}
 }

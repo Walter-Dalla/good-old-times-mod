@@ -1,5 +1,8 @@
 package com.goodoldtimes.client.forestry;
 
+import java.util.ArrayList;
+import java.util.List;
+
 import com.goodoldtimes.forestry.energy.HeatStage;
 
 /**
@@ -12,11 +15,13 @@ import com.goodoldtimes.forestry.energy.HeatStage;
  * Every box is square across the facing and centred on the block, so turning it only swaps its
  * range along the facing with the vertical one.
  */
-final class ForestryEngineGeometry {
+public final class ForestryEngineGeometry {
 	/** Furthest the piston goes from rest, in sixteenths. */
 	static final float MAX_STEP = 5.99F;
 	/** Distance between two bellows slices, in sixteenths. */
 	static final int SLICE_PITCH = 2;
+	/** Progress of the stroke the item shows, pointing up and cool. */
+	public static final float ITEM_PROGRESS = 0.25F;
 	/** Size of a block, in sixteenths. */
 	static final float BLOCK = 16.0F;
 
@@ -26,6 +31,26 @@ final class ForestryEngineGeometry {
 	static final float[] PISTON = {2, 6, 2, 14, 10, 14};
 	/** The lowest bellows slice; the others stand above it. */
 	static final float[] SLICE = {3, 5, 3, 13, 7, 13};
+
+	/** The parts of an engine, each with its box at rest. */
+	public enum Part {
+		BOILER(ForestryEngineGeometry.BOILER), PISTON(ForestryEngineGeometry.PISTON), SLICE(ForestryEngineGeometry.SLICE),
+		TRUNK(ForestryEngineGeometry.TRUNK);
+
+		private final float[] atRest;
+
+		Part(float[] atRest) {
+			this.atRest = atRest;
+		}
+	}
+
+	/** One part drawn, {@code offset} sixteenths up from rest. */
+	public record Box(Part part, float offset) {
+		/** Where the part is, {x0, y0, z0, x1, y1, z1}, pointing up. */
+		public float[] corners() {
+			return raised(part.atRest, offset);
+		}
+	}
 
 	/** The six facings of an engine, in the order of the game's directions. */
 	enum Facing {
@@ -76,9 +101,18 @@ final class ForestryEngineGeometry {
 		return raised(PISTON, step(progress));
 	}
 
-	/** The bellows slice {@code index} (0 the lowest), pointing up. */
-	static float[] slice(int index) {
-		return raised(SLICE, index * SLICE_PITCH);
+	/** The whole engine at {@code progress}, in the order drawn: boiler, piston, bellows from the lowest slice up, trunk. */
+	public static List<Box> boxes(float progress) {
+		List<Box> boxes = new ArrayList<>();
+		float step = step(progress);
+		boxes.add(new Box(Part.BOILER, 0.0F));
+		boxes.add(new Box(Part.PISTON, step));
+		int slices = slices(step);
+		for (int i = 0; i < slices; i++) {
+			boxes.add(new Box(Part.SLICE, i * SLICE_PITCH));
+		}
+		boxes.add(new Box(Part.TRUNK, 0.0F));
+		return boxes;
 	}
 
 	/**

@@ -70,7 +70,7 @@ Agachado e clicando num receptor cheio (opção do modpack ligada), o jogador so
 
 ### Desenho
 
-Como no original: um quadrado de um bloco inteiro, sempre virado para a câmera, centrado na posição da esfera e sem sombra de luz. Cada batida tira 0,03 da opacidade (0,7 na décima). Ela não muda de tamanho enquanto some. A textura é nossa (uma bola macia, branca no meio e laranja na borda). A contagem que o cliente recebe é a da última batida: uma esfera recarregada aparece opaca até bater de novo.
+Como no original: um quadrado de um bloco inteiro, sempre virado para a câmera, centrado na posição da esfera e sem sombra de luz. Cada batida tira 0,03 da opacidade (0,7 na décima). Ela não muda de tamanho enquanto some. A textura é nossa (uma bola macia, branca no meio e laranja na borda).
 
 ### Fora do escopo
 

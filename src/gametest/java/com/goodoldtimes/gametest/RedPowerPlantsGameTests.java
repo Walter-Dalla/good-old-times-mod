@@ -6,6 +6,7 @@ import com.goodoldtimes.redpower.RedPowerPlants;
 import com.goodoldtimes.redpower.world.FlaxRule;
 
 import java.util.List;
+import java.util.Objects;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -31,12 +32,14 @@ import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.FarmlandBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.placement.BiomeFilter;
 import net.minecraft.world.level.levelgen.placement.PlacedFeature;
 import net.minecraft.world.level.levelgen.placement.PlacementModifier;
@@ -151,6 +154,35 @@ public class RedPowerPlantsGameTests {
 		checkFlax(helper, PLANT, FlaxRule.LOWER_HALF);
 		check(helper, boneMeal.getCount() == 1, "one growth left " + boneMeal.getCount() + " of 2 bone meals");
 		helper.succeed();
+	}
+
+	/**
+	 * With the End's sky, the open sky by day gives flax no light and a torch beside it does. In the
+	 * End itself, where the sky light is full, flax reads the block light.
+	 */
+	@GameTest(maxTicks = 100)
+	public void flaxInTheEndCountsOnlyBlockLight(GameTestHelper helper) {
+		ServerLevel end = Objects.requireNonNull(helper.getLevel().getServer().getLevel(Level.END));
+		end.getChunk(0, 0);
+		BlockPos ground = end.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING, new BlockPos(8, 0, 8));
+		int endSky = end.getBrightness(LightLayer.SKY, ground.above());
+		int endBlock = end.getBrightness(LightLayer.BLOCK, ground.above());
+		check(helper, endSky > endBlock, "in the End the sky gives " + endSky + " and the blocks " + endBlock);
+		check(helper, FlaxBlock.lightAbove(end, ground) == endBlock, "flax in the End reads " + FlaxBlock.lightAbove(end, ground));
+
+		ServerLevel level = helper.getLevel();
+		BlockPos plant = helper.absolutePos(PLANT);
+		farmland(helper, FarmlandBlock.MAX_MOISTURE);
+		helper.setBlock(PLANT, flax(FlaxRule.PLANTED));
+		at(helper, NOON, () -> {
+			check(helper, FlaxBlock.lightAbove(level, plant) >= FlaxRule.MIN_LIGHT, "by day the overworld gives " + FlaxBlock.lightAbove(level, plant));
+			check(helper, FlaxBlock.lightAbove(level, plant, true) == 0, "the End's sky gives " + FlaxBlock.lightAbove(level, plant, true));
+		});
+		helper.setBlock(PLANT.south(), Blocks.STONE);
+		helper.setBlock(PLANT.above().south(), Blocks.TORCH);
+		// the light of the torch takes some ticks to arrive
+		helper.succeedWhen(() -> check(helper, FlaxBlock.lightAbove(level, plant, true) >= FlaxRule.MIN_LIGHT,
+				"with a torch the End gives " + FlaxBlock.lightAbove(level, plant, true)));
 	}
 
 	/** Breaking the lower half takes the upper with it, and each drops at least one string. */

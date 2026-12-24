@@ -1,9 +1,12 @@
 package com.goodoldtimes.client.datagen;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.client.ic2.BatteryChargeProperty;
 import com.goodoldtimes.core.CoreTags;
 import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2ElectricItems;
@@ -19,7 +22,10 @@ import net.fabricmc.fabric.api.tag.convention.v2.ConventionalItemTags;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.client.renderer.item.ItemModel;
+import net.minecraft.client.renderer.item.RangeSelectItemModel;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
@@ -41,7 +47,7 @@ final class Ic2ItemsData {
 		pack.addProvider(Recipes::new);
 	}
 
-	/** Each battery is flat, textured by {@code item/<id>}, whatever its charge. */
+	/** Each battery is flat, textured by {@code item/<id>}; a rechargeable one has one more model per charge level above empty. */
 	static final class Models extends FabricModelProvider {
 		Models(FabricPackOutput output) {
 			super(output);
@@ -53,9 +59,21 @@ final class Ic2ItemsData {
 
 		@Override
 		public void generateItemModels(ItemModelGenerators generators) {
-			for (Item item : Ic2ElectricItems.items()) {
-				generators.generateFlatItem(item, ModelTemplates.FLAT_ITEM);
+			for (Item item : List.of(Ic2ElectricItems.RE_BATTERY, Ic2ElectricItems.ENERGY_CRYSTAL, Ic2ElectricItems.LAPOTRON_CRYSTAL)) {
+				generators.itemModelOutput.accept(item, byCharge(generators, item));
 			}
+			generators.generateFlatItem(Ic2ElectricItems.SINGLE_USE_BATTERY, ModelTemplates.FLAT_ITEM);
+		}
+
+		/** {@code item/<id>} while empty, then {@code item/<id>_<level>} from each charge level on. */
+		private static ItemModel.Unbaked byCharge(ItemModelGenerators generators, Item item) {
+			List<RangeSelectItemModel.Entry> entries = new ArrayList<>();
+			for (int level = 1; level <= BatteryChargeProperty.FULL; level++) {
+				entries.add(ItemModelUtils.override(
+						ItemModelUtils.plainModel(generators.createFlatItemModel(item, "_" + level, ModelTemplates.FLAT_ITEM)), level));
+			}
+			return ItemModelUtils.rangeSelect(new BatteryChargeProperty(),
+					ItemModelUtils.plainModel(generators.createFlatItemModel(item, ModelTemplates.FLAT_ITEM)), entries);
 		}
 
 		@Override

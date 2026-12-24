@@ -10,7 +10,9 @@
 		"HandEmptiedMixin",
 		"CreatureInteractMixin",
 		"ItemOnCreatureMixin",
-		"ItemEntityPickupMixin"
+		"ItemEntityPickupMixin",
+		"FallBootsCriticalMixin",
+		"SaberWeaknessMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

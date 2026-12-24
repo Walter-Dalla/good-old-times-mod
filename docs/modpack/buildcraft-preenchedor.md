@@ -100,7 +100,7 @@ Código: `FillerRule`. O reservatório de MJ é o `MjBuffer` de `docs/modpack/bu
 | Capacidade | 100 |
 | Perda | 25 a cada 40 tiques |
 
-O original configurava o reservatório também com uma **latência de 10 tiques**: a atualização do reservatório, a cada tique, chama o trabalho de 10 em 10 tiques quando ele guarda ao menos 25 MJ, independentemente do resto (ver abaixo).
+A atualização do reservatório chama o trabalho em **todo tique** em que ele guarda ao menos 25 MJ, independentemente do resto (ver abaixo). O código do preenchedor pede uma espera de 10 tiques entre dois trabalhos, mas ela não vale, porque o sistema de energia do modpack (`PneumaticPowerFramework`, em `buildcraft.cfg`) a zera.
 
 **Terminado.** O preenchedor nasce **terminado** e sem padrão; terminado e fora do modo Laço, ele não pede energia aos canos.
 

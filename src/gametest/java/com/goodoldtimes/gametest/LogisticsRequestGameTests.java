@@ -544,7 +544,7 @@ public class LogisticsRequestGameTests {
 		).thenSucceed();
 	}
 
-	/** Of twelve orders in one tick ten are served, and no list is sent; opening the screen again changes nothing, four ticks give one more. */
+	/** Of twelve orders in one tick ten are served, and no list is sent; opening the screen again changes nothing, one tick gives one more. */
 	@GameTest(maxTicks = 100)
 	public void ordersBeyondTheBudgetAreDropped(GameTestHelper helper) {
 		line(helper);
@@ -562,9 +562,9 @@ public class LogisticsRequestGameTests {
 			offers(helper, PROVIDER, Map.of(Items.IRON_INGOT, 10));
 			open(helper, player, REQUEST);
 			check(helper, askAll(helper, player, REQUEST).isEmpty() && player.told.size() == 10, "opened again, told " + player.told);
-		}).thenIdle(4).thenExecute(() -> {
+		}).thenIdle(1).thenExecute(() -> {
 			twelveOrders.run();
-			check(helper, player.told.equals(Collections.nCopies(11, "request_done")), "four ticks later told " + player.told);
+			check(helper, player.told.equals(Collections.nCopies(11, "request_done")), "one tick later told " + player.told);
 		}).thenSucceed();
 	}
 

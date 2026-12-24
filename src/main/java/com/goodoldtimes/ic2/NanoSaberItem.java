@@ -1,6 +1,7 @@
 package com.goodoldtimes.ic2;
 
 import java.util.List;
+import java.util.OptionalDouble;
 
 import com.goodoldtimes.ic2.item.ElectricSpec;
 import com.goodoldtimes.ic2.item.SaberRule;
@@ -11,9 +12,12 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
@@ -96,11 +100,47 @@ public class NanoSaberItem extends Item implements ElectricItem {
 		return state.is(Blocks.COBWEB);
 	}
 
-	/** On, adds what the on damage has above the off one, in the proportion of the attack strength; Strength is not multiplied. */
+	/**
+	 * What a full hit of {@code player} deals with a saber on in the main hand under Weakness, 0 when
+	 * none happens; empty when the saber is off, another item is held or there is no Weakness. The
+	 * damage mixin on {@code Player} puts it in place of the attack damage attribute, which the game's
+	 * Weakness brings to 0 before the saber's bonus is added.
+	 */
+	public static OptionalDouble weakenedHit(Player player) {
+		ItemStack weapon = player.getMainHandItem();
+		MobEffectInstance weakness = player.getEffect(MobEffects.WEAKNESS);
+		if (weakness == null || !weapon.is(Ic2Tools.NANO_SABER) || !isActive(weapon)) {
+			return OptionalDouble.empty();
+		}
+		return OptionalDouble.of(SaberRule.weakened(weakness.getAmplifier(), strengthOf(player)));
+	}
+
+	/** What the player's Strength effect adds to the attack damage. */
+	private static double strengthOf(Player player) {
+		MobEffectInstance strength = player.getEffect(MobEffects.STRENGTH);
+		if (strength == null) {
+			return 0;
+		}
+		double[] amount = new double[1];
+		strength.getEffect().value().createModifiers(strength.getAmplifier(), (attribute, modifier) -> {
+			if (attribute.is(Attributes.ATTACK_DAMAGE)) {
+				amount[0] += modifier.amount();
+			}
+		});
+		return amount[0];
+	}
+
+	/**
+	 * On, adds what the on damage has above the off one, in the proportion of the attack strength; Strength
+	 * is not multiplied. Nothing for a player with Weakness: {@link #weakenedHit} is already the whole hit.
+	 */
 	@Override
 	public float getAttackDamageBonus(Entity target, float damage, DamageSource source) {
 		ItemStack weapon = source.getWeaponItem();
 		if (weapon == null || !weapon.is(this) || !isActive(weapon)) {
+			return 0.0F;
+		}
+		if (source.getEntity() instanceof Player player && weakenedHit(player).isPresent()) {
 			return 0.0F;
 		}
 		return (SaberRule.DAMAGE_ON - SaberRule.DAMAGE_OFF) * ChainsawItem.attackScale(damage, source);

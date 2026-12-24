@@ -20,6 +20,18 @@ class SaberRuleTest {
 	}
 
 	@Test
+	void weaknessTakesTwoAndDoublesWithEachLevel() {
+		assertEquals(18.0, SaberRule.weakened(0));
+		assertEquals(16.0, SaberRule.weakened(1));
+		assertEquals(4.0, SaberRule.weakened(3));
+		assertEquals(0.0, SaberRule.weakened(4));
+		assertEquals(0.0, SaberRule.weakened(255));
+		assertEquals(21.0, SaberRule.weakened(0, 3));
+		assertEquals(0.0, SaberRule.weakened(4, 12));
+		assertEquals(3.0, SaberRule.weakened(4, 15));
+	}
+
+	@Test
 	void itTurnsOnWithAnyCharge() {
 		assertFalse(SaberRule.canTurnOn(0));
 		assertTrue(SaberRule.canTurnOn(1));

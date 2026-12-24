@@ -9,9 +9,9 @@ import net.minecraft.world.level.block.UntintedParticleLeavesBlock;
 
 /**
  * The rubber tree's leaves: the game's leaves, which decay away from any block of
- * {@code minecraft:logs} (the rubber wood is one). 1.2.5 drew them in the birch foliage colour
- * everywhere; here the texture is already that green, so the block takes no biome tint, and the
- * leaves that sometimes fall from it are of the same fixed green.
+ * {@code minecraft:logs} (the rubber wood is one). As in 1.2.5 they are the game's oak
+ * leaves in the birch foliage colour everywhere, a constant tint the client registers, and the
+ * leaves that sometimes fall from them are of the same fixed green.
  */
 public class RubberLeavesBlock extends UntintedParticleLeavesBlock {
 	/** Chance per animation tick that a leaf falls, the game's value for its leaves. */

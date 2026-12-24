@@ -16,11 +16,6 @@ public final class FillerRule {
 	/** MJ lost at each loss mark, and the world ticks between two marks. */
 	public static final int LOSS = 25;
 	public static final int LOSS_PERIOD = 40;
-	/**
-	 * Ticks between two works started by the store itself, once it holds {@link #ACTIVATION}
-	 * (the first value the original configured its store with; not a store value).
-	 */
-	public static final int LATENCY = 10;
 	/** MJ one working call costs, taken whole or not at all. */
 	public static final int WORK_COST = 25;
 	/** Slots 0 to 8 are the pattern grid; the material slots are 9 to 35. */

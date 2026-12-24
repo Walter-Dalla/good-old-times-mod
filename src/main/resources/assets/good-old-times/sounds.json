@@ -571,14 +571,8 @@
 		"sounds": [ { "name": "good-old-times:portalgun/music/turret_song", "stream": true } ],
 		"subtitle": "subtitles.good-old-times.portalgun.turret_serenade"
 	},
-	"portalgun.disc_radio_tune": {
-		"sounds": [ { "name": "good-old-times:portalgun/music/radio_tune", "stream": true } ]
-	},
-	"portalgun.disc_closing_song": {
-		"sounds": [ { "name": "good-old-times:musicbox/still_alive", "stream": true } ]
-	},
-	"portalgun.disc_second_closing_song": {
-		"sounds": [ { "name": "good-old-times:musicbox/want_you_gone", "stream": true } ]
+	"portalgun.disc_radio_loop": {
+		"sounds": [ { "name": "good-old-times:portalgun/music/radio_loop", "stream": true } ]
 	},
 	"musicbox.still_alive": {
 		"sounds": [ { "name": "good-old-times:musicbox/still_alive", "stream": true } ]

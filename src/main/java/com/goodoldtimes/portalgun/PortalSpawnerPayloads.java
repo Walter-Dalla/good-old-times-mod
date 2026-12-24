@@ -87,14 +87,14 @@ public final class PortalSpawnerPayloads {
 	/**
 	 * The receiver of {@link Set}: writes the option and the choice on both cells. Ignored from a dead
 	 * or spectating player, one farther than 8 blocks, with an unknown button, or about a block that is
-	 * no spawner of the player's dimension.
+	 * no spawner of the player's dimension. Whether the player may build there is not asked, as in the
+	 * original.
 	 */
 	public static void set(Set payload, ServerPlayNetworking.Context context) {
 		ServerPlayer player = context.player();
 		// The distance goes first: a far position must not load its chunk.
 		if (payload.button() < OPTION_ONLY || payload.button() >= SpawnerRule.CHOICES || !PortalGunActions.canAct(player)
 				|| player.distanceToSqr(Vec3.atCenterOf(payload.pos())) > REACH * REACH
-				|| !player.mayBuild() || !player.level().mayInteract(player, payload.pos())
 				|| !(player.level().getBlockEntity(payload.pos()) instanceof PortalBlockEntity cell) || cell.spawner() == null) {
 			return;
 		}

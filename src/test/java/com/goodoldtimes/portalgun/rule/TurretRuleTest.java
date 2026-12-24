@@ -11,12 +11,16 @@ import java.util.stream.IntStream;
 import org.junit.jupiter.api.Test;
 
 import com.goodoldtimes.portalgun.rule.TurretRule.Angles;
+import com.goodoldtimes.portalgun.rule.TurretRule.Beyond;
 import com.goodoldtimes.portalgun.rule.TurretRule.Candidate;
 import com.goodoldtimes.portalgun.rule.TurretRule.Kind;
+import com.goodoldtimes.portalgun.rule.TurretRule.PortalChoice;
 import com.goodoldtimes.portalgun.rule.TurretRule.Target;
 
 /** A turret's targets, sight and turning. Angles were stepped in jshell from the original statements. */
 class TurretRuleTest {
+	private static final double NO_DIRECT = Double.POSITIVE_INFINITY;
+
 	@Test
 	void theConstants() {
 		assertEquals(2, TurretRule.MODE);
@@ -74,6 +78,31 @@ class TurretRuleTest {
 	}
 
 	@Test
+	void aLaterPortalReplacesANearerChoice() {
+		List<Beyond> near = List.of(seen(9.0), seen(5.0), seen(5.0), seen(7.0));
+		assertEquals(Optional.of(new PortalChoice(0, 1)), TurretRule.throughPortals(List.of(near), NO_DIRECT), "the nearest, the first of two");
+		assertEquals(Optional.of(new PortalChoice(1, 1)), TurretRule.throughPortals(List.of(near, List.of(seen(15.0), seen(12.0))), NO_DIRECT));
+		// A later portal that shows nobody replaces nothing.
+		assertEquals(Optional.of(new PortalChoice(0, 1)),
+				TurretRule.throughPortals(List.of(near, List.of(), List.of(new Beyond(1.0, false))), NO_DIRECT));
+		assertEquals(Optional.empty(), TurretRule.throughPortals(List.of(List.of(new Beyond(1.0, false))), NO_DIRECT));
+		assertEquals(Optional.empty(), TurretRule.throughPortals(List.of(), NO_DIRECT));
+	}
+
+	@Test
+	void theLastSeenLengthDecidesAgainstTheDirectTarget() {
+		// The creature at 5 is chosen, and the one at 9, seen last, is compared.
+		List<List<Beyond>> portals = List.of(List.of(seen(5.0), seen(9.0), new Beyond(1.0, false)));
+		assertEquals(Optional.empty(), TurretRule.throughPortals(portals, 7.0));
+		assertEquals(Optional.empty(), TurretRule.throughPortals(portals, 9.0));
+		assertEquals(Optional.of(new PortalChoice(0, 0)), TurretRule.throughPortals(portals, 9.5));
+		// Chosen in the last portal at 12, compared by its last at 14.
+		portals = List.of(List.of(seen(5.0)), List.of(seen(12.0), seen(14.0)));
+		assertEquals(Optional.empty(), TurretRule.throughPortals(portals, 13.0));
+		assertEquals(Optional.of(new PortalChoice(1, 0)), TurretRule.throughPortals(portals, 14.5));
+	}
+
+	@Test
 	void theHeadTurnsTenDegreesATick() {
 		Angles target = TurretRule.towards(-5.0, -0.5, 5.0);
 		float[] yaws = {10F, 20F, 30F, 40F, 44.9F, 44.9F};
@@ -128,6 +157,10 @@ class TurretRuleTest {
 			assertEquals(row[1], TurretRule.placementYaw(row[0], Kind.FAULTY), "faulty, player at " + row[0]);
 			assertEquals(row[2], TurretRule.placementYaw(row[0], Kind.SINGING), "singing, player at " + row[0]);
 		}
+	}
+
+	private static Beyond seen(double length) {
+		return new Beyond(length, true);
 	}
 
 	/** Whether a turret sees a point ten blocks away at {@code yaw} and {@code up} degrees above its eye. */

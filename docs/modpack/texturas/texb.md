@@ -2,10 +2,6 @@
 
 Texturas que continuam desenhadas por código, com o motivo. As telas (`gui/`) são de outra raia e não entram aqui.
 
-## ic2_resources
-
-- `block/rubber_leaves.png`: a 1.2.5 usa o bloco 52 do `terrain.png` do próprio jogo, e o jogo de hoje não tem o mesmo desenho.
-
 ## ic2_crops
 
 As 29 usam as varetas originais (`block/crop/stick.png`, cortada da folha) com uma planta nova, desenhada por código.

@@ -28,6 +28,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -35,6 +36,7 @@ import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.MaceItem;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
@@ -480,6 +482,73 @@ public class PortalGunGearGameTests {
 					check(helper, faller.hurtServer(level, level.damageSources().fall(), 4.0F), "a fall did not hurt without boots");
 				})
 				.thenSucceed();
+	}
+
+	/** With the boots on, a mace in the main hand keeps the fall distance, so it can smash; a sword in its place loses it. */
+	@GameTest
+	public void fallBootsKeepTheFallDistanceWithAMace(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.snapTo(helper.absoluteVec(new Vec3(3.5, 2.0, 3.5)));
+		player.setItemSlot(EquipmentSlot.FEET, new ItemStack(PortalGunGear.FALL_BOOTS));
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.MACE));
+		player.fallDistance = 10.0;
+		helper.startSequence()
+				.thenExecuteAfter(5, () -> {
+					check(helper, player.fallDistance > 1.5 && MaceItem.canSmashAttack(player), "with a mace: " + player.fallDistance);
+					player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_SWORD));
+				})
+				.thenExecuteAfter(2, () -> {
+					double left = player.fallDistance;
+					helper.getLevel().getServer().getPlayerList().remove(player);
+					check(helper, left == 0.0, "with a sword: " + left);
+				})
+				.thenSucceed();
+	}
+
+	/** With a mace in hand too, no landing hurts a wearer, on dripstone neither; the ender pearl's blow does, as in 1.2.5. */
+	@GameTest
+	public void fallBootsTakeNoFallDamageWithAMace(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.MACE));
+		player.setItemSlot(EquipmentSlot.FEET, new ItemStack(PortalGunGear.FALL_BOOTS));
+		float whole = player.getHealth();
+		player.causeFallDamage(20.0, 1.0F, level.damageSources().fall());
+		check(helper, player.getHealth() == whole, "a fall left " + player.getHealth());
+		player.causeFallDamage(20.0, 1.0F, level.damageSources().stalagmite());
+		check(helper, player.getHealth() == whole, "a fall on dripstone left " + player.getHealth());
+		check(helper, player.hurtServer(level, level.damageSources().enderPearl(), 5.0F) && player.getHealth() < whole, "the ender pearl did not hurt");
+		Player bare = helper.makeMockPlayer(GameType.SURVIVAL);
+		bare.causeFallDamage(20.0, 1.0F, level.damageSources().fall());
+		check(helper, bare.getHealth() < whole, "the same fall did not hurt without boots");
+		helper.succeed();
+	}
+
+	/** A falling player with a mace hits a cow for half as much again, and with the boots on for the plain damage. */
+	@GameTest
+	public void fallBootsStillBlockTheCriticalHit(GameTestHelper helper) {
+		check(helper, fallingHit(helper, ItemStack.EMPTY) == 6.0F, "no critical hit without boots");
+		float worn = fallingHit(helper, new ItemStack(PortalGunGear.FALL_BOOTS));
+		check(helper, worn == 4.0F, "with boots the hit took " + worn);
+		helper.succeed();
+	}
+
+	/** What a cow loses to a player of attack damage 4 with a mace who fell one block, too little for the smash. */
+	private static float fallingHit(GameTestHelper helper, ItemStack boots) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		player.snapTo(helper.absoluteVec(new Vec3(3.5, 3.0, 3.5)));
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.MACE));
+		player.setItemSlot(EquipmentSlot.FEET, boots);
+		player.getAttribute(Attributes.ATTACK_DAMAGE).setBaseValue(4.0);
+		// A mock player never ticks, so its cooldown would never end.
+		player.getAttribute(Attributes.ATTACK_SPEED).setBaseValue(1000.0);
+		player.setOnGround(false);
+		player.fallDistance = 1.0;
+		Cow cow = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(3, 2, 4));
+		player.attack(cow);
+		float lost = cow.getMaxHealth() - cow.getHealth();
+		cow.discard();
+		return lost;
 	}
 
 	/** A blow that armour counts against leaves the boots as new, where iron ones wear; they give 3 of armour and no toughness. */

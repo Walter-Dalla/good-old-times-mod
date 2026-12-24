@@ -1,5 +1,6 @@
 package com.goodoldtimes.core;
 
+import java.util.EnumMap;
 import java.util.IdentityHashMap;
 import java.util.Map;
 import java.util.function.Supplier;
@@ -47,14 +48,35 @@ public final class HandRefill {
 		}
 	}
 
-	/** Runs an action of the item in the main hand and refills the hand when the action ends the stack. */
+	/**
+	 * Runs an action of the item in the main hand and refills the hand when the action ends the stack.
+	 * A stack the action put on, armour for one, did not end.
+	 */
 	public static <T> T watching(ServerPlayer player, Supplier<T> action) {
 		ItemStack before = player.getMainHandItem().copy();
+		Map<EquipmentSlot, ItemStack> equipped = equipment(player);
 		T result = action.get();
-		if (!before.isEmpty() && player.getMainHandItem().isEmpty()) {
+		if (!before.isEmpty() && HandRefillRule.spent(player.getMainHandItem().isEmpty(), movedToEquipment(player, before, equipped))) {
 			ended(player, before);
 		}
 		return result;
+	}
+
+	/** A copy of what the player has in each equipment slot but the main hand. */
+	private static Map<EquipmentSlot, ItemStack> equipment(ServerPlayer player) {
+		Map<EquipmentSlot, ItemStack> equipped = new EnumMap<>(EquipmentSlot.class);
+		for (EquipmentSlot slot : EquipmentSlot.VALUES) {
+			if (slot != EquipmentSlot.MAINHAND) {
+				equipped.put(slot, player.getItemBySlot(slot).copy());
+			}
+		}
+		return equipped;
+	}
+
+	/** Whether a slot of {@code equipped}, the equipment before the action, now holds what {@code hand} was and did not then. */
+	private static boolean movedToEquipment(ServerPlayer player, ItemStack hand, Map<EquipmentSlot, ItemStack> equipped) {
+		return equipped.entrySet().stream().anyMatch(slot -> ItemStack.isSameItemSameComponents(hand, player.getItemBySlot(slot.getKey()))
+				&& !ItemStack.isSameItemSameComponents(hand, slot.getValue()));
 	}
 
 	private static void ended(ServerPlayer player, ItemStack ended) {

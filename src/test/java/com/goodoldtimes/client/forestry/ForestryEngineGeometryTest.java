@@ -3,8 +3,17 @@ package com.goodoldtimes.client.forestry;
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
+import java.io.IOException;
+import java.util.List;
+import java.util.Set;
+
+import com.goodoldtimes.client.core.SheetPixels;
+import com.goodoldtimes.client.forestry.ForestryEngineGeometry.Box;
 import com.goodoldtimes.client.forestry.ForestryEngineGeometry.Facing;
+import com.goodoldtimes.client.forestry.ForestryEngineGeometry.Part;
 import com.goodoldtimes.forestry.energy.HeatStage;
+import net.minecraft.client.resources.model.cuboid.CuboidFace;
+import net.minecraft.client.resources.model.cuboid.CuboidModelElement;
 import org.junit.jupiter.api.Test;
 
 /**
@@ -13,6 +22,8 @@ import org.junit.jupiter.api.Test;
  */
 class ForestryEngineGeometryTest {
 	private static final float EPSILON = 1e-5F;
+	/** The item's boxes are on whole pixels: this far, at most, from where the renderer draws them. */
+	private static final float WHOLE_PIXEL = 0.01F;
 
 	@Test
 	void strokeStepGoesOutAndBack() {
@@ -33,7 +44,7 @@ class ForestryEngineGeometryTest {
 		assertEquals(2, ForestryEngineGeometry.slices(ForestryEngineGeometry.step(0.0F)));
 		assertEquals(3, ForestryEngineGeometry.slices(ForestryEngineGeometry.step(0.25F)));
 		assertEquals(4, ForestryEngineGeometry.slices(ForestryEngineGeometry.step(0.5F)));
-		assertArrayEquals(new float[] {3, 9, 3, 13, 11, 13}, ForestryEngineGeometry.slice(2), EPSILON);
+		assertArrayEquals(new float[] {3, 9, 3, 13, 11, 13}, ForestryEngineGeometry.boxes(0.25F).get(4).corners(), EPSILON);
 	}
 
 	@Test
@@ -54,6 +65,32 @@ class ForestryEngineGeometryTest {
 		assertArrayEquals(new float[] {10, 0, 0, 16, 16, 16}, ForestryEngineGeometry.box(ForestryEngineGeometry.BOILER, Facing.WEST), EPSILON);
 		assertArrayEquals(new float[] {0, 0, 0, 16, 16, 6}, ForestryEngineGeometry.box(ForestryEngineGeometry.BOILER, Facing.SOUTH), EPSILON);
 		assertArrayEquals(new float[] {4, 0, 4, 12, 12, 12}, ForestryEngineGeometry.box(ForestryEngineGeometry.TRUNK, Facing.DOWN), EPSILON);
+	}
+
+	/** The faces' pixels are compared in {@link ForestryModelTest}. */
+	@Test
+	void theItemShowsTheStrokeAtAQuarter() throws IOException {
+		assertEquals(0.25F, ForestryEngineGeometry.ITEM_PROGRESS);
+		List<Box> boxes = ForestryEngineGeometry.boxes(ForestryEngineGeometry.ITEM_PROGRESS);
+		assertEquals(List.of(Part.BOILER, Part.PISTON, Part.SLICE, Part.SLICE, Part.SLICE, Part.TRUNK), boxes.stream().map(Box::part).toList());
+		assertArrayEquals(new float[] {2, 8.995F, 2, 14, 12.995F, 14}, boxes.get(1).corners(), EPSILON);
+		for (String engine : List.of("peat_fired_engine", "biogas_engine", "electrical_engine")) {
+			List<CuboidModelElement> elements = SheetPixels.elements(engine);
+			assertEquals(boxes.size(), elements.size(), engine);
+			for (int i = 0; i < boxes.size(); i++) {
+				CuboidModelElement element = elements.get(i);
+				String where = engine + " box " + i;
+				assertArrayEquals(boxes.get(i).corners(), new float[] {element.from().x(), element.from().y(), element.from().z(),
+						element.to().x(), element.to().y(), element.to().z()}, WHOLE_PIXEL, where);
+				String texture = switch (boxes.get(i).part()) {
+					case BOILER -> "#base";
+					case PISTON -> "#piston";
+					case SLICE -> "#extension";
+					case TRUNK -> "#trunk";
+				};
+				assertEquals(Set.of(texture), Set.copyOf(element.faces().values().stream().map(CuboidFace::texture).toList()), where);
+			}
+		}
 	}
 
 	@Test
