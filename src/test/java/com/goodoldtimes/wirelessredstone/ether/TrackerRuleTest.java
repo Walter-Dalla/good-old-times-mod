@@ -54,7 +54,7 @@ class TrackerRuleTest {
 		assertEquals(Hold.DROP, TrackerRule.hold(false, true, true, false), "a burning player too");
 		assertEquals(Hold.DROP, TrackerRule.hold(true, false, false, false));
 		assertEquals(Hold.DROP, TrackerRule.hold(false, true, false, true));
-		assertEquals(Hold.WAIT, TrackerRule.hold(true, true, true, false), "a player who dies, even burning, is waited for");
+		assertEquals(Hold.WAIT, TrackerRule.hold(true, true, true, false), "a player already gone is waited for; one that burned while alive had lost the tracker before");
 	}
 
 	@Test

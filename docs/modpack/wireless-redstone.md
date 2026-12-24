@@ -118,7 +118,7 @@ Regra `TrackerRule`, testada em `TrackerRuleTest`. As linhas são de `WA/EntityT
 - **Solto**, cai 0,05 a mais por tique e no chão perde 20% da velocidade horizontal (`:204-212`). Numa parede, a velocidade daquele eixo inverte sem perda, e ele se afasta 0,1 bloco (`:289-309`). Some quando o relógio passa de -6000 (`:68`): 6000 tiques depois de já poder grudar.
 - **Transmite sempre**, desde o primeiro tique: solto, grudado ou virado item (`:69-75`). Só se cala enquanto espera um jogador (`:142-145`, `:399-401`).
 - **Solta-se** quando o alvo pega fogo ou morre (`:147-149`), ou quando um pistão grudento recolhe a 2 blocos, em linha reta e virado para ele (`:151-161`, `:165-178`). Sai com velocidade sorteada de até meio bloco por tique em cada eixo e o relógio em 5 (`:180-193`).
-- **Jogador que morre** é exceção: o rastreador fica onde está, calado e com o relógio parado, e gruda de novo quando o jogador volta (`:142-145`, `:311-323`). Vale mesmo que o jogador tenha morrido queimado.
+- **Jogador que morre** é exceção: o rastreador fica onde está, calado e com o relógio parado, e gruda de novo quando o jogador volta (`:142-145`, `:311-323`). A espera vale para a morte sem fogo: um jogador em chamas perde o rastreador ainda vivo, pela regra acima, e então ele cai solto. Só quando o fogo e a morte chegam no mesmo tique ele espera.
 - **Fogo no próprio rastreador** apaga e o transforma em item, que pode ser recolhido, por 1200 tiques (`:97-107`, `:134-140`). Depois ele volta a grudar.
 - **Só** a lava, o vazio e o tempo solto o destroem (`:117-124`).
 
