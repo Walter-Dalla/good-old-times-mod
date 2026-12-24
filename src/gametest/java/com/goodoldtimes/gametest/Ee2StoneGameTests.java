@@ -105,6 +105,19 @@ public class Ee2StoneGameTests {
 		});
 	}
 
+	/** A game time further away than one cooldown was written in another world. */
+	@GameTest
+	public void aReadyTimeOfAnotherWorldDoesNotCount(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		helper.setBlock(FROM, Blocks.NETHERRACK);
+		ItemStack stone = stone(0);
+		stone.set(Ee2Stone.READY, helper.getLevel().getGameTime() + 1000);
+		useOn(helper, player, stone, FROM, Direction.UP);
+		leave(player);
+		helper.assertBlockPresent(Blocks.COBBLESTONE, FROM);
+		helper.succeed();
+	}
+
 	/** The inventory tick clears the cooldown, and neither that nor the charge bobs the hand or stops the digging. */
 	@GameTest(maxTicks = 40)
 	public void theCooldownEndsWithoutMovingTheHand(GameTestHelper helper) {
