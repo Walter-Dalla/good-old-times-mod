@@ -106,7 +106,7 @@ Os biomas da colmeia dos prados: `plains`, `sunflower_plains`, `windswept_hills`
 O original compara ids da 1.2.5; hoje:
 
 - **Folhas.** O bloco era um só, com a árvore no metadado: 0 carvalho, 1 pinheiro, 2 bétula, 3 selva. A floresta pede metadado menor que 3 (`WorldGenHiveForest.java:25-29`); a selva só olha o id (`WorldGenHiveJungle.java:19`). Hoje valem as de `#minecraft:leaves`: `oak_leaves`, `spruce_leaves`, `birch_leaves`, `jungle_leaves` (só para a colmeia da selva) e, das que não existiam, `acacia_leaves`, `dark_oak_leaves`, `pale_oak_leaves`, `azalea_leaves`, `flowering_azalea_leaves`, `mangrove_leaves`, `cherry_leaves`, `red_poplar_leaves`, `orange_poplar_leaves` e `yellow_poplar_leaves`, todas aceitas nas duas.
-- **Areia**, só o id: `#minecraft:sand`, que tem `sand`, `red_sand` (já foi um metadado da areia) e `suspicious_sand`. Com a areia vermelha, os ermos têm colmeia.
+- **Areia**, só o id: `#minecraft:sand`, que tem `sand`, a da 1.2.5, e `red_sand` e `suspicious_sand`, que não existiam nela e também são aceitas. Com a areia vermelha, os ermos têm colmeia.
 - **Grama**, na colmeia dos prados: só `grass_block`.
 - **Terra ou grama**, na colmeia da neve: `#minecraft:dirt` (`dirt`, `coarse_dirt`, `rooted_dirt`) e `#minecraft:grass_blocks` (`grass_block`, `podzol`, `mycelium`). O podzol é o chão das taigas antigas; o micélio não aparece em bioma frio.
 - **Neve:** a camada `minecraft:snow`, de qualquer altura. A que fica em cima da colmeia tem uma camada.
