@@ -215,3 +215,49 @@ Desenhado:
 Diferente do original: a névoa e o corte pela distância são os do jogo atual.
 
 Não desenhado: nada; a classe não tem outro efeito. O original não toca som.
+
+## Farejadores
+
+O Farejador Sem Fio e o Farejador Privado são itens de mão, de pilha 1 (`WA/ItemWirelessSniffer.java`, `WA/ItemPrivateSniffer.java`), que abrem uma tela com um quadrado para cada frequência. Receitas em `WR-CBE_Addons-Client_1.2.2/WirelessRedstoneAddons.java:66-84` e `:113-128`. O braço não balança ao usar.
+
+**O que o servidor manda** (`SnifferPayloads`, testado em `WirelessSnifferGameTests`). Ao abrir, o estado das 5000 frequências em 625 bytes, um bit para cada, da frequência 1 em diante (`WA/RedstoneEtherAddonManager.java:158-180`); depois, só cada mudança, na hora. Para quando a tela fecha e quando o jogador morre ou sai. Um jogador bloqueado recebe só o aviso do bloqueio, e quando ele acaba recebe o estado inteiro de novo; o bloqueio que começa com a tela aberta também é avisado.
+
+A tela é `SnifferScreen`, com as contas em `SnifferGeometry`, testada em `SnifferGeometryTest`. Linhas de `WA/GuiWirelessSniffer.java`.
+
+| Parte | Lugar | Tamanho | Linhas |
+|---|---|---|---|
+| fundo, `sniffer.png` | -128, -100 do centro da janela | 256 × 200 | `:16-17`, `:65-66`, `:75` |
+| botão "Próxima" | +40, +75 do centro | 50 × 20 | `:35` |
+| botão "Anterior" | -90, +75 do centro | 50 × 20 | `:36` |
+| título, o nome do item, centrado | y 10 do fundo | | `:82` |
+| quadrados, 40 colunas por 25 linhas | a partir de 8, 24 do fundo, um a cada 6 | 5 × 5, com o centro de 3 × 3 | `:83`, `:125-143` |
+| "primeira - última", centrado | y 181 do fundo | | `:84-85` |
+| dica, sobre o ponteiro | canto de baixo à esquerda no ponteiro | largura do texto + 3 × 12 | `:87-93` |
+
+- **Páginas.** 5, de 1000 frequências; depois da última vem a primeira, e antes da primeira a última (`:40-54`). A tela abre sempre na primeira.
+- **Brilho.** 64 enquanto a frequência está ligada, e na hora em que liga; desligada, o brilho é multiplicado por 0,9 a cada tique, sem a fração, e chega a 0 em 24 tiques (`:147-178`).
+- **Centro.** Da cor "desligada" para a "ligada", na proporção do brilho (`:105-109`).
+- **Borda.** A cor da frequência, quando ela tem uma, sem brilho; sem cor, da borda "desligada" para a "ligada" (`:111-119`).
+- **Jogador bloqueado.** Todos os quadrados ficam na cor de bloqueio, no centro e na borda.
+- **Dica.** O número e, quando há, o nome da frequência (`:100-103`). O vão entre dois quadrados conta como o quadrado anterior, e os 5 pixels antes da primeira coluna e da primeira linha contam como elas (`:56-60`).
+- **Fechar.** Escape volta ao jogo; a tecla do inventário não fecha. O jogo não para com a tela aberta (`:121-123`).
+
+Cores, da configuração do pacote (`original/config/WirelessRedstone.cfg`, `addon.sniffer.gui`), iguais aos padrões do código (`:180-194`):
+
+| Linha da configuração | Cor | Uso |
+|---|---|---|
+| `colour.on` | `ff0000` | centro, ligada |
+| `colour.off` | `700000` | centro, desligada |
+| `colour.jammed` | `707070` | centro, jogador bloqueado |
+| `border.on` | `ee0000` | borda, ligada |
+| `border.off` | `500000` | borda, desligada |
+| `border.jammed` | `505050` | borda, jogador bloqueado |
+| `colour.private.on`, `colour.private.off` | `40f000`, `40a000` | nunca vistas em um jogador; fora do código |
+| `border.private.on`, `border.private.off` | `20e000`, `209000` | nunca vistas em um jogador; fora do código |
+
+**Farejador Privado (decisão do dono, WA1: como no pacote).** As cores privadas do original são só das frequências que o jogador marcou como suas (`WA/GuiPrivateSniffer.java:47-83`), e o clique que marca exige uma frequência até o limite das compartilhadas (`:19-20`), que em um jogador é 0 (`WC/RedstoneEther.java:115-119`). Por isso a tela é a mesma do Farejador Sem Fio, nas mesmas cores, e clicar num quadrado não faz nada. Mudam o título e a dica, que mostra só o número, nunca o nome, e avisa quando o jogador está bloqueado (`:32-44`).
+
+Diferente do original:
+
+- Durante o bloqueio a tela não sabe o que muda. Uma frequência que desligou nesse tempo já aparece apagada quando ele acaba; no original ela podia ainda estar sumindo.
+- Usar o farejador de novo com a tela já aberta para o servidor não faz nada: com a conexão lenta, o botão segurado abriria uma segunda tela.
