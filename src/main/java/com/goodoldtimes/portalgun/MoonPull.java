@@ -24,9 +24,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ClipContext;
-import net.minecraft.world.level.EmptyBlockGetter;
 import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.GameMasterBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.level.storage.LevelData;
@@ -47,7 +45,7 @@ import net.minecraft.world.phys.shapes.CollisionContext;
  * that hold a block, so a portal makes at most 30 rays a tick; it looks for entities, a ray for each
  * one near, one tick in {@link MoonRule#ENTITY_SCAN_ODDS}.
  */
-final class MoonPull {
+public final class MoonPull {
 	/** One smoke in this many is a large one. */
 	private static final int LARGE_SMOKE_ODDS = 8;
 	/** The part of the way to the portal the smoke moves in a tick. */
@@ -153,7 +151,7 @@ final class MoonPull {
 				&& centre().distanceTo(Vec3.atLowerCornerOf(respawn.pos())) <= MoonRule.RESPAWN_GUARD;
 	}
 
-	/** Lets everything go, the pulled blocks falling from where they are. */
+	/** Lets everything still in the list go, the pulled blocks falling from where they are. */
 	void release() {
 		pulled.forEach(MoonPull::letGo);
 		pulled.clear();
@@ -221,17 +219,9 @@ final class MoonPull {
 		}
 	}
 
-	/**
-	 * Whether the pull lifts {@code state}. The original refuses air and bedrock only, so an end portal
-	 * frame flies like any block. Ours is the rest: the blocks for operators and those no player can
-	 * break, which 1.2.5 did not have or could not meet, stay too.
-	 */
-	static boolean pulls(BlockState state) {
-		if (state.is(Blocks.END_PORTAL_FRAME)) {
-			return true;
-		}
-		return !state.isAir() && !(state.getBlock() instanceof GameMasterBlock)
-				&& state.getDestroySpeed(EmptyBlockGetter.INSTANCE, BlockPos.ZERO) >= 0.0F;
+	/** Whether the pull lifts {@code state}: anything but air and bedrock, blocks no player can break too. */
+	public static boolean pulls(BlockState state) {
+		return !state.isAir() && !state.is(Blocks.BEDROCK);
 	}
 
 	/** A puff somewhere in the picked cell that drifts to the portal. */
@@ -288,7 +278,11 @@ final class MoonPull {
 				.getType() == HitResult.Type.MISS;
 	}
 
-	/** Gives what is pulled its speed for the tick, and lets go of what is gone, too far or the other cell's. */
+	/**
+	 * Gives what is pulled its speed for the tick, and drops from the list what is gone, too far or the
+	 * other cell's. A block that got too far is not let go: as in the original it stays pulled by nobody,
+	 * and flies on with its last speed until the pull finds it again or the world reloads.
+	 */
 	private void pull(ServerLevel level, @Nullable MoonPull other) {
 		Vec3 centre = centre();
 		for (int i = pulled.size() - 1; i >= 0; i--) {
@@ -297,10 +291,14 @@ final class MoonPull {
 				pulled.remove(i);
 				continue;
 			}
-			double distance = position(entity).distanceTo(centre);
-			if (entity.isRemoved() || entity.level() != level || distance > MoonRule.RADIUS) {
+			if (entity.isRemoved() || entity.level() != level) {
 				pulled.remove(i);
 				letGo(entity);
+				continue;
+			}
+			double distance = position(entity).distanceTo(centre);
+			if (distance > MoonRule.RADIUS) {
+				pulled.remove(i);
 				continue;
 			}
 			Vec3 speed = PortalTravel.movement(entity);

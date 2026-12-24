@@ -13,6 +13,8 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -23,6 +25,7 @@ import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.MaceItem;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.equipment.ArmorMaterials;
 import net.minecraft.world.item.equipment.ArmorType;
@@ -54,7 +57,9 @@ public final class PortalGunGear {
 	public static final ResourceKey<EquipmentAsset> FALL_BOOTS_ASSET = ResourceKey.create(EquipmentAssets.ROOT_ID, GoodOldTimes.id("fall_boots"));
 	/**
 	 * Boots that cancel every fall: the armour of the diamond ones, with no toughness (1.2.5 had
-	 * none), no durability and so no enchanting at the table.
+	 * none), no durability and so no enchanting at the table. The wearer's fall distance is cleared
+	 * each tick, save with a mace in the main hand, whose smash needs it; the critical hit of a falling
+	 * wearer is refused with any item ({@code FallBootsCriticalMixin}).
 	 */
 	public static final Item FALL_BOOTS = CoreItems.register("fall_boots", Item::new, new Item.Properties()
 			.stacksTo(1)
@@ -71,13 +76,21 @@ public final class PortalGunGear {
 	public static void register() {
 		CoreCreativeTab.add(CoreCreativeTab.Tab.PORTAL_GUN, PEDESTAL_ITEM, FALL_BOOT, FALL_BOOTS);
 		ServerTickEvents.END_SERVER_TICK.register(server -> server.getPlayerList().getPlayers().stream()
-				.filter(PortalGunGear::wearsFallBoots).forEach(Entity::resetFallDistance));
-		// A late server may read several moves of a falling player in one tick, the landing included.
+				.filter(player -> wearsFallBoots(player) && !(player.getMainHandItem().getItem() instanceof MaceItem))
+				.forEach(Entity::resetFallDistance));
+		// With a mace the distance is kept; without one, a late server may read several moves of a falling
+		// player in one tick, the landing included.
 		ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) ->
-				!(source.is(DamageTypes.FALL) && entity instanceof Player player && wearsFallBoots(player)));
+				!(isFall(source) && entity instanceof Player player && wearsFallBoots(player)));
 	}
 
-	private static boolean wearsFallBoots(Player player) {
+	/** Whether {@code source} is a landing. The game counts the ender pearl's blow as one too, but in 1.2.5 it hurt a wearer. */
+	private static boolean isFall(DamageSource source) {
+		return source.is(DamageTypeTags.IS_FALL) && !source.is(DamageTypes.ENDER_PEARL);
+	}
+
+	/** Whether {@code player} has the {@link #FALL_BOOTS} on. */
+	public static boolean wearsFallBoots(Player player) {
 		return player.getItemBySlot(EquipmentSlot.FEET).is(FALL_BOOTS);
 	}
 }

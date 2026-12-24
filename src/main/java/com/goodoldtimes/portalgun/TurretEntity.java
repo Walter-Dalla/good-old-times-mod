@@ -407,15 +407,19 @@ public class TurretEntity extends Mob {
 	}
 
 	/**
-	 * Takes as target the creature with the shortest way through a linked pair of wall portals, if that
-	 * is shorter than {@code direct}. Floor and ceiling portals are not looked through.
+	 * Takes as target the creature {@link TurretRule#throughPortals} chooses among those seen through the
+	 * linked pairs of wall portals, if it wins over the one at {@code direct}. Floor and ceiling portals are
+	 * not looked through. The portals come in the order of {@link #wallPortalsNear}, not in the original's,
+	 * which was the order they entered its list.
 	 *
 	 * <p>Cost: the portals come from {@link #wallPortalsNear}; the link and the two sights are asked only
 	 * of a portal in range. No chunk is loaded for it: a link whose exit chunk is not loaded is passed by.
 	 */
 	private void lookThroughPortals(ServerLevel level, double direct) {
 		Point feet = point(position());
-		double shortest = direct;
+		List<List<TurretRule.Beyond>> beyond = new ArrayList<>();
+		List<List<Entity>> creatures = new ArrayList<>();
+		List<Point> aims = new ArrayList<>();
 		for (BlockPos cell : wallPortalsNear(level)) {
 			PortalNetwork.Target link = PortalNetwork.of(level).linkOf(cell).orElse(null);
 			if (link == null || link.set() != PortalPlane.WALL || !level.hasChunkAt(link.cell())
@@ -432,17 +436,20 @@ public class TurretEntity extends Mob {
 			}
 			Opening out = new Opening(link.cell().getX(), link.cell().getY(), link.cell().getZ(), link.type());
 			Vec3 exit = vec(out.middle());
-			for (Entity entity : level.getEntities(this, new AABB(link.cell()).inflate(left), TurretEntity::isPreyThroughAPortal)) {
+			List<Entity> near = level.getEntities(this, new AABB(link.cell()).inflate(left), TurretEntity::isPreyThroughAPortal);
+			creatures.add(near);
+			aims.add(in.aim());
+			beyond.add(near.stream().map(entity -> {
 				Point place = point(entity.position());
-				double length = TurretRule.wayThrough(in, out, feet, place);
-				if (length < shortest && TurretRule.seenThrough(in, out, feet, getEyeY(), place, entity.getBoundingBox().maxY)
-						&& clearSight(exit, entity.getEyePosition())) {
-					shortest = length;
-					target = entity;
-					throughPortal = in.aim();
-				}
-			}
+				return new TurretRule.Beyond(TurretRule.wayThrough(in, out, feet, place),
+						TurretRule.seenThrough(in, out, feet, getEyeY(), place, entity.getBoundingBox().maxY)
+								&& clearSight(exit, entity.getEyePosition()));
+			}).toList());
 		}
+		TurretRule.throughPortals(beyond, direct).ifPresent(choice -> {
+			target = creatures.get(choice.portal()).get(choice.creature());
+			throughPortal = aims.get(choice.portal());
+		});
 	}
 
 	/**
