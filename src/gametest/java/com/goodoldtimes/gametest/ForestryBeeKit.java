@@ -85,7 +85,16 @@ final class ForestryBeeKit {
 
 	/** A new block entity with what the apiary saves, in the same surroundings. */
 	static ApiaryBlockEntity reloaded(GameTestHelper helper, ApiaryBlockEntity apiary, TestPlace place) {
-		CompoundTag tag = apiary.saveWithFullMetadata(helper.getLevel().registryAccess());
+		return loaded(helper, apiary, saved(helper, apiary), place);
+	}
+
+	/** What the apiary saves. */
+	static CompoundTag saved(GameTestHelper helper, ApiaryBlockEntity apiary) {
+		return apiary.saveWithFullMetadata(helper.getLevel().registryAccess());
+	}
+
+	/** A new block entity at the place of the apiary, loaded from {@code tag}. */
+	static ApiaryBlockEntity loaded(GameTestHelper helper, ApiaryBlockEntity apiary, CompoundTag tag, TestPlace place) {
 		BlockEntity loaded = BlockEntity.loadStatic(apiary.getBlockPos(), apiary.getBlockState(), tag, helper.getLevel().registryAccess());
 		if (!(loaded instanceof ApiaryBlockEntity same)) {
 			throw helper.assertionException(Component.literal("loaded " + loaded));

@@ -89,7 +89,7 @@ O servidor manda ao cliente só a cor e os efeitos, quando mudam. Nada do origin
 | `Offspring` | filhotes esperando, o último sai primeiro | `Offspring` |
 | `Status` | o erro, pelo nome; "sem flores" dura entre ciclos | não salvo pelo apiário |
 | `Biome` | id do bioma ao colocar o bloco | `BiomeId` |
-| `EffectTime` | contadores dos dois efeitos | não salvo |
+| `EffectTime` | oito números, quatro por efeito: tiques desde o último disparo, pavio, força da explosão e um zero; de outro tamanho, é cortado ou completado com zeros | não salvo |
 
 O `TotalTime` do original é sempre 100, e o `IsValidBiome`, sempre verdadeiro: os dois são constantes aqui. Ao recarregar o mundo, o apiário continua de onde parou, no meio do cruzamento, do ciclo ou da espera por espaço.
 

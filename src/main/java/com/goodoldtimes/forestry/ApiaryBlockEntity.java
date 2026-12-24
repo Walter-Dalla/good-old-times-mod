@@ -20,6 +20,7 @@ import com.goodoldtimes.forestry.apiculture.BeeRule;
 import com.goodoldtimes.forestry.apiculture.BreedingRule;
 import com.goodoldtimes.forestry.apiculture.ClimateRule.Humidity;
 import com.goodoldtimes.forestry.apiculture.ClimateRule.Temperature;
+import com.goodoldtimes.forestry.apiculture.EffectRule;
 import com.goodoldtimes.forestry.apiculture.Genome;
 import com.goodoldtimes.forestry.apiculture.Genome.Gene;
 import com.mojang.serialization.Codec;
@@ -37,7 +38,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.TagKey;
 import net.minecraft.util.RandomSource;
-import net.minecraft.util.Util;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
@@ -56,7 +56,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * <p>
  * Besides what every machine saves: {@code BreedingTime}, {@code Throttle} and {@code Offspring} (the
  * young without a slot, as items), named as in the original; {@code Status}; {@code Biome}, the one the
- * apiary was placed in; and {@code EffectTime}, the counters of the two effects, which the original lost.
+ * apiary was placed in; and {@code EffectTime}, the state of the two effects ({@link EffectRule#STATE} numbers), which the original lost.
  * The clients get in the update tag the bees they draw ({@link Swarm}).
  */
 public class ApiaryBlockEntity extends FactoryMachineBlockEntity {
@@ -94,7 +94,7 @@ public class ApiaryBlockEntity extends FactoryMachineBlockEntity {
 	};
 
 	private final ApiaryRule rule = new ApiaryRule(new Host());
-	private int[] effectTime = new int[2];
+	private int[] effectTime = new int[EffectRule.STATE];
 	/** The biome at the placement; null before the first tick. */
 	private @Nullable ResourceKey<Biome> biome;
 	/** The bees to draw: as they are on the server, as last synced on the client. */
@@ -256,23 +256,7 @@ public class ApiaryBlockEntity extends FactoryMachineBlockEntity {
 
 		@Override
 		public BreedingRule.Rolls rolls() {
-			RandomSource random = server().getRandom();
-			return new BreedingRule.Rolls() {
-				@Override
-				public boolean coin() {
-					return random.nextBoolean();
-				}
-
-				@Override
-				public int below(int bound) {
-					return random.nextInt(bound);
-				}
-
-				@Override
-				public void shuffle(List<?> list) {
-					Util.shuffle(list, random);
-				}
-			};
+			return BeeFlowers.rolls(server().getRandom());
 		}
 
 		@Override
@@ -422,7 +406,7 @@ public class ApiaryBlockEntity extends FactoryMachineBlockEntity {
 		}
 		rule.restore(input.getIntOr(BREEDING_TIME_TAG, 0), input.getIntOr(THROTTLE_TAG, 0), status(input.getStringOr(STATUS_TAG, "")), pending);
 		biome = input.read(BIOME_TAG, BIOME_CODEC).orElse(null);
-		effectTime = input.getIntArray(EFFECT_TIME_TAG).orElseGet(() -> new int[2]);
+		effectTime = Arrays.copyOf(input.getIntArray(EFFECT_TIME_TAG).orElseGet(() -> new int[0]), EffectRule.STATE);
 		// only in the update tag
 		swarm = input.getInt(SWARM_COLOUR_TAG)
 				.map(colour -> new Swarm(colour, input.read(SWARM_EFFECTS_TAG, Codec.STRING.listOf()).orElse(List.of()))).orElse(null);

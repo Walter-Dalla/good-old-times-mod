@@ -1,5 +1,6 @@
 package com.goodoldtimes.gametest;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -31,6 +32,7 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.Direction;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
@@ -409,5 +411,38 @@ public class ForestryApiaryGameTests {
 		ForestryBeeKit.ticks(helper, waiting, 1);
 		ForestryBeeKit.checkSlot(helper, waiting, 7, ForestryBees.PRINCESS, 1);
 		helper.succeed();
+	}
+
+	/**
+	 * A pure creeper queen runs her effect twice, each with numbers of its own, which are saved; a save with too few
+	 * or too many of them loads. No player is near, so no fuse is lit.
+	 */
+	@GameTest
+	public void effectsOfAPureCreeperQueenSurviveSaveAndLoad(GameTestHelper helper) {
+		ApiaryBlockEntity apiary = ForestryBeeKit.apiary(helper, ForestryBeeKit.MILD);
+		Genome creeper = ForestryBeeKit.with(ForestryBeeKit.hardy("forest"), Gene.EFFECT, "effect_creeper");
+		apiary.setItem(ApiaryRule.QUEEN_SLOT, ForestryBeeKit.queen(creeper, null, 20));
+		ForestryBeeKit.ticks(helper, apiary, 30);
+		checkEffects(helper, apiary, 10, 0, 0, 0, 10, 0, 0, 0);
+		ApiaryBlockEntity back = ForestryBeeKit.reloaded(helper, apiary, ForestryBeeKit.MILD);
+		checkEffects(helper, back, 10, 0, 0, 0, 10, 0, 0, 0);
+		ForestryBeeKit.ticks(helper, back, 15);
+		checkEffects(helper, back, 5, 0, 0, 0, 5, 0, 0, 0);
+
+		CompoundTag tag = ForestryBeeKit.saved(helper, apiary);
+		tag.putIntArray("EffectTime", new int[] {7, 0});
+		ApiaryBlockEntity shorter = ForestryBeeKit.loaded(helper, apiary, tag, ForestryBeeKit.MILD);
+		ForestryBeeKit.ticks(helper, shorter, 1);
+		checkEffects(helper, shorter, 8, 0, 0, 0, 1, 0, 0, 0);
+		// a lit fuse is kept too; this apiary never ticks
+		tag.putIntArray("EffectTime", new int[] {3, 2, 6, 0, 4, 1, 12, 0, 9, 9});
+		checkEffects(helper, ForestryBeeKit.loaded(helper, apiary, tag, ForestryBeeKit.MILD), 3, 2, 6, 0, 4, 1, 12, 0);
+		apiary.clearContent();
+		helper.succeed();
+	}
+
+	private static void checkEffects(GameTestHelper helper, ApiaryBlockEntity apiary, int... expected) {
+		int[] state = ForestryBeeKit.saved(helper, apiary).getIntArray("EffectTime").orElseThrow();
+		ForestryBeeKit.check(helper, Arrays.equals(state, expected), "effects " + Arrays.toString(state));
 	}
 }
