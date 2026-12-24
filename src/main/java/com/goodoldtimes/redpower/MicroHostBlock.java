@@ -1,5 +1,6 @@
 package com.goodoldtimes.redpower;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.BiConsumer;
 
@@ -28,9 +29,14 @@ import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
 
-/** The block that holds microblocks; everything about it comes from the parts in its {@link MicroHostBlockEntity}. */
+/**
+ * The block that holds microblocks; everything about it comes from the parts in its {@link MicroHostBlockEntity}.
+ * A kind of core extends it with a block of its own: see {@link HostCore}.
+ */
 public class MicroHostBlock extends BaseEntityBlock implements SpecialResistance {
 	private static final float EXPLOSION_DROP_CHANCE = 0.3F;
+	/** The game's: ticks to break, by hand, a block of hardness 1 that needs no tool. */
+	private static final float TICKS_BY_HARDNESS = 30.0F;
 
 	public MicroHostBlock(Properties properties) {
 		super(properties);
@@ -58,8 +64,8 @@ public class MicroHostBlock extends BaseEntityBlock implements SpecialResistance
 	}
 
 	/**
-	 * A block with no part, which only a command makes, leaves without a drop: a tick later, since a builder
-	 * sets the block first and loads its parts after, and a neighbour may answer in between.
+	 * A block with no part and no core, which only a command makes, leaves without a drop: a tick later, since a
+	 * builder sets the block first and loads what is in it after, and a neighbour may answer in between.
 	 */
 	@Override
 	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbour, @Nullable Orientation orientation,
@@ -67,6 +73,8 @@ public class MicroHostBlock extends BaseEntityBlock implements SpecialResistance
 		super.neighborChanged(state, level, pos, neighbour, orientation, movedByPiston);
 		if (isEmpty(level, pos)) {
 			level.scheduleTick(pos, this, 1);
+		} else if (!level.isClientSide() && level.getBlockEntity(pos) instanceof MicroHostBlockEntity host) {
+			host.neighbourChanged();
 		}
 	}
 
@@ -81,7 +89,7 @@ public class MicroHostBlock extends BaseEntityBlock implements SpecialResistance
 		return !(level.getBlockEntity(pos) instanceof MicroHostBlockEntity host) || host.isEmpty();
 	}
 
-	/** The time of the material's block, for the part the player looks at. */
+	/** The time of the material's block, or the one of the core, for the part the player looks at. */
 	@Override
 	protected float getDestroyProgress(BlockState state, Player player, BlockGetter level, BlockPos pos) {
 		if (!(level.getBlockEntity(pos) instanceof MicroHostBlockEntity host) || host.isEmpty()) {
@@ -91,24 +99,43 @@ public class MicroHostBlock extends BaseEntityBlock implements SpecialResistance
 		if (hit == null) {
 			return 0;
 		}
-		Block material = host.parts().get(hit.place()).block();
+		if (host.isCorePart(hit.place())) {
+			float time = host.core().destroyTime(hit.place());
+			return time < 0 ? 0 : player.getDestroySpeed(state) / time / TICKS_BY_HARDNESS;
+		}
+		Block material = materialAt(host, hit);
 		return material == null ? super.getDestroyProgress(state, player, level, pos)
 				: material.defaultBlockState().getDestroyProgress(player, level, pos);
 	}
 
-	/** Every part, one item each, for whatever breaks the whole block; a player's break never comes here. */
-	@Override
-	protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
-		return params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof MicroHostBlockEntity host
-				? host.parts().values().stream().map(part -> RedPowerMicro.stack(part.shape(), part.material(), 1)).toList() : List.of();
+	private static @Nullable Block materialAt(MicroHostBlockEntity host, MicroAim.Hit hit) {
+		MicroPart part = host.coverAt(hit.place());
+		return part == null ? null : part.block();
 	}
 
-	/** The resistance of the material that the way from {@code from} to the middle of the block meets first. */
+	/** Every part, one item each, and the core's, for whatever breaks the whole block; a player's break never comes here. */
+	@Override
+	protected List<ItemStack> getDrops(BlockState state, LootParams.Builder params) {
+		if (!(params.getOptionalParameter(LootContextParams.BLOCK_ENTITY) instanceof MicroHostBlockEntity host)) {
+			return List.of();
+		}
+		List<ItemStack> drops = new ArrayList<>();
+		host.parts().values().forEach(part -> drops.add(RedPowerMicro.stack(part.shape(), part.material(), 1)));
+		if (host.core() != null) {
+			drops.addAll(host.core().drops());
+		}
+		return drops;
+	}
+
+	/**
+	 * The resistance of the material that the way from {@code from} to the middle of the block meets first; the
+	 * block's own when that is the core.
+	 */
 	@Override
 	public float blastResistance(BlockGetter level, BlockPos pos, Vec3 from) {
 		if (level.getBlockEntity(pos) instanceof MicroHostBlockEntity host) {
 			MicroAim.Hit hit = host.aimed(from, Vec3.atCenterOf(pos));
-			Block material = hit == null ? null : host.parts().get(hit.place()).block();
+			Block material = hit == null ? null : materialAt(host, hit);
 			if (material != null) {
 				return material.getExplosionResistance();
 			}

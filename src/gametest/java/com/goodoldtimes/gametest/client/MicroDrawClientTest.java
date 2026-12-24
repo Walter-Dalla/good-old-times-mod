@@ -27,7 +27,10 @@ import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.client.redpower.MicroModels;
+import com.goodoldtimes.gametest.RedPowerHostKit;
+import com.goodoldtimes.redpower.HostCore;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
+import com.goodoldtimes.redpower.MicroHostSwap;
 import com.goodoldtimes.redpower.MicroPart;
 import com.goodoldtimes.redpower.RedPowerMicro;
 import com.goodoldtimes.redpower.micro.Micro;
@@ -284,6 +287,7 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 			shrinkOff(context, world, scene);
 			clearScene(world, scene);
 			mining(context, world);
+			coreMining(context, world);
 			item(context, world);
 			cost(context, world);
 		} finally {
@@ -532,6 +536,35 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 		Map<Integer, MicroPart> after = clientParts(context, block.pos);
 		report("mining.parts", "whole before " + whole + ", taken away by the client " + gone + ", after " + after);
 		report("mining", whole && gone && left.equals(after) ? "pass" : "fail");
+		world.getServer().runOnServer(server -> server.overworld().setBlock(block.pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL));
+		world.getServer().runCommand("gamemode spectator @a");
+	}
+
+	/**
+	 * Breaks a core that two covers share the block with: the client takes the whole block away, the server refuses and
+	 * swaps it, and the client must end with the block of covers and its two covers: {@code coreMining=pass}.
+	 */
+	private void coreMining(ClientGameTestContext context, TestSingleplayerContext world) {
+		Placed block = placed("coreMined", 0, "1 cover_1 red_wool", "4 cover_1 lime_wool");
+		world.getServer().runCommand("gamemode creative @a");
+		world.getServer().runOnServer(server -> {
+			place(server.overworld(), block.pos, block.parts);
+			if (!MicroHostSwap.place(server.overworld(), block.pos, RedPowerHostKit.FAKE, new RedPowerHostKit.FakeCore("client").jacketed())) {
+				throw new AssertionError("the core was refused");
+			}
+		});
+		Vec3 core = Vec3.atLowerCornerOf(block.pos).add(0.5, 0.5, 0.75);
+		lookFrom(context, world, core.add(0, 0, 2), core);
+		boolean whole = context.computeOnClient(client -> client.level.getBlockState(block.pos).is(RedPowerHostKit.FAKE)
+				&& client.level.getBlockEntity(block.pos) instanceof MicroHostBlockEntity host && host.isCorePart(HostCore.CENTRE))
+				&& block.parts.equals(clientParts(context, block.pos));
+		context.runOnClient(client -> client.gameMode.startDestroyBlock(block.pos, Direction.SOUTH));
+		boolean gone = clientParts(context, block.pos) == null;
+		context.waitTicks(10);
+		boolean swapped = context.computeOnClient(client -> client.level.getBlockState(block.pos).is(RedPowerMicro.BLOCK));
+		Map<Integer, MicroPart> after = clientParts(context, block.pos);
+		report("coreMining.parts", "whole before " + whole + ", taken away by the client " + gone + ", swapped " + swapped + ", after " + after);
+		report("coreMining", whole && gone && swapped && block.parts.equals(after) ? "pass" : "fail");
 		world.getServer().runOnServer(server -> server.overworld().setBlock(block.pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL));
 		world.getServer().runCommand("gamemode spectator @a");
 	}
