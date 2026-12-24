@@ -10,7 +10,8 @@
 		"HandEmptiedMixin",
 		"CreatureInteractMixin",
 		"ItemOnCreatureMixin",
-		"ItemEntityPickupMixin"
+		"ItemEntityPickupMixin",
+		"FallBootsCriticalMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

@@ -164,7 +164,7 @@ Dureza 0,7, som de metal, luz 7. Não conta como bloco opaco: o redstone não o 
 
 ## Botas de queda
 
-Botas com a proteção das de diamante (3 pontos de armadura) que nunca se gastam. Enquanto calçadas, a distância de queda do jogador é zerada a cada tique, e nenhuma queda machuca. Como na 1.2.5, zerar essa distância também tira o acerto crítico de quem cai com elas; hoje tira ainda a pancada da maça, arma que a 1.2.5 não tinha. São feitas juntando duas botas avulsas, que sozinhas não servem para nada (pilha de 2); o par também se separa de volta nas duas.
+Botas com a proteção das de diamante (3 pontos de armadura) que nunca se gastam. Enquanto calçadas, a distância de queda do jogador é zerada a cada tique, e nenhuma queda machuca, nem sobre espeleotema. A pérola do End continua machucando, como na 1.2.5. Zerar essa distância também tira o acerto crítico de quem cai com elas, como na 1.2.5. Diferença (dono, 2026-12-23): com uma maça na mão principal, arma que a 1.2.5 não tinha, a distância não é zerada e a pancada da maça funciona; o acerto crítico continua fora. São feitas juntando duas botas avulsas, que sozinhas não servem para nada (pilha de 2); o par também se separa de volta nas duas.
 
 ## Indicador de sinal
 
