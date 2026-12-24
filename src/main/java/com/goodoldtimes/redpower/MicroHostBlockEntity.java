@@ -22,6 +22,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -29,8 +30,10 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -42,7 +45,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * <p>The block of covers alone never has a core. A kind of core extends this class and makes its core in
  * {@link #newCore}: see {@link HostCore}.
  */
-public class MicroHostBlockEntity extends BlockEntity {
+public class MicroHostBlockEntity extends BlockEntity implements Rotatable {
 	private static final String PARTS = "parts";
 	private static final String PLACE = "place";
 	private static final String SHAPE = "shape";
@@ -234,6 +237,31 @@ public class MicroHostBlockEntity extends BlockEntity {
 		return boxes.get(part);
 	}
 
+	@Override
+	public int aimedPart(Player player, BlockHitResult hit) {
+		int part = clicked(hit.getDirection().get3DDataValue(), hit.getLocation().subtract(Vec3.atLowerCornerOf(worldPosition)));
+		return part < 0 ? NO_PART : part;
+	}
+
+	/** Covers do not turn. */
+	@Override
+	public int maxRotation(int part, boolean sneaking) {
+		return isCorePart(part) ? core.maxRotation(part, sneaking) : 0;
+	}
+
+	@Override
+	public int rotation(int part, boolean sneaking) {
+		return isCorePart(part) ? core.rotation(part, sneaking) : 0;
+	}
+
+	@Override
+	public void rotate(int part, boolean sneaking, int rotation) {
+		if (isCorePart(part)) {
+			core.rotate(part, sneaking, rotation);
+			coreChanged();
+		}
+	}
+
 	/** What stops entities: the covers, as {@link #aimShape} has them, and what the core says. */
 	public VoxelShape collisionShape() {
 		return collision;
@@ -272,6 +300,12 @@ public class MicroHostBlockEntity extends BlockEntity {
 	public void coreChanged() {
 		measure();
 		setChanged();
+		if (level != null && !level.isClientSide() && core != null) {
+			BlockState lit = MicroHostBlock.lit(getBlockState(), core);
+			if (lit != getBlockState()) {
+				level.setBlock(worldPosition, lit, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+			}
+		}
 		redraw();
 	}
 
@@ -339,6 +373,27 @@ public class MicroHostBlockEntity extends BlockEntity {
 		HostCore leaving = releaseCore();
 		if (leaving != null) {
 			leaving.removed();
+		}
+	}
+
+	/** It entered the level: from disk it has its core already, and one just placed gets it later, with another notice. */
+	void loadedInto() {
+		if (core != null) {
+			core.loaded();
+		}
+	}
+
+	/**
+	 * The event comes with an unload, with a break and with a swap. In the last two the core is no longer here, unless the
+	 * block was replaced by something that skips every notice of a break; then this is no unload either.
+	 */
+	void unloadedFrom(ServerLevel from) {
+		if (core == null || isRemoved()) {
+			return;
+		}
+		LevelChunk chunk = from.getChunkSource().getChunkNow(worldPosition.getX() >> 4, worldPosition.getZ() >> 4);
+		if (chunk == null || chunk.getBlockState(worldPosition).is(getBlockState().getBlock())) {
+			core.unloaded();
 		}
 	}
 
@@ -441,6 +496,10 @@ public class MicroHostBlockEntity extends BlockEntity {
 	@Override
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
+		boolean live = level != null && !level.isClientSide();
+		if (live && core != null) {
+			core.unloaded();
+		}
 		parts.clear();
 		for (ValueInput entry : input.childrenListOrEmpty(PARTS)) {
 			int place = entry.getIntOr(PLACE, -1);
@@ -458,6 +517,9 @@ public class MicroHostBlockEntity extends BlockEntity {
 		measure();
 		if (level != null && level.isClientSide()) {
 			redraw();
+		}
+		if (live && core != null) {
+			core.loaded();
 		}
 	}
 

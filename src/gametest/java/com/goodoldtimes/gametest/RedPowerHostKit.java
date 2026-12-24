@@ -18,6 +18,7 @@ import com.goodoldtimes.redpower.micro.Micro;
 import com.goodoldtimes.redpower.micro.MicroGeometry;
 import com.goodoldtimes.redpower.micro.MicroGeometry.Box;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 
 import net.minecraft.core.BlockPos;
@@ -26,17 +27,21 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -50,6 +55,9 @@ public final class RedPowerHostKit {
 	/** The kind of core under test. */
 	public static final MicroHostBlock FAKE = register("fake_core", FakeBlock::new);
 	private static final BlockEntityType<FakeHost> FAKE_HOST = type("fake_core", FakeHost::new, FAKE);
+	/** The planted fault: its core takes {@code setRemoved}, which an unload also calls, for a removal. */
+	static final MicroHostBlock WRONG = register("wrong_core", WrongBlock::new);
+	private static final BlockEntityType<WrongHost> WRONG_HOST = type("wrong_core", WrongHost::new, WRONG);
 
 	/** Remembers what the host it watches held at the first notice after {@link #watch}. */
 	static final Block WITNESS = register("host_witness", Witness::new);
@@ -81,12 +89,74 @@ public final class RedPowerHostKit {
 
 	static class FakeBlock extends MicroHostBlock {
 		FakeBlock(Properties properties) {
-			super(properties);
+			super(properties.lightLevel(state -> state.getValue(LIGHT)));
+			registerDefaultState(defaultBlockState().setValue(LIGHT, 0));
+		}
+
+		@Override
+		protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+			builder.add(LIGHT);
 		}
 
 		@Override
 		public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
 			return new FakeHost(pos, state);
+		}
+
+		@Override
+		public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
+			return coreTicker(level);
+		}
+	}
+
+	private static final class WrongBlock extends FakeBlock {
+		WrongBlock(Properties properties) {
+			super(properties);
+		}
+
+		@Override
+		public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+			return new WrongHost(pos, state);
+		}
+	}
+
+	private static final class WrongHost extends FakeHost {
+		WrongHost(BlockPos pos, BlockState state) {
+			super(WRONG_HOST, pos, state);
+		}
+
+		@Override
+		public void setRemoved() {
+			super.setRemoved();
+			if (core() != null) {
+				core().removed();
+			}
+		}
+	}
+
+	/** Two behaviours that a neighbour asks for one by one. */
+	interface FakeWire {
+		int strength(Direction side, int edge);
+	}
+
+	interface FakeTube {
+		boolean opensTo(Direction side);
+	}
+
+	/** Line 13, by compiling: a core that is a wire of two networks, one above and one below, and a tube. */
+	static final class TwoNetworksCore extends FakeCore implements FakeWire, FakeTube {
+		TwoNetworksCore(String name) {
+			super(name);
+		}
+
+		@Override
+		public int strength(Direction side, int edge) {
+			return edge == Direction.UP.get3DDataValue() ? 15 : 1;
+		}
+
+		@Override
+		public boolean opensTo(Direction side) {
+			return side.getAxis().isVertical();
 		}
 	}
 
@@ -109,6 +179,7 @@ public final class RedPowerHostKit {
 	public static class FakeCore implements HostCore {
 		private static final Micro.Shape THIN = new Micro.Shape(Micro.Family.COVER, 1);
 		private static final int NONE = -1;
+		static final int COUNT_TICKS = 2;
 
 		private String name;
 		private int wires;
@@ -118,6 +189,14 @@ public final class RedPowerHostKit {
 		private int support = NONE;
 		private @Nullable MicroHostBlockEntity host;
 		private int coverChanges;
+		private int rotation;
+		private int sneakingRotation;
+		private int uses;
+		private int usedPart = NONE;
+		private int count;
+		/** The time of the level at which it counts next; 0 for never. */
+		private long nextCount;
+		private boolean dark;
 
 		/** @param name by which {@link RedPowerHostKit#notices} knows it, also after a reload or a move */
 		public FakeCore(String name) {
@@ -143,6 +222,34 @@ public final class RedPowerHostKit {
 		FakeCore heldBy(int face) {
 			support = face;
 			return this;
+		}
+
+		/** Counts every {@link #COUNT_TICKS} ticks from a time of the level on. */
+		FakeCore countingFrom(long time) {
+			nextCount = time;
+			return this;
+		}
+
+		/** Its light goes out, as a gate's never does. */
+		void darken() {
+			dark = true;
+			host.coreChanged();
+		}
+
+		int count() {
+			return count;
+		}
+
+		long nextCount() {
+			return nextCount;
+		}
+
+		int uses() {
+			return uses;
+		}
+
+		int usedPart() {
+			return usedPart;
 		}
 
 		MicroHostBlockEntity host() {
@@ -215,12 +322,12 @@ public final class RedPowerHostKit {
 
 		@Override
 		public int light() {
-			return face == NONE ? 0 : 9;
+			return face == NONE || dark ? 0 : 9;
 		}
 
 		@Override
 		public Object renderData() {
-			return List.of(wires, jacket, face);
+			return List.of(wires, jacket, face, rotation);
 		}
 
 		@Override
@@ -269,6 +376,11 @@ public final class RedPowerHostKit {
 			output.putBoolean("jacket", jacket);
 			output.putInt("face", face);
 			output.putInt("support", support);
+			output.putInt("rotation", rotation);
+			output.putInt("sneakingRotation", sneakingRotation);
+			output.putInt("count", count);
+			output.putLong("nextCount", nextCount);
+			output.putBoolean("dark", dark);
 		}
 
 		@Override
@@ -278,45 +390,69 @@ public final class RedPowerHostKit {
 			jacket = input.getBooleanOr("jacket", false);
 			face = input.getIntOr("face", NONE);
 			support = input.getIntOr("support", NONE);
+			rotation = input.getIntOr("rotation", 0);
+			sneakingRotation = input.getIntOr("sneakingRotation", 0);
+			count = input.getIntOr("count", 0);
+			nextCount = input.getLongOr("nextCount", 0);
+			dark = input.getBooleanOr("dark", false);
 		}
 
 		@Override
+		public void tick() {
+			if (nextCount > 0 && host.getLevel().getGameTime() >= nextCount) {
+				count++;
+				nextCount += COUNT_TICKS;
+				host.setChanged();
+			}
+		}
+
+		/** To the east: 12 to who has no edge, 7 along the floor and 0 along another face; 5 of it goes through a block. */
+		@Override
 		public int weakPower(Direction side, int edge) {
-			return 0;
+			return side != Direction.EAST ? 0 : edge == ANY_EDGE ? 12 : edge == 0 ? 7 : 0;
 		}
 
 		@Override
 		public int strongPower(Direction side, int edge) {
-			return 0;
+			return side == Direction.EAST ? 5 : 0;
 		}
 
 		@Override
 		public boolean connectsRedstone(Direction side) {
-			return false;
+			return side == Direction.EAST;
 		}
 
 		@Override
 		public int connectClass(Direction side) {
-			return REDSTONE;
+			return side == Direction.EAST ? REDSTONE : side == Direction.WEST ? RIBBON : CABLE;
 		}
 
+		/** Only what lies on a face turns, and has two rotations to give. */
 		@Override
 		public int maxRotation(int part, boolean sneaking) {
-			return 0;
+			return part == CENTRE ? 0 : 3;
 		}
 
 		@Override
 		public int rotation(int part, boolean sneaking) {
-			return 0;
+			return sneaking ? sneakingRotation : rotation;
 		}
 
 		@Override
 		public void rotate(int part, boolean sneaking, int rotation) {
+			if (sneaking) {
+				sneakingRotation = rotation;
+			} else {
+				this.rotation = rotation;
+			}
 		}
 
+		/** The middle has no use. */
 		@Override
 		public boolean use(Player player, int part) {
-			return false;
+			usedPart = part;
+			uses++;
+			return part != CENTRE;
 		}
 
 		@Override
@@ -379,7 +515,28 @@ public final class RedPowerHostKit {
 
 	/** Places a fake core as the item of a real one does; false when it is refused. */
 	static boolean place(GameTestHelper helper, BlockPos pos, FakeCore core) {
-		return MicroHostSwap.place(helper.getLevel(), helper.absolutePos(pos), FAKE, core);
+		return place(helper, pos, FAKE, core);
+	}
+
+	static boolean place(GameTestHelper helper, BlockPos pos, MicroHostBlock block, FakeCore core) {
+		return MicroHostSwap.place(helper.getLevel(), helper.absolutePos(pos), block, core);
+	}
+
+	/** Takes the block entity away as when its chunk unloads, and loads another from what was saved. */
+	static void unloadAndLoad(GameTestHelper helper, BlockPos pos) {
+		ServerLevel level = helper.getLevel();
+		BlockPos at = helper.absolutePos(pos);
+		BlockEntity old = level.getBlockEntity(at);
+		ServerBlockEntityEvents.BLOCK_ENTITY_UNLOAD.invoker().onUnload(old, level);
+		CompoundTag saved = old.saveWithFullMetadata(level.registryAccess());
+		old.setRemoved();
+		level.setBlockEntity(BlockEntity.loadStatic(at, level.getBlockState(at), saved, level.registryAccess()));
+		helper.assertTrue(level.getBlockEntity(at) != old, "the block entity did not come back as another");
+	}
+
+	/** The fake core of a place. */
+	static FakeCore core(GameTestHelper helper, BlockPos pos) {
+		return (FakeCore) helper.getBlockEntity(pos, MicroHostBlockEntity.class).core();
 	}
 
 	static boolean isFake(GameTestHelper helper, BlockPos pos) {

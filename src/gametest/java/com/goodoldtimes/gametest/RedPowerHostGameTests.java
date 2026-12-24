@@ -1,5 +1,6 @@
 package com.goodoldtimes.gametest;
 
+import static com.goodoldtimes.gametest.RedPowerHostKit.core;
 import static com.goodoldtimes.gametest.RedPowerHostKit.isFake;
 import static com.goodoldtimes.gametest.RedPowerHostKit.notices;
 import static com.goodoldtimes.gametest.RedPowerHostKit.place;
@@ -17,19 +18,27 @@ import java.util.Map;
 import java.util.TreeMap;
 
 import com.goodoldtimes.gametest.RedPowerHostKit.FakeCore;
+import com.goodoldtimes.redpower.HostCore;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
+import com.goodoldtimes.redpower.MicroHostBlockEntity.Cover;
+import com.goodoldtimes.redpower.MicroHostBlockEntity.FaceState;
 import com.goodoldtimes.redpower.MicroPart;
+import com.goodoldtimes.redpower.RedPowerHandTools;
 import com.goodoldtimes.redpower.RedPowerMicro;
+import com.goodoldtimes.redpower.Rotatable;
 import com.goodoldtimes.redpower.micro.Micro;
 
+import net.fabricmc.fabric.api.event.player.PlayerPickItemEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -37,6 +46,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
@@ -49,6 +59,8 @@ public class RedPowerHostGameTests {
 	private static final int TOP = 1;
 	private static final int WEST = 4;
 	private static final int EAST = 5;
+	/** The edge of the north and the bottom. */
+	private static final int EDGE = 14;
 	private static final int COLUMN = 26;
 	private static final int ON_THE_FLOOR = 1 << BOTTOM;
 
@@ -349,6 +361,220 @@ public class RedPowerHostGameTests {
 		helper.assertValueEqual(RedPowerHostKit.FAKE.blastResistance(helper.getLevel(), pos, below), RedPowerHostKit.FAKE.getExplosionResistance(), "resistance from below");
 		helper.assertValueEqual(RedPowerHostKit.FAKE.blastResistance(helper.getLevel(), pos, below.add(0, 4, 0)),
 				Blocks.OBSIDIAN.getExplosionResistance(), "resistance from above");
+		helper.succeed();
+	}
+
+	// ---- the lines of the contract ----
+
+	@GameTest
+	public void line05AFaceIsFreeHollowOrClosed(GameTestHelper helper) {
+		MicroHostBlockEntity host = coveredCore(helper, new FakeCore("faces").wires(ON_THE_FLOOR));
+		helper.assertValueEqual(host.faceState(Direction.DOWN), new FaceState(Cover.NONE, 0), "the face of the wire");
+		helper.assertValueEqual(host.faceState(Direction.EAST), new FaceState(Cover.HOLLOW, 1), "the face with a hollow cover");
+		helper.assertValueEqual(host.faceState(Direction.WEST), new FaceState(Cover.FULL, 2), "the face with a panel");
+		helper.assertTrue(host.add(EDGE, part("strip_1", "stone")), "the strip of the scene was refused");
+		helper.assertValueEqual(host.faceState(Direction.NORTH), new FaceState(Cover.NONE, 0), "a face that only a strip touches");
+		helper.assertTrue(host.getRenderData() instanceof MicroHostBlockEntity.CoreRenderData drawn && drawn.closed() == (1 << TOP | 1 << WEST)
+				&& drawn.hollow() == 1 << EAST && drawn.free() == (1 << BOTTOM | 1 << 2 | 1 << 3), "the masks are of " + host.getRenderData());
+		helper.succeed();
+	}
+
+	@GameTest
+	public void line06OnlyAFullOpaqueCoverSupports(GameTestHelper helper) {
+		helper.setBlock(POS, RedPowerMicro.BLOCK);
+		MicroHostBlockEntity host = host(helper, POS);
+		helper.assertTrue(host.add(BOTTOM, part("cover_1", "stone")) && host.add(TOP, part("cover_1", "glass"))
+				&& host.add(EAST, part("hollow_1", "stone")) && host.add(WEST, part("cover_5", "dirt")), "the scene was refused");
+		helper.assertTrue(host.supports(Direction.DOWN) && host.supports(Direction.WEST), "a full cover does not support");
+		helper.assertFalse(host.supports(Direction.UP), "glass supports");
+		helper.assertFalse(host.supports(Direction.EAST), "a hollow cover supports");
+		helper.assertFalse(host.supports(Direction.NORTH), "a face with no cover supports");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void line07TheCoreReadsTheMaterialOfACover(GameTestHelper helper) {
+		coveredCore(helper, new FakeCore("reader").wires(ON_THE_FLOOR));
+		MicroHostBlockEntity host = core(helper, POS).host();
+		helper.assertValueEqual(host.materialAt(WEST).id(), "dirt", "material to the west");
+		helper.assertValueEqual(host.coverAt(WEST), COVERS.get(WEST), "cover to the west");
+		helper.assertTrue(host.materialAt(BOTTOM) == null && host.coverAt(BOTTOM) == null, "a cover where the wire is");
+		helper.succeed();
+	}
+
+	/** A wire on a face is aimed at and stops nobody; the jacketed one is a cube of 8/16. */
+	@GameTest
+	public void line08AimAndCollisionAreApart(GameTestHelper helper) {
+		placed(helper, new FakeCore("flat").wires(ON_THE_FLOOR));
+		MicroHostBlockEntity flat = host(helper, POS);
+		helper.assertValueEqual(flat.aimShape().bounds(), new AABB(0, 0, 0, 1, 0.125, 1), "what is aimed at of a flat wire");
+		helper.assertTrue(flat.collisionShape().isEmpty(), "a flat wire collides as " + flat.collisionShape());
+		BlockPos other = POS.east(2);
+		helper.assertTrue(place(helper, other, new FakeCore("cube").jacketed()), "the core of the scene was refused");
+		AABB cube = new AABB(0.25, 0.25, 0.25, 0.75, 0.75, 0.75);
+		helper.assertValueEqual(host(helper, other).aimShape().bounds(), cube, "what is aimed at of a jacketed wire");
+		helper.assertValueEqual(helper.getBlockState(other).getCollisionShape(helper.getLevel(), helper.absolutePos(other)).bounds(), cube,
+				"collision of a jacketed wire");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void line09TheClickTheTimeAndTheItemAreOfThePart(GameTestHelper helper) {
+		FakeCore core = new FakeCore("parts").wires(ON_THE_FLOOR).jacketed();
+		placed(helper, core);
+		ServerPlayer player = player(helper, GameType.SURVIVAL);
+		RedPowerMicroKit.click(helper, player, POS, Direction.NORTH, new Vec3(0.5, 0.05, 0));
+		helper.assertTrue(core.uses() == 1 && core.usedPart() == BOTTOM, "the click went to " + core.usedPart());
+		RedPowerMicroKit.click(helper, player, POS, Direction.NORTH, new Vec3(0.5, 0.5, 0.25));
+		helper.assertTrue(core.uses() == 2 && core.usedPart() == HostCore.CENTRE, "the click went to " + core.usedPart());
+
+		look(helper, player, 0.5, 0.05);
+		float wire = progress(helper, player);
+		look(helper, player, 0.5, 0.5);
+		helper.assertTrue(wire > 0 && wire == progress(helper, player) * 2, "the middle, twice as hard, takes " + progress(helper, player) + " beside " + wire);
+		ItemStack picked = PlayerPickItemEvents.BLOCK.invoker().onPickItemFromBlock(player, helper.absolutePos(POS), helper.getBlockState(POS), false);
+		helper.assertTrue(picked != null && picked.is(Items.BLAZE_ROD), "picked " + picked);
+		player.gameMode.destroyBlock(helper.absolutePos(POS));
+		assertDropped(helper, new ItemStack(Items.BLAZE_ROD));
+		helper.assertTrue(core.wires() == ON_THE_FLOOR && !core.jacket(), "another part left");
+		helper.succeed();
+	}
+
+	private static float progress(GameTestHelper helper, ServerPlayer player) {
+		return helper.getBlockState(POS).getDestroyProgress(player, helper.getLevel(), helper.absolutePos(POS));
+	}
+
+	@GameTest
+	public void line10TheScrewdriverTurnsThePartAimedAt(GameTestHelper helper) {
+		FakeCore core = new FakeCore("turned").onFace(BOTTOM);
+		placed(helper, core);
+		helper.assertTrue(host(helper, POS).add(TOP, part("cover_1", "stone")), "the cover of the scene was refused");
+		Object drawn = host(helper, POS).getRenderData();
+		ServerPlayer player = player(helper, GameType.SURVIVAL);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RedPowerHandTools.SCREWDRIVER));
+		Vec3 onTheCore = new Vec3(0.5, 0.05, 0);
+		RedPowerMicroKit.click(helper, player, POS, Direction.NORTH, onTheCore);
+		helper.assertTrue(core.rotation(BOTTOM, false) == 1 && core.rotation(BOTTOM, true) == 0, "it turned to " + core.rotation(BOTTOM, false));
+		helper.assertTrue(host(helper, POS).getRenderData() != drawn, "what is drawn is of before the turn");
+		player.setShiftKeyDown(true);
+		RedPowerMicroKit.click(helper, player, POS, Direction.NORTH, onTheCore);
+		helper.assertTrue(core.rotation(BOTTOM, false) == 1 && core.rotation(BOTTOM, true) == 1, "sneaking turned to " + core.rotation(BOTTOM, true));
+		player.setShiftKeyDown(false);
+		RedPowerMicroKit.click(helper, player, POS, Direction.NORTH, new Vec3(0.5, 0.95, 0));
+		BlockHitResult nowhere = new BlockHitResult(Vec3.atLowerCornerOf(helper.absolutePos(POS)).add(0.5, 0.5, 0), Direction.NORTH, helper.absolutePos(POS), false);
+		helper.assertValueEqual(host(helper, POS).aimedPart(player, nowhere), Rotatable.NO_PART, "part between the core and the cover");
+		player.gameMode.useItemOn(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND, nowhere);
+		helper.assertValueEqual(core.rotation(BOTTOM, false), 1, "rotation after clicks on the cover and on nothing");
+		helper.assertValueEqual(player.getMainHandItem().getDamageValue(), 2, "wear of the screwdriver");
+		helper.succeed();
+	}
+
+	/** The game asks a side, with no edge; the direction it gives goes from who asks to the block. */
+	@GameTest
+	public void line11RedstoneIsAskedBySideAndByEdge(GameTestHelper helper) {
+		FakeCore core = new FakeCore("powered").wires(ON_THE_FLOOR);
+		placed(helper, core);
+		ServerLevel level = helper.getLevel();
+		BlockPos pos = helper.absolutePos(POS);
+		for (Direction side : Direction.values()) {
+			boolean on = side == Direction.EAST;
+			helper.assertValueEqual(level.getSignal(pos, side.getOpposite()), on ? 12 : 0, "weak signal out of the side " + side);
+			helper.assertValueEqual(level.getDirectSignal(pos, side.getOpposite()), on ? 5 : 0, "strong signal out of the side " + side);
+			helper.assertValueEqual(helper.getBlockState(POS).shouldRedstoneWireConnectTo(level, pos, side.getOpposite()), on, "dust beside the side " + side);
+		}
+		helper.assertFalse(helper.getBlockState(POS).shouldRedstoneWireConnectTo(level, pos, null), "dust connects from above");
+		helper.assertTrue(core.weakPower(Direction.EAST, BOTTOM) == 7 && core.weakPower(Direction.EAST, TOP) == 0, "the edges answer alike");
+		helper.setBlock(POS.below(3), RedPowerMicro.BLOCK);
+		helper.assertFalse(helper.getBlockState(POS.below(3)).isSignalSource(), "the block of covers alone is a source of redstone");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void line12TheClassOfConnectionIsBySide(GameTestHelper helper) {
+		placed(helper, new FakeCore("classes").wires(ON_THE_FLOOR));
+		HostCore core = host(helper, POS).core();
+		helper.assertValueEqual(List.of(core.connectClass(Direction.EAST), core.connectClass(Direction.UP), core.connectClass(Direction.WEST)),
+				List.of(0, 18, 66), "classes of connection");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void line14TheCoreHearsOfTheCoversAndMayTellAround(GameTestHelper helper) {
+		FakeCore core = new FakeCore("told").wires(ON_THE_FLOOR);
+		placed(helper, core);
+		MicroHostBlockEntity host = host(helper, POS);
+		helper.assertTrue(host.add(TOP, part("cover_1", "stone")) && core.coverChanges() == 1, "not told of a new cover");
+		helper.assertTrue(host.remove(TOP) != null && core.coverChanges() == 2, "not told of a cover that left");
+
+		List<BlockPos> near = List.of(POS.offset(1, 1, 1), POS.offset(0, 0, 3), POS.offset(-2, 0, 1));
+		BlockPos far = POS.offset(2, 1, 1);
+		near.forEach(pos -> helper.setBlock(pos, RedPowerMicroKit.LISTENER));
+		helper.setBlock(far, RedPowerMicroKit.LISTENER);
+		near.forEach(pos -> RedPowerMicroKit.heard(helper, pos));
+		RedPowerMicroKit.heard(helper, far);
+		host.notifyAround();
+		near.forEach(pos -> helper.assertTrue(RedPowerMicroKit.heard(helper, pos), "a block 3 steps away heard nothing: " + pos));
+		helper.assertFalse(RedPowerMicroKit.heard(helper, far), "a block 4 steps away heard");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void line15UnloadIsNotRemoval(GameTestHelper helper) {
+		coveredCore(helper, new FakeCore("unloaded").wires(ON_THE_FLOOR));
+		RedPowerHostKit.unloadAndLoad(helper, POS);
+		helper.assertValueEqual(notices("unloaded"), List.of("placed", "unloaded", "loaded"), "notices of an unload and a load");
+		helper.assertValueEqual(host(helper, POS).parts(), COVERS, "covers after the load");
+		breakTheFloorWire(helper, GameType.CREATIVE);
+		helper.assertValueEqual(notices("unloaded"), List.of("placed", "unloaded", "loaded", "removed"), "notices after a break");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void line15AFakeThatLeavesOnSetRemovedIsCaught(GameTestHelper helper) {
+		helper.assertTrue(place(helper, POS, RedPowerHostKit.WRONG, new FakeCore("wrong").wires(ON_THE_FLOOR)), "the core of the scene was refused");
+		RedPowerHostKit.unloadAndLoad(helper, POS);
+		helper.assertTrue(notices("wrong").contains("removed"), "the unload of this test does not call setRemoved: " + notices("wrong"));
+		helper.succeed();
+	}
+
+	/** As {@code /data merge} does: what it was leaves, and what it is now enters. */
+	@GameTest
+	public void line15DataWrittenInPlaceIsALoad(GameTestHelper helper) {
+		placed(helper, new FakeCore("written").wires(ON_THE_FLOOR));
+		MicroHostBlockEntity host = host(helper, POS);
+		load(helper, host, host.saveCustomOnly(helper.getLevel().registryAccess()));
+		helper.assertValueEqual(notices("written"), List.of("placed", "unloaded", "loaded"), "notices");
+		helper.succeed();
+	}
+
+	/** The next tick's time is saved, so a core goes on where it was. */
+	@GameTest(maxTicks = 40)
+	public void line16TheCoreTicksIsSavedAndReachesTheClient(GameTestHelper helper) {
+		placed(helper, new FakeCore("counter").wires(ON_THE_FLOOR).countingFrom(helper.getLevel().getGameTime() + 1));
+		helper.startSequence().thenExecuteAfter(6, () -> {
+			FakeCore before = core(helper, POS);
+			int count = before.count();
+			long next = before.nextCount();
+			helper.assertTrue(count > 1, "it counted " + count);
+			CompoundTag sent = host(helper, POS).getUpdateTag(helper.getLevel().registryAccess());
+			helper.assertValueEqual(sent.getCompoundOrEmpty("core").getIntOr("count", -1), count, "count sent to the client");
+			RedPowerHostKit.unloadAndLoad(helper, POS);
+			FakeCore after = core(helper, POS);
+			helper.assertTrue(after != before && after.count() == count && after.nextCount() == next, "it came back with " + after.count());
+		}).thenExecuteAfter(6, () -> helper.assertTrue(core(helper, POS).count() > 3, "it stopped at " + core(helper, POS).count())).thenSucceed();
+	}
+
+	@GameTest
+	public void line19TheLightIsTheCores(GameTestHelper helper) {
+		placed(helper, new FakeCore("lit").onFace(BOTTOM));
+		helper.assertValueEqual(helper.getBlockState(POS).getLightEmission(), 9, "light of a face part");
+		core(helper, POS).darken();
+		helper.assertValueEqual(helper.getBlockState(POS).getLightEmission(), 0, "light after it went out");
+		helper.assertTrue(host(helper, POS).core() != null, "the core left with its light");
+		helper.setBlock(POS, Blocks.AIR);
+		coveredCore(helper, new FakeCore("unlit").wires(ON_THE_FLOOR));
+		helper.assertValueEqual(helper.getBlockState(POS).getLightEmission(), 0, "light of a wire");
+		helper.assertValueEqual(RedPowerMicro.BLOCK.defaultBlockState().getLightEmission(), 0, "light of the block of covers alone");
 		helper.succeed();
 	}
 }

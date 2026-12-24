@@ -10,8 +10,10 @@ import com.goodoldtimes.redpower.micro.MicroAim;
 import com.goodoldtimes.wirelessredstone.BoltServer.SpecialResistance;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.RandomSource;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.BlockGetter;
@@ -20,10 +22,13 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.IntegerProperty;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.level.storage.loot.LootParams;
 import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
@@ -34,6 +39,12 @@ import net.minecraft.world.phys.shapes.VoxelShape;
  * A kind of core extends it with a block of its own: see {@link HostCore}.
  */
 public class MicroHostBlock extends BaseEntityBlock implements SpecialResistance {
+	/**
+	 * The light of the core, for the block of a kind whose light is not always the same: it adds this property to its
+	 * states and gives {@code lightLevel(state -> state.getValue(LIGHT))} in its properties. The host keeps it right.
+	 */
+	public static final IntegerProperty LIGHT = IntegerProperty.create("light", 0, 15);
+
 	private static final float EXPLOSION_DROP_CHANCE = 0.3F;
 	/** The game's: ticks to break, by hand, a block of hardness 1 that needs no tool. */
 	private static final float TICKS_BY_HARDNESS = 30.0F;
@@ -45,6 +56,61 @@ public class MicroHostBlock extends BaseEntityBlock implements SpecialResistance
 	@Override
 	public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
 		return new MicroHostBlockEntity(pos, state);
+	}
+
+	/** The state with the light of a core; the same state in a block that has no {@link #LIGHT}. */
+	static BlockState lit(BlockState state, HostCore core) {
+		return state.hasProperty(LIGHT) ? state.setValue(LIGHT, core.light()) : state;
+	}
+
+	/** What the block of a kind that ticks gives as its ticker: {@link HostCore#tick}, on the server alone. */
+	protected static <T extends BlockEntity> @Nullable BlockEntityTicker<T> coreTicker(Level level) {
+		return level.isClientSide() ? null : (at, pos, state, blockEntity) -> {
+			if (blockEntity instanceof MicroHostBlockEntity host && host.core() != null) {
+				host.core().tick();
+			}
+		};
+	}
+
+	private static @Nullable HostCore core(BlockGetter level, BlockPos pos) {
+		return level.getBlockEntity(pos) instanceof MicroHostBlockEntity host ? host.core() : null;
+	}
+
+	/** Any block of a core may give a signal; its core says when. */
+	@Override
+	protected boolean isSignalSource(BlockState state) {
+		return this != RedPowerMicro.BLOCK;
+	}
+
+	/** The game's direction goes from who asks to this block, so the side asked is the opposite. */
+	@Override
+	protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+		HostCore core = core(level, pos);
+		return core == null ? 0 : core.weakPower(direction.getOpposite(), HostCore.ANY_EDGE);
+	}
+
+	@Override
+	protected int getDirectSignal(BlockState state, BlockGetter level, BlockPos pos, Direction direction) {
+		HostCore core = core(level, pos);
+		return core == null ? 0 : core.strongPower(direction.getOpposite(), HostCore.ANY_EDGE);
+	}
+
+	/** @param direction from the dust to this block; null from above or below, where the game's dust turns to nothing */
+	@Override
+	protected boolean shouldRedstoneWireConnectTo(BlockState state, BlockGetter level, BlockPos pos, @Nullable Direction direction) {
+		HostCore core = direction == null ? null : core(level, pos);
+		return core != null && core.connectsRedstone(direction.getOpposite());
+	}
+
+	@Override
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+		if (level.getBlockEntity(pos) instanceof MicroHostBlockEntity host) {
+			int part = host.aimedPart(player, hit);
+			if (host.isCorePart(part) && host.core().use(player, part)) {
+				return InteractionResult.SUCCESS;
+			}
+		}
+		return super.useWithoutItem(state, level, pos, player, hit);
 	}
 
 	@Override

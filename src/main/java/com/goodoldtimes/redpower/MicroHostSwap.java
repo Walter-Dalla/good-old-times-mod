@@ -48,7 +48,7 @@ public final class MicroHostSwap {
 		}
 		SortedMap<Integer, MicroPart> covers = level.getBlockEntity(pos) instanceof MicroHostBlockEntity host
 				? new TreeMap<>(host.parts()) : Collections.emptySortedMap();
-		MicroHostBlockEntity entered = set(level, pos, block.defaultBlockState());
+		MicroHostBlockEntity entered = set(level, pos, MicroHostBlock.lit(block.defaultBlockState(), core));
 		if (entered == null) {
 			return false;
 		}

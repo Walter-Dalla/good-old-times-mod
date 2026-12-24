@@ -193,6 +193,39 @@ public class RedPowerScrewdriverGameTests {
 		check(helper, head.is(Blocks.PISTON_HEAD) && head.getValue(PistonHeadBlock.FACING) == Direction.UP, "the head is " + head);
 	}
 
+	/** Sneaking only changes which rotation of a part turns: a block of the game turns the same. */
+	@GameTest
+	public void aSneakingPlayerStillTurnsAGameBlock(GameTestHelper helper) {
+		helper.setBlock(TARGET, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.NORTH));
+		withPlayer(helper, player -> {
+			player.setShiftKeyDown(true);
+			use(helper, player);
+			Direction facing = helper.getBlockState(TARGET).getValue(DispenserBlock.FACING);
+			check(helper, facing == Direction.WEST, "it faces " + facing);
+			assertWear(helper, player, 1);
+		});
+		helper.succeed();
+	}
+
+	/** In adventure mode the tool may change no block: neither the game's nor a part turns, and nothing is spent. */
+	@GameTest
+	public void anAdventurePlayerTurnsNothing(GameTestHelper helper) {
+		withPlayer(helper, player -> {
+			player.gameMode.changeGameModeForPlayer(GameType.ADVENTURE);
+			helper.setBlock(TARGET, Blocks.DISPENSER.defaultBlockState().setValue(DispenserBlock.FACING, Direction.NORTH));
+			check(helper, !player.mayUseItemAt(helper.absolutePos(TARGET), Direction.UP, player.getMainHandItem()), "the player of the test may build");
+			use(helper, player);
+			player.closeContainer();
+			Direction facing = helper.getBlockState(TARGET).getValue(DispenserBlock.FACING);
+			check(helper, facing == Direction.NORTH, "the dispenser faces " + facing);
+			Turntable table = turntable(helper);
+			use(helper, player);
+			check(helper, table.plain == 0, "the part turned to " + table.plain);
+			assertWear(helper, player, 0);
+		});
+		helper.succeed();
+	}
+
 	/** The dropper did not exist in 1.2.5: the click opens it as any item's would. */
 	@GameTest
 	public void otherBlocksKeepTheirOwnUse(GameTestHelper helper) {

@@ -21,8 +21,8 @@ import net.minecraft.world.level.storage.ValueOutput;
  * here is edited. Its item places it with {@link MicroHostSwap#place}.
  *
  * <p><b>Who owns what.</b> A core belongs to one block entity, given to {@link #attach} before any other hook
- * but {@link #entersCoveredBlock}, {@link #occupied}, {@link #wires}, {@link #jacket}, {@link #acceptsCover} and
- * {@link #collisionBoxes}, which are also asked of a core not placed yet. After a swap the covers live in another
+ * but {@link #entersCoveredBlock}, {@link #occupied}, {@link #wires}, {@link #jacket}, {@link #acceptsCover},
+ * {@link #collisionBoxes} and {@link #light}, which are also asked of a core not placed yet. After a swap the covers live in another
  * block entity, so a core keeps no part and reads them through its host each time. The host copies the maps and
  * lists it is given, and asks for them again only after {@link MicroHostBlockEntity#coreChanged}: a core that
  * changes its boxes, its light or its drawing calls it.
