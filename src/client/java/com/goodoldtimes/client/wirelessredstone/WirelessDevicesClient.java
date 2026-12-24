@@ -135,17 +135,18 @@ public final class WirelessDevicesClient {
 	}
 
 	/**
-	 * Whether the button that uses an item is down, or, in the frequency screen, the right button, which
-	 * does it there whatever the key bindings say. Asked of the device: the game lets go of its key mappings when a screen opens.
+	 * Whether the use is held, by {@link RemoteGesture#isHeld}. The buttons are asked of the device: the
+	 * game lets go of its key mappings when a screen opens.
 	 */
 	private static boolean isUseHeld(Minecraft client, View view) {
 		int buttons = SDLMouse.nSDL_GetMouseState(0L, 0L);
 		InputConstants.Key use = KeyMappingHelper.getBoundKeyOf(client.options.keyUse);
-		boolean isUseDown = switch (use.getType()) {
+		boolean isButtonDown = switch (use.getType()) {
 			case MOUSE -> isPressed(buttons, use.getValue());
 			case KEYBOARD -> !use.equals(InputConstants.UNKNOWN) && InputConstants.isKeyDown(use.getValue());
 		};
-		return isUseDown || view == View.FREQUENCY_SCREEN && isPressed(buttons, InputConstants.MOUSE_BUTTON_RIGHT);
+		return RemoteGesture.isHeld(view, client.options.toggleUse().get(), client.options.keyUse.isDown(), isButtonDown,
+				isPressed(buttons, InputConstants.MOUSE_BUTTON_RIGHT));
 	}
 
 	/** Buttons count from 1, and each is one bit of the state. */

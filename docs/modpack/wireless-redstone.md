@@ -226,7 +226,7 @@ Os dois aparelhos de mão que não são entidades: `RemoteItem` e `TriangulatorI
 
 - Transmite enquanto o botão de usar está apertado (`WA/RedstoneEtherAddonManager.java`, `processRemote`). No éter é um aparelho portátil com o UUID do jogador como chave.
 - Não é o "item em uso" do jogo: com ele ligado o jogador bate, minera, anda sem lentidão, e o botão apertado sobre uma alavanca a vira de novo a cada 4 tiques.
-- O servidor liga no clique e guarda quem está com o controle ligado. O cliente avisa uma vez, com `good-old-times:wireless_remote_release`, quando o botão sobe ou abre uma tela que não é a da frequência (`RemoteGesture`), e repete o aviso se o controle continuar aceso sem botão. As outras causas de desligar são do servidor.
+- O servidor liga no clique e guarda quem está com o controle ligado. O cliente avisa uma vez, com `good-old-times:wireless_remote_release`, quando o botão sobe ou abre uma tela que não é a da frequência (`RemoteGesture`), e repete o aviso se o controle continuar aceso sem botão. As outras causas de desligar são do servidor. Com a opção do jogo de alternar o uso, um clique liga e o seguinte desliga.
 - Não liga com frequência 0 (`WA/ItemWirelessRemote.java`) nem com o jogador bloqueado. Desliga ao soltar, trocar de espaço, abrir qualquer tela que não a da frequência, ser bloqueado, morrer ou sair.
 - Ligado, a tecla de largar não faz nada (`onDroppedByPlayer`).
 - Num bloco cuja peça implementa `RemoteItem.FrequencyHolder`, o clique põe nela a frequência do controle e não liga nada. Em qualquer outro bloco, o controle liga e o bloco também é usado (`onItemUseFirst`).

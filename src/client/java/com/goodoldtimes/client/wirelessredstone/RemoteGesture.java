@@ -21,6 +21,23 @@ record RemoteGesture(boolean isHeld, int ticksInScreen, int ticksSinceTold, bool
 	}
 
 	/**
+	 * Whether the button counts as down. In the frequency screen the right button does as well, whatever
+	 * the key bindings say. With the game's option to toggle the use, one press in the world holds it and
+	 * the next lets go, so there the game's own state answers, and not the button.
+	 *
+	 * @param isToggled whether that option is on
+	 * @param isUsing whether the game takes the use as held
+	 * @param isButtonDown whether the button bound to the use is physically down
+	 * @param isRightDown whether the right mouse button is
+	 */
+	static boolean isHeld(View view, boolean isToggled, boolean isUsing, boolean isButtonDown, boolean isRightDown) {
+		if (view == View.FREQUENCY_SCREEN) {
+			return isButtonDown || isRightDown;
+		}
+		return isToggled ? isUsing : isButtonDown;
+	}
+
+	/**
 	 * One tick. A release is told when the button goes up, or a screen that is not the frequency one
 	 * opens, with a remote in hand. It is also told of a remote that shows as on with nothing holding it:
 	 * a press shorter than a tick is never seen here, but the server got it.

@@ -74,6 +74,21 @@ class RemoteGestureTest {
 		assertEquals(RemoteGesture.TELL_AGAIN, ticks);
 	}
 
+	/** With the use toggled, the finger leaves the button and the remote stays on; the next press turns it off at once. */
+	@Test
+	void aToggledUseHoldsUntilTheNextPress() {
+		assertTrue(RemoteGesture.isHeld(View.WORLD, true, true, UP, UP), "let go after the first press");
+		assertFalse(RemoteGesture.isHeld(View.WORLD, true, false, DOWN, DOWN), "the second press");
+		assertFalse(RemoteGesture.isHeld(View.FREQUENCY_SCREEN, true, true, UP, UP), "the screen asks the button");
+	}
+
+	@Test
+	void theRightButtonHoldsOnlyInTheFrequencyScreen() {
+		assertTrue(RemoteGesture.isHeld(View.FREQUENCY_SCREEN, false, false, UP, DOWN));
+		assertFalse(RemoteGesture.isHeld(View.WORLD, false, true, UP, DOWN));
+		assertTrue(RemoteGesture.isHeld(View.WORLD, false, false, DOWN, UP));
+	}
+
 	@Test
 	void theClickThatOpenedTheScreenIsNoPress() {
 		assertFalse(RemoteGesture.IDLE.pressesInScreen(false, false));
