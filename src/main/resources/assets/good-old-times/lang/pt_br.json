@@ -1548,5 +1548,8 @@
 	"message.good-old-times.ee2.stone_mode.line": "Pedra Filosofal: modo linha",
 	"message.good-old-times.ee2.stone_mode.panel": "Pedra Filosofal: modo painel",
 	"message.good-old-times.ee2.klein_points": "Estrela de Klein: %s EMC",
-	"block.good-old-times.alchemical_chest": "Baú Alquímico"
+	"block.good-old-times.alchemical_chest": "Baú Alquímico",
+	"block.good-old-times.transmutation_tablet": "Mesa de Transmutação",
+	"item.good-old-times.portable_transmutation_tablet": "Mesa de Transmutação Portátil",
+	"item.good-old-times.alchemical_tome": "Tomo Alquímico"
 }
