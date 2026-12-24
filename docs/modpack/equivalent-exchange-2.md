@@ -2,6 +2,18 @@
 
 Especificação do valor de cada item, em palavras próprias, a partir do Equivalent Exchange 2 1.4.6.7 do modpack (`.reference/ftb-retro/decompiled-named/EE2ClientV1.4.6.7/`).
 
+A especificação tem cinco arquivos:
+
+| Arquivo | Assunto |
+|---|---|
+| este | a tabela de EMC |
+| [materiais](equivalent-exchange-2-materiais.md) | matérias, combustíveis, pós de covalência, estrelas de Klein e como um custo é pago |
+| [mesa](equivalent-exchange-2-mesa.md) | mesa de transmutação, mesa portátil e tomo |
+| [pedra](equivalent-exchange-2-pedra.md) | Pedra Filosofal: teclas, troca de blocos, projétil, bancada portátil e receitas |
+| [armazenamento](equivalent-exchange-2-armazenamento.md) | baú e bolsas alquímicos, os quatro itens que agem dentro deles e a bola de saque |
+
+O fator das máquinas (`mod_EE.props`) é 16, que também é o padrão e o máximo do original: não muda nada.
+
 ## O que é EMC
 
 EMC é um número inteiro que diz quanto vale um item. Tudo o que o Equivalent Exchange 2 troca passa por ele: um item só é aceito na troca se tiver valor, e só sai outro se o valor pago cobrir o dele. Um item sem entrada na tabela não tem valor: não entra nem sai.

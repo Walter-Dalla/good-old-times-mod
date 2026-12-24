@@ -140,6 +140,37 @@ Termos do projeto e o nome que cada um tem no código. A coluna "Código" usa os
 | captura | `PortalView` | Um redesenho da imagem de um portal; um quadro do jogo pode não ter nenhuma |
 | faísca | `SparkRule`, `PortalSparkParticle` | Partícula do tiro que acerta |
 
+## Equivalent Exchange 2
+
+| Negócio | Código | Evite / nota |
+|---|---|---|
+| EMC, valor | `EmcTable`, `data/good-old-times/ee2/emc.json` | O valor inteiro de um item. Não é a energia `EU` nem `MJ` |
+| sem valor | `no_emc.json` | Item que não entra nem sai em troca nenhuma; não é valor zero |
+| valor derivado | `derived` em `tools/tables/ee2-emc.json` | Matéria-prima sem valor no pacote: o custo da receita mais barata |
+| pagamento em essência, em reagente | `FuelPayer` | O custo de um poder, tirado das estrelas e dos combustíveis do inventário; uma fonte só paga o preço inteiro |
+| pó de covalência, conserto com pó | `CovalenceRepairRecipe` | Conserto na bancada; não é o reparo do talismã |
+| estrela de Klein | `KleinStarItem`, `KleinStarRule` | Bateria de EMC em seis tamanhos |
+| Pedra Filosofal | `philosophers_stone` (`PhilosophersStoneItem`) | "pedra" sozinha, só quando o assunto já é o EE2 |
+| modo cubo, linha, painel | `StoneAreaRule` | A forma da área que a pedra troca |
+| nível de carga | `ChargeRule`, `good-old-times:ee2_charge_goal` | De 0 ao máximo do item, pela tecla de carga. Não é a carga em EU do IC2 |
+| espera | `good-old-times:ee2_stone_ready` | O tempo em que a pedra não age de novo |
+| tecla do EE2 | `Ee2KeyItem`, `Ee2Power`, payload `ee2_key` | Carga, alternar, soltar e extra |
+| essência | `PhilosopherEssenceEntity` | O projétil da pedra, que troca criaturas |
+| bancada portátil | função extra da pedra | A grade de 3 por 3 sem bloco |
+| mesa de transmutação | `TransmutationTabletBlock`, `TransmutationMenu` | A versão de mão é a mesa portátil |
+| tomo | `alchemical_tome` | Na mesa, ensina todos os itens |
+| energia latente | `TransmutationState` | O EMC guardado por jogador na mesa, comum a todas as mesas |
+| trava | `TransmutationRule` | O tipo com que a mesa trabalha por vez: sem trava, combustível ou matéria |
+| alvo | `TransmutationRule` | O item posto no espaço do alvo; limita e dirige o que a mesa oferece, e nunca é gasto |
+| queima | `TransmutationRule` | Item destruído na mesa em troca do valor; também o ensina |
+| armazenamento alquímico | `AlchemicalStorageMenu`, `StorageEffects` | O que o baú e a bolsa têm em comum: 104 espaços e os efeitos |
+| baú alquímico, bolsa alquímica | `alchemical_chest`, `<cor>_alchemy_bag` (`AlchemyBagState`) | O conteúdo da bolsa é do jogador e da cor, não do item |
+| item em ação | `StorageAdapter` | Talismã, gema ou faixa ativos dentro de um armazenamento |
+| condensação | `CondenseRule` | A gema gasta itens e faz outro mais valioso |
+| EMC guardado | `STORED_EMC` (`Ee2Components`) | O que a gema já comeu e ainda não virou item |
+| atração | `AttractRule` | A faixa puxa itens do chão para o armazenamento |
+| bola de saque | `loot_ball` (`LootBallEntity`, `LootBallItem`) | "loot ball". Vários itens juntos numa entidade só |
+
 ## Minecraft 26.4
 
 | Negócio | Código | Evite / nota |

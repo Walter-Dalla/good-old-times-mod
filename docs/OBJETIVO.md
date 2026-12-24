@@ -26,7 +26,7 @@ As regras completas estão em `CLAUDE.md`.
 | Forestry 1.4.4.5-FTB | BuildCraft | feito (forestry-core, forestry-factory, forestry-cultivation, forestry-finish); conferência visual do dono em P-068, P-076, P-086 e P-105, fidelidade em P-067, P-077, P-087 e P-104 |
 | RedPower 2 pr5b2 (sete módulos) | base | parte 1 de 7 feita (redpower-world: World, Lighting e fornalha de liga); conferência visual do dono e decisões de fidelidade em P-073 e P-074 |
 | Wireless Redstone CBE 1.2.2 | RedPower 2 | a planejar |
-| Equivalent Exchange 2 1.4.6.7 | itens dos outros mods | a planejar |
+| Equivalent Exchange 2 1.4.6.7 | itens dos outros mods | parte 1 de 3 feita (ee2-transmutation: EMC, materiais, pós de covalência, estrelas de Klein, Pedra Filosofal, mesa de transmutação, baú e bolsas alquímicos); faltam as máquinas (P-040) e os itens de poder (P-041), na `ee2-finish`; decisões e conferência visual do dono em P-108 e P-109 |
 | EnderStorage 1.1.1 | base | recriado (storage-music); conferência visual do dono e escolhas de fidelidade em P-069 e P-070 |
 | Portal Gun | base | três partes feitas (portalgun-core, portalgun-devices, portalgun-view); a câmera da imagem que segue o jogador fica para P-094; conferência visual do dono em P-090 e P-097, decisões de fidelidade em P-089 |
 | MusicBox | base | recriado (storage-music); conferência visual do dono e escolhas de fidelidade em P-069 e P-070 |

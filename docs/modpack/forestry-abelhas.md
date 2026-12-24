@@ -90,7 +90,7 @@ A partir das colmeias e da abelha `steadfast` das masmorras, cruzando:
 
 **`vindictive`, `vengeful` e `avenging`** existem, mas nada as produz, nem no original. As cinco mutações que dariam a `vindictive` só são registradas quando uma conferência do ambiente falha (`SpeciesTemplates.java:480-485`), e ela nunca falha (`ClimateHelper.java:109`). As outras duas dependem dela.
 
-**`darkened`, `reddened` e `omega`** existem, mas as suas três mutações esperam os relés do Equivalent Exchange 2 (P-040). Estão em `BeeTables`, marcadas como não registradas, com o que vão pedir. Os blocos estão em `PluginEE.java:36-37`, os relés em `38-41` e as três mutações, com o custo de cada uma, em `52-61`, `62-71` e `72-83`. O bloco é conferido em `MutationReqRes.java:26-28`, o relé em `MutationEMC.java:35-64`, e o fator 80 está em `MutationEMC.java:53` e `57`:
+**`darkened`, `reddened` e `omega`** existem, mas as suas três mutações esperam os relés do Equivalent Exchange 2 (P-040). Os blocos que elas pedem já existem: `dark_matter_block` e `red_matter_block`. Estão em `BeeTables`, marcadas como não registradas, com o que vão pedir. Os blocos estão em `PluginEE.java:36-37`, os relés em `38-41` e as três mutações, com o custo de cada uma, em `52-61`, `62-71` e `72-83`. O bloco é conferido em `MutationReqRes.java:26-28`, o relé em `MutationEMC.java:35-64`, e o fator 80 está em `MutationEMC.java:53` e `57`:
 
 | Resultado | Pais | Bloco embaixo do apiário (`eeStone`) | Relé encostado num dos quatro lados | Carga que o relé precisa ter, e perde |
 |---|---|---|---|---|

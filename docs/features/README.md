@@ -17,4 +17,4 @@ Um arquivo por mod recriado que já tem código próprio; os demais ficam só no
 | — | MusicBox | musicbox, caixa de música, `MusicBoxBlock`, `MusicBoxRule`, `MusicBox` |
 | — | RedPower 2 (parte 1 de 7 feita) | redpower, fornalha de liga, lâmpada, mármore, vulcão, linho, foice, athame, blutricity, fio, microbloco |
 | — | Wireless Redstone (a planejar) | wireless redstone, redstone sem fio, transmissor, receptor |
-| — | Equivalent Exchange 2 (a planejar) | equivalent exchange, ee2, EMC, pedra filosofal |
+| [ee2.md](ee2.md) | Equivalent Exchange 2 (parte 1 de 3 feita) | equivalent exchange, ee2, EMC, pedra filosofal, mesa de transmutação, tomo, pó de covalência, estrela de Klein, matéria escura, matéria vermelha, baú alquímico, bolsa alquímica, bola de saque, tecla de carga |
