@@ -10,6 +10,7 @@ import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.redpower.micro.Micro;
 import com.goodoldtimes.redpower.micro.MicroMaterials;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 
 import net.minecraft.core.Registry;
@@ -60,5 +61,15 @@ public final class RedPowerMicro {
 	static void register() {
 		CoreCreativeTab.addSearchOnly(CoreCreativeTab.Tab.REDPOWER_CORE, RedPowerMicro::all);
 		MicroBreaking.register();
+		ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register((blockEntity, level) -> {
+			if (blockEntity instanceof MicroHostBlockEntity host) {
+				host.loadedInto();
+			}
+		});
+		ServerBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((blockEntity, level) -> {
+			if (blockEntity instanceof MicroHostBlockEntity host) {
+				host.unloadedFrom(level);
+			}
+		});
 	}
 }

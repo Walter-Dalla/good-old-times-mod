@@ -8,7 +8,6 @@ import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.redpower.micro.MicroAim;
 
-import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
@@ -41,16 +40,6 @@ public final class MicroBreaking {
 	static void register() {
 		PlayerBlockBreakEvents.BEFORE.register(MicroBreaking::beforeBreak);
 		PlayerPickItemEvents.BLOCK.register(MicroBreaking::pick);
-		ServerBlockEntityEvents.BLOCK_ENTITY_LOAD.register((blockEntity, level) -> {
-			if (blockEntity instanceof MicroHostBlockEntity host) {
-				host.loadedInto();
-			}
-		});
-		ServerBlockEntityEvents.BLOCK_ENTITY_UNLOAD.register((blockEntity, level) -> {
-			if (blockEntity instanceof MicroHostBlockEntity host) {
-				host.unloadedFrom(level);
-			}
-		});
 		ServerTickEvents.END_SERVER_TICK.register(MicroBreaking::resend);
 		ServerLifecycleEvents.SERVER_STOPPED.register(server -> RESENDS.clear());
 	}
