@@ -114,11 +114,11 @@ public class RedPowerMicroBlastGameTests {
 		put(helper, BLAST, "dirt", "obsidian");
 		BlockPos pos = helper.absolutePos(BLAST);
 		Vec3 middle = Vec3.atCenterOf(pos);
-		helper.assertValueEqual(RedPowerMicro.BLOCK.boltResistance(helper.getLevel(), pos, middle.add(0, 0, 5)),
+		helper.assertValueEqual(RedPowerMicro.BLOCK.blastResistance(helper.getLevel(), pos, middle.add(0, 0, 5)),
 				Blocks.OBSIDIAN.getExplosionResistance(), "resistance from the south");
-		helper.assertValueEqual(RedPowerMicro.BLOCK.boltResistance(helper.getLevel(), pos, middle.add(0, 0, -5)),
+		helper.assertValueEqual(RedPowerMicro.BLOCK.blastResistance(helper.getLevel(), pos, middle.add(0, 0, -5)),
 				Blocks.DIRT.getExplosionResistance(), "resistance from the north");
-		helper.assertValueEqual(RedPowerMicro.BLOCK.boltResistance(helper.getLevel(), pos, middle.add(0, 5, 0)),
+		helper.assertValueEqual(RedPowerMicro.BLOCK.blastResistance(helper.getLevel(), pos, middle.add(0, 5, 0)),
 				RedPowerMicro.BLOCK.getExplosionResistance(), "resistance from above, between the parts");
 		helper.succeed();
 	}

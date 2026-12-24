@@ -363,7 +363,7 @@ public final class Ic2Explosives {
 				return -1.0;
 			}
 			float block = switch (state.getBlock()) {
-				case SpecialResistance special -> special.boltResistance(level, pos, centre);
+				case SpecialResistance special -> special.blastResistance(level, pos, centre);
 				case CableBlock cable -> cable.explosionResistance(state);
 				case Block other -> other.getExplosionResistance();
 			};

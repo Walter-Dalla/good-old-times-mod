@@ -203,7 +203,7 @@ public class MiningLaserEntity extends Entity {
 		if (NEVER_BROKEN.contains(state.getBlock())) {
 			return false;
 		}
-		LaserRule.BlockHit hit = beam.hit(state.getBlock() instanceof SpecialResistance special ? special.boltResistance(level, pos, position())
+		LaserRule.BlockHit hit = beam.hit(state.getBlock() instanceof SpecialResistance special ? special.blastResistance(level, pos, position())
 				: state.getBlock().getExplosionResistance());
 		beam = hit.beam();
 		if (!hit.breaks()) {

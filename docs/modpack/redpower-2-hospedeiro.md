@@ -98,7 +98,7 @@ Nada disso aparece quando o jogo esconde o contorno dele, como com a interface e
 
 ## Explosão, raio e pistão
 
-**Resistência.** É a do bloco do material da peça que a linha reta entre a origem e o centro do bloco encontra primeiro; se ela não encontra peça, a do próprio bloco (`C/BlockCoverable.java:21-41`, `C/TileCoverable.java:191-200`). O número do original (`blastResistance / 5`) é o de hoje: pedra 6, obsidiana 1200. `MicroHostBlock.boltResistance` responde a todos os que perguntam:
+**Resistência.** É a do bloco do material da peça que a linha reta entre a origem e o centro do bloco encontra primeiro; se ela não encontra peça, a do próprio bloco (`C/BlockCoverable.java:21-41`, `C/TileCoverable.java:191-200`). O número do original (`blastResistance / 5`) é o de hoje: pedra 6, obsidiana 1200. `MicroHostBlock.blastResistance` responde a todos os que perguntam:
 
 | Quem | Origem da linha | Onde pergunta |
 |---|---|---|

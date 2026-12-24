@@ -28,7 +28,7 @@ abstract class ExplosionResistanceMixin {
 	private float goodOldTimes$specialResistance(float resistance, @Local(argsOnly = true) Explosion explosion,
 			@Local(argsOnly = true) BlockGetter level, @Local(argsOnly = true) BlockPos pos, @Local(argsOnly = true) BlockState state) {
 		if (state.getBlock() instanceof SpecialResistance special) {
-			return special.boltResistance(level, pos, explosion.center());
+			return special.blastResistance(level, pos, explosion.center());
 		}
 		return state.getBlock() instanceof CableBlock cable ? cable.explosionResistance(state) : resistance;
 	}

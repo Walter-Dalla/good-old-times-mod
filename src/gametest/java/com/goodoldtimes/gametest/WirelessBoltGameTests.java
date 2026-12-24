@@ -61,7 +61,7 @@ public class WirelessBoltGameTests {
 		}
 
 		@Override
-		public float boltResistance(BlockGetter level, BlockPos pos, Vec3 from) {
+		public float blastResistance(BlockGetter level, BlockPos pos, Vec3 from) {
 			return 1200.0F;
 		}
 	}

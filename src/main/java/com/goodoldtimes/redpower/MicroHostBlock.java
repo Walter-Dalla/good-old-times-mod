@@ -82,9 +82,9 @@ public class MicroHostBlock extends BaseEntityBlock implements SpecialResistance
 				? host.parts().values().stream().map(part -> RedPowerMicro.stack(part.shape(), part.material(), 1)).toList() : List.of();
 	}
 
-	/** The resistance of the material that the way from {@code from} to the middle of the block meets first; every explosion asks this too. */
+	/** The resistance of the material that the way from {@code from} to the middle of the block meets first. */
 	@Override
-	public float boltResistance(BlockGetter level, BlockPos pos, Vec3 from) {
+	public float blastResistance(BlockGetter level, BlockPos pos, Vec3 from) {
 		if (level.getBlockEntity(pos) instanceof MicroHostBlockEntity host) {
 			MicroAim.Hit hit = host.aimed(from, Vec3.atCenterOf(pos));
 			Block material = hit == null ? null : host.parts().get(hit.place()).block();
