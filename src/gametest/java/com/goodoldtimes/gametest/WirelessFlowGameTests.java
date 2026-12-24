@@ -3,6 +3,7 @@ package com.goodoldtimes.gametest;
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 import static com.goodoldtimes.gametest.WirelessTestKit.emits;
 import static com.goodoldtimes.gametest.WirelessTestKit.frequencyIs;
+import static com.goodoldtimes.gametest.WirelessTestKit.player;
 import static com.goodoldtimes.gametest.WirelessTestKit.power;
 import static com.goodoldtimes.gametest.WirelessTestKit.receiver;
 import static com.goodoldtimes.gametest.WirelessTestKit.state;
@@ -44,7 +45,6 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
-import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
@@ -57,6 +57,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.phys.Vec3;
@@ -99,8 +100,8 @@ public class WirelessFlowGameTests {
 	@GameTest
 	public void theDevicesMeetOnOneFrequency(GameTestHelper helper) {
 		receiver(helper, RECEIVER, DEVICES);
-		ServerPlayer operator = player(helper, new Vec3(1.5, 2.0, 6.5));
-		ServerPlayer watcher = player(helper, new Vec3(5.5, 2.0, 3.5));
+		ServerPlayer operator = player(helper, GameType.CREATIVE, new Vec3(1.5, 2.0, 6.5));
+		ServerPlayer watcher = player(helper, GameType.CREATIVE, new Vec3(5.5, 2.0, 3.5));
 		operator.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WirelessDevices.REMOTE));
 		tune(operator, InteractionHand.MAIN_HAND, DEVICES);
 		watcher.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(WirelessDevices.TRIANGULATOR));
@@ -131,8 +132,6 @@ public class WirelessFlowGameTests {
 		List<Change> changes = sniffed.stream().filter(Change.class::isInstance).map(Change.class::cast)
 				.filter(change -> change.frequency() == DEVICES).toList();
 		check(helper, changes.equals(List.of(new Change(DEVICES, true), new Change(DEVICES, false), new Change(DEVICES, true))), "sniffed " + changes);
-		leave(helper, operator);
-		leave(helper, watcher);
 		helper.succeed();
 	}
 
@@ -148,7 +147,7 @@ public class WirelessFlowGameTests {
 		receiver(helper, RECEIVER, PULSED);
 		power(helper, node, true);
 		emits(helper, RECEIVER, true);
-		ServerPlayer thrower = player(helper, new Vec3(2.0, PULSE_HEIGHT, 3.5));
+		ServerPlayer thrower = player(helper, GameType.CREATIVE, new Vec3(2.0, PULSE_HEIGHT, 3.5));
 		TrackerEntity tracker = trackerAtPig(helper, TRACKED);
 		helper.startSequence()
 				.thenWaitUntil(() -> check(helper, tracker.attachedTo() != null, "the tracker did not hold on to the pig"))
@@ -168,7 +167,6 @@ public class WirelessFlowGameTests {
 					emits(helper, RECEIVER, true);
 					frequencyIs(helper, TRACKED, true);
 					tracker.discard();
-					leave(helper, thrower);
 				}).thenSucceed();
 	}
 
@@ -248,7 +246,7 @@ public class WirelessFlowGameTests {
 	/** Unload is not removal: {@link WirelessTestKit#unload} is the only way a test may ask for it. */
 	@GameTest(maxTicks = 60)
 	public void unloadingATransmitterTurnsNothingOff(GameTestHelper helper) {
-		ServerPlayer operator = player(helper, new Vec3(1.5, 2.0, 6.5));
+		ServerPlayer operator = player(helper, GameType.CREATIVE, new Vec3(1.5, 2.0, 6.5));
 		operator.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WirelessDevices.REMOTE));
 		tune(operator, InteractionHand.MAIN_HAND, KEPT_REMOTE);
 		use(operator);
@@ -269,7 +267,6 @@ public class WirelessFlowGameTests {
 					power(helper, TRANSMITTER, false);
 					frequencyIs(helper, KEPT_TRANSMITTER, false);
 					tracker.discard();
-					leave(helper, operator);
 				}).thenSucceed();
 	}
 
@@ -281,7 +278,7 @@ public class WirelessFlowGameTests {
 
 	@GameTest(maxTicks = 60)
 	public void aTrackerOnThePlayerSpinsTheNeedle(GameTestHelper helper) {
-		ServerPlayer player = player(helper, new Vec3(1.5, 2.0, 4.5));
+		ServerPlayer player = player(helper, GameType.CREATIVE, new Vec3(1.5, 2.0, 4.5));
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WirelessDevices.TRIANGULATOR));
 		tune(player, InteractionHand.MAIN_HAND, STUCK);
 		TrackerEntity loose = TrackerEntity.launch(helper.getLevel(), helper.absoluteVec(new Vec3(5.5, 6.0, 4.5)), Vec3.ZERO, STUCK);
@@ -298,7 +295,6 @@ public class WirelessFlowGameTests {
 					stuck[0].discard();
 					check(helper, needle(helper, player).direction().isPresent(), "it spins with the tracker gone");
 					loose.discard();
-					leave(helper, player);
 				}).thenSucceed();
 	}
 
@@ -376,21 +372,5 @@ public class WirelessFlowGameTests {
 				return null;
 			}
 		});
-	}
-
-	/** A player that floats in place, looking east. The test ends with {@link #leave}: {@code runBeforeTestEnd} runs only when a test times out. */
-	@SuppressWarnings("removal") // the only test player with a connection (docs/fabric-delta/26.4.md § Rede e teclas)
-	private static ServerPlayer player(GameTestHelper helper, Vec3 at) {
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
-		player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
-		player.setNoGravity(true);
-		Vec3 place = helper.absoluteVec(at);
-		player.snapTo(place.x, place.y, place.z, -90.0F, 0.0F);
-		return player;
-	}
-
-	/** The player leaves the server, and with them the open screen of a sniffer. */
-	private static void leave(GameTestHelper helper, ServerPlayer player) {
-		helper.getLevel().getServer().getPlayerList().remove(player);
 	}
 }

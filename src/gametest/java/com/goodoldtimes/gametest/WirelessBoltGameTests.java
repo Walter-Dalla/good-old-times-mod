@@ -2,6 +2,7 @@ package com.goodoldtimes.gametest;
 
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 import static com.goodoldtimes.gametest.WirelessTestKit.frequencyIs;
+import static com.goodoldtimes.gametest.WirelessTestKit.player;
 import static com.goodoldtimes.gametest.WirelessTestKit.power;
 import static com.goodoldtimes.gametest.WirelessTestKit.transmitter;
 
@@ -27,7 +28,6 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
-import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
@@ -170,12 +170,7 @@ public class WirelessBoltGameTests {
 	@GameTest(maxTicks = BOLT_TICKS * 2)
 	public void aPlayerTakesThree(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
-		ServerPlayer player = helper.makeMockServerPlayerInLevel();
-		helper.runBeforeTestEnd(() -> level.getServer().getPlayerList().remove(player));
-		player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
-		player.setGameMode(GameType.SURVIVAL);
-		player.setNoGravity(true);
-		player.snapTo(helper.absoluteVec(Vec3.atBottomCenterOf(TARGET)));
+		ServerPlayer player = player(helper, GameType.SURVIVAL, Vec3.atBottomCenterOf(TARGET));
 		BoltServer.fire(level, centre(helper, SOURCE), player.getBoundingBox().getCenter(), null, SEED);
 		helper.startSequence()
 				.thenWaitUntil(() -> check(helper, player.getHealth() < player.getMaxHealth(), "the bolt did not hurt the player"))

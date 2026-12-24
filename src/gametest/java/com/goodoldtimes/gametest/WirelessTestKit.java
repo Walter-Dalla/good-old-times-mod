@@ -2,6 +2,8 @@ package com.goodoldtimes.gametest;
 
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 
+import java.lang.reflect.Field;
+import java.util.UUID;
 import java.util.function.Function;
 
 import org.jspecify.annotations.Nullable;
@@ -19,11 +21,18 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestInfo;
+import net.minecraft.gametest.framework.GameTestListener;
+import net.minecraft.gametest.framework.GameTestRunner;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -37,6 +46,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.redstone.Orientation;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * What the gametest classes of Wireless Redstone share: stand-ins for the transmitter and the
@@ -126,6 +136,61 @@ final class WirelessTestKit {
 		BlockEntity loaded = level.getBlockEntity(at);
 		check(helper, loaded != null && loaded != old, "the block entity at " + pos + " did not come back as another");
 		return loaded;
+	}
+
+	/**
+	 * A player with a connection, who floats in place, looking east. They leave the server when the
+	 * test is over, whoever they are by then: a respawn makes another player of the same id.
+	 */
+	@SuppressWarnings("removal") // the only test player with a connection (docs/fabric-delta/26.4.md § Rede e teclas)
+	static ServerPlayer player(GameTestHelper helper, GameType mode, Vec3 at) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		PlayerList players = helper.getLevel().getServer().getPlayerList();
+		UUID id = player.getUUID();
+		afterTest(helper, () -> {
+			ServerPlayer last = players.getPlayer(id);
+			if (last != null) {
+				players.remove(last);
+			}
+		});
+		player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+		player.setGameMode(mode);
+		player.setNoGravity(true);
+		Vec3 place = helper.absoluteVec(at);
+		player.snapTo(place.x, place.y, place.z, -90.0F, 0.0F);
+		return player;
+	}
+
+	/**
+	 * Runs once the test passed or failed. {@code runBeforeTestEnd} does not do this: it runs only in a
+	 * test that times out. The helper keeps its test to itself, so it is taken by reflection.
+	 */
+	private static void afterTest(GameTestHelper helper, Runnable cleanUp) {
+		try {
+			Field test = GameTestHelper.class.getDeclaredField("testInfo");
+			test.setAccessible(true);
+			((GameTestInfo) test.get(helper)).addListener(new GameTestListener() {
+				@Override
+				public void testStructureLoaded(GameTestInfo info) {
+				}
+
+				@Override
+				public void testPassed(GameTestInfo info, GameTestRunner runner) {
+					cleanUp.run();
+				}
+
+				@Override
+				public void testFailed(GameTestInfo info, GameTestRunner runner) {
+					cleanUp.run();
+				}
+
+				@Override
+				public void testAddedForRerun(GameTestInfo from, GameTestInfo to, GameTestRunner runner) {
+				}
+			});
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
 	}
 
 	private static Block block(String name, Function<BlockBehaviour.Properties, Block> factory) {
