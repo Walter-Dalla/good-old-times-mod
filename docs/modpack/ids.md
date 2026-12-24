@@ -1648,6 +1648,9 @@ Payload da área: `good-old-times:ee2_key` (uma das quatro teclas do Equivalent 
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:philosophers_stone` | item | `ee2` | ee2-transmutation |
+
+Componente de dados da pedra, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:ee2_stone_ready` (o tempo do jogo a partir do qual ela pode ser usada de novo; ausente, já pode; `Ee2Stone.READY`), pacote `ee2`, execução ee2-transmutation.
 
 ### Equivalent Exchange 2: baú alquímico
 

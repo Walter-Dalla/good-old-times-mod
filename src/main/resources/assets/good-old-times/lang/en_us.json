@@ -1537,5 +1537,10 @@
 	"key.good-old-times.ee2.extra": "EE2: Extra Function",
 	"key.good-old-times.ee2.charge": "EE2: Charge",
 	"key.good-old-times.ee2.toggle": "EE2: Toggle Mode",
-	"key.good-old-times.ee2.release": "EE2: Release Charge"
+	"key.good-old-times.ee2.release": "EE2: Release Charge",
+	"item.good-old-times.philosophers_stone": "Philosopher's Stone",
+	"message.good-old-times.ee2.stone_mode.cube": "Philosopher's Stone: cube mode",
+	"message.good-old-times.ee2.stone_mode.line": "Philosopher's Stone: line mode",
+	"message.good-old-times.ee2.stone_mode.panel": "Philosopher's Stone: panel mode",
+	"message.good-old-times.ee2.klein_points": "Klein Star: %s EMC"
 }

@@ -1,5 +1,10 @@
 package com.goodoldtimes.ee2;
 
+import com.goodoldtimes.GoodOldTimes;
+
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -8,7 +13,7 @@ import net.minecraft.world.item.ItemStack;
  * A Klein star. Its points are the component {@link Ee2Components#KLEIN_POINTS}, absent on an empty star.
  * The bar shows them; the star has no durability, so nothing repairs it.
  */
-public class KleinStarItem extends Item {
+public class KleinStarItem extends Item implements Ee2KeyItem {
 	private final int level;
 
 	/** @param level 1 (Ein) to 6 (Omega) */
@@ -39,6 +44,12 @@ public class KleinStarItem extends Item {
 		} else {
 			stack.remove(Ee2Components.KLEIN_POINTS);
 		}
+	}
+
+	/** The extra key tells the holder what the star holds. */
+	@Override
+	public void onExtra(ItemStack stack, ServerLevel level, ServerPlayer player) {
+		player.sendSystemMessage(Component.translatable("message." + GoodOldTimes.MOD_ID + ".ee2.klein_points", points(stack)));
 	}
 
 	@Override
