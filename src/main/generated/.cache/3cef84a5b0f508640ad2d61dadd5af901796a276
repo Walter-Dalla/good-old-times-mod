@@ -1,0 +1,7 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Equivalent Exchange 2 transmutation tablet recipes
+681971d5bbffc9cbae47534bc040f5043fec9244 data/good-old-times/advancement/recipes/misc/alchemical_tome.json
+e37457a2a03ba3fba5939de525d4f659304ef00d data/good-old-times/advancement/recipes/misc/alchemical_tome_mirrored.json
+53d7b61f4411b86d2c1279381a0558ca5db48be1 data/good-old-times/advancement/recipes/misc/portable_transmutation_tablet.json
+5c7fd0e4091c8c804f062c35a4c92a4320951938 data/good-old-times/recipe/alchemical_tome.json
+826ae13257a4a439693633927d454557e95cc116 data/good-old-times/recipe/alchemical_tome_mirrored.json
+bd1b85ec62c474ec056e70fdd42aae419ff4adcb data/good-old-times/recipe/portable_transmutation_tablet.json
