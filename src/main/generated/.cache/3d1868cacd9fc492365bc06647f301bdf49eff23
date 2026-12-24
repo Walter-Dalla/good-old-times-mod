@@ -1,0 +1,17 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Wireless Redstone items recipes
+03a78c59b3e108cc36e3e0c1d55f4dc68040b6ed data/good-old-times/advancement/recipes/misc/blaze_receiver_dish.json
+e7049a97f453c7a4458fa37df825c11865b733c6 data/good-old-times/advancement/recipes/misc/blaze_transceiver.json
+a5c22265c93b8ba23d7483112437ae2c1d3286cc data/good-old-times/advancement/recipes/misc/obsidian_stick.json
+aae0d541dbc8f8f7bbfcf6c050e8271d69e1782b data/good-old-times/advancement/recipes/misc/receiver_dish.json
+3a173938dd0e2e1007b8dadb858532bbd7a8dcaa data/good-old-times/advancement/recipes/misc/rether_pearl.json
+89c2b67767c7474d185c75d18b9f9f73f4f5ed19 data/good-old-times/advancement/recipes/misc/rether_pearl_from_glowstone_corners.json
+3b200e2f61467bac0c748cbe88ebc9c12acd6784 data/good-old-times/advancement/recipes/misc/stone_bowl.json
+72f25e5efd6f7d0ba77fc8f1e60f87bb0bb3922c data/good-old-times/advancement/recipes/misc/wireless_transceiver.json
+79cd3044aa66130fdbde9ef6a6c9ea32b879cc7d data/good-old-times/recipe/blaze_receiver_dish.json
+e6259885a35fba47701fb4463d38848e090e9797 data/good-old-times/recipe/blaze_transceiver.json
+0f3eb6478901958ae4df95e7010ac81931892480 data/good-old-times/recipe/obsidian_stick.json
+d85492502f237394798c16b85636a9d73c9b2342 data/good-old-times/recipe/receiver_dish.json
+31d1939738bdce2fb83a206a59904aecf3f5a7d5 data/good-old-times/recipe/rether_pearl.json
+6023bc806ac9ae48a8ee413f16032d4e380319d9 data/good-old-times/recipe/rether_pearl_from_glowstone_corners.json
+5980de8e0f3e3da0a1b15dd77641c5b6f46367e8 data/good-old-times/recipe/stone_bowl.json
+cf0ea3335b6c439981a159816d0cddae0180f159 data/good-old-times/recipe/wireless_transceiver.json

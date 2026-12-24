@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "S": "minecraft:stone"
+  },
+  "pattern": [
+    "S S",
+    " S "
+  ],
+  "result": {
+    "id": "good-old-times:stone_bowl"
+  }
+}

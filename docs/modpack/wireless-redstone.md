@@ -134,3 +134,50 @@ Regra `RepRule`, testada em `RepRuleTest`. As linhas sem arquivo são de `WA/Ent
 - Nenhum raio é acrescentado quando já há mais de 50. Como a conta é "menor ou igual", o último alvo pode passar do limite: até 52 com criaturas, até 51 com peças.
 - Mira nos pés das criaturas e, em jogadores, na altura dos olhos, porque a posição do jogador na 1.2.5 era a dos olhos (`:254`; `CodeChickenCore-Client_0.5.3/codechicken/core/Vector3.java`, `fromEntity`).
 - Bloqueia peças sem bloqueador por perto; no fim do prazo elas se liberam sozinhas (ver "Interferência").
+
+## Tela da frequência
+
+O que a tela pede e o que o servidor aceita: `FrequencyPayloads`, testado em `WirelessFrequencyGameTests`. O cliente só pede; quem decide é o servidor, que ignora por inteiro um pedido fora dos limites ou feito por jogador morto ou espectador.
+
+- **Frequência do aparelho.** Guardada na pilha, no componente `good-old-times:wireless_frequency`, de 0 (nenhuma) a 5000. Só muda num item que nasce com o componente; nos outros o pedido é recusado. No original a frequência era o dano do item (`WC/ItemWirelessFreq.java`, `setFreq`).
+- **Nome.** De 1 a 20 letras, numa frequência de 1 a 5000. Um nome que outra frequência já tem é recusado; no original o botão ficava apagado (`WC/GuiRedstoneWireless.java:187-196`).
+- **Cor.** O pedido diz em que lugar do inventário está o lumar, dos 36 do jogador, e gasta um. O branco tira a cor e também é gasto. Lumar preto, outro item ou a cor que a frequência já tem: nada é gasto. **No criativo o lumar também é gasto**: o original diminui a pilha sem olhar o modo de jogo (`WC/GuiInvItemSlot.java`, `decrementCurrentStack`).
+- **Tabela de nomes e cores.** Vai inteira para o jogador ao entrar e para todos a cada mudança, só com as frequências que têm nome ou cor.
+
+A tela é `FrequencyScreen`, sem menu, e as contas dela estão em `FrequencyScreenGeometry`, testada em `FrequencyScreenGeometryTest`. Posições a partir do centro da janela (`WC/GuiRedstoneWireless.java:43-95`); os números são os dos botões no original.
+
+| Nº | Botão | Simples | Avançado | Tamanho | O que faz |
+|---|---|---|---|---|---|
+| 0 | x | +69, -77 | +100, -101 | 14 × 15 | volta ao jogo |
+| 1, 2 | + e - | +13, -50 e -33, -50 | +17, -85 e -37, -85 | 20 × 20 | soma ou tira 1 |
+| 3, 4 | +10 e -10 | +35, -50 e -55, -50 | +40, -85 e -60, -85 | 20 × 20 | 10 |
+| 5, 6 | +100 e -100 | +57, -50 e -83, -50 | +62, -85 e -89, -85 | 26 × 20 | 100 |
+| 7, 8 | +1000 e -1000 | +39, -28 e -70, -28 | +56, -63 e -89, -63 | 32 × 20 | 1000 |
+| 9 | Avançado ou Simples | -27, -15 | +63, +62 | 54 × 16 ou 50 × 16 | troca de modo |
+| 10 | Definir | | +25, -60 | 26 × 20 | põe a frequência digitada, de 0 a 5000 |
+| 11, 12 | Dar Nome ou Remover | | +53, -22 | 50 × 20 | Remover aparece quando o campo tem o nome da própria frequência |
+| 14 | Mudar Fase | | +53, +35 | 61 × 20 | paga a cor com o lumar mostrado |
+| 15, 16 | setas do lumar | | +64, +17 e +90, +17 | 12 × 12 | lumar anterior e próximo, entre os que o jogador tem |
+
+O botão 13 do original não aparecia: era o aviso interno da escolha de um nome na lista.
+
+| Parte sem botão | Simples | Avançado | Tamanho |
+|---|---|---|---|
+| fundo | -88, -83 | -118, -106 | 176 × 166 e 237 × 190 |
+| nome do aparelho, centrado | y -78 | y -100 | |
+| "Frequência", centrado | y -67 | | |
+| número, centrado, branco | y -44 | y -79 | |
+| campo da frequência, 4 algarismos | | -20, -59 | 40 × 18 |
+| campo do nome, 20 letras | | -100, -20 | 150 × 16 |
+| lista de nomes | | -100, -1 | 150 × 71 |
+| lumar | | +75, +15 | 16 × 16 |
+| "Valor" | | -49, -54 | |
+| "Nome da Frequência" | | -65, -31 | |
+| "Espectro", na cor da frequência | | +60, +2 | |
+
+- **Modo.** Começa simples e fica guardado entre as aberturas, no cliente, em `config/good-old-times-wireless.properties`, com o nome que tinha na configuração do original (`AdvancedGui`).
+- **Lista de nomes** (`WC/GuiNameSlot.java`; `CodeChickenCore-Client_0.5.3/codechicken/core/GuiScrollSlot.java`). Linhas de 10, com barra de 5 à direita. Primeiro os nomes que começam com o que foi digitado, sem olhar maiúsculas, depois os outros, mais escuros; cada grupo em ordem alfabética. Um clique seleciona; o segundo clique na mesma linha, ou Enter, põe o aparelho na frequência daquele nome. Setas para cima e para baixo andam na lista. O nome da própria frequência não aparece enquanto está no campo.
+- **Lumar.** Mostra um tipo por vez, na ordem das cores com o branco por último, começando pelo branco. Quando um tipo acaba, passa para o próximo.
+- **Enter** num campo aperta o botão ao lado dele.
+- **Botão direito** em qualquer ponto da tela roda a ação que o controle remoto registra em `FrequencyScreen.onRightClick` (`WA/RedstoneEtherAddonManager.java:102-119`).
+- **Diferenças.** A tela fecha se o aparelho sai da mão. A seleção da lista acompanha o nome, e não o número da linha: no original, outro nome podia ficar selecionado quando a lista mudava de ordem.

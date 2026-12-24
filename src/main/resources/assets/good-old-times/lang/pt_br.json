@@ -1592,5 +1592,19 @@
 	"item.good-old-times.receiver_dish": "Antena Receptora",
 	"item.good-old-times.blaze_receiver_dish": "Antena Receptora de Blaze",
 	"tag.item.c.rods.obsidian": "Bastões de Obsidiana",
-	"item.good-old-times.screwdriver": "Chave de Fenda"
+	"item.good-old-times.screwdriver": "Chave de Fenda",
+	"gui.good-old-times.wireless.frequency": "Frequência",
+	"gui.good-old-times.wireless.value": "Valor",
+	"gui.good-old-times.wireless.name": "Nome da Frequência",
+	"gui.good-old-times.wireless.spectrum": "Espectro",
+	"gui.good-old-times.wireless.simple": "Simples",
+	"gui.good-old-times.wireless.advanced": "Avançado",
+	"gui.good-old-times.wireless.set": "Definir",
+	"gui.good-old-times.wireless.set_name": "Dar Nome",
+	"gui.good-old-times.wireless.remove": "Remover",
+	"gui.good-old-times.wireless.phase_shift": "Mudar Fase",
+	"gui.good-old-times.wireless.names": "Frequências com nome",
+	"gui.good-old-times.wireless.lumar": "Lumar que paga",
+	"gui.good-old-times.wireless.previous_lumar": "Lumar anterior",
+	"gui.good-old-times.wireless.next_lumar": "Próximo lumar"
 }

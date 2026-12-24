@@ -1745,6 +1745,8 @@ Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `go
 
 Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:wireless_frequency` (a frequência guardada no item), pacote `wirelessredstone`, execução redpower-microblocks.
 
+Payloads da área: do servidor para o cliente, `good-old-times:wireless_frequency_open` (abrir a tela da frequência, a mão) e `good-old-times:wireless_names` (a tabela de nomes e cores); do cliente para o servidor, `good-old-times:wireless_frequency_set` (mão e frequência), `good-old-times:wireless_name_set` (frequência e nome), `good-old-times:wireless_name_remove` (frequência) e `good-old-times:wireless_colour_set` (frequência e lugar do lumar no inventário). Classe `FrequencyPayloads`, pacote `wirelessredstone`, execução redpower-microblocks.
+
 Tipos de entidade, fora da tabela pelo mesmo motivo: `good-old-times:wireless_tracker` (o rastreador lançado ou preso a um alvo) e `good-old-times:rep` (o REP em voo), pacote `wirelessredstone`, execução redpower-microblocks.
 
 Dado salvo com o mundo, fora da tabela pelo mesmo motivo: `good-old-times:wireless_ether` (as frequências e os transmissores), pacote `wirelessredstone`, execução redpower-microblocks.

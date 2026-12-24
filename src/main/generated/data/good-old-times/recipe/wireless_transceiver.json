@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "o": "#c:rods/obsidian",
+    "r": "good-old-times:rether_pearl"
+  },
+  "pattern": [
+    "r",
+    "o"
+  ],
+  "result": {
+    "id": "good-old-times:wireless_transceiver"
+  }
+}

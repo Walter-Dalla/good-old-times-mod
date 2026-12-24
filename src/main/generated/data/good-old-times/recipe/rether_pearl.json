@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "g": "minecraft:glowstone_dust",
+    "p": "minecraft:ender_pearl",
+    "r": "minecraft:redstone"
+  },
+  "pattern": [
+    "rgr",
+    "gpg",
+    "rgr"
+  ],
+  "result": {
+    "id": "good-old-times:rether_pearl"
+  }
+}
