@@ -33,6 +33,8 @@ class Ee2StoneDataTest {
 				Arguments.of("message.good-old-times.ee2.stone_mode.cube", "Philosopher's Stone: cube mode", "Pedra Filosofal: modo cubo"),
 				Arguments.of("message.good-old-times.ee2.stone_mode.line", "Philosopher's Stone: line mode", "Pedra Filosofal: modo linha"),
 				Arguments.of("message.good-old-times.ee2.stone_mode.panel", "Philosopher's Stone: panel mode", "Pedra Filosofal: modo painel"),
+				Arguments.of("entity.good-old-times.philosopher_essence", "Philosopher's Essence", "Essência Filosofal"),
+				Arguments.of("container.good-old-times.ee2.portable_crafting", "Portable Crafting", "Bancada Portátil"),
 				Arguments.of("message.good-old-times.ee2.klein_points", "Klein Star: %s EMC", "Estrela de Klein: %s EMC"));
 	}
 

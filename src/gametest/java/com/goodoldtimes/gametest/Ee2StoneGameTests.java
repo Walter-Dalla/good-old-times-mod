@@ -38,6 +38,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.monster.cubemob.AbstractCubeMob;
+import net.minecraft.world.inventory.CraftingMenu;
 import net.minecraft.world.item.AdventureModePredicate;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.DyeColor;
@@ -552,6 +553,42 @@ public class Ee2StoneGameTests {
 		check(helper, made(helper, "slime", 4) instanceof AbstractCubeMob slime && slime.getSize() == 4 && slime.getHealth() == 16.0F, "the size of the slime");
 		check(helper, made(helper, "magma_cube", 2) instanceof AbstractCubeMob cube && cube.getSize() == 2, "the size of the magma cube");
 		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 40)
+	public void theExtraKeyOpensAGridThatNeedsNoTable(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		CraftingMenu menu = openGrid(helper, player);
+		player.snapTo(helper.absoluteVec(new Vec3(100.0, 1.0, 3.5)));
+		menu.getInputGridSlots().get(4).set(new ItemStack(Items.OAK_LOG, 3));
+		helper.runAfterDelay(5, () -> {
+			check(helper, player.containerMenu == menu && menu.stillValid(player), "the grid closed far from where it was opened");
+			check(helper, menu.getResultSlot().getItem().is(Items.OAK_PLANKS), "the grid makes " + menu.getResultSlot().getItem());
+			player.closeContainer();
+			int logs = player.getInventory().countItem(Items.OAK_LOG);
+			leave(player);
+			check(helper, logs == 3, logs + " logs came back");
+			helper.succeed();
+		});
+	}
+
+	/** The player is saved before the grid closes: what is in it stays in the world. */
+	@GameTest
+	public void leavingTheGameDropsTheGrid(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		CraftingMenu menu = openGrid(helper, player);
+		menu.getInputGridSlots().get(4).set(new ItemStack(Items.OAK_LOG, 3));
+		player.disconnect();
+		leave(player);
+		check(helper, player.getInventory().countItem(Items.OAK_LOG) == 0, "the logs went to an inventory already saved");
+		helper.assertItemEntityCountIs(Items.OAK_LOG, new BlockPos(0, 2, 3), 3.0, 3);
+		helper.succeed();
+	}
+
+	private static CraftingMenu openGrid(GameTestHelper helper, ServerPlayer player) {
+		Ee2Power.handle(player, Ee2Power.KEY_EXTRA);
+		check(helper, player.containerMenu instanceof CraftingMenu, "no grid opened");
+		return (CraftingMenu) player.containerMenu;
 	}
 
 	private static Mob made(GameTestHelper helper, String mob, int detail) {

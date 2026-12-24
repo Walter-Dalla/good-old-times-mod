@@ -1549,5 +1549,6 @@
 	"message.good-old-times.ee2.stone_mode.panel": "Pedra Filosofal: modo painel",
 	"message.good-old-times.ee2.klein_points": "Estrela de Klein: %s EMC",
 	"block.good-old-times.alchemical_chest": "Baú Alquímico",
-	"entity.good-old-times.philosopher_essence": "Essência Filosofal"
+	"entity.good-old-times.philosopher_essence": "Essência Filosofal",
+	"container.good-old-times.ee2.portable_crafting": "Bancada Portátil"
 }
