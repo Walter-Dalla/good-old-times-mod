@@ -179,7 +179,7 @@ As outras cavernas (espeleotemas, exuberantes, de enxofre e o escuro profundo) e
 - **Localizador, chunks:** o original carregava os chunks dos primeiros 25 passos. Aqui a resposta é a mesma sem carregar nada.
 - **Localizador, ícones:** os biomas que não existiam em 1.2.5 foram postos por nós no ícone mais parecido (tabela acima). Um bioma de datapack não acende ícone, mas é encontrado se tiver temperatura e umidade.
 - **Localizador, ponteiro:** o original o desenhava a cada tique; aqui são 32 desenhos feitos do mesmo jeito (`tools/textures/forestry.py`), escolhidos pela bússola do jogo, que balança como a de antes.
-- **Ferramenta de mão aberta:** o original a achava por um número salvo no item, e o jogador podia mudá-la de lugar com a tela aberta. Aqui ela fica presa no seu compartimento enquanto a tela está aberta, como o analisador de plantas do IndustrialCraft. O mel é salvo a cada mudança, não só ao fechar.
+- **Ferramenta de mão aberta:** o original a achava por um número salvo no item, e o jogador podia mudá-la de lugar com a tela aberta. Aqui ela fica presa no seu compartimento enquanto a tela está aberta, como o analisador de plantas do IndustrialCraft (decisão do orquestrador, 2026-12-23, QA-analyzer-05, à espera da revisão do dono). O mel é salvo a cada mudança, não só ao fechar.
 
 ## Testes
 
