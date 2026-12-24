@@ -49,12 +49,12 @@ public final class Ee2Emc {
 	/** The EMC a Klein star of this id holds when full; 0 = not a Klein star. An item is a star by this alone, empty or not. */
 	public static long kleinCapacity(String id) {
 		return switch (id) {
-			case "good-old-times:klein_star_ein" -> 50_000;
-			case "good-old-times:klein_star_zwei" -> 200_000;
-			case "good-old-times:klein_star_drei" -> 800_000;
-			case "good-old-times:klein_star_vier" -> 3_200_000;
-			case "good-old-times:klein_star_sphere" -> 12_800_000;
-			case "good-old-times:klein_star_omega" -> 51_200_000;
+			case "good-old-times:klein_star_ein" -> KleinStarRule.capacity(1);
+			case "good-old-times:klein_star_zwei" -> KleinStarRule.capacity(2);
+			case "good-old-times:klein_star_drei" -> KleinStarRule.capacity(3);
+			case "good-old-times:klein_star_vier" -> KleinStarRule.capacity(4);
+			case "good-old-times:klein_star_sphere" -> KleinStarRule.capacity(5);
+			case "good-old-times:klein_star_omega" -> KleinStarRule.capacity(6);
 			default -> 0;
 		};
 	}
