@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "good-old-times:silicon_boule",
+    "good-old-times:diamond_handsaw"
+  ],
+  "result": {
+    "count": 16,
+    "id": "good-old-times:silicon_wafer"
+  }
+}

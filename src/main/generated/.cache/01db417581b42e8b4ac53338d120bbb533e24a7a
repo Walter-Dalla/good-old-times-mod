@@ -1,0 +1,14 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/RedPower microblock recipes
+dbe94bbb3dfb7cc43f630e26e97db0880c7cffc7 data/good-old-times/advancement/recipes/misc/diamond_from_cover.json
+d5f7fc1402897ed48e884c0eee10847f03c11a73 data/good-old-times/advancement/recipes/misc/diamonds_from_panel.json
+1c00f1d7e28b498c397fc6313939a447bfdbfd68 data/good-old-times/advancement/recipes/misc/iron_ingot_from_cover.json
+59b042a69332d8deacc8fa8e8627f95f1a03d32f data/good-old-times/advancement/recipes/misc/iron_ingots_from_panel.json
+1adb6c558bb54f140792081a59a2aa958eb61ff9 data/good-old-times/advancement/recipes/misc/silicon_wafer.json
+a0e863d5810a8fa07ef9689f1ca0bfd0e268c302 data/good-old-times/advancement/recipes/tools/diamond_drawplate.json
+e5b3721991e8a3a01a75c97c0c840d59fe48bb7e data/good-old-times/recipe/diamond_drawplate.json
+e035e7b9274cd6d2735a00a3b4ef5a604b611a0d data/good-old-times/recipe/diamond_from_cover.json
+e1511d63f9ba4eed5d4f46377e13dac668efb415 data/good-old-times/recipe/diamonds_from_panel.json
+2297d9cc86661d81ab694cf03ef47e6c735b693e data/good-old-times/recipe/iron_ingot_from_cover.json
+af5b96addbd336df549384a805a50529a733b446 data/good-old-times/recipe/iron_ingots_from_panel.json
+a0fffac2f7936a6a90c6911550ef0ee074d24e6d data/good-old-times/recipe/microblock_crafting.json
+70f861a3c055f95f6094c2c076b5460d8c1df193 data/good-old-times/recipe/silicon_wafer.json
