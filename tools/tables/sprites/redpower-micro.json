@@ -1,0 +1,13 @@
+{
+  "item/screwdriver.png": {"from": "RP_BASE_ITEMS", "tile": 16},
+  "item/iron_handsaw.png": {"from": "RP_BASE_ITEMS", "tile": 17},
+  "item/diamond_handsaw.png": {"from": "RP_BASE_ITEMS", "tile": 18},
+  "item/ruby_handsaw.png": {"from": "RP_BASE_ITEMS", "tile": 19},
+  "item/emerald_handsaw.png": {"from": "RP_BASE_ITEMS", "tile": 20},
+  "item/sapphire_handsaw.png": {"from": "RP_BASE_ITEMS", "tile": 21},
+  "block/project_table_top.png": {"from": "RP_BASE_BLOCKS", "tile": 32},
+  "block/project_table_side.png": {"from": "RP_BASE_BLOCKS", "tile": 33},
+  "block/project_table_front.png": {"from": "RP_BASE_BLOCKS", "tile": 34},
+  "block/project_table_bottom.png": {"from": "RP_BASE_BLOCKS", "tile": 35},
+  "gui/container/project_table.png": {"from": ["RedPowerCore-2.0pr5b2.zip", "eloraam/base/advbench.png"], "whole": true}
+}
