@@ -200,11 +200,14 @@ public final class BackpackMenu extends AbstractContainerMenu {
 		return moved;
 	}
 
-	/** What the backpack no longer stores drops, unless the backpack itself is gone. */
+	/**
+	 * What the backpack no longer stores drops, unless the backpack itself is gone or the player is leaving the
+	 * server: the player is saved before the screen closes, so what dropped now would also be in the save.
+	 */
 	@Override
 	public void removed(Player player) {
 		super.removed(player);
-		if (backpack == null || !stillValid(player)) {
+		if (backpack == null || !stillValid(player) || player instanceof ServerPlayer leaving && leaving.hasDisconnected()) {
 			return;
 		}
 		for (int slot = 0; slot < contents.getContainerSize(); slot++) {

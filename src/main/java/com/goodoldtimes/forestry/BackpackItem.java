@@ -11,6 +11,7 @@ import com.goodoldtimes.forestry.storage.BackpackRule;
 import com.goodoldtimes.forestry.storage.BackpackRule.Mode;
 import com.goodoldtimes.forestry.storage.BackpackRule.Pack;
 import com.goodoldtimes.forestry.storage.ResupplyRule;
+import com.goodoldtimes.ic2.PersonalSafeBlockEntity;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -36,6 +37,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.ChestType;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * A backpack of Forestry, or the apiarist's bag: stores the items of its {@link Kind} in its own stack
@@ -112,7 +114,7 @@ public final class BackpackItem extends Item {
 		return stack.getOrDefault(ForestryBackpacks.MODE, Mode.NORMAL);
 	}
 
-	/** Sneaking, on a chest it {@link #chest serves}: trades with it. On anything else the click goes on to {@link #use}. */
+	/** Sneaking, on a chest it {@link #chest serves} and the player may open: trades with it. On anything else the click goes on to {@link #use}. */
 	@Override
 	public InteractionResult useOn(UseOnContext context) {
 		Player player = context.getPlayer();
@@ -125,14 +127,29 @@ public final class BackpackItem extends Item {
 		if (chest == null) {
 			return InteractionResult.PASS;
 		}
-		if (!level.isClientSide()) {
-			if (level.getBlockEntity(pos) instanceof BaseContainerBlockEntity locked && !locked.canOpen(player)) {
-				BaseContainerBlockEntity.sendChestLockedNotifications(context.getClickLocation(), player, locked.getDisplayName());
-			} else {
-				exchange(context.getItemInHand(), chest);
-			}
+		if (!level.isClientSide() && mayOpen(player, level, pos, context.getClickLocation())) {
+			exchange(context.getItemInHand(), chest);
 		}
 		return InteractionResult.SUCCESS;
+	}
+
+	/** Whether the block there, with both halves of a double chest, opens for the player, who is told when it does not. */
+	private static boolean mayOpen(Player player, Level level, BlockPos pos, Vec3 clicked) {
+		BlockEntity entity = level.getBlockEntity(pos);
+		for (BlockEntity half : new BlockEntity[] {entity, otherHalf(level, pos)}) {
+			if (half instanceof BaseContainerBlockEntity locked && !locked.canOpen(player)) {
+				BaseContainerBlockEntity.sendChestLockedNotifications(clicked, player, locked.getDisplayName());
+				return false;
+			}
+		}
+		return !(entity instanceof PersonalSafeBlockEntity safe) || safe.canAccess(player);
+	}
+
+	/** The other half of the double chest at {@code pos}; null for anything else. */
+	private static @Nullable ChestBlockEntity otherHalf(Level level, BlockPos pos) {
+		BlockState state = level.getBlockState(pos);
+		return state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE
+				&& level.getBlockEntity(ChestBlock.getConnectedBlockPos(pos, state)) instanceof ChestBlockEntity other ? other : null;
 	}
 
 	/** What the backpack trades with at {@code pos}: of a double chest, the half there comes first. Null for none. */
@@ -147,11 +164,8 @@ public final class BackpackItem extends Item {
 				apiaristPair)) {
 			return null;
 		}
-		if (entity instanceof ChestBlockEntity && state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE
-				&& level.getBlockEntity(ChestBlock.getConnectedBlockPos(pos, state)) instanceof ChestBlockEntity other) {
-			return new CompoundContainer(clicked, other);
-		}
-		return clicked;
+		ChestBlockEntity other = entity instanceof ChestBlockEntity ? otherHalf(level, pos) : null;
+		return other == null ? clicked : new CompoundContainer(clicked, other);
 	}
 
 	private void exchange(ItemStack backpack, Container chest) {
