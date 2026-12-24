@@ -1,6 +1,9 @@
 package com.goodoldtimes.ee2;
 
+import org.jspecify.annotations.Nullable;
+
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.ee2.charge.ChargeRule;
 
 import io.netty.buffer.ByteBuf;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -11,6 +14,8 @@ import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -56,10 +61,30 @@ public final class Ee2Power {
 	public static void dispatch(Ee2KeyItem item, ItemStack stack, ServerLevel level, ServerPlayer player, int key, boolean sneaking) {
 		switch (key) {
 			case KEY_EXTRA -> item.onExtra(stack, level, player);
+			case KEY_CHARGE -> {
+				if (sneaking) {
+					play(level, player, ChargeRule.unchargeStack(stack, item.maxCharge()));
+				} else {
+					ChargeRule.raiseGoalOf(stack, item.maxCharge());
+				}
+			}
 			case KEY_TOGGLE -> item.onToggle(stack, level, player);
 			case KEY_RELEASE -> item.onRelease(stack, level, player);
 			default -> {
 			}
 		}
+	}
+
+	/** Plays a sound of the charge at the player, heard by everyone near; null plays nothing. */
+	public static void play(ServerLevel level, ServerPlayer player, ChargeRule.@Nullable Cue cue) {
+		if (cue == null) {
+			return;
+		}
+		SoundEvent sound = switch (cue.sound()) {
+			case TICK -> Ee2Sounds.CHARGE_TICK;
+			case FLASH -> Ee2Sounds.FLASH;
+			case BREAK -> Ee2Sounds.BREAK;
+		};
+		level.playSound(null, player.getX(), player.getY(), player.getZ(), sound, SoundSource.PLAYERS, cue.volume(), cue.pitch());
 	}
 }

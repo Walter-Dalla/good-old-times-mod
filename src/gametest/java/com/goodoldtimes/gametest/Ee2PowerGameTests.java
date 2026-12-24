@@ -3,8 +3,10 @@ package com.goodoldtimes.gametest;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.goodoldtimes.ee2.Ee2Components;
 import com.goodoldtimes.ee2.Ee2KeyItem;
 import com.goodoldtimes.ee2.Ee2Power;
+import com.goodoldtimes.ee2.charge.ChargeRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -29,6 +31,11 @@ public class Ee2PowerGameTests {
 
 		private void record(String hook, ItemStack stack) {
 			calls.add(stack == held ? hook : hook + " with another stack");
+		}
+
+		@Override
+		public int maxCharge() {
+			return 2;
 		}
 
 		@Override
@@ -71,6 +78,32 @@ public class Ee2PowerGameTests {
 	public void anUnknownKeyIsIgnored(GameTestHelper helper) {
 		List<String> hooks = hooksOf(helper, -1, 4, Integer.MAX_VALUE);
 		check(helper, hooks.isEmpty(), "hooks called: " + hooks);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theChargeKeyRaisesTheGoalAndSneakingUncharges(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		ItemStack stack = new ItemStack(Items.STICK);
+		RecordingItem item = new RecordingItem(stack);
+		// Three presses: the third is past the item's maximum of two.
+		for (int press = 0; press < 3; press++) {
+			Ee2Power.dispatch(item, stack, helper.getLevel(), player, Ee2Power.KEY_CHARGE, false);
+		}
+		ChargeRule.State raised = ChargeRule.state(stack);
+		for (int tick = 0; tick < 22; tick++) {
+			ChargeRule.tickStack(stack, item.maxCharge());
+		}
+		int climbed = ChargeRule.level(stack);
+		Ee2Power.dispatch(item, stack, helper.getLevel(), player, Ee2Power.KEY_CHARGE, true);
+		ChargeRule.State lowered = ChargeRule.state(stack);
+		Ee2Power.dispatch(item, stack, helper.getLevel(), player, Ee2Power.KEY_CHARGE, true);
+		leave(player);
+		check(helper, raised.equals(new ChargeRule.State(0, 2, 0)), "after three presses " + raised);
+		check(helper, climbed == 2, "level after 22 ticks " + climbed);
+		check(helper, lowered.equals(new ChargeRule.State(1, 1, 0)), "after one uncharge " + lowered);
+		check(helper, !stack.has(Ee2Components.CHARGE) && ItemStack.matches(stack, new ItemStack(Items.STICK)), "an empty charge left " + stack.getComponentsPatch());
+		check(helper, item.calls.isEmpty(), "hooks called: " + item.calls);
 		helper.succeed();
 	}
 
