@@ -38,6 +38,26 @@ O cliente recebe a mesma lista, com o chunk e a cada mudança.
 
 O contorno e a colisão são a soma das caixas inteiras das peças (`MicroGeometry.bounds`; `C/TileCoverable.java:81-172`). A cobertura oca conta inteira: ninguém passa nem mira pelo furo. São dois métodos, `aimShape` e `collisionShape`, hoje iguais.
 
+## Colocação
+
+`MicroPlacement`. O clique pergunta a `Micro.tries` os lugares, em ordem, e fica com o primeiro que o bloco aceita (`C/CoverLib.java:601-608`, `:726-927`; `RedPowerCore-2.0pr5b2/eloraam/base/ItemMicro.java:26-60`):
+
+- um microbloco aceita o que cabe com as peças que já tem, sem olhar criaturas;
+- um bloco substituível (ar, água, mato) dá o lugar a um microbloco novo com a peça, se nenhuma criatura toca a caixa dela. Vale também para o próprio bloco clicado;
+- qualquer outro recusa. Sem lugar, nada muda e nada se gasta.
+
+Cada clique põe uma peça e gasta uma, menos no criativo. O som é o de colocar pedra, com volume `(v + 1) / 2` e tom `t × 0,8` do bloco do material (`C/CoreLib.java:144-147`).
+
+**Quem age primeiro.** Em 1.2.5 o jogo chama `onItemUseFirst`, depois o bloco clicado, depois `useOn` (`SurvivalInteractionManager.java:154-177`). O item só age no primeiro com o jogador agachado e só no último com ele em pé (`ItemMicro.java:62-72`): agachado, a peça vai antes de o baú abrir; em pé, o baú abre e a peça não é posta. É a ordem do jogo de hoje.
+
+**Só o servidor coloca.** O cliente calcula o mesmo lugar, para responder se o clique valeu, e não muda bloco nenhum: um bloco previsto e recusado ficaria nele sem as peças.
+
+**Avisos.** Cada peça posta ou tirada avisa as 63 posições a até 3 passos, a do bloco incluída (`C/RedPowerLib.java:29-44`, `C/TileCovered.java:57,70`), para que um fio na diagonal saiba. O original avisa duas vezes seguidas; aqui, uma. Chunk não carregado não é avisado.
+
+**Bloco vazio.** Um bloco sem peças some, sem soltar nada, no primeiro aviso (`C/TileCovered.java:27-31`, `C/BlockMultipart.java:19-25`). Quem põe um bloco novo só avisa os vizinhos depois de pôr a peça.
+
+As peças não precisam de apoio: nada cai quando o bloco ao lado sai.
+
 ## Desenho
 
 `MicroModels` tem um modelo de bloco e um de item, em código. As caixas, as faces e o recorte da textura vêm de `MicroGeometry`; as texturas são as do modelo do bloco de cada material, face por face, e por isso seguem o pacote de recursos. O modelo lê só os dados da entidade de bloco: antes de eles chegarem não desenha nada.
@@ -71,4 +91,5 @@ Uma face no lado do bloco que o vizinho tapa não é desenhada; o original a des
 
 ## Diferenças
 
-- **Bloco vazio.** No original, um bloco sem peças some quando um vizinho muda (`C/TileCovered.java:27-31`). Aqui o bloco sem peças, que só um comando cria, fica: não tem caixa nem desenho.
+- **Agachado, sem lugar para a peça.** Em 1.2.5 o bloco clicado ainda agia (o baú abria), porque o jogo de então não olhava se o jogador estava agachado. Hoje nada acontece, como com qualquer item.
+- **Criatura no caminho.** O original mede a caixa que o bloco compartilhado teve por último, de outra peça em outro lugar. Aqui se mede a da peça nova.
