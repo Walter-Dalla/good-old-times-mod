@@ -19,6 +19,12 @@ Recortadas por `tools/cut-sprites.py` das linhas de `tools/tables/sprites/wirele
 - `item/wireless_map.png`: 6.
 - `item/rep.png`: 7.
 - `item/private_sniffer.png`: 8.
+- `item/wireless_triangulator.png`: 5 (o anel) com o 4 (o degradê) por cima, como o `TriangTexManager` compõe (linha `layers`).
+
+O localizador (tracker) não tem ícone no original: o item é o modelo 3D do próprio rastreador, e não há `item/wireless_tracker.png`.
+
+## Fonte da agulha do triangulador
+- `gui/wirelessredstone/triangulator_source.png`: tira de 16x32 do `addons1.png`, o 4 (o degradê que a frequência tinge) em cima e o 5 (o anel) embaixo. O `addons/triang.png` não é cortado: é uma folha que o original sobrescreve em execução.
 
 ## Telas e folhas de entidade, arquivos inteiros
 - `gui/wirelessredstone/frequency_large.png`: `core/guiWirelessLarge.png`.
@@ -28,3 +34,4 @@ Recortadas por `tools/cut-sprites.py` das linhas de `tools/tables/sprites/wirele
 - `entity/wirelessredstone/bolt_redstone.png`: `core/lightning_redstone.png`.
 - `entity/wirelessredstone/bolt_glowstone.png`: `core/lightning_glowstone.png`.
 - `entity/wirelessredstone/rep.png`: `addons/REP.png`.
+- `entity/wirelessredstone/hedron.png`: `core/hedronmap.png` (16x32), o icosaedro do rastreador.

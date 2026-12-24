@@ -12,5 +12,6 @@
   "item/wireless_remote_on.png": {"from": "WR_ADDONS_ITEMS", "tile": 3},
   "item/wireless_map.png": {"from": "WR_ADDONS_ITEMS", "tile": 6},
   "item/rep.png": {"from": "WR_ADDONS_ITEMS", "tile": 7},
-  "item/private_sniffer.png": {"from": "WR_ADDONS_ITEMS", "tile": 8}
+  "item/private_sniffer.png": {"from": "WR_ADDONS_ITEMS", "tile": 8},
+  "item/wireless_triangulator.png": {"from": "WR_ADDONS_ITEMS", "layers": [5, 4]}
 }
