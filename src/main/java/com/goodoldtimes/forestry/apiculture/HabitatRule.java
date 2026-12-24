@@ -74,7 +74,7 @@ public final class HabitatRule {
 	}
 
 	/** The place of an icon: two rows of six on the panel, rows of sixteen on the sheet. */
-	public static Icon place(int icon) {
+	public static Icon iconAt(int icon) {
 		return new Icon(ICONS_X + icon % ICONS_IN_A_ROW * ICON_DX, ICONS_Y + icon / ICONS_IN_A_ROW * ICON_DY,
 				icon % ICON_SIDE * ICON_SIDE, icon / ICON_SIDE * ICON_SIDE);
 	}

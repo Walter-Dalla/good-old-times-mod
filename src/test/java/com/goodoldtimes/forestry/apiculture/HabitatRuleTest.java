@@ -66,7 +66,7 @@ class HabitatRuleTest {
 	@ParameterizedTest
 	@CsvSource({"0, 18, 32, 0", "5, 118, 32, 80", "6, 18, 50, 96", "11, 118, 50, 176"})
 	void iconsAreInTwoRows(int icon, int x, int y, int u) {
-		assertEquals(new Icon(x, y, u, 0), HabitatRule.place(icon));
+		assertEquals(new Icon(x, y, u, 0), HabitatRule.iconAt(icon));
 	}
 
 	@ParameterizedTest

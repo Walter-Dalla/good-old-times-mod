@@ -60,7 +60,7 @@ public class HabitatLocatorScreen extends AbstractContainerScreen<HabitatLocator
 		centred(graphics, "title", 16, TITLE_COLOUR);
 		centred(graphics, "help", 76, HELP_COLOUR);
 		for (int index = 0; index < HabitatRule.ICONS; index++) {
-			Icon icon = HabitatRule.place(index);
+			Icon icon = HabitatRule.iconAt(index);
 			graphics.blit(GuiPipeline.TEXTURED, ICONS, icon.x(), icon.y(), icon.u(), icon.v(), ICON_SIDE, ICON_SIDE, ICON_SIDE, ICON_SIDE,
 					TEXTURE_SIZE, TEXTURE_SIZE, menu.lit(index) ? BRIGHT : DARK);
 			if (isHovering(icon.x(), icon.y(), ICON_SIDE, ICON_SIDE, graphics.mouseX(), graphics.mouseY())) {
