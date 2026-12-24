@@ -8,6 +8,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.stream.Collectors;
 
 import com.goodoldtimes.buildcraft.BuildCraftEnergy;
 import com.goodoldtimes.forestry.ApiaryBlockEntity;
@@ -39,6 +40,7 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.GlobalPos;
+import net.minecraft.core.Holder;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
@@ -50,6 +52,7 @@ import net.minecraft.server.commands.FillBiomeCommand;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.players.PlayerList;
+import net.minecraft.tags.BiomeTags;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -62,6 +65,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
@@ -756,12 +760,53 @@ public class ForestryApiaryGameTests {
 		ForestryBeeKit.check(helper, target != null && !target.pos().equals(player.blockPosition()), "target " + target);
 		ForestryBeeKit.check(helper, level.getBiome(target.pos().atY(level.getMaxY())).is(ForestryBees.TEMPERATURE.get(Temperature.HOT)),
 				"not hot at " + target);
-		// a bee of the Nether without the tolerance that lets the pure ones out of it
-		List<Genome.Pair> genes = new ArrayList<>(Genome.template("forest").pairs());
-		genes.set(Gene.SPECIES.ordinal(), new Genome.Pair("sinister", "sinister"));
-		locate(helper, player, new Genome(genes));
+		locate(helper, player, netherOnly());
 		ForestryBeeKit.check(helper, !player.getMainHandItem().has(ForestryApiary.HABITAT_TARGET), "a target in the wrong dimension");
 		helper.succeed();
+	}
+
+	/** A bee of mild biomes can live in an ocean and on a beach, but the locator never points at one, even with the player there. */
+	@GameTest
+	public void habitatLocatorSkipsOceanAndBeach(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		for (ResourceKey<Biome> sky : List.of(Biomes.OCEAN, Biomes.BEACH)) {
+			Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+			useLocator(helper, player, sky);
+			locate(helper, player, Genome.template("forest"));
+			GlobalPos target = player.getMainHandItem().get(ForestryApiary.HABITAT_TARGET);
+			if (target != null) {
+				Holder<Biome> found = level.getBiome(target.pos().atY(level.getMaxY()));
+				ForestryBeeKit.check(helper, !found.is(BiomeTags.IS_OCEAN) && !found.is(BiomeTags.IS_BEACH), "sent to " + found.getRegisteredName());
+			}
+		}
+		helper.succeed();
+	}
+
+	/** A search that finds nothing asks every place near, loaded or not, and leaves the same chunks loaded. */
+	@GameTest
+	public void habitatLocatorLoadsNoChunk(GameTestHelper helper) {
+		Player player = locatorUser(helper);
+		ServerLevel level = helper.getLevel();
+		int loaded = level.getChunkSource().getLoadedChunksCount();
+		Set<ChunkPos> before = chunksAround(player);
+		ForestryBeeKit.check(helper, before.size() < 49 * 49, "every chunk near was loaded, so this proves nothing");
+		locate(helper, player, netherOnly());
+		ForestryBeeKit.check(helper, !player.getMainHandItem().has(ForestryApiary.HABITAT_TARGET), "it found a place");
+		ForestryBeeKit.check(helper, chunksAround(player).equals(before) && level.getChunkSource().getLoadedChunksCount() == loaded, "chunks were loaded");
+		helper.succeed();
+	}
+
+	/** The loaded chunks up to 24 from the player's, past the 240 blocks the search asks without looking at them. */
+	private static Set<ChunkPos> chunksAround(Player player) {
+		ChunkPos centre = player.chunkPosition();
+		return ChunkPos.rangeClosed(centre, 24).filter(chunk -> player.level().hasChunk(chunk.x(), chunk.z())).collect(Collectors.toSet());
+	}
+
+	/** A bee of the Nether without the tolerance that lets the pure ones out of it. */
+	private static Genome netherOnly() {
+		List<Genome.Pair> genes = new ArrayList<>(Genome.template("forest").pairs());
+		genes.set(Gene.SPECIES.ordinal(), new Genome.Pair("sinister", "sinister"));
+		return new Genome(genes);
 	}
 
 	/** Without honey the bee is not read, no icon is lit and the locator keeps the target it had. */
