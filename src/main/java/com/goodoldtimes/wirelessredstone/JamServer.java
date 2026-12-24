@@ -47,11 +47,19 @@ public final class JamServer {
 	private record CreatureClock(JamRule rule, int clock) {
 	}
 
+	/**
+	 * The clock of a wireless block.
+	 *
+	 * @param isOut whether a jam took it out of the ether, so that the end of the clock puts it back
+	 */
+	private record NodeClock(int clock, boolean isOut) {
+	}
+
 	/** What {@link #inRange} finds. Jammed blocks are among the nodes. */
 	public record InRange(List<BlockPos> nodes, List<LivingEntity> creatures) {
 	}
 
-	private static final Map<Node, Integer> NODES = new LinkedHashMap<>();
+	private static final Map<Node, NodeClock> NODES = new LinkedHashMap<>();
 	private static final Map<UUID, CreatureClock> CREATURES = new HashMap<>();
 
 	private JamServer() {
@@ -63,9 +71,15 @@ public final class JamServer {
 		ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> CREATURES.remove(listener.getPlayer().getUUID()));
 	}
 
-	/** Starts the wait for the first bolt at a wireless block within a jammer's range; it is not jammed yet. */
+	/**
+	 * Starts the wait for a bolt at a wireless block within a jammer's range. One already jammed waits
+	 * as well, as in 1.2.5: it no longer counts as jammed, but stays out of the ether until the next
+	 * bolt or the end of the wait.
+	 */
 	public static void jamNodeSometime(ServerLevel level, BlockPos pos) {
-		NODES.put(EtherState.node(level, pos), JamRule.BLOCK.start(level.getRandom()::nextInt));
+		Node node = EtherState.node(level, pos);
+		NodeClock now = NODES.get(node);
+		NODES.put(node, new NodeClock(JamRule.BLOCK.start(level.getRandom()::nextInt), now != null && now.isOut()));
 	}
 
 	/**
@@ -82,7 +96,7 @@ public final class JamServer {
 			freeNode(level, pos);
 			return;
 		}
-		NODES.put(node, ticks);
+		NODES.put(node, new NodeClock(ticks, true));
 		EtherState state = EtherState.get(level.getServer());
 		if (tuned instanceof Transmitter) {
 			state.removeTransmitter(tuned.frequency(), node);
@@ -96,8 +110,8 @@ public final class JamServer {
 	/** Ends the jam of a wireless block, or its wait for a bolt. */
 	public static void freeNode(ServerLevel level, BlockPos pos) {
 		Node node = EtherState.node(level, pos);
-		Integer clock = NODES.remove(node);
-		if (clock != null && JamRule.isJammed(clock)) {
+		NodeClock clock = NODES.remove(node);
+		if (clock != null && clock.isOut()) {
 			release(level, node);
 		}
 	}
@@ -108,7 +122,8 @@ public final class JamServer {
 	}
 
 	static boolean isJammed(Node node) {
-		return JamRule.isJammed(NODES.getOrDefault(node, 0));
+		NodeClock clock = NODES.get(node);
+		return clock != null && JamRule.isJammed(clock.clock());
 	}
 
 	/** Forgets a block that left the ether or loaded again, telling it nothing. */
@@ -134,7 +149,7 @@ public final class JamServer {
 	}
 
 	/**
-	 * The wireless blocks nearer than 10 blocks to a point, in order of position, and the living
+	 * The wireless blocks nearer than 10 blocks to a point, the highest x first, and the living
 	 * creatures up to 10 blocks from it. The place of a player is that of the eyes, as in 1.2.5.
 	 */
 	public static InRange inRange(ServerLevel level, Vec3 point) {
@@ -163,19 +178,19 @@ public final class JamServer {
 
 	/** Runs every clock one tick. */
 	static void tick(MinecraftServer server) {
-		for (Map.Entry<Node, Integer> entry : List.copyOf(NODES.entrySet())) {
+		for (Map.Entry<Node, NodeClock> entry : List.copyOf(NODES.entrySet())) {
 			Node node = entry.getKey();
 			if (!NODES.containsKey(node)) {
 				continue;
 			}
-			JamRule.Step step = JamRule.BLOCK.tick(entry.getValue(), JamServer::isJammerNear);
+			JamRule.Step step = JamRule.BLOCK.tick(entry.getValue().clock(), JamServer::isJammerNear);
 			if (step.event() != JamRule.Event.FREE) {
-				NODES.put(node, step.clock());
+				NODES.put(node, new NodeClock(step.clock(), entry.getValue().isOut()));
 				continue;
 			}
 			NODES.remove(node);
 			ServerLevel level = EtherState.level(server, node);
-			if (JamRule.isJammed(entry.getValue()) && level != null) {
+			if (entry.getValue().isOut() && level != null) {
 				release(level, node);
 			}
 		}

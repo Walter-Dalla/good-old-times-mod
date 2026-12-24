@@ -159,6 +159,42 @@ public class WirelessJamGameTests {
 				}).thenSucceed();
 	}
 
+	/** A jammed block that is made to wait for a bolt is out of the ether until the wait ends, 201 to 400 ticks later. */
+	@GameTest(maxTicks = 500)
+	public void aBlockJammedAgainComesBackOnce(GameTestHelper helper) {
+		int frequency = 4107;
+		ServerLevel level = helper.getLevel();
+		BlockPos at = helper.absolutePos(TRANSMITTER);
+		TransmitterEntity placed = transmitter(helper, TRANSMITTER, frequency);
+		power(helper, TRANSMITTER, true);
+		JamServer.jamNode(level, at, TERM * 100);
+		JamServer.jamNode(level, at, TERM * 100);
+		JamServer.jamNodeSometime(level, at);
+		frequencyIs(helper, frequency, false);
+		check(helper, placed.freed == 0, "the wait ended the jam at once");
+		helper.startSequence()
+				.thenWaitUntil(() -> frequencyIs(helper, frequency, true))
+				.thenIdle(5)
+				.thenExecute(() -> check(helper, placed.freed == 1, "the transmitter was freed " + placed.freed + " times"))
+				.thenSucceed();
+	}
+
+	/** A bolt cut while such a block waits frees it as well. */
+	@GameTest
+	public void aWaitingBlockThatWasJammedIsFreedByACutBolt(GameTestHelper helper) {
+		int frequency = 4108;
+		ServerLevel level = helper.getLevel();
+		BlockPos at = helper.absolutePos(TRANSMITTER);
+		TransmitterEntity placed = transmitter(helper, TRANSMITTER, frequency);
+		power(helper, TRANSMITTER, true);
+		JamServer.jamNode(level, at, TERM * 100);
+		JamServer.jamNodeSometime(level, at);
+		JamServer.freeNode(level, at);
+		frequencyIs(helper, frequency, true);
+		check(helper, placed.freed == 1, "the transmitter was freed " + placed.freed + " times");
+		helper.succeed();
+	}
+
 	@GameTest
 	public void aJammedMobIsFreeWhenTheTermEnds(GameTestHelper helper) {
 		LivingEntity cow = helper.spawnWithNoFreeWill(EntityTypes.COW, MOB);
