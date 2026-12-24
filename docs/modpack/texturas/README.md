@@ -27,7 +27,7 @@ Para o valor atual, rode os comandos.
 
 | Lista | O que cobre |
 |---|---|
-| [texa.md](texa.md) | IndustrialCraft 2: itens, ferramentas e laser. |
+| [texa.md](texa.md) | IndustrialCraft 2: itens e ferramentas. |
 | [texb.md](texb.md) | IndustrialCraft 2: blocos de recursos e plantações. |
 | [texfaces.md](texfaces.md) | Faces das máquinas do IndustrialCraft 2, do Advanced Machines e do Compact Solars, e o que muda de aparência nelas. |
 | [texbc.md](texbc.md) | BuildCraft, fora as telas. |

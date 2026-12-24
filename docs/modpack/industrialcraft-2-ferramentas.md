@@ -96,6 +96,8 @@ Um só id, `nano_saber`, onde o 1.2.5 tinha dois (ligado e desligado): o estado 
 
 ### O raio
 
+**Aparência.** Planos cruzados de 0,9 bloco com a folha original, virados para a direção do voo, mais um quadrado na cauda. O raio recebe a luz do mundo: é escuro no escuro. Um raio nivelado e exatamente para o sul não é desenhado, como no original.
+
 O raio é uma entidade que anda 1 bloco por tick na sua direção, com alcance, força e um número de blocos que ainda pode quebrar. A cada tick:
 
 1. **Fim.** Se o alcance é menor que 1, a força é 0 ou menos, ou não restam quebras, o raio acaba (o explosivo explode onde está).
