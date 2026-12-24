@@ -109,7 +109,10 @@ public interface HostCore {
 	 */
 	void loaded();
 
-	/** Its chunk leaves, and is saved after this. The core still exists: a wireless emitter goes on emitting. */
+	/**
+	 * Its chunk leaves, and is saved after this. The core still exists: a wireless emitter goes on emitting. What it
+	 * changes from here on is lost, and it does not call {@link MicroHostBlockEntity#coreChanged}.
+	 */
 	void unloaded();
 
 	/** It left for good, by any break. The block has already changed, and the neighbours are told right after: do not tell them. */

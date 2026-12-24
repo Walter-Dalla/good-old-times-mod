@@ -299,9 +299,13 @@ public class MicroHostBlockEntity extends BlockEntity implements Rotatable {
 
 	/**
 	 * What a core calls when its boxes, its light, its drawing or its saved state changed. The neighbours are not
-	 * told: a core whose rule says so calls {@link #notifyAround} after it.
+	 * told: a core whose rule says so calls {@link #notifyAround} after it. It does nothing once this block entity is
+	 * removed: a core that goes on after its chunk was unloaded has nowhere to keep a change, and is read again from disk.
 	 */
 	public void coreChanged() {
+		if (isRemoved()) {
+			return;
+		}
 		measure();
 		setChanged();
 		if (level != null && !level.isClientSide() && core != null) {

@@ -385,6 +385,17 @@ public class RedPowerHostGameTests {
 		helper.succeed();
 	}
 
+	/** A core outlives the unload of its chunk, and what it does then must not write over what is there now. */
+	@GameTest
+	public void aCoreWhoseBlockEntityIsOverChangesNothing(GameTestHelper helper) {
+		placed(helper, new FakeCore("over").onFace(BOTTOM));
+		FakeCore old = core(helper, POS);
+		RedPowerHostKit.unloadAndLoad(helper, POS);
+		old.darken();
+		helper.assertValueEqual(helper.getBlockState(POS).getLightEmission(), 9, "light of the block that is there now");
+		helper.succeed();
+	}
+
 	@GameTest
 	public void anEmptyBlockLeavesOnlyIfStillEmpty(GameTestHelper helper) {
 		BlockPos other = POS.east(3);
