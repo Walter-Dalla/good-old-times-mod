@@ -154,7 +154,7 @@ A tela é `FrequencyScreen`, sem menu, e as contas dela estão em `FrequencyScre
 | 5, 6 | +100 e -100 | +57, -50 e -83, -50 | +62, -85 e -89, -85 | 26 × 20 | 100 |
 | 7, 8 | +1000 e -1000 | +39, -28 e -70, -28 | +56, -63 e -89, -63 | 32 × 20 | 1000 |
 | 9 | Avançado ou Simples | -27, -15 | +63, +62 | 54 × 16 ou 50 × 16 | troca de modo |
-| 10 | Definir | | +25, -60 | 26 × 20 | põe a frequência digitada, de 0 a 5000 |
+| 10 | Usar | | +25, -60 | 26 × 20 | põe a frequência digitada, de 0 a 5000 |
 | 11, 12 | Dar Nome ou Remover | | +53, -22 | 50 × 20 | Remover aparece quando o campo tem o nome da própria frequência |
 | 14 | Mudar Fase | | +53, +35 | 61 × 20 | paga a cor com o lumar mostrado |
 | 15, 16 | setas do lumar | | +64, +17 e +90, +17 | 12 × 12 | lumar anterior e próximo, entre os que o jogador tem |

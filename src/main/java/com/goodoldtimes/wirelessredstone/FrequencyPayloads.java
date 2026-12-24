@@ -169,9 +169,10 @@ public final class FrequencyPayloads {
 		}
 	}
 
-	/** Receiver of {@link RemoveName}. */
+	/** Receiver of {@link RemoveName}: nothing is sent for a frequency without a name. */
 	public static void removeName(RemoveName payload, ServerPlayNetworking.Context context) {
-		if (canAsk(context.player()) && Ether.isFrequency(payload.frequency())) {
+		if (canAsk(context.player()) && Ether.isFrequency(payload.frequency())
+				&& !WirelessFrequency.names(context.server()).name(payload.frequency()).isEmpty()) {
 			WirelessFrequency.names(context.server()).removeName(payload.frequency());
 			broadcast(context.server());
 		}
