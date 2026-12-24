@@ -69,22 +69,19 @@ public final class AttractRule {
 		}
 	}
 
-	/** A stack to be taken in. {@code maxCount} is the size of a full stack of it. */
-	public record Piece(String id, int count, int maxCount) {
+	/** A stack to be taken in, with the key of {@link Slot#mergeKey}. {@code maxCount} is the size of a full stack of it. */
+	public record Piece(String mergeKey, int count, int maxCount) {
 	}
 
 	/**
 	 * The slot that takes the whole stack, or -1: a stack is never split. It is the first visible slot that is
-	 * empty or holds the same item with room for all of it. The original deleted a stack that no slot took; here
+	 * empty or holds a stack with the same merge key and room for all of it. The original deleted a stack that no slot took; here
 	 * it stays in the world.
-	 *
-	 * <p>Two stacks merge when their ids are equal: the caller gives different ids to stacks of one item that
-	 * must not merge (a name, an enchantment).
 	 */
 	public static int fit(List<Slot> slots, Piece piece, int visible) {
 		for (int i = 0; i < Math.min(visible, slots.size()); i++) {
 			Slot slot = slots.get(i);
-			if (slot.isEmpty() || slot.id().equals(piece.id()) && slot.count() <= piece.maxCount() - piece.count()) {
+			if (slot.isEmpty() || slot.mergeKey().equals(piece.mergeKey()) && slot.count() <= piece.maxCount() - piece.count()) {
 				return i;
 			}
 		}

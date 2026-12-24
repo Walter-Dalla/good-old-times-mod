@@ -23,22 +23,22 @@ class CondenseRuleTest {
 	private static final Product GOLD = new Product("minecraft:gold_ingot", 2048, 64);
 	private static final Product IRON = new Product("minecraft:iron_ingot", 256, 64);
 	private static final List<Product> CHAIN = List.of(RED_MATTER, DARK_MATTER, DIAMOND, GOLD, IRON);
-	private static final Slot GEM = new Slot("good-old-times:gem_of_eternal_density", 1, 0, 0, 0, false);
+	private static final Slot GEM = new Slot("good-old-times:gem_of_eternal_density", "good-old-times:gem_of_eternal_density", 1, 0, 0, 0, false);
 
 	private static Slot cobblestone(int count) {
-		return new Slot("minecraft:cobblestone", count, 1, 0, 0, false);
+		return new Slot("minecraft:cobblestone", "minecraft:cobblestone", count, 1, 0, 0, false);
 	}
 
 	private static Slot of(Product product, int count) {
-		return new Slot(product.id(), count, product.value(), 0, 0, false);
+		return new Slot(product.id(), product.id(), count, product.value(), 0, 0, false);
 	}
 
 	/** An item without value, which only takes room. */
 	private static Slot junk() {
-		return new Slot("minecraft:bedrock", 64, 0, 0, 0, false);
+		return new Slot("minecraft:bedrock", "minecraft:bedrock", 64, 0, 0, 0, false);
 	}
 
-	/** A storage whose content the steps change, as the adapter of the chest does with real stacks. */
+	/** A storage whose first slot is the working one and whose content the steps change, as the adapter of the chest does with real stacks. */
 	private static final class Storage {
 		private final List<Slot> slots;
 		private final int visible;
@@ -54,7 +54,7 @@ class CondenseRuleTest {
 		}
 
 		Step step() {
-			Step step = CondenseRule.step(slots, stored, visible, CHAIN);
+			Step step = CondenseRule.step(slots, 0, stored, visible, CHAIN);
 			stored = step.stored();
 			for (Eaten eaten : step.eaten()) {
 				Slot slot = slots.get(eaten.slot());
@@ -69,7 +69,7 @@ class CondenseRuleTest {
 
 		private void put(int index, Slot slot, int count) {
 			slots.set(index, count == 0 ? Slot.EMPTY
-					: new Slot(slot.id(), count, slot.value(), slot.damage(), slot.maxDamage(), slot.excluded()));
+					: new Slot(slot.id(), slot.mergeKey(), count, slot.value(), slot.damage(), slot.maxDamage(), slot.excluded()));
 		}
 
 		int count(String id) {
@@ -128,7 +128,7 @@ class CondenseRuleTest {
 
 	@Test
 	void darkMatterBecomesRedMatterWhichIsNeverEaten() {
-		Slot redMatter = new Slot(RED_MATTER.id(), 5, RED_MATTER.value(), 0, 0, true);
+		Slot redMatter = new Slot(RED_MATTER.id(), RED_MATTER.id(), 5, RED_MATTER.value(), 0, 0, true);
 		Storage storage = new Storage(VISIBLE, 0, GEM, redMatter, of(DARK_MATTER, 4));
 		assertEquals(new Step(4L * 139264 - 466944, List.of(new Eaten(2, 4)), RED_MATTER, 1), storage.step());
 		for (int i = 0; i < 50; i++) {
@@ -139,9 +139,9 @@ class CondenseRuleTest {
 
 	@Test
 	void anExcludedSlotIsNeverEaten() {
-		Slot star = new Slot("good-old-times:klein_star_ein", 1, 300, 0, 0, true);
+		Slot star = new Slot("good-old-times:klein_star_ein", "good-old-times:klein_star_ein", 1, 300, 0, 0, true);
 		assertEquals(new Step(0, List.of(), null, -1), new Storage(VISIBLE, 0, GEM, star).step());
-		assertEquals(List.of(new Eaten(2, 10)), new Storage(VISIBLE, 0, GEM, star, new Slot("minecraft:charcoal", 64, 32, 0, 0, false)).step().eaten());
+		assertEquals(List.of(new Eaten(2, 10)), new Storage(VISIBLE, 0, GEM, star, new Slot("minecraft:charcoal", "minecraft:charcoal", 64, 32, 0, 0, false)).step().eaten());
 	}
 
 	@Test
@@ -167,10 +167,24 @@ class CondenseRuleTest {
 	@Test
 	void aProductJoinsAStackWithRoomOrTheFirstEmptySlot() {
 		// Excluded, so that the gold itself is not a material and only the stored EMC pays.
-		Slot almostFull = new Slot(GOLD.id(), 63, GOLD.value(), 0, 0, true);
-		Slot full = new Slot(GOLD.id(), 64, GOLD.value(), 0, 0, true);
+		Slot almostFull = new Slot(GOLD.id(), GOLD.id(), 63, GOLD.value(), 0, 0, true);
+		Slot full = new Slot(GOLD.id(), GOLD.id(), 64, GOLD.value(), 0, 0, true);
 		assertEquals(new Step(0, List.of(), GOLD, 2), new Storage(4, 2048, GEM, junk(), almostFull).step());
 		assertEquals(new Step(0, List.of(), GOLD, 3), new Storage(4, 2048, GEM, junk(), full).step());
+	}
+
+	@Test
+	void aProductDoesNotJoinANamedStack() {
+		Slot named = new Slot(GOLD.id(), GOLD.id() + "#named", 5, GOLD.value(), 0, 0, true);
+		assertEquals(new Step(0, List.of(), GOLD, 3), new Storage(4, 2048, GEM, junk(), named).step());
+	}
+
+	@Test
+	void theWorkingItemIsNeitherEatenNorAddedTo() {
+		Slot valued = new Slot(IRON.id(), IRON.id(), 1, 1, 0, 0, false);
+		Slot material = new Slot("minecraft:charcoal", "minecraft:charcoal", 8, 32, 0, 0, false);
+		assertEquals(new Step(0, List.of(new Eaten(1, 8)), IRON, 1), new Storage(2, 0, valued, material).step());
+		assertEquals(new Step(300, List.of(), null, -1), new Storage(2, 300, valued, junk()).step());
 	}
 
 	@Test

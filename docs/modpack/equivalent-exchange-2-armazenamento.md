@@ -85,8 +85,9 @@ As medidas partem do canto do bloco: o do baú, ou o do bloco em que está o jog
 
 ## Correções
 
-Pela decisão do dono de corrigir os defeitos que apagam ou prendem itens, três pontos diferem do original:
+Pela decisão do dono de corrigir os defeitos que apagam ou prendem itens, quatro pontos diferem do original:
 
 - **Produto fora da vista.** O original tem 113 espaços e mostra 104; um produto que caísse num dos 9 escondidos se perdia. Aqui o produto só vai para um espaço visível; sem lugar, ele não é feito e o EMC continua guardado.
 - **Pilha que não cabe.** O original apagava o item caído mesmo quando nenhum espaço o recebia. Aqui ele fica no mundo, inteiro.
 - **Item no centro exato.** O puxão do original dividia por zero quando o item estava no ponto exato para onde é puxado. Aqui ele não recebe velocidade nesse caso.
+- **Pilhas que não são iguais.** O original só comparava o item e o dano ao juntar pilhas. Aqui só se juntam pilhas iguais em tudo: um item com nome ou encantamento não se mistura a um simples, nem um produto novo entra numa pilha com nome.

@@ -20,7 +20,7 @@ class AttractRuleTest {
 	private static final Piece PIECE = new Piece("minecraft:cobblestone", 10, 64);
 
 	private static Slot cobblestone(int count) {
-		return new Slot("minecraft:cobblestone", count, 1, 0, 0, false);
+		return new Slot("minecraft:cobblestone", "minecraft:cobblestone", count, 1, 0, 0, false);
 	}
 
 	private static void assertPull(double x, double y, double z, Vec pull) {
@@ -88,12 +88,19 @@ class AttractRuleTest {
 		assertEquals(0, AttractRule.fit(List.of(Slot.EMPTY, cobblestone(5)), PIECE, 2));
 		assertEquals(0, AttractRule.fit(List.of(cobblestone(54), Slot.EMPTY), PIECE, 2));
 		assertEquals(1, AttractRule.fit(List.of(cobblestone(55), cobblestone(54)), PIECE, 2));
-		assertEquals(1, AttractRule.fit(List.of(new Slot("minecraft:dirt", 1, 1, 0, 0, false), Slot.EMPTY), PIECE, 2));
+		assertEquals(1, AttractRule.fit(List.of(new Slot("minecraft:dirt", "minecraft:dirt", 1, 1, 0, 0, false), Slot.EMPTY), PIECE, 2));
+	}
+
+	@Test
+	void aNamedStackDoesNotMergeWithAPlainOne() {
+		Slot named = new Slot("minecraft:cobblestone", "minecraft:cobblestone#named", 5, 1, 0, 0, false);
+		assertEquals(1, AttractRule.fit(List.of(named, cobblestone(5)), PIECE, 2));
+		assertEquals(-1, AttractRule.fit(List.of(named), PIECE, 1));
 	}
 
 	@Test
 	void aFullStorageTakesNothing() {
-		List<Slot> slots = List.of(cobblestone(55), new Slot("minecraft:dirt", 1, 1, 0, 0, false), Slot.EMPTY);
+		List<Slot> slots = List.of(cobblestone(55), new Slot("minecraft:dirt", "minecraft:dirt", 1, 1, 0, 0, false), Slot.EMPTY);
 		assertEquals(-1, AttractRule.fit(slots, PIECE, 2));
 	}
 }

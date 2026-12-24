@@ -21,13 +21,15 @@ public record StorageEffects(boolean repair, boolean condense, boolean attract, 
 	/**
 	 * One slot of the storage, as plain data.
 	 *
-	 * @param id the item
+	 * @param id the item, whatever its components: a named gem is still a gem
+	 * @param mergeKey equal in two stacks exactly when they may merge: the id for a stack with the item's default
+	 *     components, something else for any other (a name, a damage, an EMC kept on it)
 	 * @param value EMC of one item, 0 = none
 	 * @param maxDamage 0 = the item takes no damage
 	 * @param excluded the caller keeps the effect at hand away from this slot; each rule says from what
 	 */
-	public record Slot(String id, int count, int value, int damage, int maxDamage, boolean excluded) {
-		public static final Slot EMPTY = new Slot("", 0, 0, 0, 0, false);
+	public record Slot(String id, String mergeKey, int count, int value, int damage, int maxDamage, boolean excluded) {
+		public static final Slot EMPTY = new Slot("", "", 0, 0, 0, 0, false);
 
 		public boolean isEmpty() {
 			return count <= 0;

@@ -14,11 +14,11 @@ class RepairRuleTest {
 	private static final int VISIBLE = 104;
 
 	private static Slot item(String id) {
-		return new Slot(id, 1, 0, 0, 0, false);
+		return new Slot(id, id, 1, 0, 0, 0, false);
 	}
 
 	private static Slot tool(int damage, int maxDamage, boolean excluded) {
-		return new Slot("minecraft:iron_pickaxe", 1, 768, damage, maxDamage, excluded);
+		return new Slot("minecraft:iron_pickaxe", "minecraft:iron_pickaxe#" + damage, 1, 768, damage, maxDamage, excluded);
 	}
 
 	/** The ticks, counted from 1, in which the storage repairs. */
@@ -53,7 +53,7 @@ class RepairRuleTest {
 				tool(1, 250, false),
 				tool(0, 250, false),
 				Slot.EMPTY,
-				new Slot("minecraft:cobblestone", 64, 1, 0, 0, false),
+				new Slot("minecraft:cobblestone", "minecraft:cobblestone", 64, 1, 0, 0, false),
 				tool(200, 1001, true),
 				tool(249, 250, false));
 		assertEquals(List.of(0, 5), RepairRule.repaired(slots, VISIBLE));
@@ -80,6 +80,12 @@ class RepairRuleTest {
 				StorageEffects.of(List.of(item("good-old-times:black_hole_band")), VISIBLE));
 		assertEquals(new StorageEffects(false, true, true, 0, List.of(0)),
 				StorageEffects.of(List.of(item("good-old-times:void_ring")), VISIBLE));
+	}
+
+	@Test
+	void aNamedGemOrOneThatKeepsEmcStillWorks() {
+		Slot gem = new Slot("good-old-times:gem_of_eternal_density", "good-old-times:gem_of_eternal_density#1", 1, 0, 0, 0, false);
+		assertEquals(new StorageEffects(false, true, false, 0, List.of(0)), StorageEffects.of(List.of(gem), VISIBLE));
 	}
 
 	@Test
