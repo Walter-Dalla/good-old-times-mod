@@ -1542,5 +1542,8 @@
 	"item.good-old-times.gem_of_eternal_density": "Gem of Eternal Density",
 	"item.good-old-times.black_hole_band": "Black Hole Band",
 	"item.good-old-times.void_ring": "Void Ring",
-	"tooltip.good-old-times.ee2.emc": "EMC: %s"
+	"tooltip.good-old-times.ee2.emc": "EMC: %s",
+	"block.good-old-times.transmutation_tablet": "Transmutation Tablet",
+	"item.good-old-times.portable_transmutation_tablet": "Portable Transmutation Tablet",
+	"item.good-old-times.alchemical_tome": "Alchemical Tome"
 }

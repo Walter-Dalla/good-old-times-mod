@@ -1647,6 +1647,12 @@ Payload da área: `good-old-times:ee2_key` (uma das quatro teclas do Equivalent 
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:transmutation_tablet` | bloco | `ee2` | ee2-transmutation |
+| `good-old-times:transmutation_tablet` | item | `ee2` | ee2-transmutation |
+| `good-old-times:portable_transmutation_tablet` | item | `ee2` | ee2-transmutation |
+| `good-old-times:alchemical_tome` | item | `ee2` | ee2-transmutation |
+
+Dados salvos do mundo, fora da tabela: `good-old-times:ee2_transmutation` (a energia latente, a trava e o conhecimento de cada jogador; `TransmutationState`), pacote `ee2`, execução ee2-transmutation.
 
 ### Equivalent Exchange 2: pedra filosofal
 

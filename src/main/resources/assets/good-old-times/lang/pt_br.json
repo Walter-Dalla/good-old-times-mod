@@ -1542,5 +1542,8 @@
 	"item.good-old-times.gem_of_eternal_density": "Gema da Densidade Eterna",
 	"item.good-old-times.black_hole_band": "Anel do Buraco Negro",
 	"item.good-old-times.void_ring": "Anel do Vácuo",
-	"tooltip.good-old-times.ee2.emc": "EMC: %s"
+	"tooltip.good-old-times.ee2.emc": "EMC: %s",
+	"block.good-old-times.transmutation_tablet": "Mesa de Transmutação",
+	"item.good-old-times.portable_transmutation_tablet": "Mesa de Transmutação Portátil",
+	"item.good-old-times.alchemical_tome": "Tomo Alquímico"
 }
