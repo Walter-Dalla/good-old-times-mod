@@ -30,9 +30,11 @@ Ligada no modpack. Regra em `TurretRule.seenThrough`. Vale só para um par de po
 - os candidatos são as criaturas que ela atacaria, na caixa da célula do outro portal crescida, para todos os lados, do alcance que sobra (20 menos a distância até o portal). Outra torreta não conta; aqui o original não exclui o pedestal nem o rádio;
 - a criatura precisa estar no que se vê pela abertura: na horizontal, entre as duas retas que saem da torreta e passam a 0,4 de cada lado do centro do portal, continuadas do outro lado a partir dos mesmos pontos do portal de saída; na vertical, entre as duas retas que passam pela base da célula e pelo ponto dois blocos acima dela, continuadas do mesmo modo. Basta a caixa da criatura tocar a faixa vertical; na horizontal vale a posição dela;
 - e a linha do centro do portal de saída ao olho da criatura precisa estar livre;
-- a distância é a soma das duas partes. Em cada portal vale a criatura vista mais próxima; com mais de um portal servindo, fica a do último que mostra alguma, mesmo que a de um portal anterior esteja mais perto. A escolha só vence a criatura vista diretamente se for menor que a distância desta a da última criatura vista por um portal, que pode não ser a escolhida. É a regra do original (dono, 2026-12-23), com uma diferença que não dá para evitar: a ordem dos portais é a dos chunks em volta da torreta, e no original era a ordem em que entraram na sua lista;
+- a distância é a soma das duas partes. Em cada portal vale a criatura vista mais próxima; com mais de um portal servindo, fica a do último que mostra alguma, mesmo que a de um portal anterior esteja mais perto. A escolha só vence a criatura vista diretamente se a distância da última criatura vista por um portal (que pode não ser a escolhida) for menor que a da vista diretamente. É a regra do original (dono, 2026-12-23), com uma diferença que não dá para evitar: a ordem dos portais é a dos chunks em volta da torreta, e no original era a ordem em que entraram na sua lista;
 - só contam portais e criaturas em chunks carregados; a procura é a mesma de cada 10 tiques;
 - escolhida uma criatura pelo portal, a cabeça aponta para o portal (o centro dele, um bloco acima da base da célula), e as balas atravessam.
+
+`tools/oracle/run.sh portalgun-turret <pasta vazia> --reference <.reference/ftb-retro>` executa a procura do original ao lado de `TurretRule` em três milhões de cenas sorteadas de portais e criaturas. Com `--faults`, planta cinco regras erradas e exige que todas sejam pegas.
 
 ### Giro
 
