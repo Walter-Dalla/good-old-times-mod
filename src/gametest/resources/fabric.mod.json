@@ -128,7 +128,20 @@
 			"com.goodoldtimes.gametest.Ee2StoneGameTests",
 			"com.goodoldtimes.gametest.Ee2ChestGameTests",
 			"com.goodoldtimes.gametest.Ee2BagGameTests",
-			"com.goodoldtimes.gametest.Ee2FlowGameTests"
+			"com.goodoldtimes.gametest.Ee2FlowGameTests",
+			"com.goodoldtimes.gametest.Ee2EnergyGameTests",
+			"com.goodoldtimes.gametest.Ee2MachineGameTests",
+			"com.goodoldtimes.gametest.Ee2PedestalGameTests",
+			"com.goodoldtimes.gametest.Ee2TorchGameTests",
+			"com.goodoldtimes.gametest.Ee2NovaGameTests",
+			"com.goodoldtimes.gametest.Ee2ToolGameTests",
+			"com.goodoldtimes.gametest.Ee2ArmorGameTests",
+			"com.goodoldtimes.gametest.Ee2ElementGameTests",
+			"com.goodoldtimes.gametest.Ee2RingGameTests",
+			"com.goodoldtimes.gametest.Ee2DeviceGameTests",
+			"com.goodoldtimes.gametest.Ee2AreaGameTests",
+			"com.goodoldtimes.gametest.Ee2PedestalEffectGameTests",
+			"com.goodoldtimes.gametest.Ee2FinishFlowGameTests"
 		],
 		"fabric-client-gametest": [
 			"com.goodoldtimes.gametest.client.ClientTests"
