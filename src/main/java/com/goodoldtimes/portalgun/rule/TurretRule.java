@@ -186,6 +186,49 @@ public final class TurretRule {
 		return distance(turret, in.middle()) + distance(out.middle(), feet);
 	}
 
+	/**
+	 * A creature near the exit of a portal.
+	 *
+	 * @param length the way to it, {@link #wayThrough}
+	 * @param passes whether the turret sees it through the portal
+	 */
+	public record Beyond(double length, boolean passes) {
+	}
+
+	/** The creature chosen through a portal: the index of the portal, and the creature's in that portal's list. */
+	public record PortalChoice(int portal, int creature) {
+	}
+
+	/**
+	 * The creature a turret takes through the portals it looks through, as the original's loop leaves it:
+	 * the nearest seen through the last portal that shows one, even when an earlier portal shows a nearer
+	 * one. It wins over the creature seen directly if the way to the very last creature seen, chosen or
+	 * not, is shorter than {@code direct}.
+	 *
+	 * @param portals for each portal in order, the creatures near its exit in order
+	 * @param direct  distance of the creature seen directly, infinite with none
+	 */
+	public static Optional<PortalChoice> throughPortals(List<List<Beyond>> portals, double direct) {
+		PortalChoice choice = null;
+		double lastSeen = 0.0;
+		for (int portal = 0; portal < portals.size(); portal++) {
+			List<Beyond> creatures = portals.get(portal);
+			double shortest = Double.POSITIVE_INFINITY;
+			for (int creature = 0; creature < creatures.size(); creature++) {
+				Beyond beyond = creatures.get(creature);
+				if (!beyond.passes()) {
+					continue;
+				}
+				lastSeen = beyond.length();
+				if (lastSeen < shortest) {
+					shortest = lastSeen;
+					choice = new PortalChoice(portal, creature);
+				}
+			}
+		}
+		return choice != null && lastSeen < direct ? Optional.of(choice) : Optional.empty();
+	}
+
 	private static double distance(Point a, Point b) {
 		double dx = a.x() - b.x();
 		double dy = a.y() - b.y();
