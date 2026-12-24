@@ -336,6 +336,7 @@ public class WirelessTrackerGameTests {
 					check(helper, read[0].isAlive() && read[0].tickCount > 10, "it ran " + read[0].tickCount + " ticks only");
 					check(helper, player.getUUID().equals(read[0].attachedTo()), "it let go of a player who is away");
 					frequencyIs(helper, frequency, false);
+					read[0].discard();
 				}).thenSucceed();
 	}
 

@@ -180,7 +180,6 @@ public class WirelessJamGameTests {
 		ChunkPos chunk = ChunkPos.containing(far);
 		ChunkPos beside = new ChunkPos(chunk.x() + 1, chunk.z());
 		level.getChunkSource().addTicketWithRadius(HELD, beside, 0);
-		helper.runBeforeTestEnd(() -> level.getChunkSource().removeTicketWithRadius(HELD, beside, 0));
 		receiver(helper, RECEIVER, frequency);
 		level.setBlockAndUpdate(far, WirelessTestKit.TRANSMITTER.defaultBlockState());
 		TransmitterEntity placed = (TransmitterEntity) level.getBlockEntity(far);
@@ -206,6 +205,7 @@ public class WirelessJamGameTests {
 				.thenExecute(() -> {
 					check(helper, !placed.isRemoved(), "the chunk loaded again, so its load gave the block back");
 					check(helper, placed.freed == 1, "the transmitter was freed " + placed.freed + " times");
+					level.getChunkSource().removeTicketWithRadius(HELD, beside, 0);
 				}).thenSucceed();
 	}
 

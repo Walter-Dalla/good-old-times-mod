@@ -131,6 +131,8 @@ public class WirelessFlowGameTests {
 		List<Change> changes = sniffed.stream().filter(Change.class::isInstance).map(Change.class::cast)
 				.filter(change -> change.frequency() == DEVICES).toList();
 		check(helper, changes.equals(List.of(new Change(DEVICES, true), new Change(DEVICES, false), new Change(DEVICES, true))), "sniffed " + changes);
+		leave(helper, operator);
+		leave(helper, watcher);
 		helper.succeed();
 	}
 
@@ -165,6 +167,8 @@ public class WirelessFlowGameTests {
 				.thenExecute(() -> {
 					emits(helper, RECEIVER, true);
 					frequencyIs(helper, TRACKED, true);
+					tracker.discard();
+					leave(helper, thrower);
 				}).thenSucceed();
 	}
 
@@ -264,6 +268,8 @@ public class WirelessFlowGameTests {
 					check(helper, entries == 1, "after the reload the transmitter has " + entries + " entries");
 					power(helper, TRANSMITTER, false);
 					frequencyIs(helper, KEPT_TRANSMITTER, false);
+					tracker.discard();
+					leave(helper, operator);
 				}).thenSucceed();
 	}
 
@@ -279,20 +285,20 @@ public class WirelessFlowGameTests {
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(WirelessDevices.TRIANGULATOR));
 		tune(player, InteractionHand.MAIN_HAND, STUCK);
 		TrackerEntity loose = TrackerEntity.launch(helper.getLevel(), helper.absoluteVec(new Vec3(5.5, 6.0, 4.5)), Vec3.ZERO, STUCK);
-		helper.runBeforeTestEnd(loose::discard);
 		TrackerEntity[] stuck = new TrackerEntity[1];
 		helper.startSequence()
 				.thenWaitUntil(() -> frequencyIs(helper, STUCK, true))
 				.thenExecute(() -> {
 					check(helper, needle(helper, player).direction().isPresent(), "a loose tracker makes the needle spin");
 					stuck[0] = TrackerEntity.launch(helper.getLevel(), player.position().add(-1.2, 0.8, 0.0), new Vec3(0.3, 0.0, 0.0), STUCK);
-					helper.runBeforeTestEnd(stuck[0]::discard);
 				})
 				.thenWaitUntil(() -> check(helper, player.getUUID().equals(stuck[0].attachedTo()), "it did not hold on to the player"))
 				.thenExecuteAfter(1, () -> {
 					check(helper, needle(helper, player).equals(Reading.SPINNING), "the needle reads " + TriangulatorItem.read(player, STUCK));
 					stuck[0].discard();
 					check(helper, needle(helper, player).direction().isPresent(), "it spins with the tracker gone");
+					loose.discard();
+					leave(helper, player);
 				}).thenSucceed();
 	}
 
@@ -322,9 +328,7 @@ public class WirelessFlowGameTests {
 		Mob pig = helper.spawnWithNoFreeWill(EntityTypes.PIG, PIG);
 		pig.setNoAi(true);
 		pig.setNoGravity(true);
-		TrackerEntity tracker = TrackerEntity.launch(helper.getLevel(), helper.absoluteVec(new Vec3(3.9, 2.6, 4.5)), new Vec3(0.3, 0.0, 0.0), frequency);
-		helper.runBeforeTestEnd(tracker::discard);
-		return tracker;
+		return TrackerEntity.launch(helper.getLevel(), helper.absoluteVec(new Vec3(3.9, 2.6, 4.5)), new Vec3(0.3, 0.0, 0.0), frequency);
 	}
 
 	/** What the client of the player is told of the needle now, of the one frequency it carries. */
@@ -374,15 +378,19 @@ public class WirelessFlowGameTests {
 		});
 	}
 
-	/** A player that floats in place, looking east; it leaves with the test. */
+	/** A player that floats in place, looking east. The test ends with {@link #leave}: {@code runBeforeTestEnd} runs only when a test times out. */
 	@SuppressWarnings("removal") // the only test player with a connection (docs/fabric-delta/26.4.md § Rede e teclas)
 	private static ServerPlayer player(GameTestHelper helper, Vec3 at) {
 		ServerPlayer player = helper.makeMockServerPlayerInLevel();
-		helper.runBeforeTestEnd(() -> helper.getLevel().getServer().getPlayerList().remove(player));
 		player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
 		player.setNoGravity(true);
 		Vec3 place = helper.absoluteVec(at);
 		player.snapTo(place.x, place.y, place.z, -90.0F, 0.0F);
 		return player;
+	}
+
+	/** The player leaves the server, and with them the open screen of a sniffer. */
+	private static void leave(GameTestHelper helper, ServerPlayer player) {
+		helper.getLevel().getServer().getPlayerList().remove(player);
 	}
 }
