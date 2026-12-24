@@ -1593,5 +1593,7 @@
 	"item.good-old-times.blaze_receiver_dish": "Antena Receptora de Blaze",
 	"tag.item.c.rods.obsidian": "Bastões de Obsidiana",
 	"block.good-old-times.project_table": "Mesa de Projeto",
-	"container.good-old-times.project_table": "Mesa de Projeto"
+	"container.good-old-times.project_table": "Mesa de Projeto",
+	"advancements.good-old-times.redpower.project_table.title": "Bancada Organizada",
+	"advancements.good-old-times.redpower.project_table.description": "Construa uma mesa de projeto"
 }

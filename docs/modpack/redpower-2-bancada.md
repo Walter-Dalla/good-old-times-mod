@@ -57,3 +57,19 @@ Ao tirar o resultado:
 Em cada caso, primeiro completa pilhas iguais, depois ocupa uma casa vazia. O shift-clique no resultado repete enquanto ele cabe inteiro no jogador e a regra deixa: até uma pilha (16 para o que não empilha), parando antes do último uso, quando a grade não faz mais nada ou quando passa a fazer outra coisa. O primeiro craft acontece mesmo no último uso. Com três de cada ingrediente e o estoque vazio, faz dois, e um de cada fica na grade.
 
 O duplo clique, que não existia na 1.2.5, não recolhe do resultado.
+
+## Tela
+
+Janela de 176 x 222, a textura original. Dois textos em cinza escuro: o nome da mesa em (60, 6) e o rótulo do inventário em (8, 128). Fechar volta ao jogo. Primeiro espaço de cada grupo, em relação ao canto da janela, com 18 de distância entre espaços:
+
+| Grupo | Posição |
+|---|---|
+| grade, 3 x 3 | (30, 18) |
+| resultado | (124, 36) |
+| estoque, 2 fileiras de 9 | (8, 90) |
+| inventário do jogador, 3 fileiras de 9 | (8, 140) |
+| barra rápida | (8, 198) |
+
+## Conquista
+
+`good-old-times:redpower/project_table`, na aba "RedPower 2", com título e descrição nossos. Vem depois da raiz da aba e é concedida ao ter a mesa no inventário. No original ela vinha depois da conquista da bancada do jogo e era concedida ao fabricar a mesa; é a mesma diferença das outras conquistas da aba (`redpower-2-fornalha-de-liga.md`).

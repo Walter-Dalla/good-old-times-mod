@@ -68,6 +68,28 @@ class RedPowerBenchDataTest {
 		}
 	}
 
+	@Test
+	void theAdvancementHangsFromTheRootAndIsEarnedByHavingTheTable() throws IOException {
+		JsonObject advancement = read(DATA.resolve("advancement/redpower/project_table.json"));
+		assertEquals("good-old-times:redpower/root", advancement.get("parent").getAsString());
+		assertTrue(Files.exists(DATA.resolve("advancement/redpower/root.json")), "the root exists");
+		JsonObject display = advancement.getAsJsonObject("display");
+		assertEquals(TABLE, display.getAsJsonObject("icon").get("id").getAsString());
+		assertEquals(Set.of("has"), advancement.getAsJsonObject("criteria").keySet());
+		JsonObject has = advancement.getAsJsonObject("criteria").getAsJsonObject("has");
+		assertEquals("minecraft:inventory_changed", has.get("trigger").getAsString());
+		assertEquals(TABLE, has.getAsJsonObject("conditions").getAsJsonArray("items").get(0).getAsJsonObject().get("items").getAsString());
+		assertText(display, "title", "Organised Workbench", "Bancada Organizada");
+		assertText(display, "description", "Build a project table", "Construa uma mesa de projeto");
+	}
+
+	private static void assertText(JsonObject display, String part, String english, String portuguese) throws IOException {
+		String key = "advancements.good-old-times.redpower.project_table." + part;
+		assertEquals(key, display.getAsJsonObject(part).get("translate").getAsString());
+		assertEquals(english, read(LANG.resolve("en_us.json")).get(key).getAsString());
+		assertEquals(portuguese, read(LANG.resolve("pt_br.json")).get(key).getAsString());
+	}
+
 	private static JsonObject read(Path file) throws IOException {
 		assertTrue(Files.exists(file), "missing " + file);
 		return JsonParser.parseString(Files.readString(file)).getAsJsonObject();

@@ -1593,5 +1593,7 @@
 	"item.good-old-times.blaze_receiver_dish": "Blaze Receiver Dish",
 	"tag.item.c.rods.obsidian": "Obsidian Rods",
 	"block.good-old-times.project_table": "Project Table",
-	"container.good-old-times.project_table": "Project Table"
+	"container.good-old-times.project_table": "Project Table",
+	"advancements.good-old-times.redpower.project_table.title": "Organised Workbench",
+	"advancements.good-old-times.redpower.project_table.description": "Build a project table"
 }
