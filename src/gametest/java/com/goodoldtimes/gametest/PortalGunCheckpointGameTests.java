@@ -249,10 +249,13 @@ public class PortalGunCheckpointGameTests {
 	@GameTest
 	public void checkpointAnswerFromAnAdventurePlayerIsWritten(GameTestHelper helper) {
 		place(helper, CHECKPOINT);
-		ServerPlayer player = playerAt(helper, CHECKPOINT.east(), GameType.SPECTATOR);
-		answer(helper, player, false, 2, true, true, false, 3);
+		// The mock of playerAt says it is in creative whatever its mode; this one says its own.
+		ServerPlayer spectator = (ServerPlayer) helper.makeMockServerPlayer(GameType.SPECTATOR);
+		spectator.setPos(helper.absoluteVec(Vec3.atBottomCenterOf(CHECKPOINT.east())));
+		answer(helper, spectator, false, 2, true, true, false, 3);
 		checkOptions(helper, CHECKPOINT, Options.DEFAULT);
-		player.setGameMode(GameType.ADVENTURE);
+		ServerPlayer player = playerAt(helper, CHECKPOINT.east(), GameType.ADVENTURE);
+		check(helper, !player.mayBuild(), "the player in adventure mode may build");
 		answer(helper, player, false, 2, true, true, false, 3);
 		checkOptions(helper, CHECKPOINT, new Options(false, Restore.ALL, true, true, false, Trigger.ANY));
 		leave(helper, player);
