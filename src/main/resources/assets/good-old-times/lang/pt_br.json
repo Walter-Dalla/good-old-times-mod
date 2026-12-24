@@ -1659,5 +1659,10 @@
 	"item.good-old-times.wireless_remote": "Controle Remoto Sem Fio",
 	"item.good-old-times.wireless_device.tuned": "%s %s",
 	"item.good-old-times.wireless_device.coloured": "%2$s %1$s %3$s",
-	"item.good-old-times.wireless_triangulator": "Triangulador Sem Fio"
+	"item.good-old-times.wireless_triangulator": "Triangulador Sem Fio",
+	"item.good-old-times.wireless_tracker": "Rastreador Sem Fio",
+	"item.good-old-times.wireless_tracker.tuned": "Rastreador Sem Fio %s",
+	"entity.good-old-times.wireless_tracker": "Rastreador Sem Fio",
+	"item.good-old-times.rep": "REP",
+	"entity.good-old-times.rep": "REP"
 }

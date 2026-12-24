@@ -323,3 +323,67 @@ Os dois aparelhos de mão que não são entidades: `RemoteItem` e `TriangulatorI
 - Diferença: só tem agulha o triangulador cuja frequência o jogador leva. No original, também o que ele via num baú aberto ou na mão de outro.
 
 **Desenho do triangulador.** O modelo do item junta o anel, o degradê tingido pela frequência e um dos 104 desenhos da agulha, escolhido pela propriedade `good-old-times:wireless_needle` (`NeedleProperty`). Cada desenho são duas texturas brancas, a ponta e as costas com as laterais, porque cada parte tem a sua cor. `tools/textures/wirelessredstone.py` as escreve com a mesma conta de `NeedleRule`, e `WirelessDevicesDataTest` compara as duas ponto a ponto. Não existe o limite de 256 trianguladores diferentes que derrubava o original (`WA/TriangTexManager.java`, `processAllTextures`).
+
+## Rastreador e REP no mundo
+
+O que liga `TrackerRule` e `RepRule` ao jogo: os itens e as entidades lançadas, no pacote `com.goodoldtimes.wirelessredstone`, conferidos em `WirelessTrackerGameTests` e `WirelessRepGameTests`.
+
+### Rastreador na mão
+
+Pilha de 1 (`WA/ItemWirelessTracker.java:12`). Usar agachado abre a tela da frequência; de pé, lança e gasta um fora do criativo, com o som do arco, baixo e grave. Sem frequência nada acontece. Com frequência, o nome termina no número, sem a cor dela (`:42-54`).
+
+Sai 0,12 bloco acima dos olhos. No original em um jogador a posição do jogador já era a dos olhos, e a altura deles, 0,12, ainda era somada (`MC/entity/mob/player/PlayerEntity.java:601-603`).
+
+### Rastreador no mundo
+
+- **Contato.** Gruda **um tique depois de encostar**, como o original: a cada tique ele procura ao longo do trecho andado no tique anterior, do fim para o começo, a passos de 0,05. O original esticava para trás o passo do tique atual (`WA/EntityTracker.java:229-235`); aqui vale o trecho de fato andado, que só difere dele logo depois de uma batida.
+- **Lugar no alvo.** Fica do lado em que encostou, na face da caixa do alvo (`:248-287`), e gira com o corpo dele, não com a cabeça. Num alvo que não é ser vivo, como um barco, o original girava o rastreador para o lado contrário (`:395-397`); aqui ele gira junto.
+- **Partes do dragão** não seguram o rastreador, porque não existem fora dele.
+- **Pistão.** Conta o pistão grudento em movimento de volta, a 2 células da célula do meio do rastreador.
+- **Lava** também destrói o rastreador levado por um alvo. Portal não o leva: só o alvo o faz mudar de dimensão.
+- **Alvo que não está no mundo.** Um jogador é esperado sempre, com o rastreador calado e o relógio parado. Um bicho é esperado do mesmo jeito enquanto as entidades dos chunks em volta não carregam; com tudo carregado, se ele falta por 5 tiques seguidos, o rastreador se solta, cai, volta a transmitir e pode grudar em outro.
+- **Defeito do original corrigido.** Ele também contava 5 tiques para soltar o rastreador de um bicho que não achava (`WA/EntityTracker.java:311-332`), mas descontava 2 por tique (`:332`, `:109-111`) e só olhava se a conta era 0 (`:312`): de 5 passava a 3, 1 e -1, e nunca soltava. Aqui vale a intenção: depois dos 5 tiques ele fica solto como qualquer outro.
+- **Enquanto o bicho falta (diferença do original).** O original transmitia nessa espera (`WA/EntityTracker.java:72-73`, `:399-401`: só o jogador fora do jogo o calava) e grudava em qualquer coisa que encostasse no lugar dele, de qualquer largura (`:325-329`). Aqui ele fica calado e não gruda em nada até se soltar.
+
+Efeitos de `WA/RenderTracker.java`, todos desenhados por `TrackerRenderer` com as medidas de `TrackerGeometry`:
+
+- base de obsidiana em cruz, com 6 pixels de lado e 1 de espessura, e um pedestal de 2 × 2 × 2 no meio, com a textura da obsidiana do jogo (`:22-69`, `:75-94`);
+- pérola de vinte faces sobre o pedestal, com luz a 75% sem frequência e inteira com ela (`:101`);
+- a pérola gira mais depressa quanto maior a frequência, fica parada sem ela, e sobe e desce 0,02 bloco (`:96-99`);
+- sem sombreado por face, com a luz do lugar (`:74`, `:103`);
+- grudado, fica de pé para fora do alvo e acompanha o movimento dele entre um tique e outro (`:110-128`);
+- como item, gira e balança (`:129-134`);
+- o item na mão, no chão e no inventário é o mesmo desenho, nas três posições do original, e a pérola se move também no inventário (`:145-163`).
+
+Não desenhado: nada. Diferente do original: o giro com o corpo do alvo é suavizado entre um tique e outro; na mão e no inventário a luz é a do jogo atual.
+
+### Troca de dimensão e gravação do rastreador
+
+- **Dimensão (decisão do dono, WA4).** O rastreador vai com o alvo no mesmo momento, e a frequência não pisca. Vale para bicho, jogador e para o jogador que renasce ou sai do End. Um rastreador que não estava carregado nessa hora vai quando voltar a andar.
+- **Longe, na mesma dimensão.** Renascer longe e ser teleportado (comando, pérola do ender) também levam o rastreador, antes que o chunk de onde o alvo saiu pare. Enquanto o jogador está na tela da morte, o rastreador segura o próprio chunk, sem que as entidades dele andem: hoje um jogador morto não segura chunk nenhum, e na 1.2.5 o mundo em volta dele continuava carregado.
+- **Recarregar (WA4).** Ele volta grudado no mesmo alvo, no mesmo lugar do corpo, e transmite assim que o alvo está no mundo.
+
+| Chave nossa | No original (`WA/EntityTracker.java:337-349`, `:362-378`) | Conteúdo |
+|---|---|---|
+| `frequency` | `freq` | 0 a 5000; fora disso vira 0 |
+| `target` | `player`, o nome, só com jogador; `attached`, sim ou não | UUID do alvo, jogador ou bicho; sem ela, está solto |
+| `target_is_player` | não há; `player` só existia com jogador | se o alvo é um jogador, que é esperado sempre; sem ela, espera |
+| `item` | `item` | se pode ser recolhido |
+| `clock` | `attachCount` | o relógio de `TrackerRule`, em tiques |
+| `offset` | `attachedX`, `attachedY`, `attachedZ`, só com jogador | do meio do alvo ao rastreador, em blocos |
+| `offset_yaw` | `attachedYaw`, só com jogador | o giro do corpo do alvo quando `offset` foi medido |
+
+No original, com o rastreador grudado, `attachCount` era gravado e não servia para nada: a leitura punha 5 no lugar (`:375-377`). Com um bicho, só ficava `attached`, sem dizer em quem. Por isso não há aqui um "grudado" gravado à parte.
+
+### REP no mundo
+
+- **Na mão.** Usar lança um e gasta um fora do criativo, com o mesmo som do rastreador. Com um do jogador no ar, usar de novo o detona ali, sem gastar. O intervalo de 40 tiques é um tempo de recarga próprio, `good-old-times:rep_throw`: com o tempo de recarga do item, o jogo recusaria também o uso que detona.
+- **Voo.** 1,5 bloco por tique, com o pequeno desvio sorteado das coisas lançadas. Perde 1% da velocidade por tique, 20% na água, e cai 0,03 a mais (`WA/EntityREP.java:74`, `:218-235`). Sai 0,02 bloco acima dos olhos e 0,16 para o lado da mão (`:64-67`; os 0,12 a mais têm a causa explicada no rastreador).
+- **Bate** em bloco ou entidade. Planta, tocha e portal também o detonam, porque o traçado do original parava em tudo menos fogo e líquido; a bola de neve de hoje passa por eles.
+- **De onde saem os raios.** Do lugar em que ele estava no começo do tique da batida, um passo antes do obstáculo, como no original, que detonava antes de mover (`:188-197`). Detonado na mão, de onde está.
+- **Alvo do raio numa peça:** o meio do bloco.
+- **Quem lança** também leva raio.
+
+Efeitos de `WA/RenderREP.java`, desenhados por `RepRenderer`: a figura do item, com meio bloco de lado, sempre de frente para a câmera, com um quarto dela abaixo da posição e com a luz do lugar (`:11-32`). Não desenhado: nada. Não há som na detonação, como no original.
+
+Receita: a do original cita também pó de redstone e pedra luminosa, que o desenho dela não usa (`WR-CBE_Addons-Client_1.2.2/WirelessRedstoneAddons.java:87-106`); aqui não são ingredientes.
