@@ -1,0 +1,14 @@
+{
+  "type": "good-old-times:forestry_carpenter",
+  "key": {
+    "#": "good-old-times:crated_sugar_cane"
+  },
+  "pattern": [
+    "#"
+  ],
+  "result": {
+    "count": 9,
+    "id": "minecraft:sugar_cane"
+  },
+  "time": 5
+}

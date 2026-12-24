@@ -105,6 +105,52 @@ Usar a mochila sem agachar abre a tela (`ItemBackpack.java:53-55`).
 
 ## Itens e receitas
 
+Código: `ForestryBackpacks`, `BackpackItem` e, para os dados, `ForestryBackpacksData`; a tabela é `tools/tables/forestry-backpacks.json`. Original: `config/Config.java:298-323` e `config/ForestryItem.java`.
+
+São 13 itens: `good-old-times:<tipo>_backpack` (nível 1), `good-old-times:woven_<tipo>_backpack` (nível 2) e `good-old-times:apiarist_bag`. O desenho tem duas camadas: o pano, pintado com a cor do tipo, e as alças do nível por cima, sem cor. As duas mudam com o modo.
+
+| Tipo | Id | Cor do pano | Item dos lados na receita |
+|---|---|---|---|
+| Minerador | `miner` | `36187D` | barra de ferro |
+| Escavador | `digger` | `363CC5` | pedra lisa (`minecraft:stone`) |
+| Silvicultor | `forester` | `347427` | qualquer tronco |
+| Caçador | `hunter` | `412215` | pena |
+| Aventureiro | `adventurer` | `7FB8C2` | osso |
+| Construtor | `builder` | `DD3A3A` | bola de argila |
+| Apicultor | `apiarist` | `C4923D` | graveto |
+
+**Nível 1**, na bancada: linha nos quatro cantos, lã no meio de cima e no de baixo, um baú no centro e o item do tipo nos dois lados. **A bolsa do apicultor** tem a mesma forma, com o baú do apicultor no centro (`plugins/PluginForestryApiculture.java:21`).
+
+**Nível 2**, na carpintaria: 1000 mB de água, tempo 200, sem caixa. Um diamante no meio de cima, a mochila de nível 1 no centro e seda tecida nos outros sete espaços.
+
+### O que cada uma guarda
+
+Cada tipo aceita a etiqueta `good-old-times:backpack/<tipo>`: a lista do original, com o nome que cada item tem hoje, mais as famílias marcadas com `#`. Cada família entra inteira, com os membros que não existiam na 1.2.5 e os que uma versão nova do jogo ou outro mod acrescentar; por isso eles não estão listados aqui (decisão FC1 do dono, 2026-12-22).
+
+| Tipo | Itens | Famílias |
+|---|---|---|
+| Minerador | obsidiana; carvão, diamante, redstone, lápis-lazúli, pó de pedra luminosa; barras de ouro, ferro, cobre, estanho e bronze; os minérios da 1.2.5; urânio do IC2 (`uranium_drop`) | `#c:ores`, `#c:gems`, `#c:ingots`, `#c:raw_materials`, `#c:ores/apatite`, `#c:gems/apatite` |
+| Escavador | terra, pedregulho, areia, arenito, cascalho, sílex, netherrack, bola de argila, areia das almas | |
+| Silvicultor | cogumelos vermelho e marrom, sementes de trigo, cacto, grama, samambaia, arbusto morto, trepadeira, maçã, maçã dourada, muda e folhas de seringueira | `#minecraft:logs`, `#minecraft:saplings`, `#minecraft:leaves`, `#minecraft:small_flowers` |
+| Caçador | pena, pólvora, pó e vara de blaze, osso, linha, carne podre, lágrima de ghast, pepita de ouro, flecha, carnes cruas de porco, vaca e galinha, couro, ovo, pérola do ender, olho de aranha, bola de slime, bolsa de tinta | `#minecraft:wool` |
+| Aventureiro | nada, como no original | |
+| Construtor | tocha, os quatro tijolos de pedra, pedra, tijolos, tijolos do Nether e a sua cerca, lajes de pedra e de pedra lisa, escadas de pedregulho, tijolo, tijolo do Nether e tijolo de pedra, vidro, painel de vidro, barras de ferro; tábuas, escadas, cercas e portões de carvalho, pinheiro, bétula e selva | |
+| Apicultor | | `#good-old-times:bees` |
+
+O carvão vegetal não entra na do minerador: na 1.2.5 ele era uma variação do carvão, e a lista só tinha o mineral. Os ovos marrom e azul contam como o ovo. Das madeiras, o construtor guarda as quatro que existiam.
+
+## Dados salvos
+
+Tudo fica na pilha da mochila, em componentes de item, e vai para o cliente.
+
+| Componente | Conteúdo | Quando existe |
+|---|---|---|
+| `minecraft:container` | os itens guardados, por espaço | quando há algum item |
+| `good-old-times:backpack_mode` | o modo: `normal`, `locked`, `receive` ou `resupply` | fora do modo normal |
+| `good-old-times:backpack_resupply` | o contador do reabastecimento, um inteiro de 3 a 40 | só no modo reabastecer; sair do modo o apaga |
+
+A marca de mudança do inventário não é salva: é a contagem de mudanças do próprio inventário do jogo (`Inventory.getTimesChanged()`), que nasce em 0 ao entrar no mundo e ao renascer, como a do original (`PlayerInventory.java:18, 472-479`).
+
 ## Caixas
 
 ## Diferenças
@@ -112,11 +158,17 @@ Usar a mochila sem agachar abre a tela (`ItemBackpack.java:53-55`).
 - **Aceitação por etiqueta** (decisão do dono, 2026-12-22): cada mochila aceita os itens da lista original, e as do minerador e do silvicultor também as famílias de hoje (minérios, gemas, barras, metais brutos, troncos, mudas, folhas e flores), inclusive itens que não existiam na 1.2.5.
 - **A tela segue sempre a regra do jogo solo.** Num servidor, o original deixava entrar qualquer item que não fosse uma mochila (`ContainerBackpack.java:40-46`) e jogava no chão ao fechar o que ela não aceitava.
 - **Pilhas com dados diferentes não se juntam.** O original comparava só o item e a variação (`ItemStack.java:254-256` da 1.2.5), e juntar duas pilhas apagava os dados de uma delas, como um nome ou um encantamento. Aqui só se juntam pilhas iguais em tudo (decisão da execução `forestry-finish`, 2026-12-23).
+- **O que liga a marca de mudança.** Além de mover um item num espaço de tela, hoje também a ligam o livro de receitas e a troca de itens com uma prateleira (`ServerPlaceRecipe` e `ShelfBlock`), que não existiam na 1.2.5.
+- **Itens trocados com um baú trancado.** O baú com o cadeado do jogo (`lock`) não troca nada com a mochila de quem não tem a chave, mesmo que só uma das metades de um baú duplo esteja trancada, e avisa como ao tentar abri-lo. Na 1.2.5 não havia cadeado.
+- **O cofre pessoal só troca com quem pode abri-lo.** Na 1.2.5 a mochila de qualquer jogador tirava e punha itens no cofre de outro; aqui o cofre recusa, nos dois sentidos, e avisa de quem é. Um cofre ainda sem dono passa a ser de quem faz a primeira troca, como ao abri-lo (decisão do orquestrador, 2026-12-23, a confirmar pelo dono).
+- **A mochila aberta não sai do lugar.** Nenhum clique, nem a tecla de número, a tira do espaço; se outra coisa mudar o conteúdo dela, a tela fecha.
 - A mão secundária não existia na 1.2.5. A pilha que está nela não é enchida pela mochila (decisão da execução `forestry-finish`, 2026-12-23, a confirmar pelo dono).
 
 ## Manias mantidas
 
+- Fazer a mochila de nível 2 na carpintaria **apaga o que está na de nível 1**, o nome e o modo também: a carpintaria entrega sempre uma mochila nova (`factory/MachineCarpenter.java`).
 - Uma mochila travada ainda se esvazia num baú (decisão do dono, 2026-12-22).
 - Na troca com um baú, o primeiro espaço vazio ganha de uma pilha igual mais adiante, então a troca pode deixar duas pilhas incompletas do mesmo item.
 - A marca de mudança do inventário, uma vez ligada, nunca é desligada: o reabastecimento passa a rodar em todo tique, não só quando algo muda.
 - O contador do reabastecimento não recomeça depois de mover itens.
+- A mochila na mão não balança quando coleta, reabastece ou conta; só ao trocar de modo.

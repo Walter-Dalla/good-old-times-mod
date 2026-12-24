@@ -1119,11 +1119,85 @@ Rainha, princesa e zangão guardam a abelha no componente de item `good-old-time
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:miner_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:digger_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:forester_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:hunter_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:adventurer_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:builder_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:woven_miner_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:woven_digger_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:woven_forester_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:woven_hunter_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:woven_adventurer_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:woven_builder_backpack` | item | `forestry` | forestry-finish |
+| `good-old-times:apiarist_bag` | item | `forestry` | forestry-finish |
+| `good-old-times:backpack` | menu | `forestry` | forestry-finish |
+
+As mochilas guardam o modo no componente de item `good-old-times:backpack_mode` e o contador do reabastecimento em `good-old-times:backpack_resupply`; os itens ficam no componente do jogo `minecraft:container` (`forestry-mochilas.md`). Tags de item: `good-old-times:backpack/<tipo>`, o que cada uma aceita. Tag de bloco: `good-old-times:apiarist_bag_targets`, as máquinas com que a bolsa do apicultor troca itens.
 
 ### Forestry: caixas
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:crate` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_oak_log` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_cobblestone` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_dirt` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_stone` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_bricks` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_cactus` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_sand` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_obsidian` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_netherrack` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_soul_sand` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_sandstone` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_bog_earth` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_humus` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_nether_bricks` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_peat` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_apatite` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_forestry_fertilizer` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_tin_ingot` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_copper_ingot` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_bronze_ingot` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_wheat` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_mycelium` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_mulch` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_silver_ingot` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_brass_ingot` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_nikolite` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_cookie` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_beeswax` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_pollen` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_propolis` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_honeydew` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_royal_jelly` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_redstone` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_lapis_lazuli` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_sugar_cane` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_clay_ball` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_glowstone_dust` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_apple` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_nether_wart` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_sticky_resin` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_rubber` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_scrap` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_uu_matter` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_honey_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_cocoa_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_simmering_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_stringy_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_frozen_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_dripping_comb` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_refractory_wax` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_phosphor` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_ash` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_charcoal` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_gravel` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_coal` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_wheat_seeds` | item | `forestry` | forestry-finish |
+| `good-old-times:crated_oak_sapling` | item | `forestry` | forestry-finish |
 
 ### Forestry: equipamento
 

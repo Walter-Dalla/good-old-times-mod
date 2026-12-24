@@ -1,0 +1,28 @@
+{
+  "values": [
+    "minecraft:obsidian",
+    "minecraft:coal_ore",
+    "minecraft:coal",
+    "minecraft:diamond_ore",
+    "minecraft:diamond",
+    "minecraft:gold_ore",
+    "minecraft:gold_ingot",
+    "minecraft:iron_ore",
+    "minecraft:iron_ingot",
+    "minecraft:lapis_ore",
+    "minecraft:redstone_ore",
+    "minecraft:redstone",
+    "minecraft:lapis_lazuli",
+    "minecraft:glowstone_dust",
+    "minecraft:copper_ingot",
+    "good-old-times:tin_ingot",
+    "good-old-times:bronze_ingot",
+    "good-old-times:uranium_drop",
+    "#c:ores",
+    "#c:gems",
+    "#c:ingots",
+    "#c:raw_materials",
+    "#c:ores/apatite",
+    "#c:gems/apatite"
+  ]
+}
