@@ -59,7 +59,7 @@ A pilha sai da altura dos olhos, a 0,3 por tique na direção do olhar, com mais
 | `crated_mulch` | Caixa de Palhada | `good-old-times:mulch` | o próprio item | 24 | `ForestryItem.mulch`, `ConfigureItems.java:357`; `MachineCarpenter.java:706` | |
 | `crated_silver_ingot` | Caixa de Lingotes de Prata | `good-old-times:silver_ingot` | `#c:ingots/silver` | 25 | `ore.ingotSilver`, `OreHandler.java:39`; `OreHandler.java:40` | o conteúdo era a prata do RedPower (`RedPowerBase.java:121`); hoje é a do projeto |
 | `crated_brass_ingot` | Caixa de Lingotes de Latão | `good-old-times:brass_ingot` | `#c:ingots/brass` | 26 | `ore.ingotBrass`, `OreHandler.java:44`; `OreHandler.java:45` | |
-| `crated_nikolite` | Caixa de Nikolita | `good-old-times:nikolite` | o próprio item | 27 | `ore.dustNikolite`, `OreHandler.java:49`; `OreHandler.java:50` | o original aceitava todo `dustNikolite`; só este item é nikolita, e o projeto não tem etiqueta para ela |
+| `crated_nikolite` | Caixa de Nikolita | `good-old-times:nikolite` | o próprio item | 27 | `ore.dustNikolite`, `OreHandler.java:49`; `OreHandler.java:50` | entra só este item: o projeto não tem etiqueta para a nikolita; ver § Diferenças |
 | `crated_cookie` | Caixa de Biscoitos | `minecraft:cookie` | o próprio item | 28 | `Item.COOKIE`, `ConfigureItems.java:371`; `MachineCarpenter.java:707` | |
 | `crated_beeswax` | Caixa de Cera de Abelha | `good-old-times:beeswax` | o próprio item | 30 | `ForestryItem.beeswax`, `ConfigureItems.java:374`; `MachineCarpenter.java:709` | |
 | `crated_pollen` | Caixa de Pólen | `good-old-times:pollen` | o próprio item | 31 | `ForestryItem.pollen`, `ConfigureItems.java:379`; `MachineCarpenter.java:710` | |
@@ -97,4 +97,5 @@ O desenho da caixa vazia é o quadro 32 de `gfx/items/items.png` (`ConfigureItem
 ## Diferenças
 
 - **Modo criativo.** Abrir uma caixa não a gasta, como nos outros itens do projeto. No original ela era gasta também no criativo (`ItemCrated.java:26`, sem exceção em `ClientPlayerInteractionManager.java:52-58` do jogo).
+- **Caixa de nikolita.** No pacote original ela não servia para nada: o conteúdo e as receitas dependiam de um mod registrar `dustNikolite` no dicionário de minérios (`OreHandler.java:48-51`), e nenhum registra; o RedPower só registra gemas e lingotes (`RedPowerBase.java:116-122`). Sem conteúdo, usá-la não fazia nada (`ItemCrated.java:22-24`). Aqui ela funciona como as outras (decisão do orquestrador, 2026-12-24, à espera da revisão do dono).
 - **Nomes.** São nossos: dizem o item de hoje (Caixa de Troncos de Carvalho, e não de madeira).
