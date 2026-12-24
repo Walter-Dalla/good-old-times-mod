@@ -168,15 +168,20 @@ public final class StorageAdapter {
 
 	/** Takes in what a loot ball lying as an item holds; with stacks left over it stays, with those. */
 	private static void unpack(ItemEntity item, Container storage) {
-		ItemStack ball = item.getItem().copy();
-		List<ItemStack> contents = LootBallItem.contents(ball);
+		List<ItemStack> contents = LootBallItem.contents(item.getItem());
+		int before = count(contents);
 		contents.forEach(stack -> absorb(storage, stack));
 		if (contents.stream().allMatch(ItemStack::isEmpty)) {
 			item.discard();
-		} else {
+		} else if (count(contents) != before) { // a stack set again is sent again to every player near
+			ItemStack ball = item.getItem().copy();
 			LootBallItem.setContents(ball, contents);
 			item.setItem(ball);
 		}
+	}
+
+	private static int count(List<ItemStack> stacks) {
+		return stacks.stream().mapToInt(ItemStack::getCount).sum();
 	}
 
 	/**

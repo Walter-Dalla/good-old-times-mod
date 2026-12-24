@@ -498,6 +498,9 @@ public class Ee2BagGameTests {
 		tick(player, 2);
 		check(helper, content.getItem(4).getCount() == 3 && item.isAlive(), "slot 4 holds " + content.getItem(4));
 		checkHolds(helper, LootBallItem.contents(item.getItem()), new ItemStack(Items.STICK, 4));
+		ItemStack left = item.getItem();
+		tick(player, 1);
+		check(helper, item.getItem() == left, "the item is set again with nothing taken from it");
 		content.setItem(5, ItemStack.EMPTY);
 		tick(player, 1);
 		check(helper, content.getItem(5).getCount() == 4 && !item.isAlive(), "slot 5 holds " + content.getItem(5));
