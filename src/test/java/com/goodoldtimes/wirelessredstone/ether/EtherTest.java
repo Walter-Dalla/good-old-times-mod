@@ -85,6 +85,19 @@ class EtherTest {
 	}
 
 	@Test
+	void receiversAreToldFromTheHighestPlaceDown() {
+		List<Node> places = List.of(new Node(OVERWORLD, 3, 60, 0), new Node(OVERWORLD, 2, 70, 0), new Node(OVERWORLD, 2, 64, 5),
+				new Node(OVERWORLD, 2, 64, -5), new Node(OVERWORLD, -9, 99, 9));
+		for (int i : new int[] {2, 0, 4, 1, 3}) {
+			ether.addReceiver(FREQUENCY, places.get(i));
+		}
+		List<Node> order = new ArrayList<>();
+		ether.setReceiverListener((node, on) -> order.add(node));
+		ether.setTransmitter(FREQUENCY, node(0, 0), true);
+		assertEquals(places, order);
+	}
+
+	@Test
 	void aChangeQueuedDuringANotificationIsAppliedBeforeTheCallReturns() {
 		// Receiver 1 drives transmitter 11 of the same frequency; receiver 2 adds a receiver and leaves.
 		ether.addReceiver(FREQUENCY, node(1, 0));
@@ -103,7 +116,7 @@ class EtherTest {
 			}
 		});
 		ether.setTransmitter(FREQUENCY, node(0, 0), true);
-		assertEquals(List.of("1 on", "2 on", "3 on", "4 on"), told);
+		assertEquals(List.of("3 on", "2 on", "1 on", "4 on"), told);
 		assertEquals(Set.of(node(1, 0), node(3, 0), node(4, 0)), ether.receivers(FREQUENCY));
 		assertTrue(ether.emitters(FREQUENCY).get(node(11, 0)));
 
@@ -191,6 +204,47 @@ class EtherTest {
 		told.clear();
 		ether.verifyArea(OVERWORLD, 0, 0, (frequency, node) -> false);
 		assertEquals(List.of("9 off"), told);
+	}
+
+	@Test
+	void anOrphanTakenUpAgainByWhatTheFirstOneCausesStays() {
+		Node node = node(0, 0);
+		ether.addReceiver(FREQUENCY, node(9, 0));
+		ether.setTransmitter(FREQUENCY, node, true);
+		ether.setTransmitter(FREQUENCY + 1, node, true);
+		List<Integer> standing = new ArrayList<>();
+		ether.setReceiverListener((receiver, on) -> standing.add(FREQUENCY + 1));
+		assertEquals(List.of(new Emitter(FREQUENCY, node, true)), ether.verifyArea(OVERWORLD, 0, 0, (frequency, at) -> standing.contains(frequency)));
+		assertTrue(ether.isOn(FREQUENCY + 1));
+	}
+
+	@Test
+	void aMobileEmitterTunedAgainByAReceiverStaysOnThatFrequencyOnly() {
+		ether.addReceiver(FREQUENCY, node(9, 0));
+		ether.addMobile("player", FREQUENCY);
+		ether.setReceiverListener((node, on) -> ether.addMobile("player", 30));
+		ether.addMobile("player", 40);
+		assertTrue(ether.isOn(30));
+		assertFalse(ether.isOn(40));
+		ether.removeMobile("player");
+		assertFalse(ether.isOn(30), "nothing is left behind");
+	}
+
+	@Test
+	void aMobileEmitterStoppedBeforeItsQueuedEntryRunsDoesNotEnter() {
+		ether.addReceiver(FREQUENCY, node(9, 0));
+		ether.setReceiverListener((node, on) -> {
+			if (node.x() == 9 && on) {
+				ether.addReceiver(FREQUENCY, node(1, 0));
+				ether.addMobile("player", FREQUENCY);
+			} else if (node.x() == 1) {
+				ether.removeMobile("player");
+			}
+		});
+		ether.setTransmitter(FREQUENCY, node(0, 0), true);
+		assertEquals(Set.of(), ether.mobiles(FREQUENCY));
+		ether.setTransmitter(FREQUENCY, node(0, 0), false);
+		assertFalse(ether.isOn(FREQUENCY));
 	}
 
 	@Test

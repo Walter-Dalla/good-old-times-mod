@@ -3,7 +3,7 @@
 #   tools/oracle/run.sh <case> <empty work folder> [--reference <dir>] [<argument of the case>...]
 # <case>: a folder of tools/oracle/cases/. The original's code goes only to the work folder.
 # --reference: default <repo>/.reference/ftb-retro; when it is absent, says so and exits 0.
-# armor --faults, bees --faults, backpacks --faults, ee2-charge --faults, ee2-mobs --faults, ee2-stone --faults, ee2-storage --faults, ee2-tablet --faults, microblocks --faults, portalgun-turret --faults, redpower-bench --faults, redpower-shrink --faults: plants each wrong rule of the case and exits 0 only when all of them are caught.
+# armor --faults, bees --faults, backpacks --faults, ee2-charge --faults, ee2-mobs --faults, ee2-stone --faults, ee2-storage --faults, ee2-tablet --faults, microblocks --faults, portalgun-turret --faults, redpower-bench --faults, redpower-shrink --faults, wireless-bolt --faults, wireless-ether --faults, wireless-jam --faults, wireless-needle --faults: plants each wrong rule of the case and exits 0 only when all of them are caught.
 set -euo pipefail
 here="$(cd "$(dirname "$0")" && pwd)"; root="$(cd "$here/../.." && pwd)"
 usage() { sed -n 2,6p "$0" >&2; exit 2; }
@@ -68,6 +68,18 @@ case "$name" in
     esac
     if [ "${args[*]-}" = --faults ]; then planted "${rules[@]}"; fi
     compile case "$cases/$name/slice.py" "$cases/$name/Compare.java" "${rules[@]}"
+    run case Compare ${args[@]+"${args[@]}"}
+    ;;
+  wireless-ether | wireless-jam | wireless-bolt | wireless-needle)
+    ether="$root/src/main/java/com/goodoldtimes/wirelessredstone/ether"
+    case "$name" in
+      wireless-ether) rule="$ether/Ether.java";;
+      wireless-jam) rule="$ether/JamRule.java";;
+      wireless-bolt) rule="$ether/BoltRule.java";;
+      wireless-needle) rule="$ether/NeedleRule.java";;
+    esac
+    if [ "${args[*]-}" = --faults ]; then planted "$rule"; fi
+    compile case "$cases/$name/slice.py" "$cases/$name/Compare.java" "$rule"
     run case Compare ${args[@]+"${args[@]}"}
     ;;
   redpower-logic)
