@@ -25,6 +25,8 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
+import net.minecraft.world.level.FoliageColor;
+
 /**
  * Reads the rubber tree data written by {@code runDatagen}, the lang files and the textures as
  * plain files (ic2-machines-16): the wood's states and models, the loot of the wood and the
@@ -217,9 +219,24 @@ class Ic2RubberDataTest {
 
 	@ParameterizedTest
 	@ValueSource(strings = {"block/rubber_wood.png", "block/rubber_wood_top.png", "block/rubber_wood_wet.png", "block/rubber_wood_dry.png",
-		"block/rubber_leaves.png", "block/rubber_sapling.png", "item/sticky_resin.png"})
+		"block/rubber_sapling.png", "item/sticky_resin.png"})
 	void textureIsSixteenSquare(String path) throws IOException {
 		Ic2DustsDataTest.assertSixteenSquare(TEXTURES.resolve(path));
+	}
+
+	/** The game's oak leaves in the birch colour of 1.2.5, 8431445 (0x80A755), in the world and in the hand. */
+	@Test
+	void rubberLeavesUseTheGameLeavesTinted() throws IOException {
+		JsonObject block = read(ASSETS.resolve("models/block/rubber_leaves.json"));
+		assertEquals("minecraft:block/leaves", block.get("parent").getAsString(), "the parent carries the tint index");
+		assertEquals("minecraft:block/oak_leaves", block.getAsJsonObject("textures").get("all").getAsString());
+		JsonArray tints = read(ASSETS.resolve("items/rubber_leaves.json")).getAsJsonObject("model").getAsJsonArray("tints");
+		assertEquals(1, tints.size());
+		JsonObject tint = tints.get(0).getAsJsonObject();
+		assertEquals("minecraft:constant", tint.get("type").getAsString());
+		assertEquals(8431445, tint.get("value").getAsInt() & 0xFFFFFF);
+		assertEquals(8431445, FoliageColor.FOLIAGE_BIRCH & 0xFFFFFF, "the colour the block is registered with");
+		assertFalse(Files.exists(TEXTURES.resolve("block/rubber_leaves.png")), "no texture of our own");
 	}
 
 	private static JsonObject onlyEntry(JsonObject pool) {
