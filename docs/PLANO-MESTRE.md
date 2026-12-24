@@ -87,7 +87,7 @@ Custo medido (transcripts até 2026-12-12): cada execução leva cerca de 1 h fi
 
 ## Regras entre execuções
 
-- Só a coluna "Depois de" obriga. Duas execuções sem dependência entre si podem ser planejadas e executadas em paralelo, em sessões separadas, cada uma com sua branch e seu PR; se mexem no mesmo pacote, uma é integrada antes de a outra começar. Os arquivos que todas tocam (`docs/modpack/ids.md`, arquivos de tradução, `src/main/generated/`, este arquivo e `docs/OBJETIVO.md`) dão conflito: a segunda a integrar faz merge do `master` e roda `runDatagen` de novo. Podem andar juntas hoje: `redpower-microblocks` e `ee2-transmutation`.
+- Só a coluna "Depois de" obriga. Duas execuções sem dependência entre si podem ser planejadas e executadas em paralelo, em sessões separadas, cada uma com sua branch e seu PR; se mexem no mesmo pacote, uma é integrada antes de a outra começar. Os arquivos que todas tocam (`docs/modpack/ids.md`, arquivos de tradução, `src/main/generated/`, este arquivo e `docs/OBJETIVO.md`) dão conflito: a segunda a integrar faz merge do `master` e roda `runDatagen` de novo. Podem andar juntas hoje: `redpower-microblocks` e `ee2-finish`.
 - Ids de registro são contrato: a tabela de ids e a regra de prefixo para substantivos genéricos (bomba, chave, motor, tanque…) nascem na `core-foundation`; cada execução acrescenta as suas linhas.
 - Cada execução começa lendo as classes do original em `.reference/ftb-retro/decompiled-named/` e descrevendo o comportamento com palavras próprias em `docs/modpack/<mod>.md`; um número só vira teste a partir desse documento. Nada do original é copiado.
 - Integração entre dois mods recriados pertence à execução que vier depois.

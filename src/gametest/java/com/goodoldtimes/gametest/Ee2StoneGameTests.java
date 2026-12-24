@@ -514,6 +514,31 @@ public class Ee2StoneGameTests {
 		});
 	}
 
+	/** A shot at a villager already dying must not free the place another one took in between. */
+	@GameTest(maxTicks = 40)
+	public void aDyingVillagerDoesNotFreeItsPlaceTwice(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		player.getInventory().setItem(1, new ItemStack(Items.GLOWSTONE_DUST));
+		Villager villager = (Villager) target(helper, EntityTypes.VILLAGER, 5.5);
+		villager.setPermanentlyInvulnerable(false);
+		BlockPos bell = new BlockPos(1, 1, 1);
+		helper.setBlock(bell, Blocks.BELL);
+		helper.runAfterDelay(2, () -> {
+			hold(helper, villager, MemoryModuleType.MEETING_POINT, bell);
+			villager.kill(helper.getLevel());
+			// Another villager takes the bell.
+			Villager other = (Villager) target(helper, EntityTypes.VILLAGER, 1.5);
+			other.snapTo(helper.absoluteVec(new Vec3(1.5, 1.0, 6.0)));
+			hold(helper, other, MemoryModuleType.MEETING_POINT, bell);
+			long free = tickets(helper, bell);
+			check(helper, villager.isDeadOrDying() && !villager.isRemoved(), "not dying");
+			afterTheShot(helper, player, () -> {
+				check(helper, villager.isRemoved() && player.getInventory().countItem(Items.GLOWSTONE_DUST) == 0, "the shot missed the dying villager");
+				check(helper, tickets(helper, bell) == free, "tickets free " + tickets(helper, bell) + ", were " + free);
+			});
+		});
+	}
+
 	/** Gives the villager the place at {@code pos}, as its own search for one does. */
 	private static void hold(GameTestHelper helper, Villager villager, MemoryModuleType<GlobalPos> memory, BlockPos pos) {
 		BlockPos absolute = helper.absolutePos(pos);

@@ -88,7 +88,7 @@ Com o armazenamento cheio, o consumo continua: até 10 materiais por tick viram 
 
 ## Atração
 
-Itens caídos no chão e as trouxas de itens (loot balls) voam até o armazenamento e entram nele (`AttractRule`). Orbes de experiência não são atraídos: a bolsa do original os procura, mas o puxão os ignora.
+Itens caídos no chão e as bolas de saque voam até o armazenamento e entram nele (`AttractRule`). Orbes de experiência não são atraídos: a bolsa do original os procura, mas o puxão os ignora.
 
 As medidas partem do canto do bloco: o do baú ou, na bolsa, o do bloco em que estão os olhos do jogador que a leva. Os olhos ficam 1,62 bloco acima dos pés, porque no jogo original a altura do jogador era medida ali.
 
@@ -98,7 +98,7 @@ As medidas partem do canto do bloco: o do baú ou, na bolsa, o do bloco em que e
 | Ponto para onde puxa | +0,5 em cada eixo | +0,5 em cada eixo |
 | Alcance do puxão | 6 blocos | 6 blocos |
 | Caixa de recolher, em cada eixo | -0,5 a +1,25 | -0,55 a +0,55 |
-| Puxões por tick numa loot ball | 2 | 1 |
+| Puxões por tick numa bola de saque | 2 | 1 |
 
 - O item é recolhido quando a caixa dele, de 0,25 bloco de lado, entra na caixa de recolher: basta o centro estar a menos de 0,125 bloco dela.
 - O puxão soma velocidade ao item, mais forte quanto mais perto, com o limite de 0,12 bloco por tick em cada eixo. A 5 blocos soma cerca de 0,041.
@@ -140,9 +140,9 @@ O conteúdo só trabalha enquanto uma bolsa daquela cor está no inventário do 
 - O contador do reparo é do conteúdo, não do item, e não é salvo.
 - Um espectador não atrai nada.
 
-## Loot ball
+## Bola de saque
 
-Uma loot ball é uma trouxa de itens caídos: em vez de muitos itens no chão, uma entidade só (`LootBallEntity`), ou um item só (`LootBallItem`), com a lista das pilhas dentro. Nada a cria no jogo por enquanto; as ferramentas de uma execução posterior a criam. O item não aparece em nenhuma aba criativa, como no original.
+Uma bola de saque é uma trouxa de itens caídos: em vez de muitos itens no chão, uma entidade só (`LootBallEntity`), ou um item só (`LootBallItem`), com a lista das pilhas dentro. Nada a cria no jogo por enquanto; as ferramentas de uma execução posterior a criam. O item não aparece em nenhuma aba criativa, como no original.
 
 **A entidade** (`EntityLootBall.java` do original):
 
@@ -159,6 +159,6 @@ Três defeitos do original que apagavam ou prendiam itens foram corrigidos:
 
 - **Bola meio vazia ao recarregar.** O original criava tantos lugares quantas pilhas havia e perdia as que estavam depois disso. Aqui a lista inteira é salva.
 - **Bola puxada por um armazenamento cheio.** No original, o primeiro puxão a marcava para sempre, e nenhum jogador podia mais pegá-la. Aqui a marca vale só no tick do puxão, e nem isso depois que o armazenamento tocou a bola e não conseguiu esvaziá-la.
-- **Item de loot ball recolhido por um armazenamento cheio.** O original apagava o que não cabia. Aqui o resto continua no item.
+- **Item de bola de saque recolhido por um armazenamento cheio.** O original apagava o que não cabia. Aqui o resto continua no item.
 
 Quem esvazia a bola tira as pilhas da lista antes de entregá-las: dois que a toquem no mesmo tick não recebem a mesma pilha.

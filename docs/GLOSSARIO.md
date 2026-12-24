@@ -154,7 +154,7 @@ Termos do projeto e o nome que cada um tem no código. A coluna "Código" usa os
 | modo cubo, linha, painel | `StoneAreaRule` | A forma da área que a pedra troca |
 | nível de carga | `ChargeRule`, `good-old-times:ee2_charge_goal` | De 0 ao máximo do item, pela tecla de carga. Não é a carga em EU do IC2 |
 | espera | `good-old-times:ee2_stone_ready` | O tempo em que a pedra não age de novo |
-| tecla do EE2 | `Ee2KeyItem`, `Ee2Power`, payload `ee2_key` | Carga, alternar, soltar e extra |
+| tecla do EE2 | `Ee2KeyItem`, `Ee2Power`, payload `ee2_key` | Carregar, alternar, liberar e extra |
 | essência | `PhilosopherEssenceEntity` | O projétil da pedra, que troca criaturas |
 | bancada portátil | função extra da pedra | A grade de 3 por 3 sem bloco |
 | mesa de transmutação | `TransmutationTabletBlock`, `TransmutationMenu` | A versão de mão é a mesa portátil |
@@ -165,10 +165,10 @@ Termos do projeto e o nome que cada um tem no código. A coluna "Código" usa os
 | queima | `TransmutationRule` | Item destruído na mesa em troca do valor; também o ensina |
 | armazenamento alquímico | `AlchemicalStorageMenu`, `StorageEffects` | O que o baú e a bolsa têm em comum: 104 espaços e os efeitos |
 | baú alquímico, bolsa alquímica | `alchemical_chest`, `<cor>_alchemy_bag` (`AlchemyBagState`) | O conteúdo da bolsa é do jogador e da cor, não do item |
-| item em ação | `StorageAdapter` | Talismã, gema ou faixa ativos dentro de um armazenamento |
+| item em ação | `StorageAdapter` | Gema ou anel ligados por estarem num armazenamento; o talismã não tem estado ativo |
 | condensação | `CondenseRule` | A gema gasta itens e faz outro mais valioso |
 | EMC guardado | `STORED_EMC` (`Ee2Components`) | O que a gema já comeu e ainda não virou item |
-| atração | `AttractRule` | A faixa puxa itens do chão para o armazenamento |
+| atração | `AttractRule` | O anel puxa itens do chão para o armazenamento |
 | bola de saque | `loot_ball` (`LootBallEntity`, `LootBallItem`) | "loot ball". Vários itens juntos numa entidade só |
 
 ## Minecraft 26.4
