@@ -2,7 +2,7 @@
 	"parent": "block/block",
 	"ambientocclusion": false,
 	"textures": {
-		"particle": "good-old-times:block/refinery",
+		"particle": "minecraft:block/grass_block_top",
 		"tank": "good-old-times:block/refinery"
 	},
 	"elements": [

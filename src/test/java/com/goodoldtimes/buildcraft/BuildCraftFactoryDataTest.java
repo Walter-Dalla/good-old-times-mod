@@ -115,6 +115,14 @@ class BuildCraftFactoryDataTest {
 		}
 	}
 
+	/** The 1.2.5 refinery named no tile of its own, so its particles took the first of the game's: the top of the grass. */
+	@Test
+	void refineryParticlesAreTheOriginals() throws IOException {
+		JsonObject textures = read(Path.of("src/main/resources/assets/good-old-times/models/block/refinery.json")).getAsJsonObject("textures");
+		assertEquals("minecraft:block/grass_block_top", textures.get("particle").getAsString());
+		assertEquals("good-old-times:block/refinery", textures.get("tank").getAsString());
+	}
+
 	private static void assertFaceShowsTheSheet(String face, JsonObject json) {
 		int[][] corners = FACE_CORNERS.get(face);
 		double[] uv = numbers(json.getAsJsonArray("uv"));
