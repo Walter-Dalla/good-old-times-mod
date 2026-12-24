@@ -292,6 +292,36 @@ public class Ee2ChestGameTests {
 		});
 	}
 
+	/** Laid in a chest that has already ticked, the items start to work; taken out, they stop. */
+	@GameTest(maxTicks = 100)
+	public void effectsFollowTheItemsPutInAndTakenOut(GameTestHelper helper) {
+		AlchemicalChestBlockEntity chest = chest(helper, CHEST);
+		ItemStack pickaxe = new ItemStack(Items.IRON_PICKAXE);
+		pickaxe.setDamageValue(10);
+		chest.setItem(LAST, pickaxe);
+		ItemEntity item = drop(helper, new ItemStack(Items.EMERALD), new Vec3(3.5, 7.5, 3.5));
+		item.setNoGravity(true);
+		helper.runAfterDelay(5, () -> {
+			check(helper, item.getDeltaMovement().equals(Vec3.ZERO), "an empty chest pulls");
+			chest.setItem(0, new ItemStack(Ee2Passive.BLACK_HOLE_BAND));
+			chest.setItem(1, new ItemStack(Ee2Passive.TALISMAN_OF_REPAIR));
+		});
+		helper.runAfterDelay(7, () -> {
+			check(helper, item.getDeltaMovement().y < 0, "the band does not pull");
+			chest.removeItem(0, 1);
+			item.setDeltaMovement(Vec3.ZERO);
+		});
+		helper.runAfterDelay(9, () -> check(helper, item.getDeltaMovement().equals(Vec3.ZERO), "the band pulls after it was taken out"));
+		helper.runAfterDelay(30, () -> {
+			check(helper, chest.getItem(LAST).getDamageValue() == 9, "damage with the talisman: " + chest.getItem(LAST).getDamageValue());
+			chest.removeItem(1, 1);
+		});
+		helper.runAfterDelay(75, () -> {
+			check(helper, chest.getItem(LAST).getDamageValue() == 9, "damage without the talisman: " + chest.getItem(LAST).getDamageValue());
+			helper.succeed();
+		});
+	}
+
 	@GameTest(maxTicks = 40)
 	public void anItemSevenBlocksAwayIsNotMoved(GameTestHelper helper) {
 		AlchemicalChestBlockEntity chest = chest(helper, CHEST);
