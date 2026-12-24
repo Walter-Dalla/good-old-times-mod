@@ -115,3 +115,14 @@ Pela decisão do dono de corrigir os defeitos que apagam ou prendem itens, seis 
 - **Pilhas que não são iguais.** O original só comparava o item e o dano ao juntar pilhas. Aqui só se juntam pilhas iguais em tudo: um item com nome ou encantamento não se mistura a um simples, nem um produto novo entra numa pilha com nome.
 - **Pilha maior que um espaço.** O original cortava a pilha no tamanho máximo e apagava o resto. Aqui entra o que cabe, e o resto continua no mundo.
 - **Atração depois de recarregar.** O original não salvava que a atração estava ligada: depois de recarregar o mundo, o baú só voltava a atrair quando o conteúdo mudasse. Aqui ela volta sozinha.
+
+## Bolsa alquímica
+
+São 16 bolsas, uma por cor de corante (`AlchemyBagItem`, tabela `tools/tables/ee2-bags.json`). Cada uma abre 104 espaços iguais aos do baú, na mesma tela.
+
+- **De quem é o conteúdo:** do jogador e da cor, não do item. Todas as bolsas vermelhas de um jogador mostram o mesmo conteúdo; a bolsa vermelha de outro jogador mostra o dele. Perder, dar ou destruir a bolsa não mexe no conteúdo: basta fazer outra da mesma cor (`AlchemyBagState`, salvo com o mundo).
+- **Abrir:** clique direito, no ar ou num bloco que não faça nada por si, ou a tecla de função extra com a bolsa na mão. O título é o nome da bolsa.
+- **Fechar sozinha:** a tela fecha quando o jogador deixa de levar uma bolsa daquela cor; a que está no cursor conta. No original ela nunca fechava. Quem morre com a tela aberta só a fecha ao renascer, e a pilha que estava no cursor cai no mundo.
+- **Receita:** três pós de covalência alta; lã da cor, baú alquímico, lã da cor; três lãs da cor.
+- **Trocar de cor:** qualquer bolsa e um corante dão a bolsa da cor do corante. O conteúdo não vai junto: o da cor antiga continua guardado com ela, e a bolsa nova mostra o que o jogador já tinha na cor nova. O nome dado à bolsa se perde, como no original.
+- Não empilha.

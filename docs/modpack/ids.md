@@ -1669,3 +1669,21 @@ Componente de dados da pedra, fora da tabela pelo mesmo motivo dos do laser: `go
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:white_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:orange_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:magenta_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:light_blue_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:yellow_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:lime_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:pink_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:gray_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:light_gray_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:cyan_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:purple_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:blue_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:brown_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:green_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:red_alchemy_bag` | item | `ee2` | ee2-transmutation |
+| `good-old-times:black_alchemy_bag` | item | `ee2` | ee2-transmutation |
+
+Dado salvo com o mundo, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:ee2_alchemy_bags` (o conteúdo das bolsas alquímicas, por jogador e cor; `AlchemyBagState`), pacote `ee2`, execução ee2-transmutation.

@@ -1548,5 +1548,22 @@
 	"message.good-old-times.ee2.stone_mode.line": "Pedra Filosofal: modo linha",
 	"message.good-old-times.ee2.stone_mode.panel": "Pedra Filosofal: modo painel",
 	"message.good-old-times.ee2.klein_points": "Estrela de Klein: %s EMC",
-	"block.good-old-times.alchemical_chest": "Baú Alquímico"
+	"block.good-old-times.alchemical_chest": "Baú Alquímico",
+	"item.good-old-times.white_alchemy_bag": "Bolsa Alquímica Branca",
+	"item.good-old-times.orange_alchemy_bag": "Bolsa Alquímica Laranja",
+	"item.good-old-times.magenta_alchemy_bag": "Bolsa Alquímica Magenta",
+	"item.good-old-times.light_blue_alchemy_bag": "Bolsa Alquímica Azul-clara",
+	"item.good-old-times.yellow_alchemy_bag": "Bolsa Alquímica Amarela",
+	"item.good-old-times.lime_alchemy_bag": "Bolsa Alquímica Verde-limão",
+	"item.good-old-times.pink_alchemy_bag": "Bolsa Alquímica Rosa",
+	"item.good-old-times.gray_alchemy_bag": "Bolsa Alquímica Cinza",
+	"item.good-old-times.light_gray_alchemy_bag": "Bolsa Alquímica Cinza-clara",
+	"item.good-old-times.cyan_alchemy_bag": "Bolsa Alquímica Ciano",
+	"item.good-old-times.purple_alchemy_bag": "Bolsa Alquímica Roxa",
+	"item.good-old-times.blue_alchemy_bag": "Bolsa Alquímica Azul",
+	"item.good-old-times.brown_alchemy_bag": "Bolsa Alquímica Marrom",
+	"item.good-old-times.green_alchemy_bag": "Bolsa Alquímica Verde",
+	"item.good-old-times.red_alchemy_bag": "Bolsa Alquímica Vermelha",
+	"item.good-old-times.black_alchemy_bag": "Bolsa Alquímica Preta",
+	"tag.item.good-old-times.ee2.alchemy_bags": "Bolsas Alquímicas"
 }

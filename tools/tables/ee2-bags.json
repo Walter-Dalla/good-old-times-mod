@@ -1,0 +1,38 @@
+{
+  "class": "Ee2Bag",
+  "package": "ee2",
+  "label": "Equivalent Exchange 2 alchemy bags",
+  "section": "### Equivalent Exchange 2: bolsas alquímicas",
+  "run": "ee2-transmutation",
+  "tag_names": {
+    "good-old-times:ee2/alchemy_bags": {"en": "Alchemy Bags", "pt": "Bolsas Alquímicas"}
+  },
+  "families": {
+    "dye": [
+      {"key": "white", "constant": "WHITE", "en": "White", "pt": "Branca"},
+      {"key": "orange", "constant": "ORANGE", "en": "Orange", "pt": "Laranja"},
+      {"key": "magenta", "constant": "MAGENTA", "en": "Magenta", "pt": "Magenta"},
+      {"key": "light_blue", "constant": "LIGHT_BLUE", "en": "Light Blue", "pt": "Azul-clara"},
+      {"key": "yellow", "constant": "YELLOW", "en": "Yellow", "pt": "Amarela"},
+      {"key": "lime", "constant": "LIME", "en": "Lime", "pt": "Verde-limão"},
+      {"key": "pink", "constant": "PINK", "en": "Pink", "pt": "Rosa"},
+      {"key": "gray", "constant": "GRAY", "en": "Gray", "pt": "Cinza"},
+      {"key": "light_gray", "constant": "LIGHT_GRAY", "en": "Light Gray", "pt": "Cinza-clara"},
+      {"key": "cyan", "constant": "CYAN", "en": "Cyan", "pt": "Ciano"},
+      {"key": "purple", "constant": "PURPLE", "en": "Purple", "pt": "Roxa"},
+      {"key": "blue", "constant": "BLUE", "en": "Blue", "pt": "Azul"},
+      {"key": "brown", "constant": "BROWN", "en": "Brown", "pt": "Marrom"},
+      {"key": "green", "constant": "GREEN", "en": "Green", "pt": "Verde"},
+      {"key": "red", "constant": "RED", "en": "Red", "pt": "Vermelha"},
+      {"key": "black", "constant": "BLACK", "en": "Black", "pt": "Preta"}
+    ]
+  },
+  "rows": [
+    {"id": "{key}_alchemy_bag", "family": "dye", "kind": "item", "en": "{en} Alchemy Bag", "pt": "Bolsa Alquímica {pt}", "tab": "EQUIVALENT_EXCHANGE",
+     "class": "AlchemyBagItem", "args": ["net.minecraft.world.item.DyeColor.{constant}"], "properties": ["stacksTo(1)"],
+     "tags": ["good-old-times:ee2/alchemy_bags"],
+     "recipes": [
+       {"id": "{key}_alchemy_bag", "type": "shaped", "count": 1, "pattern": ["HHH", "WCW", "WWW"], "key": {"H": "good-old-times:high_covalence_dust", "W": "minecraft:{key}_wool", "C": "good-old-times:alchemical_chest"}},
+       {"id": "{key}_alchemy_bag_dyed", "type": "shapeless", "count": 1, "criterion": "has_alchemy_bag", "in": ["#good-old-times:ee2/alchemy_bags", "minecraft:{key}_dye"]}]}
+  ]
+}
