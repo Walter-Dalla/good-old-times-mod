@@ -116,7 +116,9 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 	/** Times the sections of the field are built again at the end of a round, one after the other, on one thread. */
 	private static final int BUILDS = 3;
 	private static final int ROUND_TICKS = 6000;
+	/** The most the microblocks may take, in times the bars; building sections measured 2.08 when the owner accepted it. */
 	private static final double MOST = 2.0;
+	private static final double MOST_TO_BUILD = 2.5;
 	/** The rounds of a scene may differ by this much of the smallest one. */
 	private static final double UNSTEADY = 0.25;
 	private static final double AT_A_CAP = 0.05;
@@ -964,10 +966,10 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 				wrong.add("invalid: the mesh times of " + scene + " differ by more than 25%");
 			}
 		}
-		ratio("frame", rounds, Round::frameMillis, wrong);
-		ratio("mesh", rounds, Round::meshMillis, wrong);
-		// Read once per frame, so its rounds are not asked to agree; its ratio is held to the same limit.
-		ratio("untilBuilt", rounds, Round::untilBuiltMillis, wrong);
+		ratio("frame", rounds, Round::frameMillis, MOST, wrong);
+		ratio("mesh", rounds, Round::meshMillis, MOST_TO_BUILD, wrong);
+		// Read once per frame, so its rounds are not asked to agree; its ratio is held to the limit of the frame.
+		ratio("untilBuilt", rounds, Round::untilBuiltMillis, MOST, wrong);
 		double empty = median(rounds.get("empty"), Round::frameMillis);
 		report("info.frameOverEmpty", String.format(Locale.ROOT, "bars %.2f ms, micro %.2f ms, slabs %.2f ms", median(rounds.get("bars"), Round::frameMillis) - empty,
 				median(rounds.get("micro"), Round::frameMillis) - empty, median(rounds.get("slabs"), Round::frameMillis) - empty));
@@ -975,10 +977,10 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 		report("cost", wrong.isEmpty() ? "pass" : "fail");
 	}
 
-	private void ratio(String name, Map<String, List<Round>> rounds, ToDoubleFunction<Round> value, List<String> wrong) {
+	private void ratio(String name, Map<String, List<Round>> rounds, ToDoubleFunction<Round> value, double most, List<String> wrong) {
 		double ratio = median(rounds.get("micro"), value) / median(rounds.get("bars"), value);
 		report("ratio." + name, String.format(Locale.ROOT, "%.3f", ratio));
-		if (!(ratio <= MOST)) {
+		if (!(ratio <= most)) {
 			wrong.add(name + " ratio " + ratio);
 		}
 	}

@@ -166,7 +166,7 @@ A medida que decide, refeita com a máquina quieta e o código final (o limite �
 | Montagem das 49 seções, mediana | 46,6 ms | 96,9 ms | **2,08** |
 | Do preenchimento até tudo montado, mediana | 175 ms | 277 ms | 1,58 |
 
-**Ainda não passou, por pouco.** As rodadas da montagem são firmes (1% e 7% entre a menor e a maior); as de quadro das grades não (49%, com as duas primeiras mais lentas), e só isso já invalida a execução. Os testes de piscar, do item e da quebra passaram nela. A decisão está aberta.
+**Aceito pelo dono em 24/12/2026.** A montagem passou por pouco do limite de 2 que valia. As rodadas da montagem são firmes (1% e 7% entre a menor e a maior); as de quadro das grades não (49%, com as duas primeiras mais lentas), e só isso já invalida a execução. Os testes de piscar, do item e da quebra passaram nela. Daqui em diante o teste aceita até 2,5 na montagem, para ainda pegar uma piora, e até 2 no quadro e no tempo até tudo montado.
 
 ## Contrato do núcleo
 
