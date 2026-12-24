@@ -1551,5 +1551,11 @@
 	"block.good-old-times.alchemical_chest": "Alchemical Chest",
 	"block.good-old-times.transmutation_tablet": "Transmutation Tablet",
 	"item.good-old-times.portable_transmutation_tablet": "Portable Transmutation Tablet",
-	"item.good-old-times.alchemical_tome": "Alchemical Tome"
+	"item.good-old-times.alchemical_tome": "Alchemical Tome",
+	"container.good-old-times.ee2.transmutation": "Transmutation",
+	"gui.good-old-times.ee2.lock.none": "No Lock",
+	"gui.good-old-times.ee2.lock.fuel": "Fuel",
+	"gui.good-old-times.ee2.lock.matter": "Matter",
+	"gui.good-old-times.ee2.emc": "EMC: %s",
+	"gui.good-old-times.ee2.learned": "Learned!"
 }
