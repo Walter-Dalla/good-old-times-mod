@@ -1,0 +1,9 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "good-old-times:beeswax"
+  ],
+  "result": {
+    "id": "good-old-times:pipe_waterproof"
+  }
+}

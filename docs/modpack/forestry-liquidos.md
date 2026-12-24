@@ -13,12 +13,12 @@ Cinco líquidos novos, além da biomassa e do biocombustível da parte 1. Nenhum
 | óleo de sementes | `good-old-times:seed_oil` | lata e cápsulas | sai do espremedor; combustível do motor a biogás |
 | suco de maçã | `good-old-times:apple_juice` | lata e cápsulas | sai do espremedor; líquido do fermentador |
 | mel | `good-old-times:honey` | lata e cápsulas | líquido do fermentador; combustível do motor a biogás |
-| hidromel | `good-old-times:mead` | nenhum por enquanto | a garrafa dele e a receita vêm em partes futuras |
+| hidromel | `good-old-times:mead` | garrafa de vidro (`short_mead`) | sai do fermentador; a engarrafadora o põe na garrafa (`forestry-equipamento.md`) |
 | leite | `good-old-times:milk` | o balde de leite do jogo | combustível do motor a biogás |
 
 ## Recipientes
 
-Três recipientes vazios, cada um com as suas versões cheias: a lata (`forestry_can`), a cápsula de cera (`wax_capsule`) e a cápsula refratária (`refractory_capsule`). Código: `LiquidContainers`, uma tabela imutável de 32 linhas. Todo recipiente guarda 1000 unidades.
+Três recipientes vazios, cada um com as suas versões cheias: a lata (`forestry_can`), a cápsula de cera (`wax_capsule`) e a cápsula refratária (`refractory_capsule`). Código: `LiquidContainers`, uma tabela imutável de 35 linhas. Todo recipiente guarda 1000 unidades.
 
 | Cheio | Vazio | Líquido | Conta como balde |
 |---|---|---|---|
@@ -31,6 +31,9 @@ Três recipientes vazios, cada um com as suas versões cheias: a lata (`forestry
 | `good-old-times:forestry_can_<f>`, 9 linhas | `good-old-times:forestry_can` | ver abaixo | não |
 | `good-old-times:wax_capsule_<f>`, 8 linhas | `good-old-times:wax_capsule` | ver abaixo, **menos lava** | não |
 | `good-old-times:refractory_capsule_<f>`, 9 linhas | `good-old-times:refractory_capsule` | ver abaixo | não |
+| `good-old-times:water_cell` | `good-old-times:empty_cell` | `minecraft:water` | não |
+| `good-old-times:lava_cell` | `good-old-times:empty_cell` | `minecraft:lava` | não |
+| `good-old-times:short_mead` | `minecraft:glass_bottle` | `good-old-times:mead` | sim |
 
 O `<f>` e o líquido: `water` e `lava` são os do jogo; `biomass`, `biofuel`, `oil`, `fuel`, `seed_oil` e `honey` são `good-old-times:<f>`; `juice` é `good-old-times:apple_juice`.
 
@@ -53,7 +56,7 @@ Enche recipientes vazios com o líquido do seu tanque. Código: `BottlerRule`.
 | MJ gastos por passo de trabalho | 30 |
 | MJ guardados, no máximo | 100 |
 | tanque | 10000 unidades |
-| passos por recipiente | 5 (150 MJ) |
+| passos por recipiente | 5 (150 MJ); a lata de combustível do IndustrialCraft 2, 20 (600 MJ) e 2000 unidades |
 
 Compartimentos: 0 recipientes vazios, 1 produto, 2 recipientes cheios que abastecem o tanque.
 
@@ -152,8 +155,8 @@ Diferença: no original, o compartimento de produto do tanque de chuva e o da en
 
 Diferença: a automação do original seguia a regra dos canos do BuildCraft, que alcançavam qualquer face; aqui a mesma regra vale, em qualquer face, para todo bloco que use a busca de itens e de fluidos do Fabric, funis incluídos.
 
-Diferença: qualquer item que guarda um líquido da máquina abastece a engarrafadora, o fermentador, o alambique, a carpinteira e o umidificador, não só os recipientes da tabela (decisão D4 do dono do projeto, 2026-12-22). O item precisa dar exatamente um balde (1000 unidades), e elas precisam caber inteiras no tanque. O último da pilha deixa o recipiente vazio; os outros são gastos. Uma pilha de recipientes que ainda teriam líquido depois de um balde não é esvaziada, para nada se perder. A tabela continua valendo para os itens dela. As células de água e de lava do IndustrialCraft 2 ainda não estão na tabela: abastecem as máquinas e devolvem a célula vazia, enquanto o original as gastava como a lata; a engarrafadora ainda não enche células.
+Diferença: qualquer item que guarda um líquido da máquina abastece a engarrafadora, o fermentador, o alambique, a carpinteira e o umidificador, não só os recipientes da tabela (decisão D4 do dono do projeto, 2026-12-22). O item precisa dar exatamente um balde (1000 unidades), e elas precisam caber inteiras no tanque. O último da pilha deixa o recipiente vazio; os outros são gastos. Uma pilha de recipientes que ainda teriam líquido depois de um balde não é esvaziada, para nada se perder. A tabela continua valendo para os itens dela. As células de água e de lava do IndustrialCraft 2 estão na tabela: são gastas como a lata, e a engarrafadora e o tanque de chuva enchem a célula vazia (`forestry-integracoes.md`).
 
 Diferença: no original, um tanque vazio passava a marcar o líquido até numa consulta sem encher; aqui só o enchimento real marca o líquido.
 
-Para execuções futuras: as células do IndustrialCraft 2 e a sua lata de combustível na engarrafadora; o hidromel e a sua garrafa; os gatilhos das duas máquinas para as portas lógicas do BuildCraft (pouco recurso, abaixo de 25 % e de 10 % da pilha do compartimento 0, e "tem trabalho").
+As células do IndustrialCraft 2, a sua lata de combustível (2000 de biocombustível em 20 passos, só na engarrafadora) e a garrafa de hidromel estão em `forestry-integracoes.md`; os gatilhos das duas máquinas para as portas lógicas, em `buildcraft-portoes.md`.

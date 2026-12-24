@@ -26,6 +26,10 @@ São **duas atualizações por tique do jogo**, como no original. Do armar ao di
 
 Os números saem da soma passo a passo em ponto flutuante, não de uma divisão.
 
+## Receitas
+
+O silvicultor, o moinho de seiva e o fazedor de chuva se fazem na bancada. O catalisador tem oito receitas de bancada, e as duas cargas se fazem na carpinteira com 1000 de água; todas estão em `forestry-integracoes.md` § As receitas que faltavam.
+
 ## Silvicultor
 
 Código: `ForesterRule`.

@@ -116,7 +116,7 @@ Segue o ciclo comum (3 EU por tick, 130 ticks). O trabalho é a receita de forna
 
 ## Reciclador
 
-Segue o ciclo comum (1 EU por tick, 45 ticks). Tem trabalho com qualquer item na entrada, desde que a saída esteja vazia ou tenha sucata abaixo de uma pilha cheia. Ao terminar, consome um item da entrada e, com chance de 1 em 8, põe uma `scrap` na saída; um item da lista proibida (vidraça, graveto, bola de neve e o andaime de madeira, `scaffold`; o andaime de ferro não está nela) é consumido e nunca vira sucata.
+Segue o ciclo comum (1 EU por tick, 45 ticks). Tem trabalho com qualquer item na entrada, desde que a saída esteja vazia ou tenha sucata abaixo de uma pilha cheia. Ao terminar, consome um item da entrada e, com chance de 1 em 8, põe uma `scrap` na saída; um item da lista proibida (vidraça, graveto, bola de neve e o andaime de madeira, `scaffold`, e a rainha, a princesa e o zangão do Forestry; o andaime de ferro não está nela) é consumido e nunca vira sucata.
 
 ## Forno de ferro
 

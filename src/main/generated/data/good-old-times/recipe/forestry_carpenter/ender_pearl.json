@@ -1,0 +1,15 @@
+{
+  "type": "good-old-times:forestry_carpenter",
+  "key": {
+    "#": "good-old-times:pulsating_mesh"
+  },
+  "pattern": [
+    " # ",
+    "###",
+    " # "
+  ],
+  "result": {
+    "id": "minecraft:ender_pearl"
+  },
+  "time": 100
+}

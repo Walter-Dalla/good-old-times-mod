@@ -14,7 +14,8 @@ import net.minecraft.core.registries.BuiltInRegistries;
  * machines ({@link BuildCraftFactory}) and the others ({@link BuildCraftFactoryMachines}), and the
  * areas of the builders, the blueprints, the silicon and the gates ({@link BuildCraftBuilders},
  * {@link BuildCraftBlueprints}, {@link BuildCraftSilicon}, {@link BuildCraftGates}), then its
- * integration with IndustrialCraft 2 ({@link BuildCraftIc2}).
+ * integration with IndustrialCraft 2 ({@link BuildCraftIc2}) and the gate triggers of Forestry
+ * ({@link ForestryGateStatements}).
  */
 public final class BuildCraft {
 	/** The feature type of {@link OilDepositFeature}, {@code good-old-times:oil_deposit}. */
@@ -37,5 +38,6 @@ public final class BuildCraft {
 		BuildCraftSilicon.register();
 		BuildCraftGates.register();
 		BuildCraftIc2.register();
+		ForestryGateStatements.register();
 	}
 }

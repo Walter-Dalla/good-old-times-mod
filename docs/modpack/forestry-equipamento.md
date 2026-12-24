@@ -70,7 +70,7 @@ Receitas da bancada (`config/Config.java`):
 | ambrosia | melada nos cantos de cima e na linha de baixo, cápsula de cera em cima no meio, geleia real na linha do meio | `:280-283` |
 | infusor | um lingote de ferro entre dois de bronze (`#c:ingots/bronze`), em coluna | `:284-287` |
 
-O hidromel sai da engarrafadora: 1000 de hidromel líquido numa garrafa de vidro (`ForestryCore.java:127-129`). Essa linha da tabela de recipientes ainda não existe no mod.
+O hidromel sai da engarrafadora: 1000 de hidromel líquido numa garrafa de vidro (`ForestryCore.java:127-129`). A linha está na tabela de recipientes (`LiquidContainers`); ver `forestry-integracoes.md`.
 
 ## Infusor
 

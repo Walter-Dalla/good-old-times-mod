@@ -1,0 +1,13 @@
+{
+  "gui/gate/trigger_forestry_low_fuel_25.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/gui/triggers.png"], "tile": 0},
+  "gui/gate/trigger_forestry_low_fuel_10.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/gui/triggers.png"], "tile": 1},
+  "gui/gate/trigger_forestry_low_resource_25.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/gui/triggers.png"], "tile": 2},
+  "gui/gate/trigger_forestry_low_resource_10.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/gui/triggers.png"], "tile": 3},
+  "gui/gate/trigger_forestry_missing_queen.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/gui/triggers.png"], "tile": 4},
+  "gui/gate/trigger_forestry_missing_drone.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/gui/triggers.png"], "tile": 5},
+  "gui/gate/trigger_forestry_has_work.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/gui/triggers.png"], "tile": 6},
+  "gui/gate/trigger_forestry_low_soil_25.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/gui/triggers.png"], "tile": 7},
+  "gui/gate/trigger_forestry_low_soil_10.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/gui/triggers.png"], "tile": 8},
+  "gui/gate/trigger_forestry_low_germlings_25.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/gui/triggers.png"], "tile": 9},
+  "gui/gate/trigger_forestry_low_germlings_10.png": {"from": ["forestry-client-A-1.4.4.5-FTB.jar", "gfx/gui/triggers.png"], "tile": 10}
+}

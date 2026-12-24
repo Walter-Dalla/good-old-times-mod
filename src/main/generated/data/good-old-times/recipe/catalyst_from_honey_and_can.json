@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "good-old-times:forestry_can",
+    "D": "good-old-times:honey_drop",
+    "F": "good-old-times:forestry_fertilizer"
+  },
+  "pattern": [
+    "DDD",
+    "FCF",
+    "DDD"
+  ],
+  "result": {
+    "id": "good-old-times:catalyst"
+  }
+}

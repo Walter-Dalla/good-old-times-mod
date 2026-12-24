@@ -62,7 +62,7 @@ public class ForestryContainersGameTests {
 	/** Every filled item, empty item and liquid of the container table is in its registry (the water bottle is no item id). */
 	@GameTest
 	public void everyContainerRowIsARegisteredItem(GameTestHelper helper) {
-		check(helper, LiquidContainers.ROWS.size() == 32, "rows: " + LiquidContainers.ROWS.size());
+		check(helper, LiquidContainers.ROWS.size() == 35, "rows: " + LiquidContainers.ROWS.size());
 		for (LiquidContainers.Row row : LiquidContainers.ROWS) {
 			check(helper, row.filled().equals(LiquidContainers.WATER_BOTTLE) || BuiltInRegistries.ITEM.containsKey(Identifier.parse(row.filled())),
 					row.filled() + " is no item");

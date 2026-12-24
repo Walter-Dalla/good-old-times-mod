@@ -43,6 +43,7 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
@@ -71,7 +72,9 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.material.EmptyFluid;
 import net.minecraft.world.level.material.Fluid;
+import net.minecraft.world.level.material.FluidState;
 import net.minecraft.world.level.material.Fluids;
 
 /**
@@ -92,6 +95,19 @@ public class ForestryBottlingGameTests {
 	private static final Item WATER_CAN = ForestryContainers.filled(ForestryContainers.CAN, Fluids.WATER);
 	/** The item of the {@link #flask}s; a plain one holds nothing. */
 	private static final Item FLASK = Items.FLOWER_POT;
+	/** A liquid no container of the table holds. */
+	private static final Fluid BRINE = Registry.register(BuiltInRegistries.FLUID, Identifier.fromNamespaceAndPath("good-old-times-gametest", "brine"),
+			new EmptyFluid(Fluid.Properties.of()) {
+				@Override
+				protected boolean isEmpty() {
+					return false;
+				}
+
+				@Override
+				public boolean isSource(FluidState state) {
+					return true;
+				}
+			});
 	private static final String FLASK_LIQUID = "liquid";
 	private static final String FLASK_BUCKETS = "buckets";
 
@@ -762,24 +778,24 @@ public class ForestryBottlingGameTests {
 	}
 
 	/**
-	 * Each factory machine empties containers its table does not list (IndustrialCraft's cells, and a
-	 * flask whose liquid is only in its components) when it uses the liquid, and keeps those of another.
+	 * Each factory machine empties IndustrialCraft's cells, which are used up, and containers its table
+	 * does not list (a flask whose liquid is only in its components) when it uses the liquid, and keeps those of another.
 	 */
 	@GameTest
 	public void factoryMachinesTakeAnyContainerOfTheirLiquid(GameTestHelper helper) {
 		ItemStack water = new ItemStack(Ic2Materials.WATER_CELL, 2);
 		ItemStack lava = new ItemStack(Ic2Materials.LAVA_CELL, 2);
-		checkPours(helper, ForestryBrewing.FERMENTER, FermenterRule.SLOT_FILLED_INPUT, water, Fluids.WATER, Ic2Materials.EMPTY_CELL);
+		checkPours(helper, ForestryBrewing.FERMENTER, FermenterRule.SLOT_FILLED_INPUT, water, Fluids.WATER, Items.AIR);
 		checkPours(helper, ForestryBrewing.STILL, StillRule.SLOT_FILLED_INPUT, flask(ForestryFluids.BIOMASS, 1, 2), ForestryFluids.BIOMASS, FLASK);
-		checkPours(helper, ForestryWorkshop.CARPENTER, CarpenterRule.BOX_SLOT, water, Fluids.WATER, Ic2Materials.EMPTY_CELL);
-		checkPours(helper, ForestryWorkshop.MOISTENER, MoistenerRule.PRODUCT_SLOT, water, Fluids.WATER, Ic2Materials.EMPTY_CELL);
-		checkPours(helper, ForestryBottling.BOTTLER, BottlerRule.INPUT_SLOT, water, Fluids.WATER, Ic2Materials.EMPTY_CELL);
+		checkPours(helper, ForestryWorkshop.CARPENTER, CarpenterRule.BOX_SLOT, water, Fluids.WATER, Items.AIR);
+		checkPours(helper, ForestryWorkshop.MOISTENER, MoistenerRule.PRODUCT_SLOT, water, Fluids.WATER, Items.AIR);
+		checkPours(helper, ForestryBottling.BOTTLER, BottlerRule.INPUT_SLOT, water, Fluids.WATER, Items.AIR);
 
 		checkKeeps(helper, ForestryBrewing.FERMENTER, FermenterRule.SLOT_FILLED_INPUT, lava);
 		checkKeeps(helper, ForestryBrewing.STILL, StillRule.SLOT_FILLED_INPUT, water);
 		checkKeeps(helper, ForestryWorkshop.CARPENTER, CarpenterRule.BOX_SLOT, lava);
 		checkKeeps(helper, ForestryWorkshop.MOISTENER, MoistenerRule.PRODUCT_SLOT, lava);
-		checkKeeps(helper, ForestryBottling.BOTTLER, BottlerRule.INPUT_SLOT, flask(ForestryFluids.MEAD, 1, 2));
+		checkKeeps(helper, ForestryBottling.BOTTLER, BottlerRule.INPUT_SLOT, flask(BRINE, 1, 2));
 		helper.succeed();
 	}
 
@@ -809,8 +825,8 @@ public class ForestryBottlingGameTests {
 	}
 
 	/**
-	 * Two of the container pour one a tick: the first is used up, the last leaves its empty form and
-	 * nothing falls. One whose 1000 units do not all fit stays full.
+	 * Two of the container pour one a tick: the first is used up, the last leaves its empty form, if it has one,
+	 * and nothing falls. One whose 1000 units do not all fit stays full.
 	 */
 	private static void checkPours(GameTestHelper helper, Block block, int slot, ItemStack two, Fluid fluid, Item left) {
 		FactoryMachineBlockEntity machine = machineHolding(helper, block, slot, two);
@@ -874,10 +890,10 @@ public class ForestryBottlingGameTests {
 		FactoryMachineBlockEntity carpenter = underAHopper(helper, carpenterPos, ForestryWorkshop.CARPENTER, cell);
 		FactoryMachineBlockEntity moistener = underAHopper(helper, MACHINE, ForestryWorkshop.MOISTENER, cell);
 		helper.runAfterDelay(HOPPER_TICKS, () -> {
-			checkBrought(helper, fermenter, FermenterRule.SLOT_FILLED_INPUT, Fluids.WATER, Ic2Materials.EMPTY_CELL);
+			checkBrought(helper, fermenter, FermenterRule.SLOT_FILLED_INPUT, Fluids.WATER, Items.AIR);
 			checkBrought(helper, still, StillRule.SLOT_FILLED_INPUT, ForestryFluids.BIOMASS, FLASK);
-			checkBrought(helper, carpenter, CarpenterRule.BOX_SLOT, Fluids.WATER, Ic2Materials.EMPTY_CELL);
-			checkBrought(helper, moistener, MoistenerRule.PRODUCT_SLOT, Fluids.WATER, Ic2Materials.EMPTY_CELL);
+			checkBrought(helper, carpenter, CarpenterRule.BOX_SLOT, Fluids.WATER, Items.AIR);
+			checkBrought(helper, moistener, MoistenerRule.PRODUCT_SLOT, Fluids.WATER, Items.AIR);
 			check(helper, helper.getBlockEntity(fermenterPos.above(), HopperBlockEntity.class).getItem(0).is(Ic2Materials.LAVA_CELL), "the fermenter took lava");
 			check(helper, helper.getBlockEntity(stillPos.above(), HopperBlockEntity.class).getItem(0).is(Ic2Materials.WATER_CELL), "the still took water");
 
@@ -908,7 +924,7 @@ public class ForestryBottlingGameTests {
 
 	private static void checkBrought(GameTestHelper helper, FactoryMachineBlockEntity machine, int slot, Fluid fluid, Item left) {
 		checkHolds(helper, machine, fluid, 1000);
-		checkSlot(helper, machine, slot, left, 1);
+		check(helper, ItemStack.matches(machine.getItem(slot), new ItemStack(left)), "slot " + slot + " holds " + machine.getItem(slot));
 	}
 
 	/** One of the item offered to the side of the emptied machine goes to that slot, or nowhere when it is negative. */
@@ -1002,7 +1018,7 @@ public class ForestryBottlingGameTests {
 	}
 
 	/**
-	 * From every face: each liquid of some container goes in, up to 10000 units, mead (which none holds)
+	 * From every face: each liquid of some container goes in, up to 10000 units, brine (which none holds)
 	 * does not, nor a second liquid over the first; nothing comes out, and an abort undoes a fill.
 	 */
 	@GameTest
@@ -1010,7 +1026,7 @@ public class ForestryBottlingGameTests {
 		BottlerBlockEntity bottler = bottlerWith(helper, null, 0);
 		long unit = FactoryMachineBlockEntity.DROPLETS_PER_UNIT;
 		List<String> liquids = LiquidContainers.ROWS.stream().map(LiquidContainers.Row::fluid).distinct().toList();
-		check(helper, liquids.size() == 10, "liquids " + liquids);
+		check(helper, liquids.size() == 11, "liquids " + liquids);
 		for (Direction side : Direction.values()) {
 			Storage<FluidVariant> storage = FluidStorage.SIDED.find(helper.getLevel(), bottler.getBlockPos(), side);
 			check(helper, storage != null && storage.supportsInsertion() && !storage.supportsExtraction(), "storage on " + side);
@@ -1023,7 +1039,7 @@ public class ForestryBottlingGameTests {
 				}
 				checkUnits(helper, bottler, 0);
 				try (Transaction transaction = Transaction.openOuter()) {
-					check(helper, storage.insert(FluidVariant.of(ForestryFluids.MEAD), 1000 * unit, transaction) == 0, "took mead on " + side);
+					check(helper, storage.insert(FluidVariant.of(BRINE), 1000 * unit, transaction) == 0, "took brine on " + side);
 					check(helper, storage.insert(fluid, 4000 * unit, transaction) == 4000 * unit, "refused " + liquid + " on " + side);
 					check(helper, storage.insert(second, 1000 * unit, transaction) == 0, "mixed liquids on " + side);
 					check(helper, storage.insert(fluid, 40000 * unit, transaction) == 6000 * unit, "capacity on " + side);
