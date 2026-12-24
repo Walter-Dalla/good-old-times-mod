@@ -67,7 +67,7 @@ class ForestryWorkshopDataTest {
 				new TreeMap<>(Map.of("#", "minecraft:glass", "X", "#c:gears/copper", "Y", NS + "fermenter")), NS + "moistener", 1), shaped(json));
 	}
 
-	/** 127 recipes of the carpenter (115 of them make or open crates), three of the moistener and sixteen of the centrifuge, wherever they are. */
+	/** 128 recipes of the carpenter (115 of them make or open crates), three of the moistener and sixteen of the centrifuge, wherever they are. */
 	@Test
 	void machineRecipeCounts() throws IOException {
 		Map<String, Integer> counts = new TreeMap<>(Map.of("carpenter", 0, "moistener", 0, "centrifuge", 0));
@@ -84,7 +84,7 @@ class ForestryWorkshopDataTest {
 				}
 			}
 		}
-		assertEquals(Map.of("carpenter", 127, "moistener", 3, "centrifuge", 16), counts);
+		assertEquals(Map.of("carpenter", 128, "moistener", 3, "centrifuge", 16), counts);
 	}
 
 	/** The whole file of the impregnated sticks: two logs of any wood, one over the other. */
