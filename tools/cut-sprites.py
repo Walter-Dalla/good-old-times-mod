@@ -56,6 +56,8 @@ RP_WORLD = "RedPowerWorld-2.0pr5b2.zip"
 RP_CORE = "RedPowerCore-2.0pr5b2.zip"
 RP_LIGHTING = "RedPowerLighting-2.0pr5b2.zip"
 LOGISTICS = "LogisticsPipes-BC3-0.2.5B.zip"
+WR_CORE = "WR-CBE Core-Client 1.2.2.zip"
+WR_ADDONS = "WR-CBE Addons-Client 1.2.2.zip"
 PORTALGUN = "portalgun"  # a loose folder, not an archive
 
 # Entries inside the archives.
@@ -76,6 +78,8 @@ RP_WORLD_ITEMS = (RP_WORLD, "eloraam/world/worlditems1.png")
 RP_BASE_BLOCKS = (RP_CORE, "eloraam/base/base1.png")
 RP_BASE_ITEMS = (RP_CORE, "eloraam/base/items1.png")
 RP_LIGHTING_BLOCKS = (RP_LIGHTING, "eloraam/lighting/lighting1.png")
+WR_CORE_ITEMS = (WR_CORE, "codechicken/wirelessredstone/core/wireless1.png")
+WR_ADDONS_ITEMS = (WR_ADDONS, "codechicken/wirelessredstone/addons/addons1.png")
 _LP = "net/minecraft/src/buildcraft/krapht/gui/"
 _LP_PIPES = "net/minecraft/src/buildcraft/logisticspipes/"
 LOGISTICS_ITEMS = (LOGISTICS, _LP + "item_textures.png")

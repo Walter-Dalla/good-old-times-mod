@@ -101,7 +101,14 @@ def refused(cutter, folder):
             raise Failure("%s %r: expected an error with %r, got %r" % (path, sprite, message, error))
 
 
-CASES = {case.__name__: case for case in (strip_row, strip_pixels, refused)}
+def wireless_sources(cutter, folder):
+    """The two Wireless Redstone item sheets are named sources."""
+    for name, sheet in (("WR_CORE_ITEMS", "core/wireless1.png"), ("WR_ADDONS_ITEMS", "addons/addons1.png")):
+        rows = added(cutter, folder, {PATH: {"from": name, "tile": 2}})
+        same(name, (getattr(cutter, name)[0], "codechicken/wirelessredstone/" + sheet, 2), rows[PATH])
+
+
+CASES = {case.__name__: case for case in (strip_row, strip_pixels, refused, wireless_sources)}
 
 
 def main(names):
