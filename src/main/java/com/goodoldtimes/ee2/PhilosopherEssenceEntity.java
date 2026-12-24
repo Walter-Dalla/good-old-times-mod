@@ -149,9 +149,9 @@ public class PhilosopherEssenceEntity extends Entity {
 		level.playSound(null, getX(), getY(), getZ(), SoundEvents.GENERIC_EXTINGUISH_FIRE, SoundSource.NEUTRAL, 1.0F, pitch());
 	}
 
-	/** The bed, the workstation and the bell a villager holds are free for another one, as when it dies: a removal alone keeps them taken. */
+	/** The bed, the workstation and the bell a villager holds are free for another one, as when it dies: a removal alone keeps them taken. One already dying has left them, and another may hold them by now. */
 	private static void leavePlaces(Entity old) {
-		if (old instanceof Villager villager) {
+		if (old instanceof Villager villager && villager.isAlive()) {
 			villager.releasePoi(MemoryModuleType.HOME);
 			villager.releasePoi(MemoryModuleType.JOB_SITE);
 			villager.releasePoi(MemoryModuleType.POTENTIAL_JOB_SITE);
