@@ -13,6 +13,7 @@ import static com.goodoldtimes.gametest.RedPowerMicroKit.player;
 import static com.goodoldtimes.gametest.RedPowerMicroKit.put;
 import static com.goodoldtimes.gametest.RedPowerMicroKit.stack;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -42,7 +43,10 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Explosion;
+import net.minecraft.world.level.ExplosionDamageCalculator;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.ServerExplosion;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.AABB;
@@ -256,6 +260,40 @@ public class RedPowerHostGameTests {
 		helper.assertBlockPresent(Blocks.AIR, POS);
 		helper.assertValueEqual(dropped(helper).size(), COVERS.size() + 1, "items on the ground");
 		helper.assertValueEqual(notices("quarried"), List.of("placed", "removed"), "notices");
+		helper.succeed();
+	}
+
+	/** Many blasts, since each item falls three times in ten. */
+	@GameTest
+	public void anExplosionGivesEachItemOnceAndRemovesTheCore(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos pos = helper.absolutePos(POS);
+		List<ItemStack> whole = new ArrayList<>(COVERS.values().stream().map(part -> RedPowerMicro.stack(part.shape(), part.material(), 1)).toList());
+		whole.add(new ItemStack(Items.STICK));
+		int[] fell = new int[whole.size()];
+		for (int blast = 0; blast < 60; blast++) {
+			String name = "exploded_" + blast;
+			coveredCore(helper, new FakeCore(name).wires(ON_THE_FLOOR));
+			List<ItemStack> given = new ArrayList<>();
+			Explosion explosion = new ServerExplosion(level, null, level.damageSources().explosion(null, null), new ExplosionDamageCalculator(),
+					Vec3.atCenterOf(pos), 4.0F, false, Explosion.BlockInteraction.DESTROY);
+			helper.getBlockState(POS).onExplosionHit(level, pos, explosion, (stack, at) -> given.add(stack));
+			helper.assertBlockPresent(Blocks.AIR, POS);
+			helper.assertValueEqual(notices(name), List.of("placed", "removed"), "notices");
+			int known = 0;
+			for (int at = 0; at < fell.length; at++) {
+				ItemStack item = whole.get(at);
+				int times = given.stream().filter(stack -> ItemStack.isSameItemSameComponents(stack, item)).mapToInt(ItemStack::getCount).sum();
+				helper.assertTrue(times <= 1, item + " fell " + times + " times");
+				fell[at] += times;
+				known += times;
+			}
+			helper.assertValueEqual(given.size(), known, "items, all of them of the block");
+		}
+		for (int at = 0; at < fell.length; at++) {
+			helper.assertTrue(fell[at] > 0, whole.get(at) + " never fell");
+		}
+		assertDropped(helper);
 		helper.succeed();
 	}
 
