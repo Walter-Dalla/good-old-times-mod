@@ -250,6 +250,7 @@ Não desenhado: nada. Diferente do original: o giro com o corpo do alvo é suavi
 ### Troca de dimensão e gravação do rastreador
 
 - **Dimensão (decisão do dono, WA4).** O rastreador vai com o alvo no mesmo momento, e a frequência não pisca. Vale para bicho, jogador e para o jogador que renasce ou sai do End. Um rastreador que não estava carregado nessa hora vai quando voltar a andar.
+- **Longe, na mesma dimensão.** Renascer longe e ser teleportado (comando, pérola do ender) também levam o rastreador, antes que o chunk de onde o alvo saiu pare. Enquanto o jogador está na tela da morte, o rastreador segura o próprio chunk, sem que as entidades dele andem: hoje um jogador morto não segura chunk nenhum, e na 1.2.5 o mundo em volta dele continuava carregado.
 - **Recarregar (WA4).** Ele volta grudado no mesmo alvo, no mesmo lugar do corpo, e transmite assim que o alvo está no mundo.
 
 | Chave nossa | No original (`WA/EntityTracker.java:337-349`, `:362-378`) | Conteúdo |

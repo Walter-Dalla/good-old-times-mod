@@ -7,6 +7,8 @@ import com.goodoldtimes.wirelessredstone.ether.RepRule;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerEntityLevelChangeEvents;
 import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -46,10 +48,12 @@ public final class WirelessEntities {
 
 	static void register() {
 		CoreCreativeTab.add(CoreCreativeTab.Tab.WIRELESS_REDSTONE, WIRELESS_TRACKER, REP);
-		// A tracker goes with its target at once: the chunk it is in may not tick again.
-		ServerEntityLevelChangeEvents.AFTER_ENTITY_CHANGE_LEVEL.register((old, entity, origin, level) -> TrackerEntity.bringTo(origin, entity));
-		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, level) -> TrackerEntity.bringTo(origin, player));
+		// A tracker goes with its target at once: the chunk it is in may not tick again. No event tells of a teleport inside a level.
+		ServerTickEvents.START_SERVER_TICK.register(TrackerEntity::keepUp);
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> TrackerEntity.clear());
+		ServerEntityLevelChangeEvents.AFTER_ENTITY_CHANGE_LEVEL.register((old, entity, origin, level) -> TrackerEntity.bringTo(entity));
+		ServerEntityLevelChangeEvents.AFTER_PLAYER_CHANGE_LEVEL.register((player, origin, level) -> TrackerEntity.bringTo(player));
 		// Who dies, or leaves the End, comes back as another entity with the same UUID.
-		ServerPlayerEvents.AFTER_RESPAWN.register((old, player, isAlive) -> TrackerEntity.bringTo(old.level(), player));
+		ServerPlayerEvents.AFTER_RESPAWN.register((old, player, isAlive) -> TrackerEntity.bringTo(player));
 	}
 }

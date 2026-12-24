@@ -1,10 +1,13 @@
 package com.goodoldtimes.gametest;
 
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
+import static com.goodoldtimes.gametest.WirelessEtherGameTests.CHUNK_TICKS;
+import static com.goodoldtimes.gametest.WirelessEtherGameTests.far;
 import static com.goodoldtimes.gametest.WirelessTestKit.frequencyIs;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 import com.goodoldtimes.wirelessredstone.TrackerEntity;
 import com.goodoldtimes.wirelessredstone.WirelessEntities;
@@ -300,6 +303,73 @@ public class WirelessTrackerGameTests {
 				})
 				.thenExecuteAfter(3, () -> frequencyIs(helper, frequency, true))
 				.thenSucceed();
+	}
+
+	/** The tracker waits near no other player, so only its own ticket holds its chunk; the player comes back at the world's spawn. */
+	@GameTest(maxTicks = CHUNK_TICKS)
+	public void aFarRespawnBringsIt(GameTestHelper helper) {
+		int frequency = 4611;
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = thrower(helper);
+		TrackerEntity[] tracker = new TrackerEntity[1];
+		ServerPlayer[] back = {player};
+		helper.runBeforeTestEnd(() -> level.getServer().getPlayerList().remove(back[0]));
+		Vec3 far = Vec3.atBottomCenterOf(far(helper, 21));
+		goFar(player, far);
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, level.isPositionEntityTicking(player.blockPosition()), "the far chunk does not run"))
+				.thenExecute(() -> tracker[0] = on(helper, player, frequency))
+				.thenWaitUntil(() -> check(helper, player.getUUID().equals(tracker[0].attachedTo()), "it did not hold on"))
+				.thenExecute(() -> player.setHealth(0.0F))
+				// What the game does itself, which runs no ticks for this player.
+				.thenExecuteAfter(20, () -> player.remove(Entity.RemovalReason.KILLED))
+				.thenExecuteAfter(100, () -> {
+					check(helper, !tracker[0].isRemoved(), "it was unloaded while the player was dead: " + tracker[0]);
+					frequencyIs(helper, frequency, false);
+					back[0] = level.getServer().getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
+					check(helper, back[0].level() == level && back[0].position().distanceTo(far) > 640.0, "the player came back near, at " + back[0].position());
+					check(helper, tracker[0].distanceTo(back[0]) < 3.0F, "it stayed where the player died");
+				})
+				.thenWaitUntil(() -> frequencyIs(helper, frequency, true))
+				.thenExecute(() -> check(helper, tracker[0].distanceTo(back[0]) < 3.0F, "it is not on the player"))
+				.thenSucceed();
+	}
+
+	@GameTest(maxTicks = CHUNK_TICKS)
+	public void aFarTeleportBringsIt(GameTestHelper helper) {
+		int frequency = 4612;
+		ServerLevel level = helper.getLevel();
+		ServerPlayer player = thrower(helper);
+		TrackerEntity[] tracker = new TrackerEntity[1];
+		Vec3 from = Vec3.atBottomCenterOf(far(helper, 22));
+		Vec3 to = Vec3.atBottomCenterOf(far(helper, 23));
+		goFar(player, from);
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, level.isPositionEntityTicking(player.blockPosition()), "the far chunk does not run"))
+				.thenExecute(() -> tracker[0] = on(helper, player, frequency))
+				.thenWaitUntil(() -> check(helper, player.getUUID().equals(tracker[0].attachedTo()), "it did not hold on"))
+				.thenExecute(() -> goFar(player, to))
+				.thenExecuteAfter(100, () -> {
+					check(helper, from.distanceTo(to) >= 640.0, "the teleport is not far");
+					check(helper, !tracker[0].isRemoved() && tracker[0].distanceTo(player) < 3.0F, "it stayed behind: " + tracker[0]);
+				})
+				.thenWaitUntil(() -> check(helper, level.isPositionEntityTicking(tracker[0].blockPosition()), "the chunk it came to does not run"))
+				.thenExecuteAfter(2, () -> frequencyIs(helper, frequency, true))
+				.thenSucceed();
+	}
+
+	/** A teleport inside the level, with the answer of the client, which makes the server load the chunks there. */
+	private static void goFar(ServerPlayer player, Vec3 to) {
+		player.teleportTo(player.level(), to.x, to.y, to.z, Set.of(), 0.0F, 0.0F, false);
+		player.level().getChunkSource().move(player);
+	}
+
+	/** A tracker about to hold on to a player. */
+	private static TrackerEntity on(GameTestHelper helper, ServerPlayer player, int frequency) {
+		TrackerEntity tracker = TrackerEntity.launch(player.level(), player.position().add(0.0, 0.8, 0.0), Vec3.ZERO, frequency);
+		tracker.setState(READY);
+		helper.runBeforeTestEnd(tracker::discard);
+		return tracker;
 	}
 
 	private static CompoundTag saved(GameTestHelper helper, Entity entity) {

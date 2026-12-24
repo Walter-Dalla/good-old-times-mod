@@ -1,5 +1,9 @@
 package com.goodoldtimes.wirelessredstone;
 
+import java.util.Collections;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 
 import org.joml.Vector3f;
@@ -19,6 +23,7 @@ import net.minecraft.core.UUIDUtil;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
@@ -34,10 +39,10 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragonPart;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.piston.PistonMovingBlockEntity;
-import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.world.level.portal.TeleportTransition;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -82,6 +87,9 @@ public class TrackerEntity extends Entity {
 	private static final String CLOCK_TAG = "clock";
 	private static final String OFFSET_TAG = "offset";
 	private static final String OFFSET_YAW_TAG = "offset_yaw";
+
+	/** Every loaded tracker that has a target, on all servers of this process; not {@code equals}, which goes by network id. */
+	private static final Set<TrackerEntity> HOLDING = Collections.newSetFromMap(new IdentityHashMap<>());
 
 	private State state = State.THROWN;
 	/** The target as last seen, also after it left; null before it is found. */
@@ -181,28 +189,64 @@ public class TrackerEntity extends Entity {
 		transmit(level, state.transmits(isTargetPresent));
 	}
 
-	/** Takes to {@code target} the trackers of {@code origin}, the level it left, that hold on to it. */
-	static void bringTo(ServerLevel origin, Entity target) {
-		if (target.level() instanceof ServerLevel level && level != origin) {
-			for (TrackerEntity tracker : origin.getEntities(EntityTypeTest.forExactClass(TrackerEntity.class),
-					tracker -> tracker.state.isTarget(target.getUUID()))) {
-				tracker.changeLevel(level, target);
+	/** Takes to {@code target} the loaded trackers that hold on to it, wherever they are. */
+	static void bringTo(Entity target) {
+		for (TrackerEntity tracker : List.copyOf(HOLDING)) {
+			if (tracker.state.isTarget(target.getUUID()) && tracker.level().getServer() == target.level().getServer()) {
+				tracker.goTo(target);
 			}
 		}
 	}
 
-	private void changeLevel(ServerLevel level, Entity target) {
-		teleport(new TeleportTransition(level, place(target), Vec3.ZERO, getYRot(), getXRot(), TeleportTransition.DO_NOTHING));
+	/**
+	 * Before the levels run, so before a chunk that nobody holds any more can unload: every tracker goes to
+	 * where its target is. One that was left far behind, by a teleport, would never run its own tick again.
+	 */
+	static void keepUp(MinecraftServer server) {
+		for (TrackerEntity tracker : List.copyOf(HOLDING)) {
+			if (tracker.level() instanceof ServerLevel level && level.getServer() == server) {
+				Entity target = level.getEntityInAnyDimension(tracker.state.target());
+				if (target != null) {
+					tracker.goTo(target);
+				} else {
+					// Its own tick may not run any more to say so.
+					tracker.transmit(level, tracker.state.transmits(false));
+				}
+				Player player = server.getPlayerList().getPlayer(tracker.state.target());
+				if (player != null && !player.isAlive() && tracker.level() == level) {
+					// A dead player leaves the world after a second and holds no chunk while they look at the screen of their death. In
+					// 1.2.5 the world around them stayed. Asked for from the death on: once they are gone it may already be unloading.
+					level.getChunkSource().addTicketWithRadius(WirelessWorld.WAKE, chunkPosition(tracker), 1);
+				}
+			}
+		}
+	}
+
+	static void clear() {
+		HOLDING.clear();
+	}
+
+	private static ChunkPos chunkPosition(Entity entity) {
+		return ChunkPos.containing(entity.blockPosition());
+	}
+
+	private void goTo(Entity target) {
+		if (target.level() == level()) {
+			setPos(place(target));
+		} else if (target.level() instanceof ServerLevel there) {
+			teleport(new TeleportTransition(there, place(target), Vec3.ZERO, getYRot(), getXRot(), TeleportTransition.DO_NOTHING));
+		}
 	}
 
 	/** One tick on its target; returns whether the target is there. */
 	private boolean follow(ServerLevel level) {
 		Entity target = level.getEntityInAnyDimension(state.target());
 		// It changed dimension while this tracker was not loaded.
-		if (target != null && target.level() instanceof ServerLevel there && there != level) {
-			changeLevel(there, target);
+		if (target != null && target.level() != level) {
+			goTo(target);
 			return true;
 		}
+		HOLDING.add(this);
 		boolean isPresent = target != null;
 		if (isPresent) {
 			holder = target;
@@ -230,6 +274,7 @@ public class TrackerEntity extends Entity {
 
 	private void letGo() {
 		setState(state.detached());
+		HOLDING.remove(this);
 		holder = null;
 		entityData.set(TARGET, NOBODY);
 		setDeltaMovement(random.nextFloat() - 0.5, random.nextFloat() - 0.5, random.nextFloat() - 0.5);
@@ -326,6 +371,7 @@ public class TrackerEntity extends Entity {
 			}
 		}
 		setState(state.attachedTo(entity.getUUID()));
+		HOLDING.add(this);
 		holder = entity;
 		entityData.set(TARGET, entity.getId());
 		entityData.set(OFFSET, new Vector3f((float) offset.x, (float) offset.y, (float) offset.z));
@@ -354,12 +400,16 @@ public class TrackerEntity extends Entity {
 		if (old instanceof TrackerEntity tracker) {
 			isTransmitting = tracker.isTransmitting;
 			tracker.isTransmitting = false;
+			if (state.isAttached()) {
+				HOLDING.add(this);
+			}
 		}
 	}
 
 	@Override
 	public void onRemoval(RemovalReason reason) {
 		if (level() instanceof ServerLevel level) {
+			HOLDING.remove(this);
 			transmit(level, false);
 		}
 		super.onRemoval(reason);
