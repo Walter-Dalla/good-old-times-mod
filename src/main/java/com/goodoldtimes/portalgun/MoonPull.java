@@ -151,7 +151,7 @@ public final class MoonPull {
 				&& centre().distanceTo(Vec3.atLowerCornerOf(respawn.pos())) <= MoonRule.RESPAWN_GUARD;
 	}
 
-	/** Lets everything go, the pulled blocks falling from where they are. */
+	/** Lets everything still in the list go, the pulled blocks falling from where they are. */
 	void release() {
 		pulled.forEach(MoonPull::letGo);
 		pulled.clear();
@@ -278,7 +278,11 @@ public final class MoonPull {
 				.getType() == HitResult.Type.MISS;
 	}
 
-	/** Gives what is pulled its speed for the tick, and lets go of what is gone, too far or the other cell's. */
+	/**
+	 * Gives what is pulled its speed for the tick, and drops from the list what is gone, too far or the
+	 * other cell's. A block that got too far is not let go: as in the original it stays pulled by nobody,
+	 * and flies on with its last speed until the pull finds it again or the world reloads.
+	 */
 	private void pull(ServerLevel level, @Nullable MoonPull other) {
 		Vec3 centre = centre();
 		for (int i = pulled.size() - 1; i >= 0; i--) {
@@ -287,10 +291,14 @@ public final class MoonPull {
 				pulled.remove(i);
 				continue;
 			}
-			double distance = position(entity).distanceTo(centre);
-			if (entity.isRemoved() || entity.level() != level || distance > MoonRule.RADIUS) {
+			if (entity.isRemoved() || entity.level() != level) {
 				pulled.remove(i);
 				letGo(entity);
+				continue;
+			}
+			double distance = position(entity).distanceTo(centre);
+			if (distance > MoonRule.RADIUS) {
+				pulled.remove(i);
 				continue;
 			}
 			Vec3 speed = PortalTravel.movement(entity);

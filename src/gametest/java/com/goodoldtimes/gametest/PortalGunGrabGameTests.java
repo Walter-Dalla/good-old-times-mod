@@ -957,9 +957,9 @@ public class PortalGunGrabGameTests {
 		});
 	}
 
-	/** A pulled block taken beyond 7.5 blocks of the cell is let go, and falls. */
+	/** A pulled block taken beyond 7.5 blocks of the cell is not let go: it stays pulled. */
 	@GameTest(maxTicks = 1500)
-	public void blockTakenBeyondTheRadiusIsLetGo(GameTestHelper helper) {
+	public void blockTakenBeyondTheRadiusStaysPulled(GameTestHelper helper) {
 		PortalNetwork network = PortalNetwork.of(helper.getLevel());
 		ChannelKey key = moonLinkedGround(helper, network, "moonTooFar");
 		BlockPos gold = new BlockPos(3, 6, 4);
@@ -971,7 +971,7 @@ public class PortalGunGrabGameTests {
 				boolean after = grabbed.isPulled();
 				network.closeKey(helper.getLevel(), key);
 				grabbed.discard();
-				check(helper, pulled && !after, "pulled before " + pulled + ", after " + after);
+				check(helper, pulled && after, "pulled before " + pulled + ", after " + after);
 				helper.succeed();
 			});
 		});

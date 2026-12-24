@@ -144,7 +144,10 @@ public class GrabbedBlockEntity extends Entity {
 		return pulled;
 	}
 
-	/** Pulled, it neither falls nor becomes a block: whoever set it gives it its speed. Not saved. */
+	/**
+	 * Pulled, it neither falls nor becomes a block: whoever set it gives it its speed, and with none
+	 * given it keeps the last one. Not saved: loaded again, it falls.
+	 */
 	public void setPulled(boolean pulled) {
 		this.pulled = pulled;
 	}

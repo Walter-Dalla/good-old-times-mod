@@ -27,6 +27,7 @@ import com.goodoldtimes.portalgun.TurretEntity;
 import com.goodoldtimes.portalgun.rule.ChannelKey;
 import com.goodoldtimes.portalgun.rule.CubeRule;
 import com.goodoldtimes.portalgun.rule.GrabRule;
+import com.goodoldtimes.portalgun.rule.MoonRule;
 import com.goodoldtimes.portalgun.rule.PedestalRule;
 import com.goodoldtimes.portalgun.rule.PortalChannel;
 import com.goodoldtimes.portalgun.rule.PortalColour;
@@ -774,6 +775,45 @@ public class PortalGunLinksGameTests {
 			check(helper, !MoonPull.pulls(block.defaultBlockState()), block + " is taken");
 		}
 		helper.succeed();
+	}
+
+	/**
+	 * A pulled block taken past the reach of a moon portal is given no more speed: 40 ticks later it has
+	 * gone on with the one it had, neither slower nor falling, and closing the portal does not land it.
+	 */
+	@GameTest(maxTicks = 1500)
+	public void pulledBlockPastTheRadiusStaysInTheAir(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ChannelKey key = key("pulledBlockPastTheRadiusStaysInTheAir");
+		BlockPos.betweenClosed(0, 0, 0, ROOM - 1, 0, ROOM - 1).forEach(pos -> helper.setBlock(pos, Blocks.STONE));
+		open(helper, key, PortalColour.ORANGE, new BlockPos(3, 0, 4), Direction.UP, 0.0F);
+		PortalNetwork.of(level).openMoon(level, key, PortalColour.BLUE);
+		BlockPos cell = new BlockPos(3, 5, 4);
+		helper.setBlock(cell, Blocks.GOLD_BLOCK);
+		Vec3 far = helper.absoluteVec(new Vec3(3.5, 1.5 + MoonRule.RADIUS + 2.0, 4.5));
+		Vec3 speed = new Vec3(0.0, 0.05, 0.0);
+		List<GrabbedBlockEntity> flying = new ArrayList<>();
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertBlockNotPresent(Blocks.GOLD_BLOCK, cell))
+				.thenExecute(() -> {
+					// The barriers the game puts around a test fly too.
+					inRoom(helper, GrabbedBlockEntity.class).stream().filter(block -> block.state().is(Blocks.GOLD_BLOCK)).forEach(flying::add);
+					check(helper, flying.size() == 1 && flying.getFirst().isPulled(), "pulled: " + flying);
+					flying.getFirst().setPos(far);
+					flying.getFirst().setDeltaMovement(speed);
+				})
+				.thenExecuteAfter(40, () -> close(helper, key))
+				.thenExecuteAfter(2, () -> {
+					GrabbedBlockEntity block = flying.getFirst();
+					boolean stays = !block.isRemoved() && block.isPulled();
+					Vec3 left = block.getDeltaMovement();
+					double risen = block.getY() - far.y;
+					block.discard();
+					check(helper, stays, "the block landed or was let go");
+					check(helper, left.distanceTo(speed) < CLOSE, "its speed is " + left);
+					check(helper, risen > 40 * speed.y, "it rose " + risen);
+				})
+				.thenSucceed();
 	}
 
 	private static ChannelKey key(String player) {
