@@ -33,7 +33,7 @@ Fica salvo com o mundo, por jogador (UUID): a energia latente, a trava, os itens
 - **Peça recusada numa leitura**: cai no jogador, 0,5 bloco abaixo dos olhos, e pode ser pega depois de 1 tick (`TransTabletData.java:448-458`).
 - **Algo novo aprendido**: a tela avisa durante 20 ticks.
 - **A tela se fecha** se o jogador se afasta do bloco ou o bloco some; com a portátil, se ela sai das duas mãos.
-- **Ao fechar**, o que está nas entradas e no alvo é jogado no mundo, à frente do jogador. A energia desses itens vai com eles: só a latente fica. Vale também para a morte e para a desconexão.
+- **Ao fechar**, o que está nas entradas e no alvo é jogado no mundo, à frente do jogador. A energia desses itens vai com eles: só a latente fica. Vale também para a desconexão e para a morte. Um jogador morto não clica mais na mesa, e o que ele tinha no cursor também cai no mundo.
 
 ## Espaços
 

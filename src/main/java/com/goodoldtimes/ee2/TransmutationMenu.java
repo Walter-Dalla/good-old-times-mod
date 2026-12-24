@@ -361,27 +361,37 @@ public class TransmutationMenu extends AbstractContainerMenu {
 		return before;
 	}
 
+	/** A dead player's stays open until the game removes the body: the hands are empty by then, and the block may be gone. */
 	@Override
 	public boolean stillValid(Player player) {
-		return valid.test(player);
+		return player.isDeadOrDying() || valid.test(player);
 	}
 
 	/**
 	 * The inputs and the target are thrown in the world, never put in the inventory: at a disconnection the player is
 	 * already saved. The energy they stood for goes with them. Each leaves its slot first, so closing twice throws it once.
+	 * The stack on the cursor of a dead player goes the same way: the game would put it in an inventory already emptied.
 	 */
 	@Override
 	public void removed(Player player) {
+		if (entry != null && player.isDeadOrDying()) {
+			ItemStack carried = getCarried();
+			setCarried(ItemStack.EMPTY);
+			drop(player, carried);
+		}
 		super.removed(player);
 		if (entry == null) {
 			return;
 		}
 		writing = true;
 		for (int slot = 0; slot < placed.getContainerSize(); slot++) {
-			ItemStack stack = placed.removeItemNoUpdate(slot);
-			if (!stack.isEmpty()) {
-				player.drop(stack, false, Prediction.SERVER_ONLY);
-			}
+			drop(player, placed.removeItemNoUpdate(slot));
+		}
+	}
+
+	private static void drop(Player player, ItemStack stack) {
+		if (!stack.isEmpty()) {
+			player.drop(stack, false, Prediction.SERVER_ONLY);
 		}
 	}
 

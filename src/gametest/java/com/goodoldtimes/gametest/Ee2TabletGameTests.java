@@ -22,6 +22,8 @@ import com.goodoldtimes.ee2.transmutation.TransmutationGrid.Lock;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
+import it.unimi.dsi.fastutil.ints.Int2ObjectMaps;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -29,7 +31,9 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.HashedStack;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ServerboundContainerClickPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -400,6 +404,71 @@ public class Ee2TabletGameTests {
 		if (!table.player.hasDisconnected()) {
 			table.close();
 		}
+	}
+
+	/**
+	 * Killed with a stack on the cursor: the game empties the hands but not the cursor, and the menu must not hand it to an
+	 * inventory that is lost with the dead player. The player is only ticked, as the game does, until the game removes the body.
+	 */
+	@GameTest(maxTicks = 60)
+	public void aDeadPlayersTabletLosesNothing(GameTestHelper helper) {
+		Table table = dying(helper);
+		helper.runAfterDelay(3, () -> {
+			check(helper, table.player.containerMenu == table.menu, "the tablet closed before the body left");
+			long latent = table.state().latent();
+			table.player.connection.handleContainerClick(new ServerboundContainerClickPacket(table.menu.containerId, table.menu.getStateId(),
+					(short) table.result(Items.IRON_INGOT), (byte) 0, ContainerInput.QUICK_MOVE, Int2ObjectMaps.emptyMap(), HashedStack.EMPTY));
+			check(helper, table.state().latent() == latent && table.player.getInventory().isEmpty(), "a dead player took a result");
+		});
+		helper.onEachTick(() -> {
+			if (!table.player.isRemoved()) {
+				table.player.doTick();
+			}
+		});
+		helper.runAfterDelay(40, () -> {
+			check(helper, table.player.isRemoved(), "the body is still there");
+			checkNothingLost(helper, table);
+			helper.succeed();
+		});
+	}
+
+	/** The client may close the screen before it knows that the player died: that request has no check for the living. */
+	@GameTest
+	public void closingTheTabletOfADeadPlayerLosesNothing(GameTestHelper helper) {
+		Table table = dying(helper);
+		table.player.doCloseContainer();
+		checkNothingLost(helper, table);
+		helper.succeed();
+	}
+
+	/** A player killed with a charged star on the cursor, gold in an input, iron as the target and diamonds in the inventory. */
+	private static Table dying(GameTestHelper helper) {
+		Table table = open(helper, 1000, Lock.MATTER, Items.IRON_INGOT);
+		table.put(0, new ItemStack(Items.GOLD_INGOT, 3));
+		table.put(TransmutationGrid.TARGET, new ItemStack(Items.IRON_INGOT, 2));
+		table.player.getInventory().setItem(9, new ItemStack(Items.DIAMOND, 5));
+		table.menu.setCarried(star(500));
+		// What a fatal hit does; the mock player, whose client never finishes loading, takes no damage.
+		table.player.setHealth(0.0F);
+		table.player.die(helper.getLevel().damageSources().genericKill());
+		check(helper, table.player.isDeadOrDying() && table.player.getInventory().isEmpty(), "the player is alive or kept the inventory");
+		return table;
+	}
+
+	/** Everything {@link #dying} had is in the world, once. */
+	private static void checkNothingLost(GameTestHelper helper, Table table) {
+		List<ItemStack> thrown = table.thrown();
+		boolean emptied = table.menu.getCarried().isEmpty() && table.player.getInventory().isEmpty();
+		table.close();
+		check(helper, emptied, "the dead player kept something");
+		check(helper, thrown.stream().filter(stack -> ItemStack.matches(stack, star(500))).count() == 1, "the star of the cursor is not in " + thrown);
+		check(helper, total(thrown, Items.GOLD_INGOT) == 3 && total(thrown, Items.IRON_INGOT) == 2 && total(thrown, Items.DIAMOND) == 5
+				&& total(thrown, Ee2Tablet.PORTABLE_TRANSMUTATION_TABLET) == 1, "lost or doubled: " + thrown);
+		check(helper, thrown.stream().mapToInt(ItemStack::getCount).sum() == 12, "too much in " + thrown);
+	}
+
+	private static int total(List<ItemStack> stacks, Item item) {
+		return stacks.stream().filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
 	}
 
 	@GameTest
