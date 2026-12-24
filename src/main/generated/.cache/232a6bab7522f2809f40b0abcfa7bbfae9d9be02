@@ -2,6 +2,7 @@
 f6926630822dd147b618dc48997a6cb9f54f471f data/good-old-times/enchantment/disjunction.json
 ec14aba52c3f63488ebdd09235a157d490630e38 data/good-old-times/fabric/biome_modifier/add_apatite_ore.json
 5e56cd618d76e81096ec70d48230efd528e728a7 data/good-old-times/fabric/biome_modifier/add_beehive_desert.json
+e119d25ae1b2f510d6d0662216e0c965edc51582 data/good-old-times/fabric/biome_modifier/add_beehive_end.json
 e2170cfe519748ab2add224b8ab72f505e765c7b data/good-old-times/fabric/biome_modifier/add_beehive_forest.json
 0a758b08a88bbb78b02d92be2d8a2c49b0fba813 data/good-old-times/fabric/biome_modifier/add_beehive_jungle.json
 23aaca6aa25473bc371762087eaa064ba58876bf data/good-old-times/fabric/biome_modifier/add_beehive_meadows.json
@@ -18,6 +19,7 @@ a1581c4b8e0505d18ac9a75994b8c9ad64c9c0af data/good-old-times/fabric/biome_modifi
 34353287f925752e5aa3ddd0ab2c825a049fda31 data/good-old-times/fabric/biome_modifier/add_tin_ore.json
 537fcbf29bd97efc1e691dd403ae11bb9d41044c data/good-old-times/fabric/biome_modifier/add_uranium_ore.json
 f49c1c35ebe3d41ffa7b210d0b4c47b70372e0a4 data/good-old-times/worldgen/feature/beehive_desert.json
+4a3639c54bc946ea959a5febfb173dbfc07d8877 data/good-old-times/worldgen/feature/beehive_end.json
 eda3aa1f80093e2f379f73d3de342be518ae67e0 data/good-old-times/worldgen/feature/beehive_forest.json
 1796ad88029300c5ac995bfb6625a6772684e1aa data/good-old-times/worldgen/feature/beehive_jungle.json
 6e3b9ae7dce6c752436c1c10ce7b077366e82881 data/good-old-times/worldgen/feature/beehive_meadows.json
@@ -37,6 +39,7 @@ ec3e86551431102d126765435099e6e21ff13185 data/good-old-times/worldgen/feature/or
 559f670ce0860d8e7baa667afa6fdb6ed0aa545e data/good-old-times/worldgen/feature/rubber_tree.json
 54920b59f34005fa0c8a35af2c1c2c6b39bca06a data/good-old-times/worldgen/feature/volcano.json
 3916fa3f103cd1e1e2660b5287c15662f62b2681 data/good-old-times/worldgen/placed_feature/beehive_desert.json
+de051b4552419eebce5010fb0a8603371b1469f1 data/good-old-times/worldgen/placed_feature/beehive_end.json
 8adc8998616c6960ffd65f5b505be12fe6ff470e data/good-old-times/worldgen/placed_feature/beehive_forest.json
 a16851286c4f1510abe583923ee079c019631e49 data/good-old-times/worldgen/placed_feature/beehive_jungle.json
 35066e897411098e0e0a65b8562172b1fcc8e25b data/good-old-times/worldgen/placed_feature/beehive_meadows.json

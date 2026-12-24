@@ -320,6 +320,10 @@ public class ForestryHiveGameTests {
 		scene(helper, Support.END_STONE, true, Blocks.STONE, Blocks.END_STONE, Blocks.AIR, Blocks.AIR);
 		scene(helper, Support.END_STONE, false, Blocks.STONE, Blocks.OBSIDIAN, Blocks.AIR, Blocks.AIR);
 		scene(helper, Support.END_STONE, false, Blocks.STONE, Blocks.END_STONE, Blocks.AIR, Blocks.END_STONE);
+		scene(helper, Support.END_STONE, true, Blocks.STONE, Blocks.END_STONE, Blocks.AIR, Blocks.AIR);
+		check(helper, hiveFeature(helper, "end").placeAt(helper.getLevel(), helper.absolutePos(HIVE)), "no hive on the end stone");
+		helper.assertBlockPresent(ForestryBees.hive("end"), HIVE);
+		helper.assertBlockPresent(Blocks.AIR, HIVE.above());
 		helper.succeed();
 	}
 
@@ -346,6 +350,7 @@ public class ForestryHiveGameTests {
 		lives(helper, "jungle", List.of(Biomes.JUNGLE, Biomes.SPARSE_JUNGLE), List.of(Biomes.FOREST, Biomes.DESERT));
 		lives(helper, "meadows", List.of(Biomes.PLAINS, Biomes.WINDSWEPT_HILLS, Biomes.SWAMP), List.of(Biomes.FOREST, Biomes.BEACH, Biomes.STONY_SHORE));
 		lives(helper, "desert", List.of(Biomes.DESERT, Biomes.BADLANDS), List.of(Biomes.BEACH, Biomes.NETHER_WASTES));
+		lives(helper, "end", List.of(Biomes.THE_END, Biomes.END_HIGHLANDS), List.of(Biomes.TAIGA, Biomes.NETHER_WASTES));
 		lives(helper, "snow", List.of(Biomes.SNOWY_PLAINS, Biomes.TAIGA), List.of(Biomes.FOREST, Biomes.WINDSWEPT_HILLS));
 		helper.succeed();
 	}

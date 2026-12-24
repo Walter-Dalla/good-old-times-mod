@@ -221,6 +221,7 @@ class ForestryBeesDataTest {
 		"jungle, 2, 62, 111, is_overworld",
 		"meadows, 1, 42, 91, is_overworld",
 		"desert, 2, 42, 91, is_overworld",
+		"end, 2, 42, 91, is_end",
 		"snow, 2, 42, 91, is_overworld"})
 	void eachHiveIsTriedAsOftenAndAsHighAsInTheOriginal(String kind, int tries, int minY, int maxY, String biomes) throws IOException {
 		JsonObject placed = read(DATA.resolve("worldgen/placed_feature/beehive_" + kind + ".json"));

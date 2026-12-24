@@ -82,7 +82,7 @@ Ficam de fora:
 
 ## Colmeias no mundo
 
-O modpack gera colmeias (`base.conf:64`). Em cada chunk o original faz estas tentativas (`ForestryCore.java:422-464`), depois de tudo o que o jogo gera, neve incluída (`ChunkCache.java:138-139`):
+O modpack gera colmeias (`base.conf:64`). Em cada chunk são estas as tentativas, as do original (`ForestryCore.java:422-464`; a do End, ver § Diferenças), depois de tudo o que o jogo gera, neve incluída (`ChunkCache.java:138-139`):
 
 | Colmeia | Tentativas | Altura do sorteio | Onde | Apoio |
 |---|---|---|---|---|
@@ -90,6 +90,7 @@ O modpack gera colmeias (`base.conf:64`). Em cada chunk o original faz estas ten
 | selva | 2 | 62 a 111 | morno e úmido | embaixo de qualquer folha, 2 de ar abaixo |
 | prados | 1 | 42 a 91 | planície, colinas e pântano, por bioma | sobre bloco de grama, ar em cima |
 | deserto | 2 | 42 a 91 | quente e árido | sobre areia, ar em cima |
+| End | 2 | 42 a 91 | biomas do End (`#minecraft:is_end`) | sobre pedra do End, ar em cima |
 | neve | 2 | 42 a 91 | gelado ou frio | no lugar de uma camada de neve sobre terra ou grama, ar em cima |
 
 Cada tentativa sorteia a coluna no chunk e a altura, e lê o **bioma desse ponto**. Só depois o ponto anda: em x e z, a diferença de dois sorteios de 0 a 7; em y, a de dois sorteios de 0 a 3 (`WorldGenHiveForest.java:18-20`, igual nas seis). A colmeia pode, então, ficar até 7 blocos dentro do bioma vizinho, e no máximo na altura 94 (selva, 114). Se o ponto final não serve, a tentativa se perde.
@@ -140,4 +141,4 @@ Hoje: um grupo próprio na tabela `minecraft:chests/simple_dungeon`, um zangão 
 - **Bioma em três dimensões.** O original lia o bioma da coluna; hoje ele também muda com a altura, e vale o do ponto sorteado, que pode ser o de uma caverna.
 - **Folhas:** `#minecraft:leaves` no lugar do bloco único, menos as da selva na colmeia da floresta.
 - **Zangão das masmorras:** no máximo um por baú. No original podiam sair dois, em menos de 3 em 1000 baús.
-- **Colmeia do End:** o código do original tem uma, com 2 tentativas de 42 a 91 sobre pedra do End (`ForestryCore.java:451-456`, `WorldGenHiveEnd.java`), mas ela nunca aparece: a geração dos mods só é chamada quando o gerador do chunk é o do mundo normal ou o do Nether (`BaseMod.java:112-120`). Aqui ela ainda não é gerada; se vai ser, é decisão do dono em aberto.
+- **Colmeia do End:** é gerada (dono, 2026-12-23), como o autor do original a escreveu (`ForestryCore.java:451-456`, `WorldGenHiveEnd.java`). Na 1.2.5 ela nunca aparecia: a geração dos mods na superfície só era chamada quando o gerador do chunk era o do mundo normal (`BaseMod.java:112-120`). A abelha `ended` passa, então, a ser encontrada em sobrevivência.

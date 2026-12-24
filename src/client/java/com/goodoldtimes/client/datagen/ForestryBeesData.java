@@ -77,6 +77,8 @@ final class ForestryBeesData {
 				Biomes.WINDSWEPT_GRAVELLY_HILLS, Biomes.WINDSWEPT_FOREST, Biomes.MEADOW, Biomes.CHERRY_GROVE, Biomes.SWAMP, Biomes.MANGROVE_SWAMP)));
 		hive("desert", 2, 42, BiomeTags.IS_OVERWORLD,
 				context -> climate("desert", List.of(Temperature.HOT), List.of(Humidity.ARID), Support.SAND));
+		hive("end", 2, 42, BiomeTags.IS_END,
+				context -> biomes("end", Support.END_STONE, context.lookup(Registries.BIOME).getOrThrow(BiomeTags.IS_END)));
 		hive("snow", 2, 42, BiomeTags.IS_OVERWORLD,
 				context -> climate("snow", List.of(Temperature.ICY, Temperature.COLD), List.of(), Support.SNOW));
 	}
