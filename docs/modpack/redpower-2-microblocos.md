@@ -113,3 +113,32 @@ Juntar (`Micro.join`), duas ou mais peças da mesma família e material, em qual
 - Oito coberturas iguais em anel, com o centro vazio, dão 8 ocas, **só em 1 oitavo**. O original procura a peça por um número que nas outras espessuras nunca é o que ele guarda (`:234-255`, chamado em `:327`): nelas o anel não dá nada.
 
 Virar (`Micro.turn`): uma tira sozinha de 2, 4 ou 6 oitavos vira coluna de 1, 2 ou 3, e a coluna volta a ser tira (`:126-150`).
+
+## Mesa de projeto: a regra da reposição
+
+`BenchRefillRule` decide o que a mesa faz ao tirar o resultado: 9 casas de receita e 18 de estoque. Fonte: `B/SlotCraftRefill.java` e `B/ContainerAdvBench.java:150-182`. O bloco e a tela ficam no documento da bancada.
+
+**O que é "igual".** O original compara o id e, só nos itens que têm subtipos por metadado, o metadado (`C/CoreLib.java:90-98`). O gasto de uma ferramenta e os dados extras não contam: uma ferramenta gasta é igual a uma nova. Hoje a chave de comparação é o item sem o seu dano.
+
+**Último uso** (`B/SlotCraftRefill.java:34-72`): a mesa pergunta se grade e estoque, juntos, bastam para fazer de novo.
+
+1. Uma casa da grade não preocupa quando está vazia, quando o item não empilha ou quando tem mais de um. Ferramenta gasta não empilha.
+2. Cada pilha do estoque cobre tantas das outras casas quanto a sua quantidade, na ordem das casas.
+3. Se sobra casa descoberta, é o último uso.
+
+Um ingrediente que não empilha, portanto, nunca faz o último uso, mesmo sem outro no estoque.
+
+**Depois do craft** (`:74-121`): no último uso nada é reposto, e a grade esvazia. Fora dele, casa por casa:
+
+- a que ficou vazia recebe **um** item igual da primeira casa do estoque que o tenha;
+- a que ficou com o recipiente do ingrediente (um balde vazio) troca de lugar com a primeira pilha igual ao ingrediente no estoque. A troca é da pilha inteira, e o recipiente que entrou no estoque pode repor uma casa seguinte;
+- sem igual no estoque, a casa fica como está.
+
+**Onde fica o recipiente em 1.2.5:** o jogo o põe primeiro no inventário do jogador e só o deixa na casa quando não há espaço (`CraftingResultSlot.onItemRemoved`, com `Item.insertable` verdadeiro). Com espaço, a casa fica vazia e é reposta; a troca só acontece com o inventário cheio.
+
+**Shift-craft** (`B/ContainerAdvBench.java:150-182`): repete o craft enquanto o resultado cabe no destino. O primeiro acontece mesmo no último uso. Depois de cada um, para quando, nesta ordem:
+
+1. a quantidade feita chegou ao limite: o tamanho da pilha do resultado, ou 16 se ele não empilha;
+2. o próximo craft seria o último uso, então o desenho da receita fica na grade;
+3. a grade não faz mais nada;
+4. a grade passou a fazer outra coisa.
