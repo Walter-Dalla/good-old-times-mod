@@ -1591,5 +1591,19 @@
 	"item.good-old-times.blaze_transceiver": "Blaze Transceiver",
 	"item.good-old-times.receiver_dish": "Receiver Dish",
 	"item.good-old-times.blaze_receiver_dish": "Blaze Receiver Dish",
-	"tag.item.c.rods.obsidian": "Obsidian Rods"
+	"tag.item.c.rods.obsidian": "Obsidian Rods",
+	"gui.good-old-times.wireless.frequency": "Frequency",
+	"gui.good-old-times.wireless.value": "Value",
+	"gui.good-old-times.wireless.name": "Frequency Name",
+	"gui.good-old-times.wireless.spectrum": "Spectrum",
+	"gui.good-old-times.wireless.simple": "Simple",
+	"gui.good-old-times.wireless.advanced": "Advanced",
+	"gui.good-old-times.wireless.set": "Set",
+	"gui.good-old-times.wireless.set_name": "Set Name",
+	"gui.good-old-times.wireless.remove": "Remove",
+	"gui.good-old-times.wireless.phase_shift": "Phase Shift",
+	"gui.good-old-times.wireless.names": "Named frequencies",
+	"gui.good-old-times.wireless.lumar": "Lumar that pays",
+	"gui.good-old-times.wireless.previous_lumar": "Previous lumar",
+	"gui.good-old-times.wireless.next_lumar": "Next lumar"
 }
