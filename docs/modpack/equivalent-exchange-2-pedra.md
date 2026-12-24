@@ -95,7 +95,7 @@ A tecla liberar balança o braço, toca o som de transmutação (volume 0,6, tom
 - Em cada tick ele olha os próximos 1,991 blocos. A criatura mais próxima desse trecho ganha do bloco, mesmo que o bloco esteja antes dela: uma criatura logo atrás de uma parede fina é atingida. A nova aparece onde a antiga estava. A caixa de cada criatura conta 0,3 bloco maior para cada lado.
 - Um bloco qualquer, também grama ou tocha, ou uma **fonte** de água ou de lava à frente encerra o voo em silêncio.
 - Se ele já está na água, de qualquer nível, apaga: quatro fumaças e um chiado.
-- Some se quem disparou morre, sai ou muda de dimensão. Não é salvo com o mundo.
+- Some quando quem disparou sai do mundo ou muda de dimensão. Um jogador morto ainda conta até o corpo sumir. Não é salvo com o mundo.
 
 Desenho: um quadrado de meio bloco virado para a câmera, com a figura inteira, na luz do lugar.
 
