@@ -15,9 +15,11 @@ import com.mojang.authlib.GameProfile;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
+import net.minecraft.advancements.predicates.BlockPredicate;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
@@ -28,6 +30,7 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.item.AdventureModePredicate;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.context.UseOnContext;
@@ -237,12 +240,36 @@ public class Ee2StoneGameTests {
 		helper.succeed();
 	}
 
+	/** In adventure mode the stone may only touch what has planks to the south: the clicked block, not the one beside it. */
+	@GameTest
+	public void aPlantAndItsSoilChangeTogetherOrNotAtAll(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		player.getAbilities().mayBuild = false;
+		BlockPos soil = new BlockPos(2, 1, 2);
+		BlockPos plant = soil.above();
+		for (BlockPos clicked : List.of(soil, plant)) {
+			helper.setBlock(soil, Blocks.GRASS_BLOCK);
+			helper.setBlock(plant, Blocks.SHORT_GRASS);
+			helper.setBlock(soil.south(), clicked == soil ? Blocks.OAK_PLANKS : Blocks.STONE);
+			helper.setBlock(plant.south(), clicked == plant ? Blocks.OAK_PLANKS : Blocks.STONE);
+			ItemStack stone = stone(0);
+			stone.set(DataComponents.CAN_PLACE_ON, new AdventureModePredicate(List.of(
+					BlockPredicate.Builder.block().of(helper.getLevel().registryAccess().lookupOrThrow(Registries.BLOCK), Blocks.OAK_PLANKS).build())));
+			Ee2Stone.PHILOSOPHERS_STONE.useOn(new UseOnContext(helper.getLevel(), player, InteractionHand.MAIN_HAND, stone, hit(helper, clicked, Direction.NORTH)));
+			check(helper, stone.has(Ee2Stone.READY), "the stone was not used on " + clicked);
+			helper.assertBlockPresent(Blocks.GRASS_BLOCK, soil);
+			helper.assertBlockPresent(Blocks.SHORT_GRASS, plant);
+		}
+		leave(player);
+		helper.succeed();
+	}
+
 	/** A pool of three by three, one of its blocks covered. */
 	@GameTest
 	public void aUseInTheAirFreezesWaterWithAirAbove(GameTestHelper helper) {
 		int[] changed = new int[2];
 		for (int charge = 0; charge < 2; charge++) {
-			changed[charge] = hardened(helper, Blocks.WATER, Blocks.ICE, charge);
+			changed[charge] = hardened(helper, Blocks.WATER, Blocks.ICE, charge, true);
 		}
 		helper.assertBlockPresent(Blocks.WATER, new BlockPos(2, 1, 2));
 		check(helper, changed[0] == 1 && changed[1] == 8, "ice " + changed[0] + " and " + changed[1]);
@@ -251,10 +278,17 @@ public class Ee2StoneGameTests {
 
 	@GameTest
 	public void aUseInTheAirHardensLava(GameTestHelper helper) {
-		int changed = hardened(helper, Blocks.LAVA, Blocks.OBSIDIAN, 1);
+		int changed = hardened(helper, Blocks.LAVA, Blocks.OBSIDIAN, 1, true);
 		// Nothing hot stays behind.
 		fill(helper, new BlockPos(2, 1, 2), new BlockPos(4, 1, 4), Blocks.STONE);
 		check(helper, changed == 8, "obsidian " + changed);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void whoMayNotBuildFreezesNothing(GameTestHelper helper) {
+		int changed = hardened(helper, Blocks.WATER, Blocks.ICE, 1, false);
+		check(helper, changed == 0, "ice " + changed);
 		helper.succeed();
 	}
 
@@ -324,7 +358,7 @@ public class Ee2StoneGameTests {
 	}
 
 	/** How many blocks of the pool become {@code hard} at a use looking down on its middle. */
-	private static int hardened(GameTestHelper helper, Block liquid, Block hard, int charge) {
+	private static int hardened(GameTestHelper helper, Block liquid, Block hard, int charge, boolean mayBuild) {
 		fill(helper, FROM, new BlockPos(5, 1, 5), Blocks.STONE);
 		BlockPos corner = new BlockPos(2, 1, 2);
 		BlockPos end = new BlockPos(4, 1, 4);
@@ -332,6 +366,7 @@ public class Ee2StoneGameTests {
 		helper.setBlock(corner.above(), Blocks.STONE);
 		ServerPlayer player = join(helper);
 		player.snapTo(helper.absoluteVec(new Vec3(3.5, 3.0, 3.5)), 0.0F, 90.0F);
+		player.getAbilities().mayBuild = mayBuild;
 		ItemStack stone = stone(charge);
 		player.setItemInHand(InteractionHand.MAIN_HAND, stone);
 		player.gameMode.useItem(player, helper.getLevel(), stone, InteractionHand.MAIN_HAND);
