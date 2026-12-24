@@ -34,6 +34,8 @@ Ligada no modpack. Regra em `TurretRule.seenThrough`. Vale só para um par de po
 - só contam portais e criaturas em chunks carregados; a procura é a mesma de cada 10 tiques;
 - escolhida uma criatura pelo portal, a cabeça aponta para o portal (o centro dele, um bloco acima da base da célula), e as balas atravessam.
 
+`tools/oracle/run.sh portalgun-turret <pasta vazia> --reference <.reference/ftb-retro>` executa a procura do original ao lado de `TurretRule` em três milhões de cenas sorteadas de portais e criaturas. Com `--faults`, planta cinco regras erradas e exige que todas sejam pegas.
+
 ### Giro
 
 - A cabeça gira até 10 graus por tique na horizontal e na vertical, pelo lado mais curto.
