@@ -1550,5 +1550,8 @@
 	"message.good-old-times.ee2.klein_points": "Estrela de Klein: %s EMC",
 	"block.good-old-times.alchemical_chest": "Baú Alquímico",
 	"entity.good-old-times.philosopher_essence": "Essência Filosofal",
-	"container.good-old-times.ee2.portable_crafting": "Bancada Portátil"
+	"container.good-old-times.ee2.portable_crafting": "Bancada Portátil",
+	"block.good-old-times.transmutation_tablet": "Mesa de Transmutação",
+	"item.good-old-times.portable_transmutation_tablet": "Mesa de Transmutação Portátil",
+	"item.good-old-times.alchemical_tome": "Tomo Alquímico"
 }

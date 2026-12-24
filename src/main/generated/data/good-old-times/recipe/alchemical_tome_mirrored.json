@@ -1,0 +1,24 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "minecraft:book",
+    "H": "good-old-times:high_covalence_dust",
+    "K": {
+      "fabric:type": "fabric:components",
+      "base": "good-old-times:klein_star_omega",
+      "components": {
+        "good-old-times:ee2_klein_points": 51200000
+      }
+    },
+    "L": "good-old-times:low_covalence_dust",
+    "M": "good-old-times:medium_covalence_dust"
+  },
+  "pattern": [
+    "HML",
+    "KBK",
+    "LMH"
+  ],
+  "result": {
+    "id": "good-old-times:alchemical_tome"
+  }
+}
