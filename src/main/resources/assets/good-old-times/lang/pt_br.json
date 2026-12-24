@@ -1541,5 +1541,6 @@
 	"item.good-old-times.talisman_of_repair": "Talismã de Reparo",
 	"item.good-old-times.gem_of_eternal_density": "Gema da Densidade Eterna",
 	"item.good-old-times.black_hole_band": "Anel do Buraco Negro",
-	"item.good-old-times.void_ring": "Anel do Vácuo"
+	"item.good-old-times.void_ring": "Anel do Vácuo",
+	"tooltip.good-old-times.ee2.emc": "EMC: %s"
 }
