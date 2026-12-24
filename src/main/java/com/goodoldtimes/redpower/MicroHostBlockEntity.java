@@ -19,6 +19,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -94,6 +95,19 @@ public class MicroHostBlockEntity extends BlockEntity {
 	/** What the player aims at: the whole box of each part, a hollow cover's included. */
 	public VoxelShape aimShape() {
 		return shape;
+	}
+
+	/** The first part on the way from one point of the level to another; null when there is none. */
+	public MicroAim.@Nullable Hit aimed(Vec3 from, Vec3 to) {
+		Vec3 start = from.subtract(Vec3.atLowerCornerOf(worldPosition));
+		Vec3 way = to.subtract(from);
+		return MicroAim.aim(boxes, start.x, start.y, start.z, way.x, way.y, way.z);
+	}
+
+	/** The part a player looks at, a step past the reach: the server may know the player a little late. */
+	public MicroAim.@Nullable Hit aimedBy(Player player) {
+		Vec3 eyes = player.getEyePosition();
+		return aimed(eyes, eyes.add(player.getLookAngle().scale(player.blockInteractionRange() + 1.0)));
 	}
 
 	/** The part whose face was clicked at a point inside the block; -1 when there is none. */

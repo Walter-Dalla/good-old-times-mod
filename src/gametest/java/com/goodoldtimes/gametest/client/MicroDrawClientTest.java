@@ -256,6 +256,7 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 			overlap(context, world, scene);
 			shrinkOff(context, world, scene);
 			clearScene(world, scene);
+			mining(context, world);
 			cost(context, world);
 		} finally {
 			context.runOnClient(client -> {
@@ -483,6 +484,33 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 	private static void clearScene(TestSingleplayerContext world, List<Placed> scene) {
 		world.getServer().runOnServer(server -> scene.forEach(
 				placed -> server.overworld().setBlock(placed.pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL)));
+	}
+
+	// ---- mining: the client keeps the parts that stay ----
+
+	/** Breaks the strip of a block as a click does and reads what the client has there after the server's answer: {@code mining=pass}. */
+	private void mining(ClientGameTestContext context, TestSingleplayerContext world) {
+		Placed block = placed("mined", 0, "0 cover_1 red_wool", "23 strip_2 lime_wool", "10 corner_2 blue_wool");
+		Map<Integer, MicroPart> left = new TreeMap<>(block.parts);
+		left.remove(23);
+		world.getServer().runCommand("gamemode creative @a");
+		world.getServer().runOnServer(server -> place(server.overworld(), block.pos, block.parts));
+		Vec3 strip = Vec3.atLowerCornerOf(block.pos).add(0.5, 0.875, 1);
+		lookFrom(context, world, strip.add(0, 0, 2), strip);
+		boolean whole = block.parts.equals(clientParts(context, block.pos));
+		context.runOnClient(client -> client.gameMode.startDestroyBlock(block.pos, Direction.SOUTH));
+		boolean gone = clientParts(context, block.pos) == null;
+		context.waitTicks(10);
+		Map<Integer, MicroPart> after = clientParts(context, block.pos);
+		report("mining.parts", "whole before " + whole + ", taken away by the client " + gone + ", after " + after);
+		report("mining", whole && gone && left.equals(after) ? "pass" : "fail");
+		world.getServer().runOnServer(server -> server.overworld().setBlock(block.pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL));
+		world.getServer().runCommand("gamemode spectator @a");
+	}
+
+	/** The parts the client knows at a place; null when it has no microblock there. */
+	private static @Nullable Map<Integer, MicroPart> clientParts(ClientGameTestContext context, BlockPos pos) {
+		return context.computeOnClient(client -> client.level.getBlockEntity(pos) instanceof MicroHostBlockEntity host ? new TreeMap<>(host.parts()) : null);
 	}
 
 	// ---- the rays: what each pixel must show, worked out from the geometry alone ----

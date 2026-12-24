@@ -3,6 +3,7 @@ package com.goodoldtimes.gametest;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 
 import org.jspecify.annotations.Nullable;
 
@@ -11,6 +12,10 @@ import com.goodoldtimes.redpower.MicroPart;
 import com.goodoldtimes.redpower.RedPowerMicro;
 import com.goodoldtimes.redpower.micro.Micro;
 
+import com.mojang.authlib.GameProfile;
+
+import io.netty.channel.embedded.EmbeddedChannel;
+
 import net.minecraft.commands.arguments.EntityAnchorArgument;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -18,9 +23,13 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
@@ -80,6 +89,20 @@ final class RedPowerMicroKit {
 		helper.runBeforeTestEnd(() -> helper.getLevel().getServer().getPlayerList().remove(player));
 		player.gameMode.changeGameModeForPlayer(mode);
 		player.snapTo(helper.absoluteVec(new Vec3(0.5, 1.0, 0.5)));
+		return player;
+	}
+
+	/** As {@link #player}, with what the server sends it in {@code channel}. */
+	static ServerPlayer recordedPlayer(GameTestHelper helper, GameType mode, EmbeddedChannel channel) {
+		MinecraftServer server = helper.getLevel().getServer();
+		CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "recorded-player"), false);
+		ServerPlayer player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+		Connection connection = new Connection(PacketFlow.SERVERBOUND);
+		channel.pipeline().addLast(connection);
+		channel.pipeline().fireChannelActive();
+		server.getPlayerList().placeNewPlayer(connection, player, cookie);
+		helper.runBeforeTestEnd(() -> server.getPlayerList().remove(player));
+		player.gameMode.changeGameModeForPlayer(mode);
 		return player;
 	}
 

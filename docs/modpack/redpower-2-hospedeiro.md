@@ -56,6 +56,27 @@ Cada clique põe uma peça e gasta uma, menos no criativo. O som é o de colocar
 
 **Bloco vazio.** Um bloco sem peças some, sem soltar nada, no primeiro aviso (`C/TileCovered.java:27-31`, `C/BlockMultipart.java:19-25`). Quem põe um bloco novo só avisa os vizinhos depois de pôr a peça.
 
+## Mira
+
+`MicroAim` acha a peça na linha do olhar: a caixa inteira mais próxima, mesmo a da oca. Onde duas caixas têm o mesmo ponto na mesma distância, vence o lugar de número menor (`C/BlockMultipart.java:129-141`). No clique para colocar vale o ponto que o jogo manda, com o mesmo desempate; no original a linha é traçada de novo a partir dos olhos (`C/CoreLib.java:129-135`), e o resultado é o mesmo.
+
+## Quebra
+
+`MicroBreaking`. Quebrar tira só a peça mirada (`C/BlockMultipart.java:49-70`, `C/TileCoverable.java:55-66`):
+
+- cai o item da peça, com a sua forma e o seu material, com qualquer ferramenta ou sem nenhuma;
+- a ferramenta gasta um uso, como com um bloco (`SurvivalInteractionManager.java:34-52`);
+- com a última peça, o bloco some;
+- sem peça na mira, nada sai.
+
+**Tempo.** É o do bloco do material da peça mirada, com a ferramenta que serve a ele (`C/TileCoverable.java:69-78`, `C/BlockMultipart.java:91-99`). A ferramenta "que colhe" só muda a velocidade: o original pergunta ao bloco do material (`ForgeHooks.blockStrength`) e nunca nega o item. A dureza 0,1 do bloco (`BlockMicro.java:12-15`) só vale para um material desconhecido.
+
+**Qualquer outro que quebre o bloco** (pedreira, minerador, laser, explosão) recebe todas as peças, um item cada (`C/BlockMultipart.java:35-44`), por `MicroHostBlock.getDrops`. A quebra do jogador nunca passa por ali.
+
+**O cliente recebe o bloco de volta.** Ele tira o bloco na hora do clique e perde as peças; no tique seguinte o servidor manda a esse jogador o bloco e, depois, as peças. Provado num cliente de verdade (`MicroDrawClientTest`, caso `mining`).
+
+**Escolher bloco** (botão do meio) dá a peça mirada, e nada sem peça na mira.
+
 As peças não precisam de apoio: nada cai quando o bloco ao lado sai.
 
 ## Desenho
@@ -92,4 +113,6 @@ Uma face no lado do bloco que o vizinho tapa não é desenhada; o original a des
 ## Diferenças
 
 - **Agachado, sem lugar para a peça.** Em 1.2.5 o bloco clicado ainda agia (o baú abria), porque o jogo de então não olhava se o jogador estava agachado. Hoje nada acontece, como com qualquer item.
+- **Criativo.** O original solta o item da peça também no criativo; aqui, nada cai.
+- **Escolher bloco.** Em 1.2.5 o jogo só conhecia o número do bloco e não sabia dizer a peça (`Minecraft.java:1779-1812`). Era um limite de então, não uma regra.
 - **Criatura no caminho.** O original mede a caixa que o bloco compartilhado teve por último, de outra peça em outro lugar. Aqui se mede a da peça nova.
