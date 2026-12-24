@@ -26,6 +26,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.GameType;
 
 /** In-world checks of the keys, the charge of chargeable items and the repair with covalence dust of Equivalent Exchange 2. */
 public class Ee2PowerGameTests {
@@ -87,6 +88,29 @@ public class Ee2PowerGameTests {
 	public void anUnknownKeyIsIgnored(GameTestHelper helper) {
 		List<String> hooks = hooksOf(helper, -1, 4, Integer.MAX_VALUE);
 		check(helper, hooks.isEmpty(), "hooks called: " + hooks);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aDeadPlayerReachesNoHook(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		ItemStack stack = new ItemStack(Items.STICK);
+		RecordingItem item = new RecordingItem(stack);
+		player.setHealth(0.0F);
+		for (int key = 0; key <= 3; key++) {
+			Ee2Power.dispatch(item, stack, helper.getLevel(), player, key, false);
+		}
+		leave(player);
+		check(helper, item.calls.isEmpty(), "hooks called: " + item.calls);
+		check(helper, ChargeRule.state(stack).equals(ChargeRule.State.EMPTY), "charge " + ChargeRule.state(stack));
+		helper.succeed();
+	}
+
+	/** The mock server player is pinned to creative, so the guard itself is asked. */
+	@GameTest
+	public void aSpectatorMayNotUseTheKeys(GameTestHelper helper) {
+		check(helper, !Ee2Power.canAct(helper.makeMockPlayer(GameType.SPECTATOR)), "a spectator may use the keys");
+		check(helper, Ee2Power.canAct(helper.makeMockPlayer(GameType.SURVIVAL)), "a survival player may not use the keys");
 		helper.succeed();
 	}
 

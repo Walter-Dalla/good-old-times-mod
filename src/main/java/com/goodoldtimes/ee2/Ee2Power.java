@@ -18,6 +18,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 
 /**
@@ -52,6 +53,11 @@ public final class Ee2Power {
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, GoodOldTimes.id("ee2_covalence_repair"), CovalenceRepairRecipe.SERIALIZER);
 	}
 
+	/** Whether the player may use the keys: alive and not a spectator, who keeps the inventory. */
+	public static boolean canAct(Player player) {
+		return player.isAlive() && !player.isSpectator();
+	}
+
 	/** The receiver of {@link KeyPayload}: a client can send any number, with anything in the hand. */
 	public static void handle(ServerPlayer player, int key) {
 		ItemStack stack = player.getMainHandItem();
@@ -60,8 +66,11 @@ public final class Ee2Power {
 		}
 	}
 
-	/** What {@code key} does to {@code stack}, whose item is {@code item}; an unknown key does nothing. */
+	/** What {@code key} does to {@code stack}, whose item is {@code item}; an unknown key, or a player who {@link #canAct cannot act}, does nothing. */
 	public static void dispatch(Ee2KeyItem item, ItemStack stack, ServerLevel level, ServerPlayer player, int key, boolean sneaking) {
+		if (!canAct(player)) {
+			return;
+		}
 		switch (key) {
 			case KEY_EXTRA -> item.onExtra(stack, level, player);
 			case KEY_CHARGE -> {
