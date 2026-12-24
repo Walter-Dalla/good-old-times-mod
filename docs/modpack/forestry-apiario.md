@@ -1,0 +1,106 @@
+# Forestry: apiário
+
+Fonte: **Forestry 1.4.4.5-FTB**, do modpack FTB Retro SSP (Minecraft 1.2.5), lido como especificação em `.reference/ftb-retro/decompiled-named/forestry-client-A-1.4.4.5-FTB/forestry/` (em `apiculture/`: `MachineApiary.java`, `ContainerApiary.java`, `GuiApiary.java`, `PackagesApiculture.java`, `EntityBeeFX.java` e `genetics/Bee.java`; e `BlockMachine.java`, `ContainerForestry.java`, `Proxy.java` e `EnumErrorCode.java`). Este documento descreve o comportamento com as nossas palavras; nada do código nem dos textos originais foi copiado. Uma linha citada sem arquivo é de `MachineApiary.java`.
+
+Código: `forestry/apiculture/ApiaryRule` (a regra, em Java puro), `forestry/ForestryApiary` (registro), `ApiaryBlockEntity`, `ApiaryMenu` e, no cliente, `ApiaryScreen`, `ApiaryScreenGeometry` e `ForestryBeesClient`. Os genes, a herança e quando uma abelha trabalha estão em `forestry-abelhas.md`; os itens das abelhas, em `forestry-abelhas-itens.md`.
+
+O apiário (`apiary`) é a única casa de abelhas desta versão. É um bloco de máquina do Forestry (dureza 1,5, picareta; `BlockMachine.java:20-23`), sem energia: motores e canos de energia não ligam nele. Receita: máquina robusta no centro, vidro nos quatro lados e engrenagens de estanho nos cantos (`PackagesApiculture.java:18-20`).
+
+## Compartimentos
+
+| Compartimento | O que é | Lugar na tela (`ContainerApiary.java:15-20`) |
+|---|---|---|
+| 0 | rainha ou princesa | 35, 19 |
+| 1 | zangão | 35, 55 |
+| 2 a 10 | produtos e filhotes | três linhas de três a partir de 98, 19, de 18 em 18 |
+
+**À mão**, qualquer item entra em qualquer compartimento, até nos dos produtos: o original usa compartimentos comuns, sem filtro. O shift-clique os preenche em ordem, então uma princesa e depois um zangão vão para os lugares certos num apiário vazio. O que não é abelha e fica no 0 ou no 1 só impede o trabalho; nada o consome.
+
+**Automação** (`470-528`; a opção `apiary.sidesensitive` é falsa no modpack), igual em todas as faces:
+
+- entra só uma rainha ou princesa no compartimento 0 e só um zangão no 1, cada um apenas se estiver vazio;
+- saem só os compartimentos 2 a 10.
+
+Quebrado, o bloco solta o que há nos 11 compartimentos. Os filhotes que ainda esperavam por espaço se perdem.
+
+## Um tique
+
+Na ordem do original (`129-216`). Vale o primeiro caso que se aplica:
+
+1. **Há filhote esperando:** o último da pilha vai para o primeiro compartimento de produto vazio. Coube: sem erro. Não coube: "sem espaço". É um por tique, e o apiário não faz mais nada enquanto houver algum.
+2. **Compartimento 0 vazio, ou com algo que não é rainha nem princesa:** "sem rainha".
+3. **Princesa:** sem zangão no 1, "sem zangão" e o cruzamento volta a zero. Com zangão, o cruzamento conta 1 tique; no **100º** ela vira rainha, com a mesma vida, os mesmos genes e o genoma do zangão como par; gasta 1 zangão, e a rainha entra no registro do mundo. Tirar a princesa, em vez do zangão, não zera a contagem.
+4. **Rainha morta** (vida 0), ver abaixo.
+5. **Rainha viva:** se algo a impede de trabalhar (chuva, noite, escuro, céu tapado ou bioma, nesta ordem), mostra o motivo e para aí. Senão é um tique de trabalho:
+   - o efeito dela age, **também com o erro "sem flores"**;
+   - o ciclo conta 1. No **550º** tique (`config/Config.java:37`) ele recomeça e a rainha procura uma flor.
+   - **Sem flor:** "sem flores". Não há produto, e ela não envelhece. O erro fica até o fim do próximo ciclo.
+   - **Com flor:** faz os produtos, tenta fazer crescer uma flor e perde 1 de vida.
+
+**Produtos** (`284-310`): cada um vai para o primeiro compartimento vazio ou com o mesmo item e algum espaço, o que vier antes. **O que não cabe é perdido.** As especialidades pedem que as duas espécies da rainha estejam em seu clima exato.
+
+**Morte** (`312-355`):
+
+- Rainha com par: nascem uma princesa e os zangões, todos novos e no registro do mundo. No mesmo tique cada um procura um compartimento vazio, primeiro o último zangão e por fim a princesa. Os que não couberem esperam, e saem na ordem inversa: a princesa primeiro.
+- Rainha sem par (só por criativo ou comando): volta a ser princesa, ainda com vida 0. Se cruzar, morre no tique seguinte e deixa filhotes.
+
+O original tem ainda um caso de bioma inválido, antes de todos (`134`). Ele nunca acontece: o campo nasce verdadeiro (`41`) e nada no apiário o torna falso (só o tanque de chuva tem um igual que muda, `storage/MachineRaintank.java:51`). Por isso não existe aqui; o erro "bioma inadequado" do apiário vem sempre da abelha.
+
+## O que o mundo responde
+
+O jogo atual responde diferente da 1.2.5 no Nether e no End, então o apiário tem respostas próprias por dimensão (`ApiaryBlockEntity.worldAround`). As linhas `World`, `NetherDimension` e `TheEndDimension` são de `minecraft-1.2.5-forge/net/minecraft/world/`.
+
+| Pergunta | Mundo normal | Nether | End |
+|---|---|---|---|
+| chove? | sim, se chove no mundo, em qualquer bioma (`World.java:2869`) | nunca | nunca |
+| é dia? | a do jogo (`World.java:739`) | nunca: a hora é sempre meia-noite (`dimension/NetherDimension.java:49`) | sempre: a hora é sempre meio-dia (`dimension/TheEndDimension.java:26`) |
+| luz | a maior entre a do céu, já com a noite e a chuva, e a dos blocos (`World.java:557`) | a mesma conta; não há luz do céu | só a dos blocos, porque o End da 1.2.5 não tinha luz do céu (`dimension/TheEndDimension.java:17`): pede uma tocha |
+| céu aberto? | nada tapa a coluna (`World.java:541`) | sempre | nada tapa a coluna |
+
+- A abelha que não é noturna pede luz **12 ou mais** (`genetics/Bee.java:193`).
+- A luz e o céu são lidos **no bloco acima** do apiário. No original o céu era lido no próprio apiário, que não tapava a coluna; hoje um bloco com essa forma escurece o próprio lugar, e a resposta seria sempre "tapado".
+- O **bioma** é lido uma vez, ao colocar o bloco, e salvo (`46-52`). Dele saem a temperatura (`good-old-times:bee_temperature/<nível>`), a umidade (`good-old-times:bee_humidity/<nível>`), a dispensa da chuva (todo bioma sem precipitação) e os biomas da 1.2.5 que ele representa para as mutações (`good-old-times:bee_biome/<nome>`; membros em `forestry-colmeias.md`). Num bioma sem temperatura ou sem umidade nenhuma abelha trabalha.
+- O dia e o mês das mutações com data são os do computador.
+
+## Tela
+
+Título em 70, 6. A barra de vida (`GuiApiary.java:27-54`) tem 5 pixels de largura e até 16 de altura, em 54, 19:
+
+- com rainha, a vida que resta sobre a duração da vida;
+- com princesa, os tiques do cruzamento sobre 100;
+- a cor muda em 5, 30, 60 e 90 por cento.
+
+O ícone do erro fica em 4, 4, com o texto sob o mouse. Os dois números da barra e o erro vêm do servidor.
+
+## Partículas
+
+- **Pó cor de mel** (`183-194`): um grão em cada um dos quatro lados nos tiques 100, 200, 300, 400 e 500 do ciclo, também sem flores.
+- **Abelhas voando** (`179-182`, `Proxy.java:133-146`): uma a cada dois tiques de trabalho sem erro, na cor primária da espécie da rainha. Metade nasce no apiário e metade num ponto ao acaso até 10 blocos para os lados e de 1 a 10 acima. Com o efeito miasmático, metade delas é veneno, e com o de ignição, brasa, sem cor própria e sem depender de o efeito acertar alguém. Dois efeitos que combinam mostram uma partícula cada.
+
+O servidor manda ao cliente só a cor e os efeitos, quando mudam. Nada do original ficou sem desenho.
+
+## O que é salvo
+
+| Chave | O que é | No original |
+|---|---|---|
+| `Items` | os compartimentos | `Items` |
+| `BreedingTime` | tiques do cruzamento | `BreedingTime` |
+| `Throttle` | tiques do ciclo | `Throttle` |
+| `Offspring` | filhotes esperando, o último sai primeiro | `Offspring` |
+| `Status` | o erro, pelo nome; "sem flores" dura entre ciclos | não salvo pelo apiário |
+| `Biome` | id do bioma ao colocar o bloco | `BiomeId` |
+| `EffectTime` | contadores dos dois efeitos | não salvo |
+
+O `TotalTime` do original é sempre 100, e o `IsValidBiome`, sempre verdadeiro: os dois são constantes aqui. Ao recarregar o mundo, o apiário continua de onde parou, no meio do cruzamento, do ciclo ou da espera por espaço.
+
+## Diferenças
+
+- **Chuva no Nether e no End:** nunca para as abelhas de lá (decisão do dono, 2026-12-22).
+- **Chuva em bioma seco:** o original só dispensava o deserto e as colinas do deserto (`genetics/Bee.java:189`). Aqui todo bioma sem precipitação dispensa (decisão do dono, 2026-12-22).
+- **Céu no Nether:** no original um bloco opaco posto depois do terreno (teto do jogador, fortaleza, pedra luminosa) tapava o céu. Aqui ele é sempre aberto (decisão do dono, 2026-12-22).
+- **Recarregar:** o original zerava os contadores dos efeitos; aqui eles são salvos (regra do dono, 2026-12-15).
+- **Brilho das abelhas:** as partículas do original somavam a sua cor à do fundo, e as partes escuras do desenho sumiam. Aqui usam a mistura comum das partículas do jogo. Com as partículas em "mínimas" nas opções, nenhuma abelha é desenhada.
+
+## Testes
+
+`ApiaryRuleTest` cobre a regra inteira sem o jogo. `ForestryApiaryGameTests` cobre o bloco no mundo, com clima, bioma e flores dados pelo teste. **Limite:** o mundo de teste é um mundo normal; as respostas do Nether e do End são conferidas pedindo-as pela chave da dimensão num lugar do mundo normal. As dimensões de verdade ficam para a conferência no jogo, assim como a tela e as partículas.

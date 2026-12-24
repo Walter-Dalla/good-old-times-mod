@@ -2,6 +2,7 @@ package com.goodoldtimes.gametest;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 
 import com.goodoldtimes.buildcraft.BuildCraftEnergy;
@@ -9,6 +10,7 @@ import com.goodoldtimes.forestry.ApiaryBlockEntity;
 import com.goodoldtimes.forestry.ApiaryBlockEntity.TestPlace;
 import com.goodoldtimes.forestry.ApiaryMenu;
 import com.goodoldtimes.forestry.BeeData;
+import com.goodoldtimes.forestry.BeeTracker;
 import com.goodoldtimes.forestry.ForestryBeeProducts;
 import com.goodoldtimes.forestry.ForestryBees;
 import com.goodoldtimes.forestry.ForestryError;
@@ -18,6 +20,7 @@ import com.goodoldtimes.forestry.apiculture.BeeTables;
 import com.goodoldtimes.forestry.apiculture.ClimateRule.Humidity;
 import com.goodoldtimes.forestry.apiculture.ClimateRule.Temperature;
 import com.goodoldtimes.forestry.apiculture.Genome;
+import com.goodoldtimes.forestry.apiculture.Genome.Gene;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
@@ -28,13 +31,17 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.Direction;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
 
 /**
@@ -232,5 +239,175 @@ public class ForestryApiaryGameTests {
 		ApiaryBlockEntity client = new ApiaryBlockEntity(apiary.getBlockPos(), apiary.getBlockState());
 		client.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, registries, apiary.getUpdateTag(registries)));
 		ForestryBeeKit.check(helper, Objects.equals(client.swarm(), expected), "the clients draw " + client.swarm());
+	}
+
+	/** A bee that lives in no cave works with nothing above her; with a stone two blocks up she has no sky. */
+	@GameTest(skyAccess = true, maxTicks = 4 * ForestryBeeKit.LIGHT_TICKS)
+	public void overworldApiaryUnderOpenSkyWorks(GameTestHelper helper) {
+		ApiaryBlockEntity apiary = ForestryBeeKit.apiary(helper, ForestryBeeKit.MILD);
+		Genome forest = ForestryBeeKit.with(ForestryBeeKit.hardy("forest"), Gene.CAVE_DWELLING, "bool_false");
+		apiary.setItem(ApiaryRule.QUEEN_SLOT, ForestryBeeKit.queen(forest, null, 20));
+		helper.runAfterDelay(ForestryBeeKit.LIGHT_TICKS, () -> {
+			ForestryBeeKit.ticks(helper, apiary, 1);
+			ForestryBeeKit.checkStatus(helper, apiary, BeeRule.Status.OK);
+			helper.setBlock(ForestryBeeKit.APIARY.above(2), Blocks.STONE);
+			helper.runAfterDelay(ForestryBeeKit.LIGHT_TICKS, () -> {
+				ForestryBeeKit.ticks(helper, apiary, 1);
+				ForestryBeeKit.checkStatus(helper, apiary, BeeRule.Status.NO_SKY);
+				helper.succeed();
+			});
+		});
+	}
+
+	/** In the End it is always day and only the light of blocks counts, so the bee asks for a torch; it never rains. */
+	@GameTest(skyAccess = true, maxTicks = 4 * ForestryBeeKit.LIGHT_TICKS)
+	public void endBeeWorksWithATorchAndNotWithout(GameTestHelper helper) {
+		ForestryBeeKit.apiary(helper, ForestryBeeKit.MILD);
+		helper.runAfterDelay(ForestryBeeKit.LIGHT_TICKS, () -> {
+			inAStorm(helper, () -> {
+				checkWorking(helper, "ended", Level.END, BeeRule.Status.NOT_LUCID);
+				checkWorking(helper, "ended", Level.OVERWORLD, BeeRule.Status.IS_RAINING);
+			});
+			helper.setBlock(ForestryBeeKit.APIARY.above(), Blocks.TORCH);
+			helper.runAfterDelay(ForestryBeeKit.LIGHT_TICKS, () -> {
+				inAStorm(helper, () -> checkWorking(helper, "ended", Level.END, BeeRule.Status.OK));
+				helper.succeed();
+			});
+		});
+	}
+
+	/** In the Nether the sky is open under any ceiling, it is always night and it never rains. */
+	@GameTest(skyAccess = true, maxTicks = 2 * ForestryBeeKit.LIGHT_TICKS)
+	public void netherBeeWorksUnderTheCeiling(GameTestHelper helper) {
+		ForestryBeeKit.apiary(helper, ForestryBeeKit.MILD);
+		helper.setBlock(ForestryBeeKit.APIARY.above(2), Blocks.STONE);
+		helper.runAfterDelay(ForestryBeeKit.LIGHT_TICKS, () -> {
+			checkWorking(helper, "sinister", Level.OVERWORLD, BeeRule.Status.NO_SKY);
+			checkWorking(helper, "ended", Level.NETHER, BeeRule.Status.NOT_DAY);
+			inAStorm(helper, () -> checkWorking(helper, "sinister", Level.NETHER, BeeRule.Status.OK));
+			helper.succeed();
+		});
+	}
+
+	/** Runs with rain on the level, which other tests share, and puts it back. */
+	private static void inAStorm(GameTestHelper helper, Runnable checks) {
+		ServerLevel level = helper.getLevel();
+		float rain = level.getRainLevel(1.0F);
+		level.setRainLevel(1.0F);
+		try {
+			checks.run();
+		} finally {
+			level.setRainLevel(rain);
+		}
+	}
+
+	/** Whether a pure bee works at the apiary, in her own climate and with the answers of that dimension. */
+	private static void checkWorking(GameTestHelper helper, String species, ResourceKey<Level> dimension, BeeRule.Status expected) {
+		BeeTables.Species row = BeeTables.SPECIES.get(species);
+		BeeRule.World world = ApiaryBlockEntity.worldAround(helper.getLevel(), helper.absolutePos(ForestryBeeKit.APIARY), dimension, false,
+				Temperature.of(row.temperature()), Humidity.of(row.humidity()));
+		BeeRule.Status status = BeeRule.working(Genome.template(species), world);
+		ForestryBeeKit.check(helper, status == expected, species + " in " + dimension + ": " + status + ", not " + expected);
+	}
+
+	@GameTest
+	public void princessAndDroneBecomeAQueen(GameTestHelper helper) {
+		ApiaryBlockEntity apiary = ForestryBeeKit.apiary(helper, ForestryBeeKit.MILD);
+		Genome forest = Genome.template("forest");
+		Genome meadows = Genome.template("meadows");
+		apiary.setItem(ApiaryRule.QUEEN_SLOT, ForestryBeeKit.bee(ForestryBees.PRINCESS, forest));
+		apiary.setItem(ApiaryRule.DRONE_SLOT, ForestryBeeKit.bee(ForestryBees.DRONE, meadows));
+		BeeTracker tracker = BeeTracker.get(helper.getLevel());
+		int queens = tracker.queens();
+		ForestryBeeKit.ticks(helper, apiary, 99);
+		ForestryBeeKit.checkSlot(helper, apiary, ApiaryRule.QUEEN_SLOT, ForestryBees.PRINCESS, 1);
+		ForestryBeeKit.ticks(helper, apiary, 1);
+		ForestryBeeKit.checkSlot(helper, apiary, ApiaryRule.QUEEN_SLOT, ForestryBees.QUEEN, 1);
+		ForestryBeeKit.check(helper, new BeeData(forest, Optional.of(meadows), 20, false)
+				.equals(apiary.getItem(ApiaryRule.QUEEN_SLOT).get(ForestryBees.BEE)), "the queen is another");
+		ForestryBeeKit.check(helper, apiary.getItem(ApiaryRule.DRONE_SLOT).isEmpty(), "the drone stayed");
+		ForestryBeeKit.check(helper, tracker.queens() == queens + 1, "the record has " + (tracker.queens() - queens) + " more queens");
+		helper.succeed();
+	}
+
+	/** The last cycle of a queen, then her death: three drones and the princess, in the record too. */
+	@GameTest
+	public void queenDiesIntoPrincessAndDrones(GameTestHelper helper) {
+		ApiaryBlockEntity apiary = ForestryBeeKit.apiary(helper, ForestryBeeKit.MILD);
+		Genome forest = ForestryBeeKit.hardy("forest");
+		apiary.setItem(ApiaryRule.QUEEN_SLOT, ForestryBeeKit.queen(forest, forest, 1));
+		BeeTracker tracker = BeeTracker.get(helper.getLevel());
+		int princesses = tracker.princesses();
+		int drones = tracker.drones();
+		ForestryBeeKit.ticks(helper, apiary, ApiaryRule.CYCLE_TICKS);
+		ForestryBeeKit.checkSlot(helper, apiary, ApiaryRule.QUEEN_SLOT, ForestryBees.QUEEN, 1);
+		apiary.setItem(ApiaryRule.PRODUCT_SLOT, ItemStack.EMPTY);
+		ForestryBeeKit.ticks(helper, apiary, 1);
+		ForestryBeeKit.check(helper, apiary.getItem(ApiaryRule.QUEEN_SLOT).isEmpty(), "the queen stayed");
+		for (int slot = 2; slot <= 4; slot++) {
+			ForestryBeeKit.checkSlot(helper, apiary, slot, ForestryBees.DRONE, 1);
+		}
+		ForestryBeeKit.checkSlot(helper, apiary, 5, ForestryBees.PRINCESS, 1);
+		ForestryBeeKit.check(helper, BeeData.fresh(forest).equals(apiary.getItem(5).get(ForestryBees.BEE)), "the princess is another");
+		ForestryBeeKit.check(helper, tracker.princesses() == princesses + 1 && tracker.drones() == drones + 3, "the record of the young");
+		helper.succeed();
+	}
+
+	/** Ten cycles with every slot taken lose their combs; the queen ages all the same. */
+	@GameTest
+	public void productsWithoutRoomAreLost(GameTestHelper helper) {
+		ApiaryBlockEntity apiary = ForestryBeeKit.apiary(helper, ForestryBeeKit.MILD);
+		for (int slot = ApiaryRule.PRODUCT_SLOT; slot < ApiaryRule.SLOTS; slot++) {
+			apiary.setItem(slot, new ItemStack(Items.COBBLESTONE));
+		}
+		apiary.setItem(6, new ItemStack(ForestryBeeProducts.HONEY_COMB, 63));
+		// at this speed the comb comes 51 times in 100, and the half chance of the inactive species 25
+		Genome fast = ForestryBeeKit.with(ForestryBeeKit.hardy("forest"), Gene.SPEED, "speed_fastest");
+		apiary.setItem(ApiaryRule.QUEEN_SLOT, ForestryBeeKit.queen(fast, fast, 20));
+		for (int cycle = 0; cycle < 19; cycle++) {
+			ForestryBeeKit.ticks(helper, apiary, ApiaryRule.CYCLE_TICKS);
+		}
+		ForestryBeeKit.checkSlot(helper, apiary, 6, ForestryBeeProducts.HONEY_COMB, 64);
+		ForestryBeeKit.checkSlot(helper, apiary, 5, Items.COBBLESTONE, 1);
+		ForestryBeeKit.checkStatus(helper, apiary, BeeRule.Status.OK);
+		ForestryBeeKit.check(helper, apiary.rule().life() == 1 && apiary.rule().pending().isEmpty(), "life " + apiary.rule().life());
+		helper.succeed();
+	}
+
+	/** Saved in the middle of the mating, of a cycle and of the wait for room, the apiary goes on where it stopped. */
+	@GameTest
+	public void apiaryGoesOnAfterSaveAndLoad(GameTestHelper helper) {
+		ApiaryBlockEntity apiary = ForestryBeeKit.apiary(helper, ForestryBeeKit.MILD);
+		Genome forest = ForestryBeeKit.hardy("forest");
+		apiary.setItem(ApiaryRule.QUEEN_SLOT, ForestryBeeKit.bee(ForestryBees.PRINCESS, forest));
+		apiary.setItem(ApiaryRule.DRONE_SLOT, ForestryBeeKit.bee(ForestryBees.DRONE, forest));
+		ForestryBeeKit.ticks(helper, apiary, 60);
+		apiary = ForestryBeeKit.reloaded(helper, apiary, ForestryBeeKit.MILD);
+		ForestryBeeKit.ticks(helper, apiary, 39);
+		ForestryBeeKit.checkSlot(helper, apiary, ApiaryRule.QUEEN_SLOT, ForestryBees.PRINCESS, 1);
+		ForestryBeeKit.ticks(helper, apiary, 1);
+		ForestryBeeKit.checkSlot(helper, apiary, ApiaryRule.QUEEN_SLOT, ForestryBees.QUEEN, 1);
+
+		ForestryBeeKit.ticks(helper, apiary, 300);
+		apiary = ForestryBeeKit.reloaded(helper, apiary, ForestryBeeKit.MILD);
+		ForestryBeeKit.check(helper, apiary.rule().throttle() == 300, "throttle " + apiary.rule().throttle());
+		ForestryBeeKit.ticks(helper, apiary, 249);
+		ForestryBeeKit.check(helper, apiary.rule().life() == 20, "aged before the end of the cycle");
+		ForestryBeeKit.ticks(helper, apiary, 1);
+		ForestryBeeKit.check(helper, apiary.rule().life() == 19, "life " + apiary.rule().life());
+
+		for (int slot = ApiaryRule.PRODUCT_SLOT; slot < ApiaryRule.SLOTS; slot++) {
+			apiary.setItem(slot, new ItemStack(Items.COBBLESTONE));
+		}
+		apiary.setItem(ApiaryRule.QUEEN_SLOT, ForestryBeeKit.queen(forest, forest, 0));
+		ForestryBeeKit.ticks(helper, apiary, 2);
+		ApiaryBlockEntity waiting = ForestryBeeKit.reloaded(helper, apiary, ForestryBeeKit.MILD);
+		ForestryBeeKit.checkStatus(helper, waiting, BeeRule.Status.NO_SPACE);
+		ForestryBeeKit.check(helper, waiting.rule().pending().equals(apiary.rule().pending()) && waiting.rule().pending().size() == 4,
+				"waiting " + waiting.rule().pending());
+		waiting.setItem(7, ItemStack.EMPTY);
+		ForestryBeeKit.ticks(helper, waiting, 1);
+		ForestryBeeKit.checkSlot(helper, waiting, 7, ForestryBees.PRINCESS, 1);
+		helper.succeed();
 	}
 }
