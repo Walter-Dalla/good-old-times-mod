@@ -350,7 +350,7 @@ def recipes(files, tags):
                 inputs = [one_of for one_of in content["ingredients"]
                           for _ in range(one_of.get("count", 1) if isinstance(one_of, dict) else 1)]
             elif "ingredient" in content:
-                inputs = [content["ingredient"]]
+                inputs = [content["ingredient"]] * content.get("count", 1)
             elif "base" in content and "addition" in content:
                 inputs = [content[part] for part in ("template", "base", "addition") if part in content]
             elif "input" in content and "material" in content:

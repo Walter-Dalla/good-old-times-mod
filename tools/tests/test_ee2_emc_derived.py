@@ -58,12 +58,14 @@ def derivation():
         "data/a/recipe/wet.json": {"ingredient": "minecraft:water_bucket", "result": {"id": "a:wet"}},
         "data/a/recipe/bath.json": {"ingredient": "a:iron", "fluid": "a:water", "result": {"id": "a:bath"}},
         "data/a/recipe/lost.json": {"ingredients": ["a:iron", "a:unknown"], "result": {"id": "a:lost"}},
+        "data/a/recipe/pressed.json": {"ingredient": "a:iron", "count": 3, "result": {"id": "a:pressed"}},
         "data/a/recipe/iron.json": {"ingredient": "a:gold", "result": "a:iron"},
     }}
     entries = {item: {"emc": value} for item, value in {"a:iron": 5, "a:gold": 100, "minecraft:bucket": 768, "minecraft:water_bucket": 769}.items()}
     costs = tool.recipe_costs(entries, tool.recipes(files, tool.item_tags(files)))
     check("derivation", costs, {"a:plate": (7, "plate"),    # three of the cheapest metal, 15 // 2
                                 "a:gear": (114, "gear"),    # 7 + 7 + 100, under the 300 of the other recipe
+                                "a:pressed": (15, "pressed"),
                                 "a:wet": (1, "wet")})       # the bucket comes back
 
 
