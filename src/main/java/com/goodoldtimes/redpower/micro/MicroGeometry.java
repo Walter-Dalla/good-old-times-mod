@@ -8,7 +8,7 @@ import org.jspecify.annotations.Nullable;
 
 /**
  * The boxes of microblocks: the whole one of a part, to aim at and to bump into, and the ones that are
- * drawn, shrunk so that no two of a block overlap. No Minecraft class.
+ * drawn, shrunk so that no two of parts that share a corner of the block overlap. No Minecraft class.
  * Spec: {@code docs/modpack/redpower-2-microblocos.md}; {@code tools/oracle/run.sh redpower-shrink} runs
  * it beside the original.
  */
@@ -24,7 +24,7 @@ public final class MicroGeometry {
 	}
 
 	/**
-	 * A box to draw.
+	 * A box to draw: a part has one or more (a hollow cover has four), so this is not the piece of {@link Micro}.
 	 *
 	 * @param place the place of its part, or {@link #SHELL}
 	 * @param faces the faces to draw, as a mask (y- y+ z- z+ x- x+)
