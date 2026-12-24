@@ -296,8 +296,8 @@ public class EngineBlockEntity extends BaseContainerBlockEntity implements World
 
 	/**
 	 * What the slot holds after one container of {@code stack} gave a bucket of {@code fluid}, or null
-	 * when it cannot. Forestry's cans and capsules are used up, though their own fluid storage would
-	 * hand the empty one back.
+	 * when it cannot. Cans, capsules and cells, the rows of {@link LiquidContainers} that are no bucket, are
+	 * used up, though their own fluid storage would hand the empty one back.
 	 */
 	private static @Nullable ItemStack afterPouring(ItemStack stack, Fluid fluid) {
 		LiquidContainers.Row row = LiquidContainers.byFilled(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString());
