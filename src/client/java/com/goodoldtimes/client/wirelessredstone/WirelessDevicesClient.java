@@ -1,10 +1,99 @@
 package com.goodoldtimes.client.wirelessredstone;
 
-/** Client side of the remote and the triangulator; empty until lane wdevices fills it. */
+import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.wirelessredstone.RemoteItem;
+import com.goodoldtimes.wirelessredstone.WirelessDevices;
+import com.goodoldtimes.wirelessredstone.WirelessFrequency;
+import com.mojang.serialization.MapCodec;
+
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenMouseEvents;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.color.item.ItemTintSource;
+import net.minecraft.client.core.registries.BuiltInClientRegistries;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.Registry;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
+import org.jspecify.annotations.Nullable;
+
+/**
+ * Client side of the remote and the triangulator: the remote in the frequency screen, where it works
+ * as well, and the tint of the frequency.
+ */
 public final class WirelessDevicesClient {
 	private WirelessDevicesClient() {
 	}
 
 	public static void register() {
+		Registry.register(BuiltInClientRegistries.ITEM_TINT_SOURCE_TYPE, GoodOldTimes.id("wireless_frequency"), FrequencyTint.MAP_CODEC);
+		WirelessDevices.nameColoursWith(WirelessFrequencyClient::colour);
+		FrequencyScreen.onRightClick(WirelessDevicesClient::pressInScreen);
+		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+			if (screen instanceof FrequencyScreen) {
+				ScreenMouseEvents.afterMouseRelease(screen).register((released, event, taken) -> {
+					if (event.isRightMouse()) {
+						releaseInScreen(client);
+					}
+					return taken;
+				});
+			}
+		});
+		ClientTickEvents.START_CLIENT_TICK.register(WirelessDevicesClient::tickRemote);
+	}
+
+	private static void pressInScreen() {
+		Minecraft client = Minecraft.getInstance();
+		if (client.player == null || client.gameMode == null || client.player.isSecondaryUseActive()) {
+			return;
+		}
+		for (InteractionHand hand : InteractionHand.values()) {
+			if (client.player.getItemInHand(hand).getItem() instanceof RemoteItem) {
+				client.gameMode.useItem(client.player, hand);
+				return;
+			}
+		}
+	}
+
+	/** Sent even when the remote is not known to be on: the server may not have answered the press yet. */
+	private static void releaseInScreen(Minecraft client) {
+		if (client.player != null && client.gameMode != null && (RemoteItem.isOn(client.player) || !client.player.isUsingItem())) {
+			client.gameMode.releaseUsingItem(client.player);
+		}
+	}
+
+	/** While the remote is on, any screen but the frequency one turns it off, and the drop key does nothing. */
+	private static void tickRemote(Minecraft client) {
+		if (client.player == null || client.gameMode == null || !RemoteItem.isOn(client.player)) {
+			return;
+		}
+		Screen screen = client.gui.screen();
+		if (screen != null && !(screen instanceof FrequencyScreen)) {
+			client.gameMode.releaseUsingItem(client.player);
+			return;
+		}
+		// Before the game reads the key in this tick. A drop would take the remote out of the hand while it transmits.
+		while (client.options.keyDrop.consumeClick()) {
+			continue;
+		}
+	}
+
+	/** {@code good-old-times:wireless_frequency}: the colour of the frequency the stack carries, white when it has none. */
+	public record FrequencyTint() implements ItemTintSource {
+		public static final MapCodec<FrequencyTint> MAP_CODEC = MapCodec.unit(new FrequencyTint());
+
+		@Override
+		public int calculate(ItemStack stack, @Nullable ClientLevel level, @Nullable LivingEntity owner) {
+			return WirelessFrequencyClient.argb(WirelessFrequency.of(stack));
+		}
+
+		@Override
+		public MapCodec<FrequencyTint> type() {
+			return MAP_CODEC;
+		}
 	}
 }

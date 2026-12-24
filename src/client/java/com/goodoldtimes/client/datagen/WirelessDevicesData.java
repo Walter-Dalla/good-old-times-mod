@@ -1,12 +1,103 @@
 package com.goodoldtimes.client.datagen;
 
-import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
+import java.util.concurrent.CompletableFuture;
 
-/** Data of the remote and the triangulator; empty until lane wdevices fills it. */
+import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.client.wirelessredstone.WirelessDevicesClient;
+import com.goodoldtimes.wirelessredstone.WirelessDevices;
+import com.goodoldtimes.wirelessredstone.WirelessItems;
+
+import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
+import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
+import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
+
+import net.minecraft.advancements.Advancement;
+import net.minecraft.client.data.models.BlockModelGenerators;
+import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.data.models.model.ItemModelUtils;
+import net.minecraft.client.data.models.model.ModelTemplates;
+import net.minecraft.client.data.models.model.TextureMapping;
+import net.minecraft.client.renderer.item.ItemModel;
+import net.minecraft.client.resources.model.sprite.Material;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.recipes.RecipeCategory;
+import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Recipe;
+
+/** Data of the remote and the triangulator: recipes and models. */
 final class WirelessDevicesData {
 	private WirelessDevicesData() {
 	}
 
 	static void addProviders(FabricDataGenerator.Pack pack) {
+		pack.addProvider(Recipes::new);
+		pack.addProvider(Models::new);
+	}
+
+	/** The recipes of the original. */
+	static final class Recipes extends FabricRecipeProvider {
+		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, BootstrapContext<Recipe<?>> recipes,
+				BootstrapContext<Advancement> advancements) {
+			return new RecipeProvider(recipes, advancements) {
+				@Override
+				public void buildRecipes() {
+					shaped(RecipeCategory.REDSTONE, WirelessDevices.REMOTE).pattern("t").pattern("b")
+							.define('t', WirelessItems.WIRELESS_TRANSCEIVER).define('b', Items.STONE_BUTTON)
+							.unlockedBy("has_wireless_transceiver", has(WirelessItems.WIRELESS_TRANSCEIVER)).save(output, key("wireless_remote"));
+				}
+			};
+		}
+
+		private static ResourceKey<Recipe<?>> key(String id) {
+			return ResourceKey.create(Registries.RECIPE, GoodOldTimes.id(id));
+		}
+
+		@Override
+		public String getName() {
+			return "Wireless Redstone devices recipes";
+		}
+	}
+
+	static final class Models extends FabricModelProvider {
+		Models(FabricPackOutput output) {
+			super(output);
+		}
+
+		@Override
+		public void generateBlockStateModels(BlockModelGenerators generators) {
+		}
+
+		@Override
+		public void generateItemModels(ItemModelGenerators generators) {
+			generators.itemModelOutput.accept(WirelessDevices.REMOTE, ItemModelUtils.conditional(ItemModelUtils.isUsingItem(),
+					tinted(generators, "wireless_remote_on", "wireless_remote_tint"), tinted(generators, "wireless_remote", "wireless_remote_tint")));
+		}
+
+		/** The model {@code item/<texture>}: that texture as it is and {@code tint} over it, in the colour of the frequency. */
+		private static ItemModel.Unbaked tinted(ItemModelGenerators generators, String texture, String tint) {
+			Identifier model = ModelTemplates.TWO_LAYERED_ITEM.create(item(texture),
+					TextureMapping.layered(new Material(item(texture)), new Material(item(tint))), generators.modelOutput);
+			return ItemModelUtils.tintedModel(model, ItemModelUtils.constantTint(-1), new WirelessDevicesClient.FrequencyTint());
+		}
+
+		private static Identifier item(String name) {
+			return GoodOldTimes.id("item/" + name);
+		}
+
+		@Override
+		public String getName() {
+			return "Wireless Redstone devices models";
+		}
 	}
 }

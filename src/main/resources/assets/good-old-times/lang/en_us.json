@@ -1645,5 +1645,8 @@
 	"item.good-old-times.microblock.strip_7": "%s Strip (7/8)",
 	"item.good-old-times.microblock.column_1": "%s Post (2/8)",
 	"item.good-old-times.microblock.column_2": "%s Post (4/8)",
-	"item.good-old-times.microblock.column_3": "%s Post (6/8)"
+	"item.good-old-times.microblock.column_3": "%s Post (6/8)",
+	"item.good-old-times.wireless_remote": "Wireless Remote",
+	"item.good-old-times.wireless_device.tuned": "%s %s",
+	"item.good-old-times.wireless_device.coloured": "%1$s %2$s %3$s"
 }

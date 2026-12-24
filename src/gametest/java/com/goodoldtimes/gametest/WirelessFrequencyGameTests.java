@@ -19,8 +19,11 @@ import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
@@ -65,6 +68,18 @@ public class WirelessFrequencyGameTests {
 				}
 			}
 		});
+	}
+
+	/** Saved with the world and read again, a device still has its frequency. */
+	@GameTest
+	public void aSavedDeviceKeepsItsFrequency(GameTestHelper helper) {
+		RegistryOps<Tag> ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		ItemStack device = new ItemStack(DEVICE);
+		WirelessFrequency.set(device, 1234);
+		ItemStack loaded = ItemStack.CODEC.parse(ops, ItemStack.CODEC.encodeStart(ops, device).getOrThrow()).getOrThrow();
+		check(helper, WirelessFrequency.of(loaded) == 1234, "loaded on " + WirelessFrequency.of(loaded));
+		check(helper, ItemStack.matches(device, loaded), "loaded as " + loaded.getComponentsPatch());
+		helper.succeed();
 	}
 
 	/** A stick in hand stays a plain stick. */

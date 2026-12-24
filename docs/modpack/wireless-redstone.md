@@ -215,3 +215,21 @@ Desenhado:
 Diferente do original: a névoa e o corte pela distância são os do jogo atual.
 
 Não desenhado: nada; a classe não tem outro efeito. O original não toca som.
+
+## Controle remoto e triangulador
+
+Os dois aparelhos de mão que não são entidades: `RemoteItem` e `TriangulatorItem`, testados em `WirelessRemoteGameTests` e `WirelessTriangulatorGameTests`. Pilha de 1, com a frequência no componente `good-old-times:wireless_frequency`. Agachar e usar abre a tela da frequência, também sobre um bloco (`WC/ItemWirelessFreq.java`; `WA/RedstoneEtherAddonManager.java`, `openItemGui`).
+
+**Nome.** Com frequência, o nome mostra o número, e antes a cor quando ela tem uma: "Red Wireless Remote 12", "Controle Remoto Sem Fio Vermelho 12" (`WA/ItemWirelessRemote.java` e `WA/ItemWirelessTriangulator.java`, `a(ItemStack)`). As cores só chegam ao cliente, que as entrega em `WirelessDevices.nameColoursWith`; a palavra da cor é a do jogo.
+
+**Controle remoto.**
+
+- Transmite enquanto o botão de usar está apertado (`WA/RedstoneEtherAddonManager.java`, `processRemote`). No éter é um aparelho portátil com o UUID do jogador como chave.
+- Não liga com frequência 0 (`WA/ItemWirelessRemote.java`) nem com o jogador bloqueado. Desliga ao soltar, trocar de espaço, abrir qualquer tela que não a da frequência, ser bloqueado, morrer ou sair.
+- Ligado, a tecla de largar não faz nada (`onDroppedByPlayer`).
+- Num bloco cuja peça implementa `RemoteItem.FrequencyHolder`, o clique põe nela a frequência do controle e não liga nada. Em qualquer outro bloco, o controle liga e o bloco também é usado (`onItemUseFirst`).
+- Na tela da frequência, o botão direito liga o controle e soltá-lo o desliga.
+- A frequência transmitida é a do momento em que ligou: mudá-la na tela com o botão apertado só vale na próxima vez, como no original (`WA/Remote.java`).
+- Desenho: aceso em uso, com a parte de baixo tingida pela cor da frequência, branca quando não há cor. O original pintava os 30 ícones ao iniciar (`WA/RemoteTexManager.java`).
+
+Diferenças do controle, por usar o "item em uso" do jogo: com ele ligado o jogador não bate nem minera, e o botão apertado sobre uma alavanca não a vira de novo a cada 4 tiques. Fechar a tela da frequência com o botão ainda apertado desliga o controle.

@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "b": "minecraft:stone_button",
+    "t": "good-old-times:wireless_transceiver"
+  },
+  "pattern": [
+    "t",
+    "b"
+  ],
+  "result": {
+    "id": "good-old-times:wireless_remote"
+  }
+}
