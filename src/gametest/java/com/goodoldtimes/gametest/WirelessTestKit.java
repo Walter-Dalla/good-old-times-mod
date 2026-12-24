@@ -1,0 +1,368 @@
+package com.goodoldtimes.gametest;
+
+import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
+
+import java.util.function.Function;
+
+import org.jspecify.annotations.Nullable;
+
+import com.goodoldtimes.wirelessredstone.EtherState;
+import com.goodoldtimes.wirelessredstone.WirelessNode;
+import com.goodoldtimes.wirelessredstone.ether.Ether.Node;
+
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.BlockGetter;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.StateDefinition;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+
+/**
+ * What the gametest classes of Wireless Redstone share: stand-ins for the transmitter and the
+ * receiver, which the mod does not have yet, built only on {@link WirelessNode}. It holds no test.
+ *
+ * <p>A class that uses it calls {@link #register} from a static block: a block registers only while
+ * the game starts.
+ */
+final class WirelessTestKit {
+	/** On while it has a redstone signal. */
+	static final Block TRANSMITTER = block("transmitter", properties -> new NodeBlock(properties, TransmitterEntity::new));
+	/** Gives a redstone signal while its frequency is on. */
+	static final Block RECEIVER = block("receiver", properties -> new NodeBlock(properties, ReceiverEntity::new));
+	/** The planted fault: a transmitter that leaves the ether in {@code setRemoved}, so also when its chunk unloads. */
+	static final Block WRONG_TRANSMITTER = block("wrong_transmitter", properties -> new NodeBlock(properties, WrongTransmitterEntity::new));
+
+	private static final BlockEntityType<TransmitterEntity> TRANSMITTER_ENTITY = type("transmitter", TransmitterEntity::new, TRANSMITTER);
+	private static final BlockEntityType<ReceiverEntity> RECEIVER_ENTITY = type("receiver", ReceiverEntity::new, RECEIVER);
+	private static final BlockEntityType<WrongTransmitterEntity> WRONG_TRANSMITTER_ENTITY = type("wrong_transmitter", WrongTransmitterEntity::new,
+			WRONG_TRANSMITTER);
+
+	private WirelessTestKit() {
+	}
+
+	/** Loads this class, which registers the stand-ins. */
+	static void register() {
+	}
+
+	/** Places a transmitter tuned to a frequency. */
+	static TransmitterEntity transmitter(GameTestHelper helper, BlockPos pos, int frequency) {
+		return tuned(helper, pos, TRANSMITTER, frequency, TransmitterEntity.class);
+	}
+
+	/** Places a receiver tuned to a frequency. */
+	static ReceiverEntity receiver(GameTestHelper helper, BlockPos pos, int frequency) {
+		return tuned(helper, pos, RECEIVER, frequency, ReceiverEntity.class);
+	}
+
+	static <T extends NodeEntity> T tuned(GameTestHelper helper, BlockPos pos, Block block, int frequency, Class<T> type) {
+		helper.setBlock(pos, block);
+		T node = helper.getBlockEntity(pos, type);
+		node.setFrequency(frequency);
+		return node;
+	}
+
+	/** Gives the block above {@code pos} to a redstone block, or takes it away. */
+	static void power(GameTestHelper helper, BlockPos pos, boolean on) {
+		helper.setBlock(pos.above(), on ? Blocks.REDSTONE_BLOCK : Blocks.AIR);
+	}
+
+	static boolean isOn(GameTestHelper helper, int frequency) {
+		return WirelessNode.isOn(helper.getLevel().getServer(), frequency);
+	}
+
+	static void frequencyIs(GameTestHelper helper, int frequency, boolean on) {
+		check(helper, isOn(helper, frequency) == on, "frequency " + frequency + " is " + (on ? "off" : "on"));
+	}
+
+	static void emits(GameTestHelper helper, BlockPos receiver, boolean on) {
+		check(helper, helper.getBlockState(receiver).getValue(BlockStateProperties.POWERED) == on, "the receiver at " + receiver + " is " + (on ? "off" : "on"));
+	}
+
+	static EtherState state(GameTestHelper helper) {
+		return EtherState.get(helper.getLevel().getServer());
+	}
+
+	/** The node of a position of the world. */
+	static Node node(ServerLevel level, BlockPos pos) {
+		return new Node(level.dimension().identifier().toString(), pos.getX(), pos.getY(), pos.getZ());
+	}
+
+	/**
+	 * Unloads a block entity as the game does with its chunk, and loads it again from what was saved.
+	 * What the unload did to the ether is seen right after, in the same tick: the load is dealt with at
+	 * the end of it.
+	 *
+	 * @return the new block entity
+	 */
+	static BlockEntity unload(GameTestHelper helper, BlockPos pos) {
+		ServerLevel level = helper.getLevel();
+		BlockEntity old = helper.getBlockEntity(pos, BlockEntity.class);
+		BlockPos at = old.getBlockPos();
+		CompoundTag saved = old.saveWithFullMetadata(level.registryAccess());
+		ServerBlockEntityEvents.BLOCK_ENTITY_UNLOAD.invoker().onUnload(old, level);
+		old.setRemoved();
+		level.setBlockEntity(BlockEntity.loadStatic(at, level.getBlockState(at), saved, level.registryAccess()));
+		BlockEntity loaded = level.getBlockEntity(at);
+		check(helper, loaded != null && loaded != old, "the block entity at " + pos + " did not come back as another");
+		return loaded;
+	}
+
+	private static Block block(String name, Function<BlockBehaviour.Properties, Block> factory) {
+		ResourceKey<Block> key = ResourceKey.create(Registries.BLOCK, id(name));
+		return Registry.register(BuiltInRegistries.BLOCK, key, factory.apply(BlockBehaviour.Properties.of().noLootTable().setId(key)));
+	}
+
+	private static <T extends BlockEntity> BlockEntityType<T> type(String name, FabricBlockEntityTypeBuilder.Factory<T> factory, Block block) {
+		return Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, id(name), FabricBlockEntityTypeBuilder.create(factory, block).build());
+	}
+
+	private static Identifier id(String name) {
+		return Identifier.fromNamespaceAndPath("good-old-times-gametest", "wireless_" + name);
+	}
+
+	/** The block of a stand-in; {@code POWERED} is used by the receiver only. */
+	private static final class NodeBlock extends Block implements EntityBlock {
+		private final FabricBlockEntityTypeBuilder.Factory<? extends NodeEntity> entity;
+
+		NodeBlock(BlockBehaviour.Properties properties, FabricBlockEntityTypeBuilder.Factory<? extends NodeEntity> entity) {
+			super(properties);
+			this.entity = entity;
+			registerDefaultState(defaultBlockState().setValue(BlockStateProperties.POWERED, false));
+		}
+
+		@Override
+		protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> builder) {
+			builder.add(BlockStateProperties.POWERED);
+		}
+
+		@Override
+		public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+			return entity.create(pos, state);
+		}
+
+		@Override
+		protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block block, @Nullable Orientation orientation, boolean moved) {
+			if (level instanceof ServerLevel server && server.getBlockEntity(pos) instanceof TransmitterEntity transmitter) {
+				transmitter.readSignal(server);
+			}
+		}
+
+		@Override
+		protected boolean isSignalSource(BlockState state) {
+			return state.getValue(BlockStateProperties.POWERED);
+		}
+
+		@Override
+		protected int getSignal(BlockState state, BlockGetter level, BlockPos pos, Direction side) {
+			return state.getValue(BlockStateProperties.POWERED) ? 15 : 0;
+		}
+	}
+
+	/** The four notices of {@link WirelessNode}, for both kinds. */
+	abstract static class NodeEntity extends BlockEntity implements WirelessNode.Tuned {
+		private int frequency;
+		/** How many times this object was told that a jam ended. */
+		int freed;
+
+		NodeEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+			super(type, pos, state);
+		}
+
+		/** Puts it in the ether on its frequency. */
+		abstract void enter(ServerLevel level);
+
+		/** Takes it out of the ether. */
+		abstract void leave(ServerLevel level);
+
+		@Override
+		public int frequency() {
+			return frequency;
+		}
+
+		@Override
+		public void jammed(boolean jammed) {
+			if (!jammed) {
+				freed++;
+			}
+		}
+
+		void setFrequency(int frequency) {
+			ServerLevel level = (ServerLevel) getLevel();
+			leave(level);
+			this.frequency = frequency;
+			enter(level);
+			setChanged();
+		}
+
+		@Override
+		public void setLevel(Level level) {
+			super.setLevel(level);
+			if (level instanceof ServerLevel server) {
+				WirelessNode.loaded(server, getBlockPos(), frequency, this instanceof WirelessNode.Receiver);
+			}
+		}
+
+		@Override
+		public void preRemoveSideEffects(BlockPos pos, BlockState state) {
+			super.preRemoveSideEffects(pos, state);
+			if (getLevel() instanceof ServerLevel server) {
+				leave(server);
+			}
+		}
+
+		@Override
+		protected void saveAdditional(ValueOutput output) {
+			super.saveAdditional(output);
+			output.putInt("frequency", frequency);
+		}
+
+		@Override
+		protected void loadAdditional(ValueInput input) {
+			super.loadAdditional(input);
+			frequency = input.getIntOr("frequency", 0);
+		}
+	}
+
+	static class TransmitterEntity extends NodeEntity implements WirelessNode.Transmitter {
+		private boolean powered;
+
+		TransmitterEntity(BlockPos pos, BlockState state) {
+			this(TRANSMITTER_ENTITY, pos, state);
+		}
+
+		TransmitterEntity(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+			super(type, pos, state);
+		}
+
+		void readSignal(ServerLevel level) {
+			boolean signal = level.hasNeighborSignal(getBlockPos());
+			if (signal != powered) {
+				powered = signal;
+				setChanged();
+				WirelessNode.setTransmitter(level, getBlockPos(), frequency(), powered);
+			}
+		}
+
+		@Override
+		public boolean transmits() {
+			return powered;
+		}
+
+		@Override
+		void enter(ServerLevel level) {
+			WirelessNode.addTransmitter(level, getBlockPos(), frequency());
+			WirelessNode.setTransmitter(level, getBlockPos(), frequency(), powered);
+		}
+
+		@Override
+		void leave(ServerLevel level) {
+			WirelessNode.removeTransmitter(level, getBlockPos(), frequency());
+		}
+
+		@Override
+		protected void saveAdditional(ValueOutput output) {
+			super.saveAdditional(output);
+			output.putBoolean("powered", powered);
+		}
+
+		@Override
+		protected void loadAdditional(ValueInput input) {
+			super.loadAdditional(input);
+			powered = input.getBooleanOr("powered", false);
+		}
+	}
+
+	static final class WrongTransmitterEntity extends TransmitterEntity {
+		WrongTransmitterEntity(BlockPos pos, BlockState state) {
+			super(WRONG_TRANSMITTER_ENTITY, pos, state);
+		}
+
+		@Override
+		public void setRemoved() {
+			super.setRemoved();
+			if (getLevel() instanceof ServerLevel server) {
+				leave(server);
+			}
+		}
+	}
+
+	static final class ReceiverEntity extends NodeEntity implements WirelessNode.Receiver {
+		/** How many times this object, and not one before or after it, was told a state. */
+		int told;
+		/** Whether, when told the frequency is on, it also changes the block below it to gold; saved. */
+		private boolean gilds;
+
+		ReceiverEntity(BlockPos pos, BlockState state) {
+			super(RECEIVER_ENTITY, pos, state);
+		}
+
+		void gild() {
+			gilds = true;
+			setChanged();
+		}
+
+		@Override
+		public void frequencyChanged(boolean on) {
+			told++;
+			show(on);
+			if (on && gilds) {
+				getLevel().setBlockAndUpdate(getBlockPos().below(), Blocks.GOLD_BLOCK.defaultBlockState());
+			}
+		}
+
+		private void show(boolean on) {
+			getLevel().setBlockAndUpdate(getBlockPos(), getBlockState().setValue(BlockStateProperties.POWERED, on));
+		}
+
+		@Override
+		public void jammed(boolean jammed) {
+			super.jammed(jammed);
+			if (jammed) {
+				show(false);
+			}
+		}
+
+		@Override
+		void enter(ServerLevel level) {
+			WirelessNode.addReceiver(level, getBlockPos(), frequency());
+		}
+
+		@Override
+		void leave(ServerLevel level) {
+			WirelessNode.removeReceiver(level, getBlockPos(), frequency());
+		}
+
+		@Override
+		protected void saveAdditional(ValueOutput output) {
+			super.saveAdditional(output);
+			output.putBoolean("gilds", gilds);
+		}
+
+		@Override
+		protected void loadAdditional(ValueInput input) {
+			super.loadAdditional(input);
+			gilds = input.getBooleanOr("gilds", false);
+		}
+	}
+}

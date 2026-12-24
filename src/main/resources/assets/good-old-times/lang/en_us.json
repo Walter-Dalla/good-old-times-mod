@@ -1610,5 +1610,7 @@
 	"block.good-old-times.project_table": "Project Table",
 	"container.good-old-times.project_table": "Project Table",
 	"advancements.good-old-times.redpower.project_table.title": "Organised Workbench",
-	"advancements.good-old-times.redpower.project_table.description": "Build a project table"
+	"advancements.good-old-times.redpower.project_table.description": "Build a project table",
+	"death.attack.bolt": "%1$s was struck by ether lightning",
+	"death.attack.bolt.player": "%1$s was struck by ether lightning while fighting %2$s"
 }

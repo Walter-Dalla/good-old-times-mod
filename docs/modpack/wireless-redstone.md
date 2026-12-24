@@ -181,3 +181,37 @@ O botão 13 do original não aparecia: era o aviso interno da escolha de um nome
 - **Enter** num campo aperta o botão ao lado dele.
 - **Botão direito** em qualquer ponto da tela roda a ação que o controle remoto registra em `FrequencyScreen.onRightClick` (`WA/RedstoneEtherAddonManager.java:102-119`).
 - **Diferenças.** A tela fecha se o aparelho sai da mão. A seleção da lista acompanha o nome, e não o número da linha: no original, outro nome podia ficar selecionado quando a lista mudava de ordem.
+
+## O éter, a interferência e o raio no mundo
+
+O que liga as regras acima ao jogo, no pacote `com.goodoldtimes.wirelessredstone`. As peças sem fio ainda não existem; os gametests usam substitutos (`WirelessTestKit`) sobre a mesma API que elas vão usar.
+
+**Gravação.** `EtherState` guarda um éter só para o servidor, com os dados do mundo normal, no id `good-old-times:wireless_ether`: emissores com seu estado, nomes e cores. Uma entrada ilegível, fora da faixa ou de uma dimensão que não existe é pulada, com uma linha no log. Um nome já usado por outra frequência é recusado. Os arquivos por setor do original (`WC/SaveManager.java`) não foram recriados: só o formato muda.
+
+**Peça que carrega.** Nada é feito dentro da carga do chunk: a peça entra numa fila, e no fim do tique o transmissor confirma sua entrada com o sinal que tem, depois o receptor se registra e ouve o estado atual. O original esperava 3, 5 e 7 tiques; aqui basta a ordem, transmissores antes de receptores. Os emissores sem peça de um chunk que carregou são apagados no mesmo momento.
+
+**Peça que descarrega** não sai do éter. Só sai quando o bloco sai (`BlockEntity.preRemoveSideEffects`).
+
+**Receptor longe (decisão do dono, WA3).** Quando a frequência muda e o receptor está onde nada anda, o jogo pede o chunk por 40 tiques com o ticket `good-old-times:wireless_wake`, de raio 1: o menor em que os tiques agendados do chunk rodam. O receptor é avisado e um repetidor ao lado dele anda. Entidades ali não andam. No original a consulta à peça carregava o chunk do mesmo jeito. Uma frequência que muda sem parar mantém o chunk do receptor carregado enquanto isso.
+
+**Bloqueio.** `JamServer` guarda os relógios de `JamRule`: por posição para as peças, por criatura para os seres vivos. Nada é salvo. A peça bloqueada sai do éter; a mudança de sinal dela não a traz de volta, e no fim do prazo ela entra com o sinal que tiver. Se a peça está longe quando o prazo acaba, o chunk dela é pedido pelo mesmo ticket do receptor longe, e ela volta ao éter: a consulta à peça do original também carregava o chunk (`WC/RedstoneEther.java:297-309`; `MC/world/World.java:1699-1709`). Uma peça bloqueada que volta a esperar um raio (`WC/RedstoneEther.java:448`) continua fora do éter até o próximo raio ou o fim da espera, que a libera (`:305-311`). Aqui um raio cortado também a libera; no original ele só apagava a espera (`:504-512`), e ela ficava muda até recarregar. Recarregar o chunk a libera, como no original (`RP/codechicken/wirelessredstone/redpower/TileRPWireless.java:45`), e quebrá-la apaga o relógio. Quem morre ou sai do jogo também é esquecido (`WC/RedstoneEther.java:345-368`). Sem o bloqueador, que ainda não existe, todo prazo termina sozinho.
+
+**Dano.** O tipo é `good-old-times:bolt`, sem variar com a dificuldade: na 1.2.5 só varia o golpe de monstro ou de flecha (`MC/entity/mob/player/PlayerEntity.java:626-637`), e o raio não tem autor (`WR-CBE_Core-Client_1.2.2/WirelessRedstoneCore.java:74`). A armadura protege.
+
+**Voo do raio.** `BoltServer.fire` monta o raio com uma semente nova e o faz andar um tique por tique do servidor. O jogo só responde o que há em cada posição (contorno e resistência); quem percorre o caminho é `BoltRule`. Um bloco que responde pela posição implementa `BoltServer.SpecialResistance`, o papel do `ISpecialResistance` do original (`WC/WirelessBolt.java:173-175`); ele recebe o ponto de onde o raio partiu, e não o começo do trecho. Um chunk descarregado conta como vazio. O corpo atingido é o de quem tem a ponta de um trecho **dentro** da caixa, sem contar as faces (`MC/util/math/Box.java:201-207`). Quem é tocado fica bloqueado mesmo sem perder vida, como um jogador no criativo ou ainda invulnerável do golpe anterior (`WC/WirelessBolt.java:184-199` não olha a resposta do dano).
+
+### Desenho do raio
+
+Em `BoltRenderer`, com a conta em `BoltGeometry`; as linhas são de `WC/RenderWirelessBolt.java`. O servidor manda as pontas e a semente a quem tem a área carregada, e o cliente refaz o raio com os blocos que conhece.
+
+Desenhado:
+
+- Duas camadas, nesta ordem: o halo claro (`bolt_glowstone.png`) e o raio vermelho por cima (`bolt_redstone.png`), as duas com transparência, sem escrever profundidade e com luz cheia (`:33-55`).
+- Transparência: inteira durante a viagem; depois, ao longo da vida, o halo vai de 40% a 0 e o raio de 100% a 50% (`:64-70`), vezes a luz do trecho (`:85`).
+- Crescimento e sumiço: o raio cresce até o alvo e, no fim da vida, apaga-se do começo para a ponta, em metade do tempo da viagem (`:72-74`).
+- Largura: cada trecho é uma fita virada para a câmera, com meia largura de `0,0125 × (distância / 5 + 1) × (1 + luz)`, alargada nas emendas pelo seno do meio ângulo (`:79-84`).
+- Pontas arredondadas onde nenhum trecho segue; a ponta feita por um corte fica reta (`:90-104`).
+
+Diferente do original: a névoa e o corte pela distância são os do jogo atual.
+
+Não desenhado: nada; a classe não tem outro efeito. O original não toca som.

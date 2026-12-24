@@ -1610,5 +1610,7 @@
 	"block.good-old-times.project_table": "Mesa de Projeto",
 	"container.good-old-times.project_table": "Mesa de Projeto",
 	"advancements.good-old-times.redpower.project_table.title": "Bancada Organizada",
-	"advancements.good-old-times.redpower.project_table.description": "Construa uma mesa de projeto"
+	"advancements.good-old-times.redpower.project_table.description": "Construa uma mesa de projeto",
+	"death.attack.bolt": "%1$s foi atingido por um raio do éter",
+	"death.attack.bolt.player": "%1$s foi atingido por um raio do éter enquanto lutava contra %2$s"
 }

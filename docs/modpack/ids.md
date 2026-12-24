@@ -1749,4 +1749,6 @@ Payloads da área: do servidor para o cliente, `good-old-times:wireless_frequenc
 
 Tipos de entidade, fora da tabela pelo mesmo motivo: `good-old-times:wireless_tracker` (o rastreador lançado ou preso a um alvo) e `good-old-times:rep` (o REP em voo), pacote `wirelessredstone`, execução redpower-microblocks.
 
+Payload da área, fora da tabela pelo mesmo motivo: `good-old-times:wireless_bolt` (um raio a desenhar, do servidor para o cliente: as duas pontas e a semente; `BoltServer.BoltPayload`), pacote `wirelessredstone`, execução redpower-microblocks.
+
 Dado salvo com o mundo, fora da tabela pelo mesmo motivo: `good-old-times:wireless_ether` (as frequências e os transmissores), pacote `wirelessredstone`, execução redpower-microblocks.
