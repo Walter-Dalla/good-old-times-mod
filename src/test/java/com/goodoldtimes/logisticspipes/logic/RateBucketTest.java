@@ -4,8 +4,6 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
-import com.goodoldtimes.logisticspipes.OrderPayloads;
-
 import org.junit.jupiter.api.Test;
 
 /** A budget of ten uses, one back every four ticks, and the order screen's own against a fast clicker. */
@@ -59,7 +57,7 @@ class RateBucketTest {
 
 	@Test
 	void tenClicksASecondAreNeverRefused() {
-		assertEquals(-1, firstRefusal(OrderPayloads.newBudget()));
+		assertEquals(-1, firstRefusal(RateBucket.forOrderScreen()));
 	}
 
 	@Test
