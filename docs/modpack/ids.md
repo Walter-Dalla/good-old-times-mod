@@ -1110,6 +1110,7 @@ Rainha, princesa e zangão guardam a abelha no componente de item `good-old-time
 | `good-old-times:woven_adventurer_backpack` | item | `forestry` | forestry-finish |
 | `good-old-times:woven_builder_backpack` | item | `forestry` | forestry-finish |
 | `good-old-times:apiarist_bag` | item | `forestry` | forestry-finish |
+| `good-old-times:backpack` | menu | `forestry` | forestry-finish |
 
 ### Forestry: caixas
 

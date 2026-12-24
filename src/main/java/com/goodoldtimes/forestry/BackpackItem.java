@@ -16,6 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.CompoundContainer;
 import net.minecraft.world.Container;
@@ -161,16 +162,17 @@ public final class BackpackItem extends Item {
 		chest.setChanged();
 	}
 
-	/** Sneaking, goes to the next mode and says which. */
+	/** Opens the backpack; sneaking, goes to the next mode and says which. */
 	@Override
 	public InteractionResult use(Level level, Player player, InteractionHand hand) {
-		if (!player.isSecondaryUseActive()) {
-			return InteractionResult.PASS;
-		}
-		if (!level.isClientSide()) {
-			ItemStack backpack = player.getItemInHand(hand);
-			setMode(backpack, mode(backpack).next());
-			player.sendOverlayMessage(modeLine(mode(backpack)));
+		if (player instanceof ServerPlayer opener) {
+			if (player.isSecondaryUseActive()) {
+				ItemStack backpack = player.getItemInHand(hand);
+				setMode(backpack, mode(backpack).next());
+				player.sendOverlayMessage(modeLine(mode(backpack)));
+			} else {
+				BackpackMenu.open(opener, hand);
+			}
 		}
 		return InteractionResult.SUCCESS;
 	}

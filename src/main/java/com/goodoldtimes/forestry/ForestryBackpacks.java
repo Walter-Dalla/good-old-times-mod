@@ -12,6 +12,8 @@ import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.forestry.storage.BackpackRule.Mode;
 import com.mojang.serialization.Codec;
 
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
+
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -59,6 +61,10 @@ public final class ForestryBackpacks {
 			properties -> new BackpackItem(properties, BackpackItem.Kind.BUILDER, BackpackItem.TIER_2_SLOTS), new Item.Properties());
 	public static final BackpackItem APIARIST_BAG = CoreItems.register("apiarist_bag",
 			properties -> new BackpackItem(properties, BackpackItem.Kind.APIARIST, BackpackItem.APIARIST_SLOTS), new Item.Properties());
+
+	/** The screen of all of them, {@code good-old-times:backpack}. */
+	public static final ExtendedMenuType<BackpackMenu, BackpackMenu.Opening> MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id("backpack"), new ExtendedMenuType<>(BackpackMenu::client, BackpackMenu.Opening.STREAM_CODEC));
 
 	/** Every item of this class, in the order of the creative tab. */
 	public static final List<BackpackItem> ALL = List.of(MINER_BACKPACK, DIGGER_BACKPACK, FORESTER_BACKPACK, HUNTER_BACKPACK,

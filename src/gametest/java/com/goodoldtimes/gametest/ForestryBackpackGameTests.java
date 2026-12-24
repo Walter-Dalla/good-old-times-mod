@@ -4,7 +4,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 import com.goodoldtimes.forestry.BackpackItem;
+import com.goodoldtimes.forestry.BackpackMenu;
+import com.goodoldtimes.forestry.BeePages;
 import com.goodoldtimes.forestry.ForestryBackpacks;
+import com.goodoldtimes.forestry.ForestryBees;
 import com.goodoldtimes.forestry.ForestryBrewing;
 import com.goodoldtimes.forestry.storage.BackpackRule.Mode;
 
@@ -20,6 +23,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -36,6 +42,8 @@ import net.minecraft.world.phys.Vec3;
 public class ForestryBackpackGameTests {
 	private static final BlockPos CHEST = new BlockPos(2, 1, 2);
 	private static final BlockPos RIGHT_OF_CHEST = CHEST.east();
+	/** The first slot of the player in the menu of a backpack of the first tier. */
+	private static final int TIER_1 = BackpackItem.TIER_1_SLOTS;
 
 	@GameTest
 	public void sneakUseEmptiesIntoAChest(GameTestHelper helper) {
@@ -164,6 +172,157 @@ public class ForestryBackpackGameTests {
 		finish(helper, player);
 	}
 
+	@GameTest
+	public void menuRefusesForeignItems(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemStack backpack = hold(player, backpack(Mode.NORMAL));
+		player.getInventory().setItem(9, new ItemStack(Items.DIRT, 5));
+		player.getInventory().setItem(10, new ItemStack(ForestryBackpacks.DIGGER_BACKPACK));
+		player.getInventory().setItem(11, new ItemStack(Items.COAL, 5));
+		BackpackMenu menu = open(helper, player);
+		for (int slot = TIER_1; slot < TIER_1 + 2; slot++) {
+			menu.clicked(slot, 0, ContainerInput.QUICK_MOVE, player);
+			menu.clicked(slot, 0, ContainerInput.PICKUP, player);
+			menu.clicked(0, 0, ContainerInput.PICKUP, player);
+			menu.clicked(slot, 0, ContainerInput.PICKUP, player);
+		}
+		equal(helper, 0, used(backpack), "slots in use after foreign items");
+		equal(helper, 5, player.getInventory().getItem(9).getCount(), "dirt of the player");
+		check(helper, player.getInventory().getItem(10).is(ForestryBackpacks.DIGGER_BACKPACK), "a backpack went into a backpack");
+		menu.clicked(TIER_1 + 2, 0, ContainerInput.QUICK_MOVE, player);
+		equal(helper, 5, count(backpack, Items.COAL), "coal in the backpack");
+		finish(helper, player);
+	}
+
+	/** Not with a click, nor with its number key over another slot, nor with the one of the slot under the mouse. */
+	@GameTest
+	public void openBackpackDoesNotMove(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemStack backpack = hold(player, backpack(Mode.NORMAL, new ItemStack(Items.COAL, 5)));
+		int hotbar = player.getInventory().getSelectedSlot();
+		int own = TIER_1 + 27 + hotbar;
+		BackpackMenu menu = open(helper, player);
+		menu.clicked(own, 0, ContainerInput.PICKUP, player);
+		menu.clicked(own, 0, ContainerInput.QUICK_MOVE, player);
+		menu.clicked(own, 0, ContainerInput.THROW, player);
+		menu.clicked(own, (hotbar + 1) % 9, ContainerInput.SWAP, player);
+		menu.clicked(TIER_1, hotbar, ContainerInput.SWAP, player);
+		menu.clicked(0, hotbar, ContainerInput.SWAP, player);
+		check(helper, player.getInventory().getItem(hotbar) == backpack, "the open backpack moved");
+		check(helper, menu.getCarried().isEmpty(), "something is on the cursor");
+		equal(helper, 5, count(backpack, Items.COAL), "coal in the backpack");
+		finish(helper, player);
+	}
+
+	@GameTest
+	public void menuClosesWhenTheBackpackIsDropped(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemStack backpack = hold(player, backpack(Mode.NORMAL, new ItemStack(Items.COAL, 10)));
+		BackpackMenu menu = open(helper, player);
+		check(helper, menu.stillValid(player), "the menu closes with the backpack in hand");
+		// half of the coal is on the cursor when the backpack leaves
+		menu.clicked(0, 1, ContainerInput.PICKUP, player);
+		player.drop(true);
+		check(helper, !menu.stillValid(player), "the menu stays without the backpack");
+		player.closeContainer();
+		equal(helper, 5, player.getInventory().countItem(Items.COAL), "coal of the player");
+		List<ItemEntity> dropped = helper.getEntities(EntityTypes.ITEM);
+		equal(helper, 1, dropped.size(), "items on the ground");
+		equal(helper, 5, count(dropped.getFirst().getItem(), Items.COAL), "coal in the dropped backpack");
+		finish(helper, player);
+	}
+
+	/** Someone else's write to the contents closes the screen, and the screen does not undo it. */
+	@GameTest
+	public void menuClosesWhenTheContentsChangeOutside(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemStack backpack = hold(player, backpack(Mode.NORMAL, new ItemStack(Items.COAL, 10)));
+		BackpackMenu menu = open(helper, player);
+		backpack.set(DataComponents.CONTAINER, ItemContainerContents.fromItems(List.of(new ItemStack(Items.DIAMOND, 2))));
+		check(helper, !menu.stillValid(player), "the menu stays over contents it did not write");
+		player.closeContainer();
+		equal(helper, 2, count(backpack, Items.DIAMOND), "diamonds in the backpack");
+		equal(helper, 0, count(backpack, Items.COAL), "coal in the backpack");
+		finish(helper, player);
+	}
+
+	@GameTest
+	public void backpackMenuKeepsItsItems(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemStack backpack = hold(player, backpack(ForestryBackpacks.WOVEN_MINER_BACKPACK, Mode.LOCKED));
+		player.getInventory().setItem(9, new ItemStack(Items.COAL, 40));
+		player.getInventory().setItem(10, new ItemStack(Items.IRON_INGOT, 7));
+		BackpackMenu menu = open(helper, player);
+		int first = BackpackItem.TIER_2_SLOTS;
+		menu.clicked(first, 0, ContainerInput.QUICK_MOVE, player);
+		menu.clicked(first + 1, 0, ContainerInput.PICKUP, player);
+		menu.clicked(first - 1, 0, ContainerInput.PICKUP, player);
+		player.closeContainer();
+		equal(helper, 40, count(backpack, Items.COAL), "coal in the closed backpack");
+		equal(helper, 7, count(backpack, Items.IRON_INGOT), "iron in the closed backpack");
+		equal(helper, 0, player.getInventory().countItem(Items.COAL) + player.getInventory().countItem(Items.IRON_INGOT), "left with the player");
+		equal(helper, Mode.LOCKED, BackpackItem.mode(backpack), "mode");
+		menu = open(helper, player);
+		equal(helper, 40, menu.getSlot(0).getItem().getCount(), "coal in the first slot");
+		equal(helper, 7, menu.getSlot(first - 1).getItem().getCount(), "iron in the last slot");
+		menu.clicked(0, 0, ContainerInput.QUICK_MOVE, player);
+		player.closeContainer();
+		equal(helper, 40, player.getInventory().countItem(Items.COAL), "coal back with the player");
+		equal(helper, 0, count(backpack, Items.COAL), "coal in the backpack");
+		finish(helper, player);
+	}
+
+	/** What an older version or a command left in the backpack and it does not store. */
+	@GameTest
+	public void closingDropsWhatIsNotAccepted(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemStack backpack = hold(player, backpack(Mode.NORMAL, new ItemStack(Items.DIRT, 9), new ItemStack(Items.COAL, 4)));
+		open(helper, player);
+		player.closeContainer();
+		equal(helper, 1, used(backpack), "slots in use");
+		equal(helper, 4, count(backpack, Items.COAL), "coal in the backpack");
+		List<ItemEntity> dropped = helper.getEntities(EntityTypes.ITEM);
+		equal(helper, 1, dropped.size(), "items on the ground");
+		equal(helper, 9, dropped.getFirst().getItem().getCount(), "dirt on the ground");
+		finish(helper, player);
+	}
+
+	/** Five pages of 25; a page keeps its bees while another is open, and the ends do not wrap. */
+	@GameTest
+	public void apiaristBagTurnsItsPages(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemStack bag = hold(player, backpack(ForestryBackpacks.APIARIST_BAG, Mode.NORMAL));
+		for (int slot = 9; slot < 12; slot++) {
+			player.getInventory().setItem(slot, new ItemStack(ForestryBees.DRONE));
+		}
+		BackpackMenu menu = open(helper, player);
+		equal(helper, BeePages.PAGE_SLOTS + 36, menu.slots.size(), "slots of the menu");
+		menu.clickMenuButton(player, BeePages.BUTTON_PREVIOUS);
+		equal(helper, 0, menu.pages().page(), "page before the first");
+		menu.clicked(BeePages.PAGE_SLOTS, 0, ContainerInput.QUICK_MOVE, player);
+		check(helper, menu.getSlot(0).hasItem(), "no bee on the first page");
+		menu.clickMenuButton(player, BeePages.BUTTON_NEXT);
+		check(helper, !menu.getSlot(0).hasItem(), "the second page shows the first");
+		for (int click = 0; click < BeePages.PAGES; click++) {
+			menu.clickMenuButton(player, BeePages.BUTTON_NEXT);
+		}
+		equal(helper, BeePages.PAGES - 1, menu.pages().page(), "last page");
+		menu.clicked(BeePages.PAGE_SLOTS + 1, 0, ContainerInput.PICKUP, player);
+		menu.clicked(BeePages.PAGE_SLOTS - 1, 0, ContainerInput.PICKUP, player);
+		player.closeContainer();
+		equal(helper, 2, count(bag, ForestryBees.DRONE), "bees in the bag");
+		equal(helper, 1, player.getInventory().countItem(ForestryBees.DRONE), "bees with the player");
+		NonNullList<ItemStack> slots = slots(bag);
+		check(helper, !slots.getFirst().isEmpty() && !slots.getLast().isEmpty(), "the bees are not in the first and the last slot");
+		finish(helper, player);
+	}
+
+	private static BackpackMenu open(GameTestHelper helper, ServerPlayer player) {
+		use(helper, player);
+		check(helper, player.containerMenu instanceof BackpackMenu, "the backpack did not open");
+		return (BackpackMenu) player.containerMenu;
+	}
+
 	/** A miner's backpack in {@code mode} with these stacks from its first slot on. */
 	private static ItemStack backpack(Mode mode, ItemStack... contents) {
 		return backpack(ForestryBackpacks.MINER_BACKPACK, mode, contents);
@@ -182,11 +341,15 @@ public class ForestryBackpackGameTests {
 
 	/** The stacks in a backpack that are not empty. */
 	private static List<ItemStack> contents(ItemStack backpack) {
-		NonNullList<ItemStack> items = NonNullList.withSize(((BackpackItem) backpack.getItem()).slots(), ItemStack.EMPTY);
-		backpack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(items);
-		List<ItemStack> stacks = new ArrayList<>(items);
+		List<ItemStack> stacks = new ArrayList<>(slots(backpack));
 		stacks.removeIf(ItemStack::isEmpty);
 		return stacks;
+	}
+
+	private static NonNullList<ItemStack> slots(ItemStack backpack) {
+		NonNullList<ItemStack> items = NonNullList.withSize(((BackpackItem) backpack.getItem()).slots(), ItemStack.EMPTY);
+		backpack.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyInto(items);
+		return items;
 	}
 
 	private static int used(ItemStack backpack) {
