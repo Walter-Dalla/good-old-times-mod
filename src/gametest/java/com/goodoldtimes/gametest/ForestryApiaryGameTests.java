@@ -786,7 +786,7 @@ public class ForestryApiaryGameTests {
 		helper.getLevel().registryAccess().lookupOrThrow(Registries.BIOME).listElementIds().forEach(key -> {
 			if (key.identifier().getNamespace().equals("minecraft")) {
 				String biome = key.identifier().getPath();
-				ForestryBeeKit.check(helper, HabitatRule.icon(biome) >= 0 != HabitatRule.WITHOUT_ICON.contains(biome), biome + " is in no habitat or in two lists");
+				ForestryBeeKit.check(helper, HabitatRule.icon("minecraft:" + biome) >= 0 != HabitatRule.WITHOUT_ICON.contains(biome), biome + " is in no habitat or in two lists");
 			}
 		});
 		helper.succeed();

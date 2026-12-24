@@ -70,8 +70,8 @@ class HabitatRuleTest {
 	}
 
 	@ParameterizedTest
-	@CsvSource({"ocean, 0", "plains, 1", "desert, 2", "river, 3", "jungle, 4", "taiga, 5", "windswept_hills, 6", "swamp, 7", "frozen_ocean, 8",
-			"mushroom_fields, 9", "nether_wastes, 10", "the_end, 11", "deep_dark, -1", "unheard_of, -1"})
+	@CsvSource({"minecraft:ocean, 0", "minecraft:plains, 1", "minecraft:desert, 2", "minecraft:river, 3", "minecraft:jungle, 4", "minecraft:taiga, 5", "minecraft:windswept_hills, 6", "minecraft:swamp, 7", "minecraft:frozen_ocean, 8",
+			"minecraft:mushroom_fields, 9", "minecraft:nether_wastes, 10", "minecraft:the_end, 11", "minecraft:deep_dark, -1", "minecraft:unheard_of, -1", "other:plains, -1", "plains, -1"})
 	void biomesHaveTheIconOfTheOriginal(String biome, int icon) {
 		assertEquals(icon, HabitatRule.icon(biome));
 	}

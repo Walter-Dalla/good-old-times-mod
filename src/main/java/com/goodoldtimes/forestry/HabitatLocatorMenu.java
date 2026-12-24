@@ -76,7 +76,7 @@ public final class HabitatLocatorMenu extends HoneyToolMenu {
 	private static int habitats(ServerLevel level, Genome genome) {
 		int habitats = 0;
 		for (Holder.Reference<Biome> biome : level.registryAccess().lookupOrThrow(Registries.BIOME).listElements().toList()) {
-			int icon = HabitatRule.icon(biome.key().identifier().getPath());
+			int icon = HabitatRule.icon(biome.key().identifier().toString());
 			if (icon >= 0 && accepts(genome, biome)) {
 				habitats |= 1 << icon;
 			}

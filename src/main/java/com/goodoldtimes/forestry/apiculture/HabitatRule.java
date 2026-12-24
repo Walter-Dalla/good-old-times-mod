@@ -17,7 +17,8 @@ public final class HabitatRule {
 	/** The eight directions, x then z, in the order they are asked at every step. */
 	private static final int[][] DIRECTIONS = {{1, 0}, {1, 1}, {1, -1}, {-1, 0}, {-1, 1}, {-1, -1}, {0, 1}, {0, -1}};
 
-	/** The habitats of the screen in the order of their icons, with the biomes each stands for. */
+	private static final String GAME = "minecraft:";
+	/** The habitats of the screen in the order of their icons, with the biomes of the game each stands for. */
 	private static final List<Set<String>> BIOMES = List.of(
 			Set.of("ocean", "deep_ocean", "cold_ocean", "deep_cold_ocean", "lukewarm_ocean", "deep_lukewarm_ocean", "warm_ocean", "beach",
 					"snowy_beach"),
@@ -67,9 +68,9 @@ public final class HabitatRule {
 		return Map.copyOf(icons);
 	}
 
-	/** The icon of a biome of the game, by its id without the namespace; -1 when it has none. */
-	public static int icon(String biome) {
-		return ICON_OF.getOrDefault(biome, -1);
+	/** The icon of a biome by its whole id; -1 when it has none, as any biome that is not the game's own. */
+	public static int icon(String id) {
+		return id.startsWith(GAME) ? ICON_OF.getOrDefault(id.substring(GAME.length()), -1) : -1;
 	}
 
 	/** The place of an icon: two rows of six on the panel, rows of sixteen on the sheet. */
