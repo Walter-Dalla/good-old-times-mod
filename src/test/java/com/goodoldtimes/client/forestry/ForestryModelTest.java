@@ -27,10 +27,13 @@ class ForestryModelTest {
 			assertEquals(1, base.size(), engine);
 			assertSamePixels(base.getFirst(), engine + "_base", 0, BOILER);
 			List<CuboidModelElement> item = SheetPixels.elements(engine);
-			assertEquals(3, item.size(), engine);
+			assertEquals(6, item.size(), engine);
 			assertSamePixels(item.get(0), engine + "_base", 0, BOILER);
-			assertSamePixels(item.get(1), "forestry_engine_trunk_low", 4, ForestryEngineRenderer.TRUNK);
-			assertSamePixels(item.get(2), engine + "_piston", 6, ForestryEngineRenderer.PISTON);
+			assertSamePixels(item.get(1), engine + "_piston", 9, ForestryEngineRenderer.PISTON);
+			assertSamePixels(item.get(2), engine + "_extension", 5, ForestryEngineRenderer.SLICE);
+			assertSamePixels(item.get(3), engine + "_extension", 7, ForestryEngineRenderer.SLICE);
+			assertSamePixels(item.get(4), engine + "_extension", 9, ForestryEngineRenderer.SLICE);
+			assertSamePixels(item.get(5), "forestry_engine_trunk_low", 4, ForestryEngineRenderer.TRUNK);
 		}
 	}
 

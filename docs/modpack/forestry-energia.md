@@ -65,6 +65,7 @@ Os três motores são um bloco cada (`peat_fired_engine`, `biogas_engine`, `elec
 - **Pó verde.** Enquanto o bloco recebe sinal de redstone, sobe pó verde nos quatro lados, baixo em cada face.
 - **Canos.** Um cano desenha a ligação com todas as faces do motor, menos a da frente.
 - **Tique.** O servidor roda um tique da regra por tique, com o sinal de redstone do bloco, o tempo do mundo e o receptor de MJ do bloco da frente. O cliente recebe calor, estágio, golpe, velocidade do pistão e aparência de queima quando um golpe começa e a cada 20 tiques; entre duas sincronizações, move o pistão sozinho.
+- **Item.** Mostra o motor inteiro, virado para cima, a um quarto do golpe, como o original: tronco frio, pistão a 3/16 acima da caldeira (2,995/16 no original, arredondado ao pixel) e três fatias do fole, a terceira escondida dentro do pistão.
 - **Receptor.** Toda face de um motor responde à busca de MJ com o reservatório dele (o motor como receptor, acima).
 - **Salvo**, para os três: energia (`energy`), calor (`heat`, com sinal), progresso do pistão (`progress`), o reservatório de MJ (`mj`) e os compartimentos (`Items`), além das chaves de cada tipo.
 
@@ -190,8 +191,6 @@ Diferença: qualquer item que guarda um líquido da máquina abastece o motor a 
 Diferença: canos e funis põem recipientes cheios no motor a biogás, em todas as faces menos a da frente, mas só os líquidos que o motor usa. O original aceitava pelos canos qualquer recipiente com líquido, mesmo de um que o motor não usa, e o espaço entupia (decisão D20 do dono do projeto, 2026-12-22).
 
 Diferença: um gerador biológico colocado sem jogador (por exemplo, por um construtor) fica virado para oeste; o original escolhia o lado pelos blocos sólidos vizinhos.
-
-Diferença: o item mostra o motor inteiro parado (pistão encostado na caldeira); o original o desenhava com o pistão um quarto do caminho.
 
 Plantas: os motores não têm regra de planta própria; o construtor do BuildCraft os copia pela regra padrão (estado girado com a planta, dados salvos incluídos; `buildcraft-plantas.md` § Regra padrão).
 

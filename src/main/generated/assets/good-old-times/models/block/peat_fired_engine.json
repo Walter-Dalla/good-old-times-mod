@@ -76,6 +76,224 @@
     },
     {
       "faces": {
+        "down": {
+          "texture": "#piston",
+          "uv": [
+            3.0,
+            0.0,
+            6.0,
+            6.0
+          ]
+        },
+        "east": {
+          "texture": "#piston",
+          "uv": [
+            9.0,
+            8.0,
+            6.0,
+            6.0
+          ]
+        },
+        "north": {
+          "texture": "#piston",
+          "uv": [
+            6.0,
+            8.0,
+            3.0,
+            6.0
+          ]
+        },
+        "south": {
+          "texture": "#piston",
+          "uv": [
+            12.0,
+            8.0,
+            9.0,
+            6.0
+          ]
+        },
+        "up": {
+          "texture": "#piston",
+          "uv": [
+            6.0,
+            6.0,
+            9.0,
+            0.0
+          ]
+        },
+        "west": {
+          "texture": "#piston",
+          "uv": [
+            3.0,
+            8.0,
+            0.0,
+            6.0
+          ]
+        }
+      },
+      "from": [
+        2,
+        9,
+        2
+      ],
+      "to": [
+        14,
+        13,
+        14
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#extension",
+          "uv": [
+            7.5,
+            6.0,
+            5.0,
+            5.0
+          ]
+        },
+        "north": {
+          "texture": "#extension",
+          "uv": [
+            5.0,
+            6.0,
+            2.5,
+            5.0
+          ]
+        },
+        "south": {
+          "texture": "#extension",
+          "uv": [
+            10.0,
+            6.0,
+            7.5,
+            5.0
+          ]
+        },
+        "west": {
+          "texture": "#extension",
+          "uv": [
+            2.5,
+            6.0,
+            0.0,
+            5.0
+          ]
+        }
+      },
+      "from": [
+        3,
+        5,
+        3
+      ],
+      "to": [
+        13,
+        7,
+        13
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#extension",
+          "uv": [
+            7.5,
+            6.0,
+            5.0,
+            5.0
+          ]
+        },
+        "north": {
+          "texture": "#extension",
+          "uv": [
+            5.0,
+            6.0,
+            2.5,
+            5.0
+          ]
+        },
+        "south": {
+          "texture": "#extension",
+          "uv": [
+            10.0,
+            6.0,
+            7.5,
+            5.0
+          ]
+        },
+        "west": {
+          "texture": "#extension",
+          "uv": [
+            2.5,
+            6.0,
+            0.0,
+            5.0
+          ]
+        }
+      },
+      "from": [
+        3,
+        7,
+        3
+      ],
+      "to": [
+        13,
+        9,
+        13
+      ]
+    },
+    {
+      "faces": {
+        "east": {
+          "texture": "#extension",
+          "uv": [
+            7.5,
+            6.0,
+            5.0,
+            5.0
+          ]
+        },
+        "north": {
+          "texture": "#extension",
+          "uv": [
+            5.0,
+            6.0,
+            2.5,
+            5.0
+          ]
+        },
+        "south": {
+          "texture": "#extension",
+          "uv": [
+            10.0,
+            6.0,
+            7.5,
+            5.0
+          ]
+        },
+        "west": {
+          "texture": "#extension",
+          "uv": [
+            2.5,
+            6.0,
+            0.0,
+            5.0
+          ]
+        }
+      },
+      "from": [
+        3,
+        9,
+        3
+      ],
+      "to": [
+        13,
+        11,
+        13
+      ]
+    },
+    {
+      "faces": {
         "east": {
           "texture": "#trunk",
           "uv": [
@@ -132,69 +350,11 @@
         16,
         12
       ]
-    },
-    {
-      "faces": {
-        "east": {
-          "texture": "#piston",
-          "uv": [
-            9.0,
-            8.0,
-            6.0,
-            6.0
-          ]
-        },
-        "north": {
-          "texture": "#piston",
-          "uv": [
-            6.0,
-            8.0,
-            3.0,
-            6.0
-          ]
-        },
-        "south": {
-          "texture": "#piston",
-          "uv": [
-            12.0,
-            8.0,
-            9.0,
-            6.0
-          ]
-        },
-        "up": {
-          "texture": "#piston",
-          "uv": [
-            6.0,
-            6.0,
-            9.0,
-            0.0
-          ]
-        },
-        "west": {
-          "texture": "#piston",
-          "uv": [
-            3.0,
-            8.0,
-            0.0,
-            6.0
-          ]
-        }
-      },
-      "from": [
-        2,
-        6,
-        2
-      ],
-      "to": [
-        14,
-        10,
-        14
-      ]
     }
   ],
   "textures": {
     "base": "good-old-times:block/peat_fired_engine_base",
+    "extension": "good-old-times:block/peat_fired_engine_extension",
     "particle": "good-old-times:block/peat_fired_engine_base",
     "piston": "good-old-times:block/peat_fired_engine_piston",
     "trunk": "good-old-times:block/forestry_engine_trunk_low"
