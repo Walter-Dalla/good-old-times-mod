@@ -16,6 +16,8 @@ import com.goodoldtimes.ee2.Ee2Power;
 import com.goodoldtimes.ee2.KleinStarItem;
 import com.goodoldtimes.ee2.LootBallEntity;
 import com.goodoldtimes.ee2.LootBallItem;
+import com.goodoldtimes.ee2.storage.AttractRule;
+import com.goodoldtimes.ee2.storage.StorageAdapter;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -549,6 +551,27 @@ public class Ee2BagGameTests {
 		checkHolds(helper, ball.items(), new ItemStack(Ee2Bag.RED_ALCHEMY_BAG));
 		ball.playerTouch(player);
 		check(helper, player.getInventory().countItem(Ee2Bag.RED_ALCHEMY_BAG) == 2 && !ball.isAlive(), "the player cannot take the red bag of the ball");
+		helper.succeed();
+	}
+
+	/** One free slot and both in reach: the chest serves the ball first, the bag the item, as in the original. */
+	@GameTest
+	public void theChestTakesLootBallsFirstAndTheBagItems(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		Container content = content(player, DyeColor.RED);
+		Vec3 corner = helper.absoluteVec(new Vec3(3, 3, 3));
+		for (AttractRule.Params params : List.of(AttractRule.CHEST, AttractRule.BAG)) {
+			fillWithBedrock(content);
+			content.setItem(7, ItemStack.EMPTY);
+			ItemEntity item = drop(helper, new ItemStack(Items.EMERALD), new Vec3(3.5, 3.4, 3.5));
+			LootBallEntity ball = ball(helper, new Vec3(3.5, 3.4, 3.5), new ItemStack(Items.STICK));
+			StorageAdapter.attract(helper.getLevel(), corner, content, params);
+			boolean ballFirst = params == AttractRule.CHEST;
+			check(helper, content.getItem(7).is(ballFirst ? Items.STICK : Items.EMERALD) && ball.isAlive() != ballFirst && item.isAlive() == ballFirst,
+					"slot 7 holds " + content.getItem(7) + " with " + params);
+			item.discard();
+			ball.discard();
+		}
 		helper.succeed();
 	}
 

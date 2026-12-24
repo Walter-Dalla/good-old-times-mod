@@ -150,7 +150,7 @@ Uma loot ball é uma trouxa de itens caídos: em vez de muitos itens no chão, u
 - Nasce com um pequeno salto (0,2 para cima e até 0,1 para cada lado). Cai 0,04 por tick; o atrito é 0,98 no ar e, no chão, o do bloco vezes 0,98.
 - Não sofre dano. Some, com o que ainda tiver, ao completar 12000 ticks.
 - O jogador que a toca recebe cada pilha que cabe inteira num espaço só (vazio, ou com o mesmo item e lugar para todas), com o som de pegar item a volume 0,2. O resto fica na bola, que só some vazia.
-- Um baú ou uma bolsa que atrai a puxa e, quando ela toca a caixa de recolher, guarda pilha por pilha, com a mesma regra dos itens caídos.
+- Um baú ou uma bolsa que atrai a puxa e, quando ela toca a caixa de recolher, guarda pilha por pilha, com a mesma regra dos itens caídos. Se os dois estão ao alcance, o baú esvazia as bolas antes de recolher os itens, e a bolsa faz o contrário, como no original.
 - Ela não se junta a outras nem passa pelas mochilas do Forestry.
 
 **O item** guarda a lista no componente `good-old-times:ee2_loot`. Ao entrar no inventário de um jogador ele se desfaz: cada pilha é oferecida às mochilas do Forestry, depois vai para o inventário, e o que não cabe cai no mundo. O jogo não avisa quando um item é pego, então isso acontece no primeiro tick do item no inventário. Uma mochila que receba a própria bola a guarda fechada; ela se desfaz quando for para o inventário, e nada se perde. Se a bola cai perto de um baú ou de uma bolsa que atrai, a lista entra no armazenamento pilha por pilha.

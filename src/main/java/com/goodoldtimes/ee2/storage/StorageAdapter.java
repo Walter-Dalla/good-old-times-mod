@@ -119,9 +119,36 @@ public final class StorageAdapter {
 		AABB search = new AABB(corner.add(Params.SEARCH_MIN, Params.SEARCH_MIN, Params.SEARCH_MIN),
 				corner.add(Params.SEARCH_MAX, Params.SEARCH_MAX, Params.SEARCH_MAX));
 		List<ItemEntity> items = level.getEntitiesOfClass(ItemEntity.class, search, ItemEntity::isAlive);
+		List<LootBallEntity> balls = level.getEntitiesOfClass(LootBallEntity.class, search, LootBallEntity::isAlive);
 		for (ItemEntity item : items) {
 			pull(item, corner, params);
 		}
+		for (LootBallEntity ball : balls) {
+			for (int i = 0; i < params.lootBallPulls(); i++) {
+				if (pull(ball, corner, params)) {
+					ball.markPulled();
+				}
+			}
+		}
+		// As in the original: the chest empties the loot balls before it takes the items, the bag after.
+		if (params == AttractRule.CHEST) {
+			emptyBalls(balls, corner, storage, params);
+			takeItems(items, corner, storage, params);
+		} else {
+			takeItems(items, corner, storage, params);
+			emptyBalls(balls, corner, storage, params);
+		}
+	}
+
+	private static void emptyBalls(List<LootBallEntity> balls, Vec3 corner, Container storage, Params params) {
+		for (LootBallEntity ball : balls) {
+			if (touches(ball, corner, params)) {
+				ball.empty(stack -> absorb(storage, stack));
+			}
+		}
+	}
+
+	private static void takeItems(List<ItemEntity> items, Vec3 corner, Container storage, Params params) {
 		for (ItemEntity item : items) {
 			if (!touches(item, corner, params)) {
 				continue;
@@ -135,19 +162,6 @@ public final class StorageAdapter {
 				} else if (stack.getCount() != item.getItem().getCount()) {
 					item.setItem(stack);
 				}
-			}
-		}
-		List<LootBallEntity> balls = level.getEntitiesOfClass(LootBallEntity.class, search, LootBallEntity::isAlive);
-		for (LootBallEntity ball : balls) {
-			for (int i = 0; i < params.lootBallPulls(); i++) {
-				if (pull(ball, corner, params)) {
-					ball.markPulled();
-				}
-			}
-		}
-		for (LootBallEntity ball : balls) {
-			if (touches(ball, corner, params)) {
-				ball.empty(stack -> absorb(storage, stack));
 			}
 		}
 	}
