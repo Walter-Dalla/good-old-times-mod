@@ -139,12 +139,12 @@ Receita na bancada: redstone no centro e lingotes de bronze em cima, embaixo, à
 **Tela** de 176 por 184. Compartimentos em x 152 (`ContainerHabitatLocator.java:17-19`): o mel em y 8, a abelha a ler em y 32 e a abelha lida em y 75; cada um aceita o mesmo que no analisador. No visor, centralizados numa largura de 138 a partir de x 8, o título em y 16 (branco) e o aviso de que a procura começa ao fechar, em y 76 (cinza). Entre eles, doze ícones de habitat, seis por linha, de 20 em 20 a partir de 18, 32 e de 18, 50 (`GuiHabitatLocator.java:43-53`). O ícone fica aceso se a abelha lida pode viver em algum dos seus biomas, e com um quinto do brilho se não pode. O nome aparece sob o mouse.
 
 - Com a abelha a ler no lugar, mel e o compartimento de abelha lida vazio, gasta **um mel por abelha, sempre**, analisada ou não, e a abelha passa para baixo.
-- A **procura** é feita ao fechar a tela, se alguma abelha foi lida, e vale a última. Parte da coluna do jogador e anda até 100 passos de 10 blocos; em cada passo olha oito direções, na ordem leste, sudeste, nordeste, oeste, sudoeste, noroeste, sul e norte (`ItemHabitatLocator.java:54-94`). O primeiro lugar em que a abelha pode viver é o alvo. Oceanos e praias nunca são (`38-42`).
+- A **procura** do original é feita ao fechar a tela, se alguma abelha foi lida, e vale a última. Aqui ela também é feita quando o mel é gasto (§ Diferenças). Parte da coluna do jogador e anda até 100 passos de 10 blocos; em cada passo olha oito direções, na ordem leste, sudeste, nordeste, oeste, sudoeste, noroeste, sul e norte (`ItemHabitatLocator.java:54-94`). O primeiro lugar em que a abelha pode viver é o alvo. Oceanos e praias nunca são (`38-42`).
 - Até o passo 24 (240 blocos) qualquer lugar serve. Do 25 em diante, só os de chunks carregados (`96-107`).
 - Sem lugar, o localizador fica **sem alvo**. Fechado sem ler uma abelha, ele mantém o que tinha.
 - O **ponteiro** do ícone aponta para o alvo e gira ao acaso quando não há alvo. O mel fica na ferramenta e as abelhas caem no chão, como no analisador.
 
-O bioma é lido no alto do mundo, onde não há bioma de caverna. O de um chunk que não está carregado vem do ruído do gerador (`LevelReader.getBiome`), então a procura não carrega nem gera nada; são no máximo 800 lugares por uso.
+O bioma é lido no alto do mundo, onde não há bioma de caverna. O de um chunk que não está carregado vem do ruído do gerador (`LevelReader.getBiome`), então a procura não carrega nem gera nada; são no máximo 800 lugares por procura.
 
 | Ícone | Biomas de hoje |
 |---|---|
@@ -175,6 +175,7 @@ As outras cavernas (espeleotemas, exuberantes, de enxofre e o escuro profundo) e
 - **Analisador, nomes curtos:** cada coluna tem 53 pixels. Um nome que não cabe aparece encurtado (chaves `gui.good-old-times.beealyzer.short.*`); o nome inteiro está na descrição da abelha.
 - **Analisador, ordem das mutações:** no original era a de uma tabela de dispersão, sem ordem certa. Aqui vêm as da espécie ativa e depois as da inativa, na ordem da tabela.
 - **Localizador, alvo:** o original tinha um só ponteiro por jogo aberto, igual em todos os localizadores e esquecido ao sair. Aqui o alvo é de cada item, com a dimensão, e é salvo. Em outra dimensão o ponteiro gira.
+- **Localizador, hora da procura:** o jogo salva o jogador que se desconecta antes de fechar a tela dele. Só com a procura do fechamento, ele perderia o mel e o alvo. Por isso o alvo já é gravado quando a abelha é lida, com a tela aberta, e procurado de novo ao fechar (decisão do orquestrador, 2026-12-23, QA-analyzer-04).
 - **Localizador, chunks:** o original carregava os chunks dos primeiros 25 passos. Aqui a resposta é a mesma sem carregar nada.
 - **Localizador, ícones:** os biomas que não existiam em 1.2.5 foram postos por nós no ícone mais parecido (tabela acima). Um bioma de datapack não acende ícone, mas é encontrado se tiver temperatura e umidade.
 - **Localizador, ponteiro:** o original o desenhava a cada tique; aqui são 32 desenhos feitos do mesmo jeito (`tools/textures/forestry.py`), escolhidos pela bússola do jogo, que balança como a de antes.

@@ -44,10 +44,12 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.commands.FillBiomeCommand;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.players.PlayerList;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -62,6 +64,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemContainerContents;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -688,17 +691,22 @@ public class ForestryApiaryGameTests {
 		return HabitatLocatorMenu.server(1, player.getInventory(), InteractionHand.MAIN_HAND);
 	}
 
-	/** A player in the test's place with a new locator, under a sky of plains: the locator reads the biome of the top of the world. */
+	/** A player with a new locator under a sky of plains. */
 	private static Player locatorUser(GameTestHelper helper) {
 		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		useLocator(helper, player, Biomes.PLAINS);
+		return player;
+	}
+
+	/** Puts the player in the test's place with a new locator, under a sky of this biome: the locator reads that of the top of the world. */
+	private static void useLocator(GameTestHelper helper, Player player, ResourceKey<Biome> sky) {
 		player.snapTo(helper.absoluteVec(new Vec3(4.5, 2, 4.5)));
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(ForestryApiary.HABITAT_LOCATOR));
 		ServerLevel level = helper.getLevel();
 		BlockPos top = player.blockPosition().atY(level.getMaxY());
 		FillBiomeCommand.fill(level, top.offset(-4, -8, -4), top.offset(4, 0, 4),
-				level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(Biomes.PLAINS));
-		ForestryBeeKit.check(helper, level.getBiome(top).is(Biomes.PLAINS), "the sky is not plains");
-		return player;
+				level.registryAccess().lookupOrThrow(Registries.BIOME).getOrThrow(sky));
+		ForestryBeeKit.check(helper, level.getBiome(top).is(sky), "the sky is not " + sky.identifier());
 	}
 
 	/** Puts one honeydew and a bee with these genes in, and closes the screen. */
@@ -730,7 +738,8 @@ public class ForestryApiaryGameTests {
 			ForestryBeeKit.check(helper, client.lit(icon) == Set.of(0, 1, 3, 6, 7, 9).contains(icon), "icon " + icon);
 		}
 		ItemStack locator = player.getMainHandItem();
-		ForestryBeeKit.check(helper, !locator.has(ForestryApiary.HABITAT_TARGET), "searched before closing");
+		// closing searches again
+		locator.remove(ForestryApiary.HABITAT_TARGET);
 		menu.removed(player);
 		GlobalPos here = GlobalPos.of(helper.getLevel().dimension(), player.blockPosition());
 		ForestryBeeKit.check(helper, here.equals(locator.get(ForestryApiary.HABITAT_TARGET)), "target " + locator.get(ForestryApiary.HABITAT_TARGET));
@@ -770,6 +779,30 @@ public class ForestryApiaryGameTests {
 		}
 		menu.removed(player);
 		ForestryBeeKit.check(helper, before.equals(player.getMainHandItem().get(ForestryApiary.HABITAT_TARGET)), "the target changed");
+		helper.succeed();
+	}
+
+	/** A disconnection saves the player before it closes his screen: what is saved has both the honey spent and the target found for it. */
+	@GameTest
+	public void habitatLocatorSavesItsTargetOnDisconnection(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		player.setGameMode(GameType.SURVIVAL);
+		useLocator(helper, player, Biomes.PLAINS);
+		HabitatLocatorMenu menu = habitatLocator(player);
+		player.containerMenu = menu;
+		menu.getSlot(HabitatLocatorMenu.HONEY).set(new ItemStack(ForestryBeeProducts.HONEY_DROP, 2));
+		menu.getSlot(HabitatLocatorMenu.SPECIMEN).set(ForestryBeeKit.bee(ForestryBees.DRONE, Genome.template("forest")));
+		menu.broadcastChanges();
+		GlobalPos here = GlobalPos.of(helper.getLevel().dimension(), player.blockPosition());
+		PlayerList players = helper.getLevel().getServer().getPlayerList();
+		player.disconnect();
+		players.remove(player);
+		helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.getBounds().inflate(4)).forEach(ItemEntity::discard);
+		ItemStack saved = players.loadPlayerData(player.nameAndId()).orElseThrow().getListOrEmpty("Inventory").stream()
+				.map(stack -> ItemStack.CODEC.parse(helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE), stack).getOrThrow())
+				.filter(stack -> stack.is(ForestryApiary.HABITAT_LOCATOR)).findFirst().orElseThrow();
+		ForestryBeeKit.check(helper, saved.getOrDefault(DataComponents.CONTAINER, ItemContainerContents.EMPTY).copyOne().getCount() == 1, "honey not spent");
+		ForestryBeeKit.check(helper, here.equals(saved.get(ForestryApiary.HABITAT_TARGET)), "saved target " + saved.get(ForestryApiary.HABITAT_TARGET));
 		helper.succeed();
 	}
 

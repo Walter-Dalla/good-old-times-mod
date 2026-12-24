@@ -22,8 +22,9 @@ import net.minecraft.world.level.biome.Biome;
 
 /**
  * The habitat locator's screen. A bee put in {@link #SPECIMEN} costs one honey, analyzed or not, moves to
- * {@link #READ} and lights the habitats she can live in. When the screen closes, the locator searches for the nearest
- * of them and keeps it as its target.
+ * {@link #READ} and lights the habitats she can live in. The locator keeps the nearest of them as its target: it
+ * searches when the honey is spent, since a disconnection saves the player before it closes the screen, and again when
+ * the screen closes, from where the player is then.
  */
 public final class HabitatLocatorMenu extends HoneyToolMenu {
 	private static final int SLOTS_X = 152;
@@ -65,6 +66,7 @@ public final class HabitatLocatorMenu extends HoneyToolMenu {
 		moveSpecimen();
 		genome = bee.genome();
 		lit.set(habitats(player.level(), genome));
+		search();
 	}
 
 	/** Whether the icon is lit: the bee read can live in one of its biomes. */
@@ -88,16 +90,20 @@ public final class HabitatLocatorMenu extends HoneyToolMenu {
 				ForestryBees.levelOf(ForestryBees.HUMIDITY, biome));
 	}
 
-	/** With no bee read, the locator keeps the target it had. */
+	/** Searches again from where the player closes the screen. With no bee read, the locator keeps the target it had. */
 	@Override
 	public void removed(Player player) {
 		super.removed(player);
-		ItemStack tool = tool();
-		if (tool == null || genome == null) {
-			return;
-		}
-		tool.set(ForestryApiary.HABITAT_TARGET, find(player.level(), player.blockPosition(), genome));
+		search();
 		genome = null;
+	}
+
+	/** Sets the target for the last bee read; nothing without one. */
+	private void search() {
+		ItemStack tool = tool();
+		if (tool != null && genome != null) {
+			tool.set(ForestryApiary.HABITAT_TARGET, find(player.level(), player.blockPosition(), genome));
+		}
 	}
 
 	/**
