@@ -27,6 +27,18 @@ public class Ee2GameTests {
 		helper.succeed();
 	}
 
+	@GameTest
+	public void matterBlocksKeepTheOriginalStrength(GameTestHelper helper) {
+		assertStrength(helper, Ee2Materials.DARK_MATTER_BLOCK, 1000000.0F);
+		assertStrength(helper, Ee2Materials.RED_MATTER_BLOCK, 2000000.0F);
+		helper.succeed();
+	}
+
+	private static void assertStrength(GameTestHelper helper, Block block, float strength) {
+		helper.assertValueEqual(block.defaultDestroyTime(), strength, "hardness of " + block);
+		helper.assertValueEqual(block.getExplosionResistance(), strength, "explosion resistance of " + block);
+	}
+
 	/** Whether a piston pushing east would move {@code block}. */
 	private static boolean pushable(GameTestHelper helper, Block block) {
 		helper.setBlock(PUSHED, block);
