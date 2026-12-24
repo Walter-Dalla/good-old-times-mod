@@ -87,6 +87,27 @@ Termos do projeto e o nome que cada um tem no código. A coluna "Código" usa os
 | carpinteira | `carpenter` (`CarpenterRule`) | Receita em grade com líquido. "carpinteiro" |
 | umidificador | `moistener` (`MoistenerRule`) | Apodrece o trigo no escuro; não gasta MJ |
 | centrífuga do Forestry | `forestry_centrifuge` (`CentrifugeRule`) | Separa por chance; não é o extrator centrífugo do Advanced Machines |
+| abelha | `BeeData`, `BeeItem` (`bee_queen`, `bee_princess`, `bee_drone`) | Rainha, princesa ou zangão; genoma, par, saúde e se foi analisada ficam no componente `good-old-times:bee` |
+| genoma, gene, alelo | `Genome`, `Genome.Gene`, `BeeTables.Allele` | Cada gene tem dois alelos; o ativo é o que age, o outro é o inativo. "cromossomo" |
+| espécie | `BeeTables.Species` | O primeiro gene; dá a cor, o clima e os produtos |
+| mutação | `BeeTables.Mutation`, `BreedingRule` | Cruzamento de duas espécies que dá uma terceira |
+| clima da abelha, tolerância | `ClimateRule` | Temperatura e umidade do bioma pelas etiquetas `bee_temperature/*` e `bee_humidity/*`; a tolerância alarga a faixa |
+| trabalho da abelha, júbilo | `BeeRule` | Júbilo: o clima do bioma é exatamente o da espécie, e saem os produtos especiais |
+| efeito de abelha | `EffectRule`, `BeeEffects` | O que a rainha faz em volta do apiário |
+| flor de abelha | `FlowerRule`, `BeeFlowers` | As flores que a rainha exige e as que ela planta |
+| colmeia | `HiveBlock` (`beehive_*`), `HiveFeature` | A do mundo; quem dá casa à rainha é o apiário |
+| apiário | `apiary` (`ApiaryRule`, `ApiaryBlockEntity`) | A máquina das abelhas |
+| coletor de abelhas | `scoop` | A ferramenta que colhe a colmeia. "rede" |
+| registro de abelhas | `BeeTracker` | Contagens, espécies e mutações achadas, um por mundo |
+| favo, gota, própolis, pólen | `ForestryBeeProducts` | Produtos das abelhas |
+| analisador de abelhas | `beealyzer` (`BeealyzerMenu`) | Mostra o genoma por uma gota de mel |
+| localizador de habitat | `habitat_locator` (`HabitatRule`) | Agulha para o bioma em que a abelha trabalha |
+| apicultor | `ForestryApiarist` (`apiarist_chest`, `apiarist_armor`) | Baú, bolsa e armadura; a armadura protege dos efeitos |
+| mochila, mochila tecida | `BackpackItem`, `BackpackRule` (`*_backpack`, `woven_*_backpack`) | A tecida tem mais espaços. A do apicultor é a bolsa do apicultor, `apiarist_bag` |
+| modo da mochila | `BackpackRule.Mode`, `ResupplyRule` | Comum, trancada, receber e reabastecer |
+| caixa | `crate`, `crated_*` (`CrateItem`, `ForestryCrates`) | Nove de um item em um. Não é o baú, nem a caixa de papelão (`carton`) |
+| infusor, antídoto | `infuser` (`InfuserRule`), `good-old-times:antidote` | Mistura o hidromel curativo; o antídoto é a força da cura |
+| kit de ferramenta | `KitItem` (`pickaxe_kit`, `shovel_kit`) | Vira a ferramenta de bronze ao usar |
 
 ## Logistics Pipes
 
