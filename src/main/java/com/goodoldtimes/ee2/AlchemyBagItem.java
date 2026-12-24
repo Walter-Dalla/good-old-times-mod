@@ -106,7 +106,7 @@ public class AlchemyBagItem extends Item implements Ee2KeyItem {
 		return player.getInventory().contains(stack -> isOf(stack, colour));
 	}
 
-	private static boolean isOf(ItemStack stack, DyeColor colour) {
+	static boolean isOf(ItemStack stack, DyeColor colour) {
 		return stack.getItem() instanceof AlchemyBagItem bag && bag.colour == colour;
 	}
 }

@@ -126,6 +126,7 @@ São 16 bolsas, uma por cor de corante (`AlchemyBagItem`, tabela `tools/tables/e
 - **Receita:** três pós de covalência alta; lã da cor, baú alquímico, lã da cor; três lãs da cor.
 - **Trocar de cor:** qualquer bolsa e um corante dão a bolsa da cor do corante. O conteúdo não vai junto: o da cor antiga continua guardado com ela, e a bolsa nova mostra o que o jogador já tinha na cor nova. O nome dado à bolsa se perde, como no original.
 - Não empilha.
+- **Correção: a bolsa recusa bolsas da própria cor.** O original aceitava, e como a tela nunca fechava o jogador a tirava de volta. Aqui a tela fecha sem uma bolsa da cor, e a última guardada em si mesma só se recuperaria com outra. Por isso nem clique, nem shift-clique, nem troca com a barra rápida ou com a outra mão, nem a atração a põem lá dentro: ela fica onde estava. Bolsas de outras cores entram normalmente. Uma que já esteja lá dentro pode ser tirada.
 
 ### Efeitos da bolsa
 

@@ -37,6 +37,7 @@ import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
@@ -498,6 +499,56 @@ public class Ee2BagGameTests {
 		content.setItem(5, ItemStack.EMPTY);
 		tick(player, 1);
 		check(helper, content.getItem(5).getCount() == 4 && !item.isAlive(), "slot 5 holds " + content.getItem(5));
+		helper.succeed();
+	}
+
+	/** In the original the bag went in; here, with the last one inside, the menu would close and only a new bag would open it. */
+	@GameTest
+	public void aBagRefusesBagsOfItsOwnColour(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		Inventory inventory = player.getInventory();
+		give(player, 0, DyeColor.RED);
+		give(player, 1, DyeColor.BLUE);
+		inventory.setItem(Inventory.SLOT_OFFHAND, new ItemStack(Ee2Bag.RED_ALCHEMY_BAG));
+		Container content = content(player, DyeColor.RED);
+		Ee2Power.handle(player, 0);
+		AbstractContainerMenu menu = player.containerMenu;
+		int hotbar = AlchemicalStorageGeometry.SLOTS + 27;
+		menu.clicked(hotbar, 0, ContainerInput.QUICK_MOVE, player);
+		menu.clicked(3, 0, ContainerInput.SWAP, player);
+		menu.clicked(3, Inventory.SLOT_OFFHAND, ContainerInput.SWAP, player);
+		check(helper, content.isEmpty() && inventory.getItem(0).is(Ee2Bag.RED_ALCHEMY_BAG) && inventory.getItem(Inventory.SLOT_OFFHAND).is(Ee2Bag.RED_ALCHEMY_BAG),
+				"by shift-click or swap a red bag left its place: " + content.countItem(Ee2Bag.RED_ALCHEMY_BAG) + " inside");
+		menu.clicked(hotbar, 0, ContainerInput.PICKUP, player);
+		menu.clicked(3, 0, ContainerInput.PICKUP, player);
+		check(helper, content.isEmpty() && menu.getCarried().is(Ee2Bag.RED_ALCHEMY_BAG), "a red bag went in from the cursor");
+		menu.clicked(hotbar, 0, ContainerInput.PICKUP, player);
+		menu.clicked(hotbar + 1, 0, ContainerInput.QUICK_MOVE, player);
+		check(helper, content.getItem(0).is(Ee2Bag.BLUE_ALCHEMY_BAG), "a blue bag was refused");
+
+		// one that is inside already, saved before the rule, comes out
+		content.setItem(4, new ItemStack(Ee2Bag.RED_ALCHEMY_BAG));
+		menu.clicked(4, 0, ContainerInput.QUICK_MOVE, player);
+		check(helper, content.getItem(4).isEmpty() && inventory.countItem(Ee2Bag.RED_ALCHEMY_BAG) == 3, "the red bag does not come out");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void anAttractingBagLeavesBagsOfItsOwnColour(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		give(player, 0, DyeColor.RED);
+		Container content = content(player, DyeColor.RED);
+		content.setItem(0, new ItemStack(Ee2Passive.BLACK_HOLE_BAND));
+		Vec3 head = new Vec3(3.5, 3.4, 3.5);
+		ItemEntity red = drop(helper, new ItemStack(Ee2Bag.RED_ALCHEMY_BAG), head);
+		ItemEntity blue = drop(helper, new ItemStack(Ee2Bag.BLUE_ALCHEMY_BAG), head);
+		LootBallEntity ball = ball(helper, head, new ItemStack(Ee2Bag.RED_ALCHEMY_BAG), new ItemStack(Items.EMERALD, 3));
+		tick(player, 1);
+		check(helper, content.countItem(Ee2Bag.RED_ALCHEMY_BAG) == 0 && red.isAlive() && red.getItem().getCount() == 1, "a red bag was taken in");
+		check(helper, content.countItem(Ee2Bag.BLUE_ALCHEMY_BAG) == 1 && !blue.isAlive() && content.countItem(Items.EMERALD) == 3, "the blue bag or the emeralds were not");
+		checkHolds(helper, ball.items(), new ItemStack(Ee2Bag.RED_ALCHEMY_BAG));
+		ball.playerTouch(player);
+		check(helper, player.getInventory().countItem(Ee2Bag.RED_ALCHEMY_BAG) == 2 && !ball.isAlive(), "the player cannot take the red bag of the ball");
 		helper.succeed();
 	}
 

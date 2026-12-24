@@ -69,7 +69,7 @@ public final class AlchemyBagState extends SavedData {
 
 	/** The same content as {@link #container}, with what its items do. */
 	Bag bag(UUID player, DyeColor colour) {
-		return players.computeIfAbsent(player, uuid -> new EnumMap<>(DyeColor.class)).computeIfAbsent(colour, key -> new Bag());
+		return players.computeIfAbsent(player, uuid -> new EnumMap<>(DyeColor.class)).computeIfAbsent(colour, Bag::new);
 	}
 
 	private static AlchemyBagState decode(List<SavedBag> saved) {
@@ -103,11 +103,13 @@ public final class AlchemyBagState extends SavedData {
 
 	/** One content. The effects and the repair counter are not saved: they start over when the store loads. */
 	final class Bag implements Container {
+		private final DyeColor colour;
 		private final RepairRule repair = new RepairRule();
 		private final NonNullList<ItemStack> items = NonNullList.withSize(AlchemicalStorageGeometry.SLOTS, ItemStack.EMPTY);
 		private @Nullable StorageEffects effects;
 
-		private Bag() {
+		private Bag(DyeColor colour) {
+			this.colour = colour;
 		}
 
 		StorageEffects effects() {
@@ -168,6 +170,12 @@ public final class AlchemyBagState extends SavedData {
 		public void setChanged() {
 			setDirty();
 			effects = StorageAdapter.effects(this, items.size());
+		}
+
+		/** Not a bag of its own colour: the player's last one would close the content behind it. */
+		@Override
+		public boolean canPlaceItem(int slot, ItemStack stack) {
+			return !AlchemyBagItem.isOf(stack, colour);
 		}
 
 		/** Who may use it is the bag item's to say. */

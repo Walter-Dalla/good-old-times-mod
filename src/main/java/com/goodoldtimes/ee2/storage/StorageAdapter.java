@@ -167,7 +167,8 @@ public final class StorageAdapter {
 
 	/**
 	 * Puts a stack in the first slot that takes it whole ({@link AttractRule#fit}). A stack is split only when it is
-	 * larger than a slot can ever hold: then what is over stays in {@code stack}.
+	 * larger than a slot can ever hold: then what is over stays in {@code stack}. What the storage refuses
+	 * ({@link Container#canPlaceItem}) stays out.
 	 *
 	 * @param stack the caller's; emptied when it goes in, untouched when no slot takes it
 	 * @return whether nothing is left of it
@@ -178,7 +179,7 @@ public final class StorageAdapter {
 			int most = storage.getMaxStackSize(stack);
 			int slot = AttractRule.fit(slots(storage, visible, held -> full(storage, visible, held)),
 					new Piece(mergeKey(storage, visible, stack), Math.min(stack.getCount(), most), most), visible);
-			if (slot < 0) {
+			if (slot < 0 || !storage.canPlaceItem(slot, stack)) {
 				return false;
 			}
 			place(storage, slot, stack.split(most));
