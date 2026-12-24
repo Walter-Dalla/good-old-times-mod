@@ -13,13 +13,13 @@
   "good-old-times:silver_chest_from_copper_chest": "Iron Chests (IronChestType.java:14, prices in mod_IronChest.java:90): same recipe and prices, from the copper chest",
   "good-old-times:torch_from_sticky_resin": "IndustrialCraft 2 (mod_IC2.java:1122): same recipe, a resin and a stick for four torches",
   "minecraft:cobblestone_slab": "1.2.5 (CraftingManager.java:45): three blocks made six slabs of the same value as a block",
-  "minecraft:cobblestone_slab_from_cobblestone_stonecutting": "1.2.5 (CraftingManager.java:45): three blocks made six slabs of the same value as a block; the stonecutter keeps the two for one",
-  "minecraft:cobblestone_slab_from_stone_stonecutting": "1.2.5 (CraftingManager.java:45): three blocks made six slabs of the same value as a block; the stonecutter keeps the two for one",
+  "minecraft:cobblestone_slab_from_cobblestone_stonecutting": "26.4 stonecutter, same ratio as the 1.2.5 recipe of CraftingManager.java:45 (the stonecutter did not exist)",
+  "minecraft:cobblestone_slab_from_stone_stonecutting": "26.4 stonecutter, same ratio as the 1.2.5 recipe of CraftingManager.java:45 (the stonecutter did not exist)",
   "minecraft:gold_ingot_from_nuggets": "1.2.5 (MineralRecipes.java:23): the nugget is the ingot divided by nine, rounded down",
   "minecraft:ladder": "1.2.5 (CraftingManager.java:51): seven sticks made three ladders, priced by hand in EEMaps.java:528",
   "minecraft:smooth_stone_slab": "1.2.5 (CraftingManager.java:46): three blocks made six slabs of the same value as a block",
-  "minecraft:smooth_stone_slab_from_smooth_stone_stonecutting": "1.2.5 (CraftingManager.java:46): three blocks made six slabs of the same value as a block; the stonecutter keeps the two for one",
+  "minecraft:smooth_stone_slab_from_smooth_stone_stonecutting": "26.4 stonecutter, same ratio as the 1.2.5 recipe of CraftingManager.java:46 (the stonecutter did not exist)",
   "minecraft:stone_brick_slab": "1.2.5 (CraftingManager.java:50): three blocks made six slabs of the same value as a block",
-  "minecraft:stone_brick_slab_from_stone_bricks_stonecutting": "1.2.5 (CraftingManager.java:50): three blocks made six slabs of the same value as a block; the stonecutter keeps the two for one",
-  "minecraft:stone_brick_slab_from_stone_stonecutting": "1.2.5 (CraftingManager.java:50): three blocks made six slabs of the same value as a block; the stonecutter keeps the two for one"
+  "minecraft:stone_brick_slab_from_stone_bricks_stonecutting": "26.4 stonecutter, same ratio as the 1.2.5 recipe of CraftingManager.java:50 (the stonecutter did not exist)",
+  "minecraft:stone_brick_slab_from_stone_stonecutting": "26.4 stonecutter, same ratio as the 1.2.5 recipe of CraftingManager.java:50 (the stonecutter did not exist)"
 }
