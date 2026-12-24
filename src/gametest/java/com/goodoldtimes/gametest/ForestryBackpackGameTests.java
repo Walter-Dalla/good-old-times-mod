@@ -633,6 +633,21 @@ public class ForestryBackpackGameTests {
 		((ChestBlockEntity) chest).applyComponentsFromItemStack(locked);
 	}
 
+	/** The player was saved before the screen closes: a drop here would double what the save holds. */
+	@GameTest
+	public void leavingTheServerDropsNothing(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemStack backpack = hold(player, backpack(Mode.NORMAL, new ItemStack(Items.DIRT, 9), new ItemStack(Items.COAL, 4)));
+		open(helper, player);
+		// what the server does when a connection ends
+		player.disconnect();
+		helper.getLevel().getServer().getPlayerList().remove(player);
+		check(helper, player.containerMenu == player.inventoryMenu, "the screen did not close");
+		equal(helper, 9, count(backpack, Items.DIRT), "dirt in the backpack");
+		equal(helper, 0, helper.getEntities(EntityTypes.ITEM).size(), "items on the ground");
+		helper.succeed();
+	}
+
 	/** A miner's backpack that has already waited to refill. */
 	private static ItemStack ready(ItemStack... contents) {
 		ItemStack backpack = backpack(Mode.RESUPPLY, contents);
