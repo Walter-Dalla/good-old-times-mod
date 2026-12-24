@@ -22,8 +22,10 @@ To add a sprite, one of (a path given twice is an error):
 - the field "sprite" or "sprites" of a row of a generator table, tools/tables/*.json
   (format: the header of tools/gen-simple.py);
 - a row in a file of tools/tables/sprites/*.json, for a texture with no such table:
-  {"<path under the textures folder>": {"from": <source>, "tile": n}}, or
-  {"from": <source>, "whole": true}; <source> is the name of a constant below, as
+  {"<path under the textures folder>": {"from": <source>, "tile": n}},
+  {"from": <source>, "whole": true}, or {"from": <source>, "tiles": [a, b, ...]} = the
+  tiles stacked top to bottom in one PNG, the frames of an animated texture (its
+  .png.mcmeta is written by hand); <source> is the name of a constant below, as
   "IC2_ITEMS", or ["<archive>", "<entry inside it>"];
 - a row in SPRITES: path -> (archive, entry inside it, WHOLE or a tile index).
 """
@@ -741,6 +743,39 @@ def _source(where, source):
     return value
 
 
+def _strips(generator, where, table):
+    """The checked "tiles" rows of a plain map: each tile is checked as the "tile" row it would be alone."""
+    out = []
+    for path, sprite in table.items():
+        tiles = sprite["tiles"]
+        if not isinstance(tiles, list) or len(tiles) < 2:
+            raise ValueError(f"{path}: tiles must be a list of two tiles or more")
+        rest = {field: value for field, value in sprite.items() if field != "tiles"}
+        for tile in tiles:
+            generator.sprites_of(where, {"sprites": {path: {**rest, "tile": tile}}})
+        out.append((path, sprite))
+    return out
+
+
+def _plain_map(generator, where, table):
+    """The checked sprites of a file of sprites/: [(path under the textures folder, sprite)]."""
+    if table == {}:
+        return []
+    if not isinstance(table, dict):
+        return generator.sprites_of(where, {"sprites": table})
+    strips = {path: sprite for path, sprite in table.items() if isinstance(sprite, dict) and "tiles" in sprite}
+    others = {path: sprite for path, sprite in table.items() if path not in strips}
+    found = list(generator.sprites_of(where, {"sprites": others})) if others else []
+    return found + _strips(generator, where, strips)
+
+
+def _spec(sprite):
+    """What Sources.sprite cuts for a sprite: WHOLE, a tile index, or a tuple of indexes for a strip."""
+    if "whole" in sprite:
+        return WHOLE
+    return tuple(sprite["tiles"]) if "tiles" in sprite else sprite["tile"]
+
+
 def add_tables(sprites, folder=TABLES_DIR):
     """Adds to `sprites` the rows of <folder>/*.json (generator tables) and <folder>/sprites/*.json (plain maps).
 
@@ -753,7 +788,7 @@ def add_tables(sprites, folder=TABLES_DIR):
         try:
             table = json.loads(file.read_text(encoding="utf-8"), object_pairs_hook=_unique)
             if file.parent.name == "sprites":
-                found = generator.sprites_of(name, {"sprites": table}) if table != {} else []
+                found = _plain_map(generator, name, table)
             elif isinstance(table, dict) and "rows" in table:
                 rows = generator.expand(table)[0]["rows"]
                 found = [one for row in rows for one in generator.sprites_of(f"row {row['id']}", row)]
@@ -765,7 +800,7 @@ def add_tables(sprites, folder=TABLES_DIR):
             if path in owner:
                 raise ValueError(f"{path} is given twice: in {owner[path]} and in {name}")
             owner[path] = name
-            sprites[path] = (*_source(f"{name}: {path}", sprite["from"]), WHOLE if "whole" in sprite else sprite["tile"])
+            sprites[path] = (*_source(f"{name}: {path}", sprite["from"]), _spec(sprite))
 
 
 # ---------------------------------------------------------------- PNG reading
@@ -891,6 +926,7 @@ class Sources:
         return self.entries[key]
 
     def tile(self, archive, entry, index):
+        """The rows of pixels of one tile."""
         key = (archive, entry)
         if key not in self.atlases:
             self.atlases[key] = decode(self.entry(archive, entry), f"{archive}!{entry}")
@@ -900,12 +936,15 @@ class Sources:
             raise ValueError(f"{entry}: tile {index} outside a 16 x 16 grid of {width} x {height}")
         x0 = (index % 16) * size
         y0 = (index // 16) * size
-        return encode([row[x0:x0 + size] for row in rows[y0:y0 + size]])
+        return [row[x0:x0 + size] for row in rows[y0:y0 + size]]
 
     def sprite(self, archive, entry, spec):
         if spec == CHEST_SKIN:
             return encode(_chest_skin(decode(self.entry(archive, entry), f"{archive}!{entry}")[2]))
-        return self.entry(archive, entry) if spec == WHOLE else self.tile(archive, entry, spec)
+        if spec == WHOLE:
+            return self.entry(archive, entry)
+        tiles = spec if isinstance(spec, tuple) else (spec,)
+        return encode([row for tile in tiles for row in self.tile(archive, entry, tile)])
 
 
 def main(argv):

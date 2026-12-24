@@ -22,6 +22,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.core.Registry;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.Vec3;
@@ -55,6 +56,8 @@ public final class Ic2ItemsClient {
 		ClientTickEvents.END_CLIENT_TICK.register(Ic2ItemsClient::sendKeys);
 		ClientTickEvents.END_CLIENT_TICK.register(Ic2ItemsClient::moveWearer);
 		Ic2LoopSounds.register();
+		Registry.register(BuiltInClientRegistries.RANGE_SELECT_ITEM_MODEL_PROPERTY_TYPE, GoodOldTimes.id("battery_charge"),
+				BatteryChargeProperty.MAP_CODEC);
 		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Ic2Laser.BEAM, MiningLaserRenderer::new);
 	}
 

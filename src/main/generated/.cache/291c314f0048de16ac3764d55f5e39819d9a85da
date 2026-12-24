@@ -1,9 +1,21 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/IC2 electric item models
-94897e2b53e3d55b8c051606bc5c536f4ff8f9fd assets/good-old-times/items/energy_crystal.json
-6eae4191f2a17383edf475f3c5483849b4ecdc56 assets/good-old-times/items/lapotron_crystal.json
-ab4497ed9bfa85493ffa08c6092f473f8f261ea9 assets/good-old-times/items/re_battery.json
+4531f0d90a42236b8ef7e0b5bc9353fa18ac27bd assets/good-old-times/items/energy_crystal.json
+60b1c44a3fdde36d78a83446f177c5720dbf9390 assets/good-old-times/items/lapotron_crystal.json
+7d9e50c280083ea27b5ccf594bedf5510ad20f29 assets/good-old-times/items/re_battery.json
 3cc0739af04126d5835e8c5e946cef1f52ad9ccb assets/good-old-times/items/single_use_battery.json
 9c9b9c2d4f5ff1f0a53b450331b3f9943067a3bb assets/good-old-times/models/item/energy_crystal.json
+8ef067010c8a89948b612b01b4a6d543009f215e assets/good-old-times/models/item/energy_crystal_1.json
+c41c0cbbe0ea2a833b33fed90b4fad45fff32a81 assets/good-old-times/models/item/energy_crystal_2.json
+0493c7930338ac744f29a1b62d0a51b00cd7313d assets/good-old-times/models/item/energy_crystal_3.json
+f8eaad40a13aa1741b0de21ddfeaf0ca9d0d1cfe assets/good-old-times/models/item/energy_crystal_4.json
 34a401d039040561908d251358481d68c90927fc assets/good-old-times/models/item/lapotron_crystal.json
+009f6fdfdb9d9aa5fde1af6754223093edb53549 assets/good-old-times/models/item/lapotron_crystal_1.json
+b426c7e655d5210c4ab56a9eb01a87345aad3946 assets/good-old-times/models/item/lapotron_crystal_2.json
+d822c31cd07e54f3a90d8a3ea0c371cede8ec54c assets/good-old-times/models/item/lapotron_crystal_3.json
+72b8179badca63c5f2718812c73722aec175e854 assets/good-old-times/models/item/lapotron_crystal_4.json
 67a4e807914bb9928367a86d2797dce4a81856a5 assets/good-old-times/models/item/re_battery.json
+1c6b544d42b12158c590b7fe24b2d1e1373a3a82 assets/good-old-times/models/item/re_battery_1.json
+eccbfabd11015dab7bb659fc610dec808f898125 assets/good-old-times/models/item/re_battery_2.json
+e1f49cb0aa7c632f8d338fa02cdf00a41fe88e24 assets/good-old-times/models/item/re_battery_3.json
+969b545a6f56a03b4fdf4dc41e40f84732101053 assets/good-old-times/models/item/re_battery_4.json
 d14df4446e64ccdaab717bd55bcbf04e4d2c9bd0 assets/good-old-times/models/item/single_use_battery.json
