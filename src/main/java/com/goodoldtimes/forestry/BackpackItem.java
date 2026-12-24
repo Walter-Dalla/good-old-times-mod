@@ -2,16 +2,38 @@ package com.goodoldtimes.forestry;
 
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
+
+import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.forestry.storage.BackpackRule;
 import com.goodoldtimes.forestry.storage.BackpackRule.Mode;
+import com.goodoldtimes.forestry.storage.BackpackRule.Pack;
 
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.tags.TagKey;
+import net.minecraft.world.CompoundContainer;
+import net.minecraft.world.Container;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
+import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.ChestBlock;
+import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.ChestType;
 
 /**
  * A backpack of Forestry, or the apiarist's bag: stores the items of its {@link Kind} in its own stack
@@ -23,6 +45,8 @@ public final class BackpackItem extends Item {
 	/** Slots of a woven backpack. */
 	public static final int TIER_2_SLOTS = 45;
 	public static final int APIARIST_SLOTS = 125;
+
+	private static final String LANG = "backpack.good-old-times.";
 
 	/** What a backpack is for, in the order they collect and resupply. */
 	public enum Kind {
@@ -84,5 +108,93 @@ public final class BackpackItem extends Item {
 	/** The stack's mode; {@link Mode#NORMAL} when it has none. */
 	public static Mode mode(ItemStack stack) {
 		return stack.getOrDefault(ForestryBackpacks.MODE, Mode.NORMAL);
+	}
+
+	/** Sneaking, on a chest it {@link #chest serves}: trades with it. On anything else the click goes on to {@link #use}. */
+	@Override
+	public InteractionResult useOn(UseOnContext context) {
+		Player player = context.getPlayer();
+		if (player == null || !player.isSecondaryUseActive()) {
+			return InteractionResult.PASS;
+		}
+		Level level = context.getLevel();
+		BlockPos pos = context.getClickedPos();
+		Container chest = chest(level, pos);
+		if (chest == null) {
+			return InteractionResult.PASS;
+		}
+		if (!level.isClientSide()) {
+			if (level.getBlockEntity(pos) instanceof BaseContainerBlockEntity locked && !locked.canOpen(player)) {
+				BaseContainerBlockEntity.sendChestLockedNotifications(context.getClickLocation(), player, locked.getDisplayName());
+			} else {
+				exchange(context.getItemInHand(), chest);
+			}
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	/** What the backpack trades with at {@code pos}: of a double chest, the half there comes first. Null for none. */
+	private @Nullable Container chest(Level level, BlockPos pos) {
+		BlockEntity entity = level.getBlockEntity(pos);
+		if (!(entity instanceof Container clicked)) {
+			return null;
+		}
+		BlockState state = level.getBlockState(pos);
+		boolean apiaristPair = kind == Kind.APIARIST && state.is(ForestryBackpacks.APIARIST_BAG_TARGETS);
+		if (!BackpackRule.serves(entity instanceof ChestBlockEntity, clicked.getContainerSize(), entity instanceof FactoryMachineBlockEntity,
+				apiaristPair)) {
+			return null;
+		}
+		if (entity instanceof ChestBlockEntity && state.getBlock() instanceof ChestBlock && state.getValue(ChestBlock.TYPE) != ChestType.SINGLE
+				&& level.getBlockEntity(ChestBlock.getConnectedBlockPos(pos, state)) instanceof ChestBlockEntity other) {
+			return new CompoundContainer(clicked, other);
+		}
+		return clicked;
+	}
+
+	private void exchange(ItemStack backpack, Container chest) {
+		BackpackContents.Names names = new BackpackContents.Names();
+		BackpackContents contents = new BackpackContents(backpack, names);
+		Pack pack = contents.pack();
+		BackpackRule.exchange(pack.mode(), contents, pack.accepts(), names.slots(chest, chest.getContainerSize()));
+		contents.save();
+		chest.setChanged();
+	}
+
+	/** Sneaking, goes to the next mode and says which. */
+	@Override
+	public InteractionResult use(Level level, Player player, InteractionHand hand) {
+		if (!player.isSecondaryUseActive()) {
+			return InteractionResult.PASS;
+		}
+		if (!level.isClientSide()) {
+			ItemStack backpack = player.getItemInHand(hand);
+			setMode(backpack, mode(backpack).next());
+			player.sendOverlayMessage(modeLine(mode(backpack)));
+		}
+		return InteractionResult.SUCCESS;
+	}
+
+	private static void setMode(ItemStack backpack, Mode mode) {
+		if (mode == Mode.NORMAL) {
+			backpack.remove(ForestryBackpacks.MODE);
+		} else {
+			backpack.set(ForestryBackpacks.MODE, mode);
+		}
+	}
+
+	private static Component modeLine(Mode mode) {
+		return Component.translatable(LANG + "mode", Component.translatable(LANG + "mode." + ForestryBackpacks.id(mode)));
+	}
+
+	/** The mode, unless it is the normal one, and how many slots are taken. */
+	@Override
+	public void appendHoverText(ItemStack stack, TooltipContext context, TooltipDisplay display, Consumer<Component> lines, TooltipFlag flag) {
+		Mode mode = mode(stack);
+		if (mode != Mode.NORMAL) {
+			lines.accept(modeLine(mode).copy().withStyle(ChatFormatting.GRAY));
+		}
+		long used = BackpackContents.read(stack).stream().filter(item -> !item.isEmpty()).count();
+		lines.accept(Component.translatable(LANG + "used", used, slots).withStyle(ChatFormatting.GRAY));
 	}
 }
