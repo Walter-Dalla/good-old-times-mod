@@ -681,9 +681,15 @@ public class ForestryBeeFlowGameTests {
 				for (int i = 0; i < CROWD; i++) {
 					ForestryBeeKit.checkStatus(helper, apiaries.get(i), expected(helper, apiaries.get(i), places.get(i)));
 				}
+				checkStopped(helper, apiaries.get(species.indexOf("unweary")), BeeRule.Status.INVALID_BIOME);
+				checkStopped(helper, apiaries.get(species.indexOf("industrious")), BeeRule.Status.NO_FLOWER);
 			})).thenIdle(CROWD_REST);
 		}
 		sequence.thenExecute(() -> {
+			// one of the old queens, with no hopper below to take her young
+			ApiaryBlockEntity majestic = apiaries.get(species.indexOf("majestic"));
+			check(helper, majestic.getItem(ApiaryRule.QUEEN_SLOT).isEmpty(), "the old majestic queen did not die");
+			checkYoung(helper, majestic, 1, Genome.template("majestic").fertility());
 			int inHoppers = hoppers.stream().map(pos -> helper.getBlockEntity(pos, HopperBlockEntity.class))
 					.mapToInt(hopper -> IntStream.range(0, hopper.getContainerSize()).map(slot -> hopper.getItem(slot).getCount()).sum()).sum();
 			int left = apiaries.stream().mapToInt(ForestryBeeKit::products).sum();
@@ -693,6 +699,14 @@ public class ForestryBeeFlowGameTests {
 			check(helper, inHoppers + left == made[0], "made " + made[0] + ", there are " + (inHoppers + left));
 			apiaries.forEach(ApiaryBlockEntity::clearContent);
 		}).thenSucceed();
+	}
+
+	/** This status, and a queen who made nothing and is as young as she came. */
+	private static void checkStopped(GameTestHelper helper, ApiaryBlockEntity apiary, BeeRule.Status status) {
+		ForestryBeeKit.checkStatus(helper, apiary, status);
+		BeeData queen = Objects.requireNonNull(ForestryBeeKit.beeIn(apiary, ApiaryRule.QUEEN_SLOT));
+		check(helper, queen.health() == 20 && ForestryBeeKit.products(apiary) == 0,
+				status + ", but health " + queen.health() + " and " + ForestryBeeKit.products(apiary) + " products");
 	}
 
 	/** The one status the bee of this apiary may have at the end of a cycle. */
