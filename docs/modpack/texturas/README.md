@@ -10,16 +10,16 @@
 
 ## Contagem
 
-Medida em 2026-12-24, na execução `pending-061-103`, com os quatro comandos `--check` de `docs/harness/checks.md`:
+Medida em 2026-12-24, na execução `redpower-microblocks`, com os quatro comandos `--check` de `docs/harness/checks.md`:
 
 | Verificação | Resultado |
 |---|---|
-| `tools/gen-textures.py --check` | 158 desenhadas |
-| `tools/cut-sprites.py --check` | 1640 recortadas |
+| `tools/gen-textures.py --check` | 368 desenhadas |
+| `tools/cut-sprites.py --check` | 1674 recortadas |
 | `tools/import-original-textures.py --check` | 15 importadas |
 | `tools/liquid-frames.py --check` | 4 tiras de óleo e combustível |
 
-Das desenhadas, 32 são as posições do ponteiro do localizador de habitat do Forestry (`tools/textures/forestry.py`), que o original desenhava em código, a cada tique.
+Das desenhadas, 32 são as posições do ponteiro do localizador de habitat do Forestry (`tools/textures/forestry.py`), que o original desenhava em código, a cada tique, e 208 são a agulha do triangulador do Wireless Redstone (`tools/textures/wirelessredstone.py`), pelo mesmo motivo. O número inclui uma que não é desenho nosso: o degradê do triangulador, copiado do original pela mesma ferramenta (`wireless.md`).
 
 Para o valor atual, rode os comandos.
 
@@ -41,5 +41,7 @@ Para o valor atual, rode os comandos.
 |---|---|---|
 | Portal Gun (`tools/textures/portalgun*.py`) | 80 | Decisão do dono do projeto. |
 | Brilho das lâmpadas do RedPower, `block/<cor>_lamp_glow.png` (`tools/textures/redpower.py`) | 16 | O brilho do original é um efeito do renderizador, não uma textura. As faces das lâmpadas são originais. |
+| Agulha do triangulador, `item/wireless_triangulator_needle_*.png` (`tools/textures/wirelessredstone.py`) | 208 | O original a pintava em código ([wireless.md](wireless.md)). |
+| Camada do mapa sem fio, `misc/white.png` (`tools/textures/wirelessredstone_map.py`) | 1 | O original desenha sem textura ([wireless.md](wireless.md)). |
 
-Fora do Portal Gun restam 78 texturas desenhadas: as 16 do brilho das lâmpadas, as 29 das plantas de hoje no crop do IC2 (`texb.md`), o lingote de prata (`texa.md`) e as 32 posições do ponteiro do localizador de habitat.
+Fora do Portal Gun restam 288 texturas dessa ferramenta: as 16 do brilho das lâmpadas, as 29 das plantas de hoje no crop do IC2 (`texb.md`), o lingote de prata (`texa.md`), as 32 posições do ponteiro do localizador de habitat, as 208 da agulha do triangulador, o branco da camada do mapa sem fio e o degradê do triangulador, que é cópia do original.
