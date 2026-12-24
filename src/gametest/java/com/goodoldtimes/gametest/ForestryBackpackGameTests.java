@@ -1,7 +1,9 @@
 package com.goodoldtimes.gametest;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.UUID;
 
 import com.goodoldtimes.forestry.BackpackItem;
 import com.goodoldtimes.forestry.BackpackMenu;
@@ -10,6 +12,7 @@ import com.goodoldtimes.forestry.ForestryBackpacks;
 import com.goodoldtimes.forestry.ForestryBees;
 import com.goodoldtimes.forestry.ForestryBrewing;
 import com.goodoldtimes.forestry.storage.BackpackRule.Mode;
+import com.goodoldtimes.forestry.storage.ResupplyRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -18,6 +21,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.NonNullList;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
@@ -25,6 +29,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -42,6 +48,7 @@ import net.minecraft.world.phys.Vec3;
 public class ForestryBackpackGameTests {
 	private static final BlockPos CHEST = new BlockPos(2, 1, 2);
 	private static final BlockPos RIGHT_OF_CHEST = CHEST.east();
+	private static final int CHEST_OPEN_TICKS = 45;
 	/** The first slot of the player in the menu of a backpack of the first tier. */
 	private static final int TIER_1 = BackpackItem.TIER_1_SLOTS;
 
@@ -315,6 +322,254 @@ public class ForestryBackpackGameTests {
 		NonNullList<ItemStack> slots = slots(bag);
 		check(helper, !slots.getFirst().isEmpty() && !slots.getLast().isEmpty(), "the bees are not in the first and the last slot");
 		finish(helper, player);
+	}
+
+	@GameTest
+	public void pickupTopsOffTheInventoryFirst(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemStack backpack = hold(player, backpack(Mode.NORMAL));
+		player.getInventory().setItem(20, new ItemStack(Items.COAL, 60));
+		check(helper, pickUp(helper, player, new ItemStack(Items.COAL, 10)).isRemoved(), "the item is still on the ground");
+		equal(helper, 64, player.getInventory().getItem(20).getCount(), "coal in the player's stack");
+		equal(helper, 6, count(backpack, Items.COAL), "coal in the backpack");
+		equal(helper, 64, player.getInventory().countItem(Items.COAL), "coal of the player");
+		// what no backpack takes goes the game's way
+		pickUp(helper, player, new ItemStack(Items.DIRT, 3));
+		equal(helper, 3, player.getInventory().countItem(Items.DIRT), "dirt of the player");
+		finish(helper, player);
+	}
+
+	/** The backpack takes what fits, the player the rest that fits, and the ground keeps the rest of that. */
+	@GameTest
+	public void pickupLeavesWhatDoesNotFit(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemStack[] full = new ItemStack[TIER_1];
+		Arrays.setAll(full, slot -> new ItemStack(Items.DIAMOND, 64));
+		full[3] = new ItemStack(Items.COAL, 62);
+		for (int slot = 0; slot < 36; slot++) {
+			player.getInventory().setItem(slot, new ItemStack(Items.DIRT, 64));
+		}
+		ItemStack backpack = hold(player, backpack(Mode.NORMAL, full));
+		ItemEntity item = pickUp(helper, player, new ItemStack(Items.COAL, 10));
+		equal(helper, 64, count(backpack, Items.COAL), "coal in the full backpack");
+		equal(helper, 8, item.getItem().getCount(), "coal on the ground");
+		check(helper, !item.isRemoved(), "the rest is gone");
+		finish(helper, player);
+	}
+
+	/** The game's checks come first: an item just dropped, or another player's, is not for the backpack. */
+	@GameTest
+	public void pickupRespectsTheDelayAndTheOwner(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemStack backpack = hold(player, backpack(Mode.NORMAL));
+		ItemEntity item = itemOnTheGround(helper, new ItemStack(Items.COAL, 10));
+		item.setPickUpDelay(10);
+		item.playerTouch(player);
+		item.setNoPickUpDelay();
+		item.setTarget(UUID.randomUUID());
+		item.playerTouch(player);
+		equal(helper, 0, count(backpack, Items.COAL), "coal in the backpack");
+		equal(helper, 10, item.getItem().getCount(), "coal on the ground");
+		item.discard();
+		finish(helper, player);
+	}
+
+	@GameTest
+	public void lockedBackpackDoesNotCollect(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemStack backpack = hold(player, backpack(Mode.LOCKED));
+		pickUp(helper, player, new ItemStack(Items.COAL, 10));
+		equal(helper, 0, count(backpack, Items.COAL), "coal in the locked backpack");
+		equal(helper, 10, player.getInventory().countItem(Items.COAL), "coal of the player");
+		finish(helper, player);
+	}
+
+	/** By slot, both tiers together; the second gets what the first has no room for. */
+	@GameTest
+	public void twoBackpacksOfAKindFillInOrder(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemStack[] almostFull = new ItemStack[BackpackItem.TIER_2_SLOTS];
+		Arrays.setAll(almostFull, slot -> new ItemStack(Items.DIAMOND, 64));
+		almostFull[44] = new ItemStack(Items.COAL, 60);
+		ItemStack first = backpack(ForestryBackpacks.WOVEN_MINER_BACKPACK, Mode.RECEIVE, almostFull);
+		ItemStack second = backpack(Mode.NORMAL, new ItemStack(Items.COAL, 1));
+		player.getInventory().setItem(12, first);
+		player.getInventory().setItem(30, second);
+		pickUp(helper, player, new ItemStack(Items.COAL, 10));
+		equal(helper, 64, count(first, Items.COAL), "coal in the first backpack");
+		equal(helper, 7, count(second, Items.COAL), "coal in the second backpack");
+		equal(helper, 0, player.getInventory().countItem(Items.COAL), "coal of the player");
+		finish(helper, player);
+	}
+
+	/** Each screen stops its own group: that of a backpack the six kinds, that of the bag the bag. */
+	@GameTest
+	public void noCollectionWhileABackpackScreenIsOpen(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemStack miner = hold(player, backpack(Mode.NORMAL));
+		ItemStack digger = backpack(ForestryBackpacks.DIGGER_BACKPACK, Mode.NORMAL);
+		ItemStack bag = backpack(ForestryBackpacks.APIARIST_BAG, Mode.NORMAL);
+		player.getInventory().setItem(9, digger);
+		player.getInventory().setItem(10, bag);
+		open(helper, player);
+		pickUp(helper, player, new ItemStack(Items.COAL, 10));
+		pickUp(helper, player, new ItemStack(Items.DIRT, 10));
+		pickUp(helper, player, new ItemStack(ForestryBees.DRONE));
+		equal(helper, 0, used(miner) + used(digger), "slots in use with a backpack open");
+		equal(helper, 1, used(bag), "bees in the bag with a backpack open");
+		player.closeContainer();
+		player.getInventory().setItem(10, miner);
+		hold(player, bag);
+		open(helper, player);
+		pickUp(helper, player, new ItemStack(Items.DIAMOND, 5));
+		pickUp(helper, player, new ItemStack(ForestryBees.DRONE));
+		equal(helper, 5, count(miner, Items.DIAMOND), "diamonds in the backpack with the bag open");
+		equal(helper, 1, used(bag), "bees in the open bag");
+		equal(helper, 10, player.getInventory().countItem(Items.COAL), "coal of the player");
+		equal(helper, 10, player.getInventory().countItem(Items.DIRT), "dirt of the player");
+		equal(helper, 1, player.getInventory().countItem(ForestryBees.DRONE), "bees of the player");
+		finish(helper, player);
+	}
+
+	@GameTest
+	public void resupplyRefillsOneUnitPerStack(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemStack backpack = hold(player, ready(new ItemStack(Items.COAL, 10), new ItemStack(Items.DIAMOND, 1), new ItemStack(Items.COAL, 4),
+				new ItemStack(Items.REDSTONE, 9)));
+		player.getInventory().setItem(9, new ItemStack(Items.COAL, 61));
+		player.getInventory().setItem(10, new ItemStack(Items.DIAMOND, 3));
+		player.getInventory().setItem(Inventory.SLOT_OFFHAND, new ItemStack(Items.REDSTONE, 1));
+		player.getInventory().setChanged();
+		ForestryBackpacks.tickResupply(player);
+		equal(helper, 63, player.getInventory().getItem(9).getCount(), "coal of the player after a tick");
+		equal(helper, 4, player.getInventory().getItem(10).getCount(), "diamonds of the player after a tick");
+		equal(helper, 12, count(backpack, Items.COAL), "coal in the backpack after a tick");
+		equal(helper, 0, count(backpack, Items.DIAMOND), "diamonds in the backpack after a tick");
+		ForestryBackpacks.tickResupply(player);
+		ForestryBackpacks.tickResupply(player);
+		equal(helper, 64, player.getInventory().countItem(Items.COAL), "coal of the player");
+		equal(helper, 11, count(backpack, Items.COAL), "coal in the backpack");
+		// neither a stack the player does not have, nor the one in the off hand
+		equal(helper, 9, count(backpack, Items.REDSTONE), "redstone in the backpack");
+		equal(helper, 1, player.getOffhandItem().getCount(), "redstone in the off hand");
+		finish(helper, player);
+	}
+
+	/** Each counts by itself, the count is saved with the stack, and leaving the mode forgets it. */
+	@GameTest
+	public void resupplyWaitsInEachBackpackAndSurvivesSaveAndLoad(GameTestHelper helper) {
+		ServerPlayer player = sneaking(helper);
+		player.getInventory().setItem(9, new ItemStack(Items.COAL, 1));
+		player.getInventory().setChanged();
+		ItemStack first = hold(player, backpack(Mode.RECEIVE, new ItemStack(Items.COAL, 10)));
+		use(helper, player);
+		equal(helper, ResupplyRule.START, first.get(ForestryBackpacks.RESUPPLY), "counter on entering the mode");
+		tickResupply(player, 10);
+		equal(helper, 13, first.get(ForestryBackpacks.RESUPPLY), "counter after 10 ticks");
+		ItemStack second = backpack(Mode.RESUPPLY, new ItemStack(Items.COAL, 10));
+		player.getInventory().setItem(20, second);
+		var ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		ItemStack loaded = hold(player, ItemStack.CODEC.parse(ops, ItemStack.CODEC.encodeStart(ops, first).getOrThrow()).getOrThrow());
+		tickResupply(player, ResupplyRule.READY - 13);
+		equal(helper, ResupplyRule.READY, loaded.get(ForestryBackpacks.RESUPPLY), "counter of the loaded backpack");
+		equal(helper, 30, second.get(ForestryBackpacks.RESUPPLY), "counter of the second backpack");
+		equal(helper, 1, player.getInventory().countItem(Items.COAL), "coal of the player before the first refill");
+		tickResupply(player, 1);
+		equal(helper, 2, player.getInventory().countItem(Items.COAL), "coal of the player after the first refill");
+		equal(helper, 9, count(loaded, Items.COAL), "coal in the loaded backpack");
+		equal(helper, 10, count(second, Items.COAL), "coal in the second backpack");
+		use(helper, player);
+		equal(helper, Mode.NORMAL, BackpackItem.mode(loaded), "mode");
+		check(helper, !loaded.has(ForestryBackpacks.RESUPPLY), "the counter stays out of the mode");
+		finish(helper, player);
+	}
+
+	@GameTest
+	public void resupplyStartsOnlyAfterTheInventoryChanged(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		ItemStack backpack = hold(player, ready(new ItemStack(Items.COAL, 10)));
+		player.getInventory().setItem(9, new ItemStack(Items.COAL, 1));
+		pickUp(helper, player, new ItemStack(Items.DIRT, 1));
+		tickResupply(player, 3);
+		equal(helper, 10, count(backpack, Items.COAL), "coal in the backpack before the player moves an item");
+		player.containerMenu.clicked(10, 0, ContainerInput.PICKUP, player);
+		player.containerMenu.clicked(9, 0, ContainerInput.PICKUP, player);
+		player.containerMenu.clicked(9, 0, ContainerInput.PICKUP, player);
+		tickResupply(player, 3);
+		equal(helper, 7, count(backpack, Items.COAL), "coal in the backpack after the player moved an item");
+		equal(helper, 4, player.getInventory().countItem(Items.COAL), "coal of the player");
+		finish(helper, player);
+	}
+
+	/** The screen of one of the six kinds stops the refill and the count; the bag's does not. */
+	@GameTest
+	public void resupplyStopsWhileABackpackIsOpen(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		hold(player, backpack(Mode.NORMAL));
+		ItemStack refilling = ready(new ItemStack(Items.COAL, 10));
+		player.getInventory().setItem(9, refilling);
+		player.getInventory().setItem(10, new ItemStack(Items.COAL, 1));
+		player.getInventory().setChanged();
+		open(helper, player);
+		tickResupply(player, 3);
+		equal(helper, 10, count(refilling, Items.COAL), "coal in the backpack with another open");
+		player.closeContainer();
+		hold(player, backpack(ForestryBackpacks.APIARIST_BAG, Mode.NORMAL));
+		open(helper, player);
+		tickResupply(player, 3);
+		equal(helper, 7, count(refilling, Items.COAL), "coal in the backpack with the bag open");
+		finish(helper, player);
+	}
+
+	/** The count, by the server's own ticks, disturbs nothing in an open chest. */
+	@GameTest(maxTicks = CHEST_OPEN_TICKS + 20)
+	public void countingLeavesAnOpenChestAlone(GameTestHelper helper) {
+		ServerPlayer player = player(helper);
+		Container chest = chest(helper);
+		chest.setItem(0, new ItemStack(Items.DIRT, 5));
+		chest.setItem(1, new ItemStack(Items.STICK, 6));
+		ItemStack backpack = hold(player, backpack(Mode.RESUPPLY, new ItemStack(Items.COAL, 10)));
+		player.openMenu((ChestBlockEntity) chest);
+		AbstractContainerMenu menu = player.containerMenu;
+		check(helper, menu != player.inventoryMenu, "the chest did not open");
+		menu.clicked(0, 0, ContainerInput.PICKUP, player);
+		player.getInventory().setChanged();
+		helper.runAfterDelay(CHEST_OPEN_TICKS, () -> {
+			equal(helper, ResupplyRule.READY, backpack.get(ForestryBackpacks.RESUPPLY), "counter");
+			check(helper, player.containerMenu == menu, "the chest closed");
+			equal(helper, 5, menu.getCarried().getCount(), "dirt on the cursor");
+			equal(helper, 6, chest.getItem(1).getCount(), "sticks in the chest");
+			check(helper, chest.getItem(0).isEmpty(), "the dirt is back in the chest");
+			equal(helper, 10, count(backpack, Items.COAL), "coal in the backpack");
+			finish(helper, player);
+		});
+	}
+
+	/** A miner's backpack that has already waited to refill. */
+	private static ItemStack ready(ItemStack... contents) {
+		ItemStack backpack = backpack(Mode.RESUPPLY, contents);
+		backpack.set(ForestryBackpacks.RESUPPLY, ResupplyRule.READY);
+		return backpack;
+	}
+
+	private static void tickResupply(ServerPlayer player, int ticks) {
+		for (int tick = 0; tick < ticks; tick++) {
+			ForestryBackpacks.tickResupply(player);
+		}
+	}
+
+	/** The player touches this stack on the ground, with no delay. */
+	private static ItemEntity pickUp(GameTestHelper helper, ServerPlayer player, ItemStack stack) {
+		ItemEntity item = itemOnTheGround(helper, stack);
+		item.playerTouch(player);
+		return item;
+	}
+
+	private static ItemEntity itemOnTheGround(GameTestHelper helper, ItemStack stack) {
+		Vec3 pos = helper.absoluteVec(new Vec3(5.5, 1, 5.5));
+		ItemEntity item = new ItemEntity(helper.getLevel(), pos.x, pos.y, pos.z, stack);
+		helper.getLevel().addFreshEntity(item);
+		return item;
 	}
 
 	private static BackpackMenu open(GameTestHelper helper, ServerPlayer player) {

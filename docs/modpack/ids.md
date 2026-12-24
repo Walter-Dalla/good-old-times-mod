@@ -1112,6 +1112,8 @@ Rainha, princesa e zangão guardam a abelha no componente de item `good-old-time
 | `good-old-times:apiarist_bag` | item | `forestry` | forestry-finish |
 | `good-old-times:backpack` | menu | `forestry` | forestry-finish |
 
+As mochilas guardam o modo no componente de item `good-old-times:backpack_mode` e o contador do reabastecimento em `good-old-times:backpack_resupply`; os itens ficam no componente do jogo `minecraft:container` (`forestry-mochilas.md`). Tags de item: `good-old-times:backpack/<tipo>`, o que cada uma aceita. Tag de bloco: `good-old-times:apiarist_bag_targets`, as máquinas com que a bolsa do apicultor troca itens.
+
 ### Forestry: caixas
 
 | Id | Tipo | Pacote | Execução |

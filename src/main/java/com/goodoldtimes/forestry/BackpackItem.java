@@ -10,6 +10,7 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.forestry.storage.BackpackRule;
 import com.goodoldtimes.forestry.storage.BackpackRule.Mode;
 import com.goodoldtimes.forestry.storage.BackpackRule.Pack;
+import com.goodoldtimes.forestry.storage.ResupplyRule;
 
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -183,6 +184,29 @@ public final class BackpackItem extends Item {
 		} else {
 			backpack.set(ForestryBackpacks.MODE, mode);
 		}
+		if (mode == Mode.RESUPPLY) {
+			backpack.set(ForestryBackpacks.RESUPPLY, ResupplyRule.START);
+		} else {
+			backpack.remove(ForestryBackpacks.RESUPPLY);
+		}
+	}
+
+	/** Whether two stacks of a backpack differ at most in what changes on its own: the contents and the counter. */
+	private static boolean sameButForItsWork(ItemStack before, ItemStack after) {
+		return ItemStack.matchesIgnoringComponents(before, after,
+				component -> component == DataComponents.CONTAINER || component == ForestryBackpacks.RESUPPLY);
+	}
+
+	/** A backpack in the hand does not bob while it collects or refills. */
+	@Override
+	public boolean allowComponentsUpdateAnimation(Player player, InteractionHand hand, ItemStack before, ItemStack after) {
+		return !sameButForItsWork(before, after);
+	}
+
+	/** Nor does its work interrupt the digging. */
+	@Override
+	public boolean allowContinuingBlockBreaking(Player player, ItemStack before, ItemStack after) {
+		return sameButForItsWork(before, after);
 	}
 
 	private static Component modeLine(Mode mode) {

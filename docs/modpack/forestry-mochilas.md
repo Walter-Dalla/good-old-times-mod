@@ -105,6 +105,18 @@ Usar a mochila sem agachar abre a tela (`ItemBackpack.java:53-55`).
 
 ## Itens e receitas
 
+## Dados salvos
+
+Tudo fica na pilha da mochila, em componentes de item, e vai para o cliente.
+
+| Componente | Conteúdo | Quando existe |
+|---|---|---|
+| `minecraft:container` | os itens guardados, por espaço | quando há algum item |
+| `good-old-times:backpack_mode` | o modo: `normal`, `locked`, `receive` ou `resupply` | fora do modo normal |
+| `good-old-times:backpack_resupply` | o contador do reabastecimento, um inteiro de 3 a 40 | só no modo reabastecer; sair do modo o apaga |
+
+A marca de mudança do inventário não é salva: é a contagem de mudanças do próprio inventário do jogo (`Inventory.getTimesChanged()`), que nasce em 0 ao entrar no mundo e ao renascer, como a do original (`PlayerInventory.java:18, 472-479`).
+
 ## Caixas
 
 ## Diferenças
@@ -112,6 +124,9 @@ Usar a mochila sem agachar abre a tela (`ItemBackpack.java:53-55`).
 - **Aceitação por etiqueta** (decisão do dono, 2026-12-22): cada mochila aceita os itens da lista original, e as do minerador e do silvicultor também as famílias de hoje (minérios, gemas, barras, metais brutos, troncos, mudas, folhas e flores), inclusive itens que não existiam na 1.2.5.
 - **A tela segue sempre a regra do jogo solo.** Num servidor, o original deixava entrar qualquer item que não fosse uma mochila (`ContainerBackpack.java:40-46`) e jogava no chão ao fechar o que ela não aceitava.
 - **Pilhas com dados diferentes não se juntam.** O original comparava só o item e a variação (`ItemStack.java:254-256` da 1.2.5), e juntar duas pilhas apagava os dados de uma delas, como um nome ou um encantamento. Aqui só se juntam pilhas iguais em tudo (decisão da execução `forestry-finish`, 2026-12-23).
+- **O que liga a marca de mudança.** Além de mover um item num espaço de tela, hoje também a ligam o livro de receitas e a troca de itens com uma prateleira (`ServerPlaceRecipe` e `ShelfBlock`), que não existiam na 1.2.5.
+- **Itens trocados com um baú trancado.** O baú com o cadeado do jogo (`lock`) não troca nada com a mochila de quem não tem a chave, e avisa como ao tentar abri-lo. Na 1.2.5 não havia cadeado.
+- **A mochila aberta não sai do lugar.** Nenhum clique, nem a tecla de número, a tira do espaço; se outra coisa mudar o conteúdo dela, a tela fecha.
 - A mão secundária não existia na 1.2.5. A pilha que está nela não é enchida pela mochila (decisão da execução `forestry-finish`, 2026-12-23, a confirmar pelo dono).
 
 ## Manias mantidas
@@ -120,3 +135,4 @@ Usar a mochila sem agachar abre a tela (`ItemBackpack.java:53-55`).
 - Na troca com um baú, o primeiro espaço vazio ganha de uma pilha igual mais adiante, então a troca pode deixar duas pilhas incompletas do mesmo item.
 - A marca de mudança do inventário, uma vez ligada, nunca é desligada: o reabastecimento passa a rodar em todo tique, não só quando algo muda.
 - O contador do reabastecimento não recomeça depois de mover itens.
+- A mochila na mão não balança quando coleta, reabastece ou conta; só ao trocar de modo.
