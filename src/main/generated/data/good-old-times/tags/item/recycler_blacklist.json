@@ -3,6 +3,9 @@
     "minecraft:glass_pane",
     "minecraft:stick",
     "minecraft:snowball",
-    "good-old-times:scaffold"
+    "good-old-times:scaffold",
+    "good-old-times:bee_queen",
+    "good-old-times:bee_princess",
+    "good-old-times:bee_drone"
   ]
 }

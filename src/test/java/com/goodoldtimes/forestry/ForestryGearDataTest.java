@@ -87,7 +87,9 @@ class ForestryGearDataTest {
 				Arguments.of("honeyed_slice", "{\"result\": {\"id\": \"good-old-times:honeyed_slice\", \"count\": 4}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"DDD\", \"DBD\", \"DDD\"], \"key\": {\"D\": \"good-old-times:honey_drop\", \"B\": \"minecraft:bread\"}}"),
 				Arguments.of("honey_pot", "{\"result\": {\"id\": \"good-old-times:honey_pot\"}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"D D\", \" C \", \"D D\"], \"key\": {\"D\": \"good-old-times:honey_drop\", \"C\": \"good-old-times:wax_capsule\"}}"),
 				Arguments.of("ambrosia", "{\"result\": {\"id\": \"good-old-times:ambrosia\"}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"DCD\", \"JJJ\", \"DDD\"], \"key\": {\"D\": \"good-old-times:honeydew\", \"C\": \"good-old-times:wax_capsule\", \"J\": \"good-old-times:royal_jelly\"}}"),
-				Arguments.of("infuser", "{\"result\": {\"id\": \"good-old-times:infuser\"}, \"category\": \"equipment\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"B\", \"I\", \"B\"], \"key\": {\"B\": \"#c:ingots/bronze\", \"I\": \"minecraft:iron_ingot\"}}"));
+				Arguments.of("infuser", "{\"result\": {\"id\": \"good-old-times:infuser\"}, \"category\": \"equipment\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"B\", \"I\", \"B\"], \"key\": {\"B\": \"#c:ingots/bronze\", \"I\": \"minecraft:iron_ingot\"}}"),
+				Arguments.of("bog_earth_from_water_cell", "{\"result\": {\"id\": \"good-old-times:bog_earth\", \"count\": 8}, \"category\": \"building\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"#Y#\", \"YXY\", \"#Y#\"], \"key\": {\"#\": \"minecraft:dirt\", \"X\": \"good-old-times:water_cell\", \"Y\": \"minecraft:sand\"}}"),
+				Arguments.of("forestry_centrifuge/propolis", "{\"type\": \"good-old-times:forestry_centrifuge\", \"ingredient\": \"good-old-times:propolis\", \"products\": [{\"id\": \"good-old-times:sticky_resin\", \"chance\": 100}], \"time\": 20}"));
 	}
 
 	@ParameterizedTest

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "#": "minecraft:dirt",
+    "X": "good-old-times:water_cell",
+    "Y": "minecraft:sand"
+  },
+  "pattern": [
+    "#Y#",
+    "YXY",
+    "#Y#"
+  ],
+  "result": {
+    "count": 8,
+    "id": "good-old-times:bog_earth"
+  }
+}

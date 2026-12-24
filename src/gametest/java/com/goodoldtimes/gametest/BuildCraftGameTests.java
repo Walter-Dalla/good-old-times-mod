@@ -356,15 +356,15 @@ public class BuildCraftGameTests {
 
 	/**
 	 * Each container is let in by hand, pours one bucket into its tank and leaves what it should: the
-	 * oil bucket and the water bucket the empty bucket, Forestry's can nothing, IC2's cell the empty
-	 * cell. A bucket of milk, a can of biomass and a bottle of water (less than a bucket) are refused.
+	 * oil bucket and the water bucket the empty bucket, Forestry's can and IC2's cell
+	 * nothing. A bucket of milk, a can of biomass and a bottle of water (less than a bucket) are refused.
 	 */
 	@GameTest
 	public void combustionEngineTakesAnyContainerOfItsLiquids(GameTestHelper helper) {
 		checkPours(helper, new ItemStack(BuildCraftFluids.OIL_BUCKET), EngineFuel.OIL, Items.BUCKET);
 		checkPours(helper, new ItemStack(ForestryContainers.filled(ForestryContainers.CAN, BuildCraftFluids.FUEL)), EngineFuel.FUEL, Items.AIR);
 		checkPours(helper, new ItemStack(Items.WATER_BUCKET), null, Items.BUCKET);
-		checkPours(helper, new ItemStack(Ic2Materials.WATER_CELL), null, Ic2Materials.EMPTY_CELL);
+		checkPours(helper, new ItemStack(Ic2Materials.WATER_CELL), null, Items.AIR);
 		helper.setBlock(ENGINE, BuildCraftEnergy.block(EngineKind.COMBUSTION));
 		EngineMenu menu = EngineMenu.server(1, helper.makeMockPlayer(GameType.SURVIVAL).getInventory(), engineAt(helper, ENGINE));
 		for (ItemStack refused : new ItemStack[] {new ItemStack(Items.MILK_BUCKET), new ItemStack(Items.COAL),

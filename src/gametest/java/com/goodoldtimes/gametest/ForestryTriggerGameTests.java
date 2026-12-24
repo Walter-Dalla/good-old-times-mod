@@ -22,6 +22,7 @@ import com.goodoldtimes.forestry.ForestryBrewing;
 import com.goodoldtimes.forestry.ForestryEnergy;
 import com.goodoldtimes.forestry.ForestryEngineBlockEntity;
 import com.goodoldtimes.forestry.ForestryEngineKind;
+import com.goodoldtimes.forestry.ForestryGenerator;
 import com.goodoldtimes.forestry.ForestryPlanters;
 import com.goodoldtimes.forestry.ForestryResources;
 import com.goodoldtimes.forestry.ForestryWorkshop;
@@ -34,19 +35,30 @@ import com.goodoldtimes.forestry.apiculture.ApiaryRule;
 import com.goodoldtimes.forestry.apiculture.Genome;
 import com.goodoldtimes.forestry.cultivation.PlanterKind;
 import com.goodoldtimes.forestry.cultivation.PlanterRule;
+import com.goodoldtimes.forestry.energy.BiogasEngineRule;
 import com.goodoldtimes.forestry.factory.BottlerRule;
 import com.goodoldtimes.forestry.factory.CarpenterRule;
 import com.goodoldtimes.forestry.factory.CentrifugeRule;
 import com.goodoldtimes.forestry.factory.FermenterRule;
 import com.goodoldtimes.forestry.factory.MoistenerRule;
 import com.goodoldtimes.forestry.factory.RainTankRule;
+import com.goodoldtimes.ic2.FilledFuelCanItem;
+import com.goodoldtimes.ic2.Ic2Armor;
+import com.goodoldtimes.ic2.Ic2Machines;
+import com.goodoldtimes.ic2.Ic2Materials;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.block.Block;
@@ -259,6 +271,95 @@ public class ForestryTriggerGameTests {
 		reads(helper, ForestryStatements.LOW_FUEL_25, true);
 		reads(helper, ForestryStatements.LOW_SOIL_25, false);
 		helper.succeed();
+	}
+
+	/** One tick pours the cell into the heating tank and uses it up: no empty cell is left. */
+	@GameTest
+	public void biogasEngineTakesALavaCell(GameTestHelper helper) {
+		helper.setBlock(MACHINE, ForestryEnergy.block(ForestryEngineKind.BIOGAS));
+		ForestryEngineBlockEntity engine = helper.getBlockEntity(MACHINE, ForestryEngineBlockEntity.class);
+		engine.setItem(ForestryEngineBlockEntity.FUEL_SLOT, new ItemStack(Ic2Materials.LAVA_CELL));
+		tick(helper, engine);
+		BiogasEngineRule rule = (BiogasEngineRule) engine.rule();
+		check(helper, rule.heatingTank().amount() == 1000, "lava " + rule.heatingTank().amount());
+		check(helper, engine.getItem(ForestryEngineBlockEntity.FUEL_SLOT).isEmpty(), "left " + engine.getItem(ForestryEngineBlockEntity.FUEL_SLOT));
+		helper.succeed();
+	}
+
+	@GameTest
+	public void bottlerFillsAnEmptyCellWithWater(GameTestHelper helper) {
+		BottlerBlockEntity bottler = bottler(helper, WATER, new ItemStack(Ic2Materials.EMPTY_CELL));
+		check(helper, bottler.canPlaceItemThroughFace(BottlerRule.EMPTY_SLOT, new ItemStack(Ic2Materials.EMPTY_CELL), Direction.UP), "refuses the cell");
+		steps(helper, bottler, 5);
+		check(helper, ItemStack.matches(bottler.getItem(BottlerRule.PRODUCT_SLOT), new ItemStack(Ic2Materials.WATER_CELL)),
+				"made " + bottler.getItem(BottlerRule.PRODUCT_SLOT));
+		check(helper, bottler.getItem(BottlerRule.EMPTY_SLOT).isEmpty() && bottler.rule().tank().amount() == 1000, "left " + bottler.rule().tank().amount());
+		helper.succeed();
+	}
+
+	/** Saved ten steps into a can and loaded, the bottler needs only the other ten; the can holds the creative one's value. */
+	@GameTest
+	public void bottlerFillsAFuelCanAcrossAReload(GameTestHelper helper) {
+		BottlerBlockEntity bottler = bottler(helper, "good-old-times:biofuel", new ItemStack(Ic2Armor.FUEL_CAN));
+		steps(helper, bottler, 10);
+		ServerLevel level = helper.getLevel();
+		BlockEntity loaded = BlockEntity.loadStatic(bottler.getBlockPos(), bottler.getBlockState(),
+				bottler.saveWithFullMetadata(level.registryAccess()), level.registryAccess());
+		level.setBlockEntity(Objects.requireNonNull(loaded));
+		BottlerBlockEntity back = helper.getBlockEntity(MACHINE, BottlerBlockEntity.class);
+		check(helper, back != bottler && back.rule().fillingTime() == 10, "steps left: " + back.rule().fillingTime());
+		steps(helper, back, 9);
+		check(helper, back.getItem(BottlerRule.PRODUCT_SLOT).isEmpty(), "a can before the twentieth step");
+		steps(helper, back, 1);
+		ItemStack made = back.getItem(BottlerRule.PRODUCT_SLOT);
+		check(helper, ItemStack.matches(made, FilledFuelCanItem.filled(Ic2Armor.FILLED_FUEL_CAN, FilledFuelCanItem.CREATIVE_VALUE)), "made " + made);
+		check(helper, FilledFuelCanItem.value(made) == 15288, "value " + FilledFuelCanItem.value(made));
+		check(helper, back.getItem(BottlerRule.EMPTY_SLOT).isEmpty() && back.rule().tank().amount() == 0, "left " + back.rule().tank().amount());
+		helper.succeed();
+	}
+
+	/** A filled fuel can stays in the bottler's input slot, and the biogas engine, the generator and the fermenter do not let it in. */
+	@GameTest
+	public void noMachineEmptiesAFuelCan(GameTestHelper helper) {
+		ItemStack can = FilledFuelCanItem.filled(Ic2Armor.FILLED_FUEL_CAN, FilledFuelCanItem.CREATIVE_VALUE);
+		BottlerBlockEntity bottler = bottler(helper, null, ItemStack.EMPTY);
+		bottler.setItem(BottlerRule.INPUT_SLOT, can.copy());
+		tick(helper, bottler);
+		check(helper, bottler.rule().tank().amount() == 0 && ItemStack.matches(bottler.getItem(BottlerRule.INPUT_SLOT), can), "the bottler took the can");
+		for (Block block : List.of(ForestryEnergy.block(ForestryEngineKind.BIOGAS), ForestryGenerator.BLOCK, ForestryBrewing.FERMENTER)) {
+			helper.setBlock(MACHINE, block);
+			Storage<ItemVariant> side = ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(MACHINE), Direction.UP);
+			check(helper, StorageUtil.simulateInsert(side, ItemVariant.of(can), 1, null) == 0, block + " takes the can");
+		}
+		helper.succeed();
+	}
+
+	/** The three bees are among what the recycler eats without ever giving scrap. */
+	@GameTest
+	public void recyclerMakesNoScrapOfBees(GameTestHelper helper) {
+		for (Item bee : List.of(ForestryBees.QUEEN, ForestryBees.PRINCESS, ForestryBees.DRONE)) {
+			check(helper, new ItemStack(bee).is(Ic2Machines.RECYCLER_BLACKLIST), bee + " makes scrap");
+		}
+		helper.succeed();
+	}
+
+	/** A bottler with 2000 units of the liquid and that in the slot of empty containers. */
+	private static BottlerBlockEntity bottler(GameTestHelper helper, String fluid, ItemStack empty) {
+		helper.setBlock(MACHINE, ForestryBottling.BOTTLER);
+		BottlerBlockEntity bottler = helper.getBlockEntity(MACHINE, BottlerBlockEntity.class);
+		if (fluid != null) {
+			bottler.rule().tank().fill(fluid, 2000, true);
+		}
+		bottler.setItem(BottlerRule.EMPTY_SLOT, empty);
+		return bottler;
+	}
+
+	/** Work steps, with the energy each needs. */
+	private static void steps(GameTestHelper helper, BottlerBlockEntity bottler, int steps) {
+		for (int step = 0; step < steps; step++) {
+			bottler.rule().update();
+			check(helper, bottler.rule().work(), "step " + step + " did nothing");
+		}
 	}
 
 	/** Puts this many of the store's item in it, 0 for none. */

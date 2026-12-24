@@ -165,13 +165,13 @@ class ForestryBeeProductsDataTest {
 
 	/** The irradiated comb is used up for nothing, and no recipe of the centrifuge names an unknown item. */
 	@Test
-	void centrifugeHasSixteenRecipesWithRegisteredProducts() throws IOException {
+	void centrifugeHasSeventeenRecipesWithRegisteredProducts() throws IOException {
 		String ids = Files.readString(Path.of("docs/modpack/ids.md"));
 		List<Path> files;
 		try (Stream<Path> found = Files.list(DATA.resolve("good-old-times/recipe/forestry_centrifuge"))) {
 			files = found.toList();
 		}
-		assertEquals(16, files.size());
+		assertEquals(17, files.size());
 		for (Path file : files) {
 			JsonArray products = read(file).getAsJsonArray("products");
 			assertEquals(file.endsWith("irradiated_comb.json"), products.isEmpty(), file.toString());

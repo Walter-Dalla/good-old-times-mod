@@ -48,6 +48,7 @@ final class ForestryGearData {
 	static void addProviders(FabricDataGenerator.Pack pack) {
 		pack.addProvider(Recipes::new);
 		pack.addProvider(MachineRecipes::new);
+		pack.addProvider(LinkRecipes::new);
 		pack.addProvider(Models::new);
 	}
 
@@ -125,6 +126,60 @@ final class ForestryGearData {
 		@Override
 		public String getName() {
 			return "Forestry gear machine recipes";
+		}
+	}
+
+	/** The recipes between Forestry and IndustrialCraft 2 items. */
+	static final class LinkRecipes extends FabricRecipeProvider {
+		LinkRecipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		protected RecipeProvider createRecipeProvider(HolderLookup.Provider registries, BootstrapContext<Recipe<?>> recipes,
+				BootstrapContext<Advancement> advancements) {
+			return new RecipeProvider(recipes, advancements) {
+				@Override
+				public void buildRecipes() {
+					shaped(RecipeCategory.BUILDING_BLOCKS, modItem("bog_earth"), 8).pattern("#Y#").pattern("YXY").pattern("#Y#")
+							.define('#', Items.DIRT)
+							.define('X', modItem("water_cell"))
+							.define('Y', Items.SAND)
+							.unlockedBy("has_water_cell", has(modItem("water_cell")))
+							.save(output, Recipes.key("bog_earth_from_water_cell"));
+					biomass("plantball", 400);
+					biomass("compressed_plants", 500);
+					TableRecipes.accept(output, registries, "forestry_centrifuge", "propolis",
+							"{\"ingredient\": \"good-old-times:propolis\", \"products\": [{\"id\": \"good-old-times:sticky_resin\", \"chance\": 100}], \"time\": 20}");
+					squeezedCell("water_cell", "minecraft:water");
+					squeezedCell("lava_cell", "minecraft:lava");
+				}
+
+				/** Biomass from the item with each liquid the fermenter takes; juice and honey give half as much again. */
+				private void biomass(String item, int value) {
+					ferment(item, "water", "minecraft:water", 1.0F, value);
+					ferment(item, "apple_juice", "good-old-times:apple_juice", 1.5F, value);
+					ferment(item, "honey", "good-old-times:honey", 1.5F, value);
+				}
+
+				private void ferment(String item, String with, String fluid, float modifier, int value) {
+					TableRecipes.accept(output, registries, "forestry_fermenter", item + "_with_" + with,
+							"{\"ingredient\": \"good-old-times:" + item + "\", \"value\": " + value + ", \"modifier\": " + modifier
+									+ ", \"result\": \"good-old-times:biomass\", \"fluid\": \"" + fluid + "\"}");
+				}
+
+				/** The cell's liquid back, as from a tin can, and now and then the tin. */
+				private void squeezedCell(String cell, String fluid) {
+					TableRecipes.accept(output, registries, "forestry_squeezer", cell,
+							"{\"ingredients\": [{\"ingredient\": \"good-old-times:" + cell + "\"}], \"time\": 10, \"fluid\": \"" + fluid
+									+ "\", \"amount\": 1000, \"remnant\": {\"id\": \"good-old-times:tin_ingot\"}, \"chance\": 5}");
+				}
+			};
+		}
+
+		@Override
+		public String getName() {
+			return "Forestry links recipes";
 		}
 	}
 

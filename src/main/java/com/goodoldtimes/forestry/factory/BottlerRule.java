@@ -4,7 +4,7 @@ import com.goodoldtimes.forestry.energy.BiogasEngineRule.Tank;
 import com.goodoldtimes.forestry.factory.LiquidContainers.Row;
 
 /**
- * The bottler: fills empty containers from its tank, {@link #STEPS} work steps each. The filled
+ * The bottler: fills empty containers from its tank, {@link Row#steps} work steps each. The filled
  * container waits as pending while the product slot does not take it.
  */
 public final class BottlerRule {
@@ -18,8 +18,8 @@ public final class BottlerRule {
 	public static final int CAPACITY_MJ = 100;
 	/** Units the tank holds. */
 	public static final int TANK_CAPACITY = 10000;
-	/** Work steps per container. */
-	public static final int STEPS = 5;
+	/** Work steps of most containers; only those of {@link LiquidContainers#BOTTLED} take another number. */
+	public static final int STEPS = LiquidContainers.STEPS;
 	/** The slot of empty containers. */
 	public static final int EMPTY_SLOT = 0;
 	/** The slot of the filled product. */
@@ -63,7 +63,7 @@ public final class BottlerRule {
 
 	/** Whether automation may put this item in {@link #EMPTY_SLOT}. */
 	public static boolean acceptsEmpty(String id) {
-		return LiquidContainers.isEmpty(id);
+		return LiquidContainers.isBottled(id);
 	}
 
 	/** Whether the tank takes this liquid: some container holds it. */
@@ -115,7 +115,7 @@ public final class BottlerRule {
 
 	/** A change of container or liquid, or the end of either, starts the count again. */
 	private void checkRecipe() {
-		Row found = LiquidContainers.byEmpty(host.itemAt(EMPTY_SLOT), tank.fluid());
+		Row found = LiquidContainers.bottledByEmpty(host.itemAt(EMPTY_SLOT), tank.fluid());
 		if (found != null && tank.amount() < found.units()) {
 			found = null;
 		}
@@ -126,7 +126,7 @@ public final class BottlerRule {
 	}
 
 	private void resetTimes() {
-		fillingTime = fillingTotalTime = recipe == null ? 0 : STEPS;
+		fillingTime = fillingTotalTime = recipe == null ? 0 : recipe.steps();
 	}
 
 	private void tryAddPending() {
@@ -150,7 +150,7 @@ public final class BottlerRule {
 		tank.setFluid(fluid);
 		tank.setAmount(amount);
 		this.pendingProduct = pendingProduct;
-		recipe = fillingTime > 0 ? LiquidContainers.byFilled(filling) : null;
+		recipe = fillingTime > 0 ? LiquidContainers.bottledByFilled(filling) : null;
 		if (recipe == null) {
 			resetTimes();
 		} else {

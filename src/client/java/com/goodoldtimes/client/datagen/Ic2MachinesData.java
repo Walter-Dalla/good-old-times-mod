@@ -4,6 +4,7 @@ import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreTags;
+import com.goodoldtimes.forestry.ForestryBees;
 import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Construction;
 import com.goodoldtimes.ic2.Ic2Machines;
@@ -65,7 +66,8 @@ final class Ic2MachinesData {
 
 	static void addProviders(FabricDataGenerator.Pack pack) {
 		CoreData.itemTag(SILVER_ORES);
-		CoreData.itemTag(Ic2Machines.RECYCLER_BLACKLIST, Items.GLASS_PANE, Items.STICK, Items.SNOWBALL, Ic2Construction.SCAFFOLD_ITEM);
+		CoreData.itemTag(Ic2Machines.RECYCLER_BLACKLIST, Items.GLASS_PANE, Items.STICK, Items.SNOWBALL, Ic2Construction.SCAFFOLD_ITEM,
+				ForestryBees.QUEEN, ForestryBees.PRINCESS, ForestryBees.DRONE);
 		pack.addProvider(Recipes::new);
 		pack.addProvider(Crafting::new);
 		pack.addProvider(Loot::new);

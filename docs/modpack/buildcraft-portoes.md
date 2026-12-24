@@ -242,6 +242,6 @@ Quem oferece o quê, e de onde vem cada número. A máquina continua a oferecer 
 | carpinteira | a receita da grade pode começar agora: líquido, caixa, mais de um item em cada casa (ou a criação armada pelo clique) e lugar para o produto pela conta de itens, seja qual for o item que está na saída |
 | fermentador | há líquido e lugar no tanque do produto, e adubo e recurso, na casa ou já em uso; sem adubo queimando, é preciso ter um recurso que sirva na casa mesmo no meio de uma leva |
 
-Uma mania do original, mantida: "pouco combustível" e "pouco recurso" são perguntados a **toda** máquina do Forestry ao lado do cano (o de combustível, aos motores também), e a que não tem aquele estoque responde "pouco". Um portão entre um fermentador cheio de adubo e uma carpinteira lê sempre pouco combustível. Num plantador, os dois leem o solo e as mudas.
+Uma mania do original, mantida: "pouco combustível" e "pouco recurso" são perguntados a **toda** máquina do Forestry ao lado do cano (o baú do apicultor é uma; o de combustível, aos motores também), e a que não tem aquele estoque responde "pouco". Um portão entre um fermentador cheio de adubo e uma carpinteira lê sempre pouco combustível. Num plantador, os dois leem o solo e as mudas.
 
 Código: `ForestryStatements` (os ids, as listas por máquina e o limite, Java puro) e `ForestryGateStatements` (quem oferece e como cada um é lido), registrado por último em `BuildCraft.register`.

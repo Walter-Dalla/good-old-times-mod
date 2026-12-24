@@ -15,6 +15,7 @@ import com.goodoldtimes.buildcraft.energy.MjReceiver;
 import com.goodoldtimes.forestry.energy.BioGeneratorRule;
 import com.goodoldtimes.forestry.energy.BiogasEngineRule.Tank;
 import com.goodoldtimes.forestry.factory.LiquidContainers;
+import com.goodoldtimes.ic2.FilledFuelCanItem;
 
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidConstants;
 import net.fabricmc.fabric.api.transfer.v1.fluid.FluidStorage;
@@ -41,6 +42,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.WorldlyContainer;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.alchemy.PotionContents;
@@ -347,12 +349,14 @@ public abstract class FactoryMachineBlockEntity extends BaseContainerBlockEntity
 		return BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
 	}
 
-	/** A stack of what {@link #idOf} calls {@code id}. */
+	/** A stack of what {@link #idOf} calls {@code id}; a filled fuel can comes with the value the bottler gives it. */
 	protected static ItemStack stackOf(String id, int count) {
 		if (LiquidContainers.WATER_BOTTLE.equals(id)) {
 			return PotionContents.createItemStack(Items.POTION, Potions.WATER).copyWithCount(count);
 		}
-		return new ItemStack(BuiltInRegistries.ITEM.getValue(Identifier.parse(id)), count);
+		Item item = BuiltInRegistries.ITEM.getValue(Identifier.parse(id));
+		return item instanceof FilledFuelCanItem ? FilledFuelCanItem.filled(item, FilledFuelCanItem.CREATIVE_VALUE).copyWithCount(count)
+				: new ItemStack(item, count);
 	}
 
 	/**

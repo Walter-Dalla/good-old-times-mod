@@ -1,0 +1,11 @@
+{
+  "type": "good-old-times:forestry_centrifuge",
+  "ingredient": "good-old-times:propolis",
+  "products": [
+    {
+      "chance": 100,
+      "id": "good-old-times:sticky_resin"
+    }
+  ],
+  "time": 20
+}

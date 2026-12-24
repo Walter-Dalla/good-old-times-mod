@@ -22,11 +22,11 @@ class LiquidContainersTest {
 	private static final String REFRACTORY = "good-old-times:refractory_capsule";
 
 	private static Row bucket(String filled, String empty, String fluid) {
-		return new Row(filled, empty, fluid, 1000, true);
+		return new Row(filled, empty, fluid, 1000, 5, true);
 	}
 
 	private static Row can(String filled, String empty, String fluid) {
-		return new Row(filled, empty, fluid, 1000, false);
+		return new Row(filled, empty, fluid, 1000, 5, false);
 	}
 
 	private static Tank tank(int capacity, String fluid, int amount) {
@@ -36,9 +36,9 @@ class LiquidContainersTest {
 		return tank;
 	}
 
-	// ForestryCore (the registered containers) and PluginBuildCraft (oil and fuel).
+	// ForestryCore (the registered containers), PluginBuildCraft (oil and fuel) and PluginIC2 (the cells).
 	@Test
-	void theThirtyTwoRows() {
+	void theThirtyFiveRows() {
 		assertEquals(List.of(
 				bucket("minecraft:water_bucket", "minecraft:bucket", WATER),
 				bucket("minecraft:lava_bucket", "minecraft:bucket", LAVA),
@@ -71,9 +71,12 @@ class LiquidContainersTest {
 				can("good-old-times:refractory_capsule_lava", REFRACTORY, LAVA),
 				can("good-old-times:refractory_capsule_seed_oil", REFRACTORY, "good-old-times:seed_oil"),
 				can("good-old-times:refractory_capsule_honey", REFRACTORY, "good-old-times:honey"),
-				can("good-old-times:refractory_capsule_juice", REFRACTORY, "good-old-times:apple_juice")),
+				can("good-old-times:refractory_capsule_juice", REFRACTORY, "good-old-times:apple_juice"),
+				can("good-old-times:water_cell", "good-old-times:empty_cell", WATER),
+				can("good-old-times:lava_cell", "good-old-times:empty_cell", LAVA),
+				bucket("good-old-times:short_mead", "minecraft:glass_bottle", "good-old-times:mead")),
 				LiquidContainers.ROWS);
-		assertEquals(32, LiquidContainers.ROWS.size());
+		assertEquals(35, LiquidContainers.ROWS.size());
 	}
 
 	@Test
@@ -97,8 +100,28 @@ class LiquidContainersTest {
 		assertNull(LiquidContainers.byEmpty(null, WATER));
 		assertNull(LiquidContainers.byEmpty(CAN, null));
 		assertFalse(LiquidContainers.isEmpty(null));
-		assertFalse(LiquidContainers.holds("good-old-times:mead"));
+		assertFalse(LiquidContainers.holds("test:brine"));
 		assertFalse(LiquidContainers.holds(null));
+	}
+
+	// PluginIC2, a recipe of the bottler alone: no machine empties the can and the rain tank does not fill it.
+	@Test
+	void onlyTheBottlerKnowsTheFuelCan() {
+		Row can = new Row("good-old-times:filled_fuel_can", "good-old-times:fuel_can", "good-old-times:biofuel", 2000, 20, false);
+		assertEquals(List.of(can), LiquidContainers.BOTTLED);
+		assertEquals(can, LiquidContainers.bottledByEmpty(can.empty(), can.fluid()));
+		assertEquals(can, LiquidContainers.bottledByFilled(can.filled()));
+		assertTrue(LiquidContainers.isBottled(can.empty()));
+		assertNull(LiquidContainers.byEmpty(can.empty(), can.fluid()));
+		assertNull(LiquidContainers.byFilled(can.filled()));
+		assertFalse(LiquidContainers.isEmpty(can.empty()));
+		assertNull(LiquidContainers.bottledByEmpty(can.empty(), WATER));
+		assertNull(LiquidContainers.bottledByFilled(null));
+		for (Row row : LiquidContainers.ROWS) {
+			assertSame(row, LiquidContainers.bottledByEmpty(row.empty(), row.fluid()));
+			assertSame(row, LiquidContainers.bottledByFilled(row.filled()));
+			assertTrue(LiquidContainers.isBottled(row.empty()));
+		}
 	}
 
 	// Machine.bottleIntoContainer

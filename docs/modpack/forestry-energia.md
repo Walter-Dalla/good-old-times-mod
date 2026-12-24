@@ -185,7 +185,7 @@ Diferença: a automação do original seguia a regra dos canos (combustível ent
 
 Diferença: cada compartimento do motor a turfa, do motor a biogás e do gerador só aceita o que a máquina usa ali, também pela mão e pelo shift-clique, e os de resíduo não aceitam nada. No original a mão punha qualquer item, e só os canos eram filtrados (decisão D1 do dono do projeto, 2026-12-22). Um item que já estava no compartimento num mundo salvo antes fica lá até ser tirado.
 
-Diferença: qualquer item que guarda um líquido da máquina abastece o motor a biogás e o gerador, não só os recipientes da tabela do Forestry (decisão D4 do dono do projeto, 2026-12-22). A tabela continua valendo para os itens dela: a garrafa de água vale um balde, a lata e a cápsula se perdem. As células de água e de lava do IndustrialCraft 2 ainda não estão na tabela: por enquanto devolvem a célula vazia, enquanto o original as gastava como a lata; as linhas da tabela, e com elas a engarrafadora, vêm na execução `forestry-finish`.
+Diferença: qualquer item que guarda um líquido da máquina abastece o motor a biogás e o gerador, não só os recipientes da tabela do Forestry (decisão D4 do dono do projeto, 2026-12-22). A tabela continua valendo para os itens dela: a garrafa de água vale um balde, a lata e a cápsula se perdem. As células de água e de lava do IndustrialCraft 2 também estão nela e são gastas como a lata, como no original (`forestry-integracoes.md`).
 
 Diferença: canos e funis põem recipientes cheios no motor a biogás, em todas as faces menos a da frente, mas só os líquidos que o motor usa. O original aceitava pelos canos qualquer recipiente com líquido, mesmo de um que o motor não usa, e o espaço entupia (decisão D20 do dono do projeto, 2026-12-22).
 
