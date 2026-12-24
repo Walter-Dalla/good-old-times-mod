@@ -235,6 +235,7 @@ Sai 0,12 bloco acima dos olhos. No original em um jogador a posição do jogador
 - **Lava** também destrói o rastreador levado por um alvo. Portal não o leva: só o alvo o faz mudar de dimensão.
 - **Alvo que não está no mundo.** Um jogador é esperado sempre, com o rastreador calado e o relógio parado. Um bicho é esperado do mesmo jeito enquanto as entidades dos chunks em volta não carregam; com tudo carregado, se ele falta por 5 tiques seguidos, o rastreador se solta, cai, volta a transmitir e pode grudar em outro.
 - **Defeito do original corrigido.** Ele também contava 5 tiques para soltar o rastreador de um bicho que não achava (`WA/EntityTracker.java:311-332`), mas descontava 2 por tique (`:332`, `:109-111`) e só olhava se a conta era 0 (`:312`): de 5 passava a 3, 1 e -1, e nunca soltava. Aqui vale a intenção: depois dos 5 tiques ele fica solto como qualquer outro.
+- **Enquanto o bicho falta (diferença do original).** O original transmitia nessa espera (`WA/EntityTracker.java:72-73`, `:399-401`: só o jogador fora do jogo o calava) e grudava em qualquer coisa que encostasse no lugar dele, de qualquer largura (`:325-329`). Aqui ele fica calado e não gruda em nada até se soltar.
 
 Efeitos de `WA/RenderTracker.java`, todos desenhados por `TrackerRenderer` com as medidas de `TrackerGeometry`:
 
