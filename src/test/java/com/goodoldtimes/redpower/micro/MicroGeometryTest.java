@@ -108,6 +108,18 @@ class MicroGeometryTest {
 		assertEquals(new Corner(0.125F, 0.75F, 0.375F, 0.125F, 0.375F), MicroGeometry.corner(box, 1, 0));
 	}
 
+	/** The neighbour hides only what lies on the side of the block: the inner side of a cover never goes. */
+	@Test
+	void onlyTheFacesOnTheSideOfTheBlockCanBeHidden() {
+		for (int face = 0; face < 6; face++) {
+			Box cover = MicroGeometry.bounds(face, Shape.parse("cover_1"));
+			for (int side = 0; side < 6; side++) {
+				assertEquals(side != (face ^ 1), MicroGeometry.isOnTheSide(cover, side), "side " + side + " of the cover at " + face);
+			}
+			assertFalse(MicroGeometry.isOnTheSide(new Box(0.25F, 0.25F, 0.25F, 0.75F, 0.75F, 0.75F), face), "side " + face + " of a box inside");
+		}
+	}
+
 	@Test
 	void anItemIsInTheMiddle() {
 		for (Shape shape : Micro.SHAPES) {

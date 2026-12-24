@@ -132,6 +132,19 @@ public final class MicroGeometry {
 		};
 	}
 
+	/** Whether a face lies on the side of the block, where the neighbour may hide it. */
+	public static boolean isOnTheSide(Box box, int face) {
+		return switch (face) {
+			case 0 -> box.y0 == 0;
+			case 1 -> box.y1 == 1;
+			case 2 -> box.z0 == 0;
+			case 3 -> box.z1 == 1;
+			case 4 -> box.x0 == 0;
+			case 5 -> box.x1 == 1;
+			default -> throw new IllegalArgumentException("face " + face);
+		};
+	}
+
 	private static Corner flat(float x, float y, float z, boolean fromBelow) {
 		return new Corner(x, y, z, x, fromBelow ? 1 - z : z);
 	}
