@@ -1,5 +1,6 @@
 package com.goodoldtimes.ee2;
 
+import java.util.ArrayList;
 import java.util.List;
 
 import org.jspecify.annotations.Nullable;
@@ -24,7 +25,7 @@ public class LootBallItem extends Item {
 		super(properties);
 	}
 
-	/** A ball with a copy of the stacks, the empty ones left out. */
+	/** A ball with a copy of the stacks, the empty ones left out and those over their maximum split. */
 	public static ItemStack of(List<ItemStack> contents) {
 		ItemStack ball = new ItemStack(Ee2Bag.LOOT_BALL);
 		setContents(ball, contents);
@@ -37,7 +38,18 @@ public class LootBallItem extends Item {
 	}
 
 	public static void setContents(ItemStack ball, List<ItemStack> contents) {
-		ball.set(Ee2Bag.LOOT, contents.stream().filter(stack -> !stack.isEmpty()).map(ItemStackTemplate::fromNonEmptyStack).toList());
+		ball.set(Ee2Bag.LOOT, split(contents).stream().map(ItemStackTemplate::fromNonEmptyStack).toList());
+	}
+
+	/** Copies of the stacks, none empty and none over its maximum: a count over 99 could not be saved. */
+	static List<ItemStack> split(List<ItemStack> stacks) {
+		List<ItemStack> split = new ArrayList<>();
+		for (ItemStack stack : stacks) {
+			for (int left = stack.getCount(); left > 0; left -= stack.getMaxStackSize()) {
+				split.add(stack.copyWithCount(Math.min(left, stack.getMaxStackSize())));
+			}
+		}
+		return split;
 	}
 
 	/**

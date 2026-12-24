@@ -578,6 +578,16 @@ public class Ee2BagGameTests {
 		helper.succeed();
 	}
 
+	@GameTest
+	public void aStackOverItsMaximumIsSplitInTheBall(GameTestHelper helper) {
+		ItemStack[] split = {new ItemStack(Items.ENDER_PEARL, 16), new ItemStack(Items.ENDER_PEARL, 16), new ItemStack(Items.ENDER_PEARL, 8)};
+		LootBallEntity ball = ball(helper, new Vec3(3.5, 3.4, 3.5), new ItemStack(Items.ENDER_PEARL, 40), ItemStack.EMPTY);
+		checkHolds(helper, ball.items(), split);
+		checkHolds(helper, LootBallItem.contents(LootBallItem.of(List.of(new ItemStack(Items.ENDER_PEARL, 40), ItemStack.EMPTY))), split);
+		ball.discard();
+		helper.succeed();
+	}
+
 	private static LootBallEntity ball(GameTestHelper helper, Vec3 centre, ItemStack... items) {
 		Vec3 pos = helper.absoluteVec(centre);
 		LootBallEntity ball = new LootBallEntity(helper.getLevel(), pos.x, pos.y, pos.z, List.of(items));

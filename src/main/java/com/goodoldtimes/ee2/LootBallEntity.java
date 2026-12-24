@@ -54,13 +54,13 @@ public class LootBallEntity extends Entity {
 	 * A ball that jumps up a little to a random side. Not yet added to the level.
 	 *
 	 * @param x the position of its centre, as {@code y} and {@code z}
-	 * @param items taken over by the ball
+	 * @param items copied; one over its maximum is split
 	 */
 	public LootBallEntity(Level level, double x, double y, double z, List<ItemStack> items) {
 		this(Ee2Bag.LOOT_BALL_ENTITY, level);
 		setPos(x, y - SIZE / 2, z);
 		setDeltaMovement(random.nextDouble() * 0.2 - 0.1, 0.2, random.nextDouble() * 0.2 - 0.1);
-		items.stream().filter(stack -> !stack.isEmpty()).forEach(this.items::add);
+		this.items.addAll(LootBallItem.split(items));
 	}
 
 	/** What is still in it: the ball's own stacks, only to be read. */
