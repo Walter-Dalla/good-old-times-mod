@@ -1567,5 +1567,8 @@
 	"item.good-old-times.black_alchemy_bag": "Bolsa Alquímica Preta",
 	"tag.item.good-old-times.ee2.alchemy_bags": "Bolsas Alquímicas",
 	"item.good-old-times.loot_ball": "Bola de Saque",
-	"entity.good-old-times.loot_ball": "Bola de Saque"
+	"entity.good-old-times.loot_ball": "Bola de Saque",
+	"block.good-old-times.transmutation_tablet": "Mesa de Transmutação",
+	"item.good-old-times.portable_transmutation_tablet": "Mesa de Transmutação Portátil",
+	"item.good-old-times.alchemical_tome": "Tomo Alquímico"
 }

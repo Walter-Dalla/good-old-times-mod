@@ -1567,5 +1567,8 @@
 	"item.good-old-times.black_alchemy_bag": "Black Alchemy Bag",
 	"tag.item.good-old-times.ee2.alchemy_bags": "Alchemy Bags",
 	"item.good-old-times.loot_ball": "Loot Ball",
-	"entity.good-old-times.loot_ball": "Loot Ball"
+	"entity.good-old-times.loot_ball": "Loot Ball",
+	"block.good-old-times.transmutation_tablet": "Transmutation Tablet",
+	"item.good-old-times.portable_transmutation_tablet": "Portable Transmutation Tablet",
+	"item.good-old-times.alchemical_tome": "Alchemical Tome"
 }

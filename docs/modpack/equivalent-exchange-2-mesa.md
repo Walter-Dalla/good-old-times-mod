@@ -1,8 +1,39 @@
 # Equivalent Exchange 2: mesa de transmutação
 
-Fonte: Equivalent Exchange 2 1.4.6.7, do FTB Retro SSP, lido como especificação em `.reference/ftb-retro/decompiled-named/EE2ClientV1.4.6.7/ee/` (`TransTabletData.java`, `SlotTransmuteInput.java`, `SlotConsume.java`, `SlotTransmute.java`, `ContainerTransmutation.java`). Este documento descreve o comportamento em palavras próprias.
+Fonte: Equivalent Exchange 2 1.4.6.7, do FTB Retro SSP, lido como especificação em `.reference/ftb-retro/decompiled-named/EE2ClientV1.4.6.7/ee/` (`TransTabletData.java`, `SlotTransmuteInput.java`, `SlotConsume.java`, `SlotTransmute.java`, `ContainerTransmutation.java`, `GuiTransmutation.java`, `BlockEEDevice.java`, `ItemTransTablet.java`). Este documento descreve o comportamento em palavras próprias.
 
-A mesa transforma itens em energia (EMC) e energia em qualquer item que o jogador já aprendeu. Regra pura, sem classe do jogo: `TransmutationRule` sobre `TransmutationGrid`, no pacote `com.goodoldtimes.ee2.transmutation`.
+A mesa transforma itens em energia (EMC) e energia em qualquer item que o jogador já aprendeu. Regra pura, sem classe do jogo: `TransmutationRule` sobre `TransmutationGrid`, no pacote `com.goodoldtimes.ee2.transmutation`. No mundo: `TransmutationMenu` (os espaços e os cliques), `TransmutationState` (o que fica salvo), `TransmutationGeometry` (as posições na tela) e `Ee2Tablet` (os registros), no pacote `com.goodoldtimes.ee2`.
+
+## Bloco
+
+`transmutation_tablet`: uma placa de pedra de 0,2 bloco de altura sobre a base inteira (`BlockEEDevice.java:21`), que não tapa a luz nem a face do vizinho.
+
+- Dureza 1,5 (`:60-63`); resistência a explosão **0**: a dureza vem por variante e a classe não define resistência, e na 1.2.5 só `setStrength` a derivaria (`Block.java:452-459`).
+- Só uma picareta, qualquer uma, o derruba como item; dropa a si mesmo.
+- Um pistão não o move: na 1.2.5 ele tem entidade de bloco (`PistonBaseBlock.java:307`). Aqui não tem, porque não guarda nada: o que está na mesa é de quem a usa.
+- Usar o bloco abre a tela. Dois jogadores no mesmo bloco veem cada um a sua energia.
+
+## Mesa portátil e tomo
+
+- `portable_transmutation_tablet` (pilha de 1): abre a mesma tela, sobre o mesmo estado, com o botão de uso, no ar ou num bloco, e com a tecla de função extra (`ItemTransTablet.java:13-42`). Não custa nada.
+- `alchemical_tome` (pilha de 1): item simples, que a mesa reconhece.
+- Receitas (`EEMaps.java:1080-1083, 1174-1181`): a mesa portátil leva quatro blocos de matéria escura nos cantos, quatro pedras nas bordas e a mesa no centro. O tomo tem duas formas espelhadas: pó de covalência baixo, médio e alto numa linha; estrela Omega, livro, estrela Omega; alto, médio e baixo. As duas estrelas têm de estar **cheias** e são gastas. São receitas comuns da bancada: um ingrediente do Fabric confere os pontos da estrela.
+
+## Estado de cada jogador
+
+Fica salvo com o mundo, por jogador (UUID): a energia latente, a trava, os itens aprendidos e se o tomo foi lido. Um item aprendido que uma versão futura do mod retire é esquecido, e o resto continua. O que está nos espaços **não** é salvo.
+
+## Tela aberta
+
+- A mesa se refaz ao abrir e depois de cada mudança num espaço.
+- **Clique num resultado**: paga e entrega um item na mão.
+- **Shift-clique num resultado**: um item por vez, até uma pilha, enquanto a energia paga e há lugar no inventário.
+- **Shift-clique numa entrada ou no alvo**: vai para o inventário; o que não cabe fica no espaço.
+- **Shift-clique no inventário**: vai para as entradas, nunca para o alvo nem para a queima, e só o que a trava aceita. O tomo não vai.
+- **Peça recusada numa leitura**: cai no jogador, 0,5 bloco abaixo dos olhos, e pode ser pega depois de 1 tick (`TransTabletData.java:448-458`).
+- **Algo novo aprendido**: a tela avisa durante 20 ticks.
+- **A tela se fecha** se o jogador se afasta do bloco ou o bloco some; com a portátil, se ela sai das duas mãos.
+- **Ao fechar**, o que está nas entradas e no alvo é jogado no mundo, à frente do jogador. A energia desses itens vai com eles: só a latente fica. Vale também para a desconexão e para a morte. Um jogador morto não clica mais na mesa, e o que ele tinha no cursor também cai no mundo.
 
 ## Espaços
 
@@ -78,3 +109,13 @@ Decisão do dono em `pending/P-009-equivalent-exchange-2.md` (EA5): defeitos que
 - **O tomo sempre ensina.** No original, queimado com a trava em combustível, ele some sem ensinar (`SlotConsume.java:54-79`).
 - **A energia latente não estoura.** No original ela é um inteiro de 32 bits e fica negativa depois de 72 pilhas de matéria vermelha queimadas. Aqui tem 64 bits, sem teto.
 - **Retirar sem energia é recusado.** No original o clique simples não confere (`ContainerTransmutation.java:381-391`) e pode deixar a energia latente negativa.
+- **O estado é por UUID**, não pelo nome do jogador (`EEBase.java:683-728`).
+- **O que está nos espaços não é salvo.** O original salvava os espaços dentro da lista de conhecimento e perdia o primeiro ao recarregar (`TransTabletData.java:286-291, 307-336`). Aqui, parar o servidor ou desconectar joga os itens no mundo; se o servidor **cai** com a mesa aberta, os espaços 0 a 8 se perdem, como na bancada do jogo.
+- **Os resultados são refeitos do zero ao abrir.** O original guardava os 16 resultados com a mesa fechada, com os lugares vazios que tivessem.
+- **A mesa se refaz a cada mudança.** O original só relia as entradas a cada 10 ticks e ao fim de uma retirada (`mod_EE.java:174-178`, `SlotTransmute.java:54`): com o número velho, dava para tirar o lingote de ouro e ainda levar o ferro que ele pagava.
+- **Shift-clique num resultado sem lugar no inventário não cobra.** O original cobra antes e apaga o que não cabe (`ContainerTransmutation.java:250-256`).
+- **Shift-clique numa entrada com o inventário cheio não apaga a pilha.** O original esvazia o espaço (`ContainerTransmutation.java:194-197`).
+- **Shift-clique no inventário com um item do outro tipo não faz nada.** O original o põe na entrada e logo o joga no chão.
+- **Teclas que a 1.2.5 não tinha sobre um resultado são recusadas**: jogar fora (Q), trocar com a barra de atalho e juntar com clique duplo. O resultado se refaz a cada retirada, e o jogo repetiria o clique sem fim.
+- **O aviso de aprendizado dura 20 ticks.** O original conta 60 quadros desenhados (`GuiTransmutation.java:36-45`), o que depende do computador: cerca de um segundo, estimado.
+- **A tela confere a distância e a mão.** No original ela nunca se fecha sozinha (`ContainerTransmutation.java:166-168`).
