@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Cuts the pure methods of the original CoverLib out of .reference/ into a throwaway folder, with stubs of
-the game classes they name, so that Compare.java can run them beside the engine. Nothing of it is kept.
+the game classes they name, so that Compare.java can run them beside Micro. Nothing of it is kept.
 Usage: python3 -I slice.py <decompiled-named> <empty output folder>"""
 import sys
 from pathlib import Path
@@ -45,3 +45,5 @@ put(out, "net/minecraft/util/math/Vec3d.java", "package net.minecraft.util.math;
 put(out, "net/minecraft/world/HitResult.java", """package net.minecraft.world; import net.minecraft.util.math.Vec3d;
 public class HitResult { public int x,y,z,face,subHit=-1; public Vec3d facePos;
  public HitResult(int x,int y,int z,int f,Vec3d p){this.x=x;this.y=y;this.z=z;face=f;facePos=p;} }""")
+put(out, "org/jspecify/annotations/Nullable.java",
+    "package org.jspecify.annotations; import java.lang.annotation.*; @Target(ElementType.TYPE_USE) public @interface Nullable { }")

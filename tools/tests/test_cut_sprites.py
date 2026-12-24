@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Self-test of the "tiles" rows of tools/cut-sprites.py: tiles stacked in one PNG.
+"""Self-test of the "tiles" and "layers" rows of tools/cut-sprites.py: tiles stacked or composited in one PNG.
 
 Usage (from any folder):
     python3 -I tools/tests/test_cut_sprites.py [case...]      (no argument: every case)
@@ -101,7 +101,38 @@ def refused(cutter, folder):
             raise Failure("%s %r: expected an error with %r, got %r" % (path, sprite, message, error))
 
 
-CASES = {case.__name__: case for case in (strip_row, strip_pixels, refused)}
+def wireless_sources(cutter, folder):
+    """The two Wireless Redstone item sheets are named sources."""
+    for name, sheet in (("WR_CORE_ITEMS", "core/wireless1.png"), ("WR_ADDONS_ITEMS", "addons/addons1.png")):
+        rows = added(cutter, folder, {PATH: {"from": name, "tile": 2}})
+        same(name, (getattr(cutter, name)[0], "codechicken/wirelessredstone/" + sheet, 2), rows[PATH])
+
+
+def layers_row(cutter, folder):
+    """A "layers" row draws its tiles over each other, later on top; a transparent pixel shows what is below."""
+    table = {PATH: {"from": "IC2_ITEMS", "layers": [5, 4]}}
+    spec = added(cutter, folder, table)[PATH]
+    same("the row", (*cutter.IC2_ITEMS, (5, 4)), spec)
+    same("its kind", True, isinstance(spec[2], cutter.Layers))
+    sheet = folder / "original/mods" / SHEET[0] / SHEET[1]
+    sheet.parent.mkdir(parents=True)
+    clear = (0, 0, 0, 0)
+    # Tile 0 is opaque, tile 1 covers its left half, tile 2 is half transparent.
+    row = [colour(0)] * 16 + [colour(1)] * 8 + [clear] * 8 + [(1, 2, 3, 128)] * 16 + [clear] * 208
+    sheet.write_bytes(cutter.encode([row] * 16 + [[clear] * 256] * 240))
+    read = cutter.Sources(folder)
+    rows = cutter.decode(read.sprite(*SHEET, cutter.Layers((0, 1))), "layers")[2]
+    same("pixels", [[colour(1)] * 8 + [colour(0)] * 8] * 16, rows)
+    try:
+        read.sprite(*SHEET, cutter.Layers((0, 2)))
+        raise Failure("a half transparent layer was accepted")
+    except ValueError:
+        pass
+    error = added(cutter, folder, {PATH: {"from": "IC2_ITEMS", "layers": [5]}})
+    same("one layer", True, "layers must be a list of two tiles or more" in str(error))
+
+
+CASES = {case.__name__: case for case in (strip_row, strip_pixels, refused, wireless_sources, layers_row)}
 
 
 def main(names):

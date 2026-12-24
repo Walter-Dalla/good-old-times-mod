@@ -4,7 +4,7 @@ Fonte: **RedPower 2 pr5b2**, do modpack FTB Retro SSP (Minecraft 1.2.5), com set
 
 ## O que esta execução cobre
 
-A primeira parte do RedPower 2: o módulo de mundo (minérios, pedras, plantas), o módulo de iluminação (lâmpadas), os itens de base (materiais, ferramentas de gema, tintas e pincéis) e a fornalha de liga. A fiação, os microblocos, os tubos e a eletricidade azul ficam para as execuções listadas em "Adiado".
+A primeira parte do RedPower 2: o módulo de mundo (minérios, pedras, plantas), o módulo de iluminação (lâmpadas), os itens de base (materiais, ferramentas de gema, tintas e pincéis) e a fornalha de liga. A segunda parte acrescenta os microblocos, as serras, a chave de fenda e a mesa de projeto. A fiação, os tubos e a eletricidade azul ficam para as execuções listadas em "Adiado".
 
 Um documento por área:
 
@@ -16,6 +16,11 @@ Um documento por área:
 - `redpower-2-fornalha-de-liga.md`
 - `redpower-2-lampadas.md`
 - `redpower-2-ajustes.md`
+- `redpower-2-microblocos.md` (as peças e as suas regras)
+- `redpower-2-hospedeiro.md` (o bloco que as guarda, o desenho e o contrato do núcleo)
+- `redpower-2-serras.md`
+- `redpower-2-chave-de-fenda.md`
+- `redpower-2-bancada.md` (mesa de projeto)
 
 ## Decisões
 
@@ -47,12 +52,12 @@ Itens simples da base, sem comportamento próprio: pilha de 64, um modelo plano 
 | `blue_alloy_ingot` | Lingote de Liga Azul | fornalha de liga |
 | `brass_ingot` | Lingote de Latão | fornalha de liga |
 | `silicon_boule` | Tarugo de Silício | fornalha de liga, de carvão ou carvão vegetal com areia |
-| `silicon_wafer` | Pastilha de Silício | só obtida a partir de `redpower-microblocks` |
+| `silicon_wafer` | Pastilha de Silício | cortada com a serra de diamante (`redpower-2-serras.md`) |
 | `blue_doped_wafer` | Pastilha Dopada Azul | fornalha de liga, da pastilha de silício com nikolita |
 | `red_doped_wafer` | Pastilha Dopada Vermelha | fornalha de liga, da pastilha de silício com redstone |
 | `tinplate` | Folha de Flandres | fornalha de liga; matéria-prima da lata de tinta (`redpower-2-pintura.md`) |
-| `fine_copper_wire` | Fio Fino de Cobre | só obtido a partir de `redpower-microblocks` |
-| `fine_iron_wire` | Fio Fino de Ferro | só obtido a partir de `redpower-microblocks` |
+| `fine_copper_wire` | Fio Fino de Cobre | feito com a trefila de diamante |
+| `fine_iron_wire` | Fio Fino de Ferro | feito com a trefila de diamante |
 | `silver_nugget` | Pepita de Prata | nove por lingote de prata; nove pepitas voltam ao lingote |
 | `tin_nugget` | Pepita de Estanho | nove por lingote de estanho; nove pepitas voltam ao lingote |
 | `<cor>_lumar` (16) | Lumar <Cor> | redstone, dois corantes da cor (`c:dyes/<cor>`, então o corante índigo vale como azul) e pó de glowstone dão dois |
@@ -79,7 +84,6 @@ Só a mão principal é reposta. No criativo nada se gasta, então nada é repos
 
 ## Adiado
 
-- Receita da trefila de diamante (precisa de microblocos; o fio fino e a carda de lã só são obtidos então), serras de mão (as três de gema incluídas), receita da pastilha de silício, chave de fenda, mesa de projeto e os seus dois avanços: `redpower-microblocks`.
 - Fios que voltam a derreter na fornalha de liga: `redpower-signals`.
 - Pincel que pinta um bloco (só o tubo é pintável): `redpower-machines`.
 - Bobina de cobre e motor blulétrico: `redpower-blutricity-frames`.

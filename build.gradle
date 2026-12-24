@@ -48,7 +48,9 @@ fabricApi {
 // glob over test ids itself. A selection that matches no test fails the run (vanilla's rule).
 // Where /dev/shm exists the test world lives in memory, one folder per checkout, removed after
 // the run: saving it to disk took as long as the tests. Elsewhere it stays in build/run/gameTest.
+// `-Pclientgametest=<Class>[,<Class>]` runs only those client test classes (ClientTests).
 def gameTestSelection = providers.gradleProperty('gametest').orNull
+def clientGameTestSelection = providers.gradleProperty('clientgametest').orNull
 def sharedMemory = new File('/dev/shm')
 def gameTestUniverse = sharedMemory.isDirectory() && sharedMemory.canWrite()
 		? new File(sharedMemory, 'good-old-times-gametest/' + projectDir.absolutePath.replaceAll('[^A-Za-z0-9]', '_')) : null
@@ -67,6 +69,11 @@ loom {
 			}
 			if (gameTestUniverse != null) {
 				programArgs '--universe', gameTestUniverse.absolutePath
+			}
+		}
+		clientGameTest {
+			if (clientGameTestSelection != null) {
+				property 'good-old-times.clientgametest', clientGameTestSelection
 			}
 		}
 	}

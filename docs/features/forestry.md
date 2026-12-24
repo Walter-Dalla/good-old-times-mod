@@ -28,3 +28,4 @@ Os motores entregam MJ (BuildCraft); o motor elétrico e o biogerador trocam EU 
 - [BuildCraft](buildcraft.md)
 - [IndustrialCraft 2](ic2.md)
 - [Logistics Pipes](logisticspipes.md)
+- [RedPower 2](redpower.md): a flor índigo vale como flor para as abelhas.

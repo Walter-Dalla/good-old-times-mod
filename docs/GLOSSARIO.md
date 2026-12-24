@@ -177,6 +177,41 @@ Termos do projeto e o nome que cada um tem no código. A coluna "Código" usa os
 | atração | `AttractRule` | O anel puxa itens do chão para o armazenamento |
 | bola de saque | `loot_ball` (`LootBallEntity`, `LootBallItem`) | "loot ball". Vários itens juntos numa entidade só |
 
+## RedPower 2: microblocos
+
+| Negócio | Código | Evite / nota |
+|---|---|---|
+| microbloco, peça | `MicroPart` | Uma forma cortada de um material, dentro de um bloco. "multipart" |
+| cobertura | `Micro` | A peça que cobre uma face; com tira, canto e coluna, é uma das formas |
+| forma | `Micro` | Cobertura, cobertura vazada, tira, canto ou coluna, com a espessura em oitavos |
+| lugar | `MicroPart`, `Micro` | Onde a peça fica no bloco, de 0 a 28 |
+| hospedeiro | `MicroHostBlockEntity` | O bloco que guarda as peças |
+| núcleo | `HostCore` | O que divide o hospedeiro com as coberturas: fio, tubo, moldura |
+| troca | `MicroHostSwap.place` | Um bloco de microblocos vira o hospedeiro de um núcleo sem perder as peças |
+| levantar, pousar | `MicroHostSwap.lift`, `MicroHostSwap.land` | Tirar um hospedeiro inteiro do mundo, com as suas peças, e pôr em outro lugar |
+| mira | `MicroAim` | A peça que o jogador aponta |
+| prévia, colocação | `MicroHighlight`, `MicroPlacement` | O desenho de onde a peça vai ficar; a regra que escolhe o lugar |
+| serra manual, afiação | `SawItem` | Corta blocos em peças; a afiação limita a dureza do material |
+| chave de fenda, peça que gira | `ScrewdriverItem`, `Rotatable` | |
+| mesa de projeto, grade, estoque | `ProjectTableBlockEntity`, `BenchRefillRule` | A bancada avançada do RedPower 2: a grade se repõe do estoque de baixo |
+
+## Wireless Redstone
+
+| Negócio | Código | Evite / nota |
+|---|---|---|
+| éter | `Ether`, `EtherState` | Quem transmite e quem ouve em cada frequência; gravado com o mundo |
+| frequência | `WirelessFrequency` | De 1 a 5000; 0 é nenhuma. Não é a frequência do IndustrialCraft 2 |
+| emissor | `WirelessNode.Transmitter` | Quem transmite: bloco, controle remoto ou rastreador |
+| receptor | `WirelessNode.Receiver` | Quem ouve uma frequência |
+| bloqueio | `JamServer`, `JamRule` | O tempo em que um aparelho, bloco ou criatura fica sem funcionar. "interferência" |
+| raio | `BoltServer`, `BoltRule` | O que fere e bloqueia. Não é o raio da tempestade |
+| controle remoto | `RemoteItem` | |
+| triangulador, agulha | `TriangulatorItem`, `NeedleRule` | Aponta para quem transmite na frequência |
+| farejador | `SnifferItem` | Mostra as frequências ligadas |
+| rastreador | `TrackerItem`, `TrackerEntity` | Gruda numa criatura e transmite |
+| REP | `RepItem`, `RepEntity` | Pulso do éter: arremessado, solta raios |
+| item só na busca | `search-only` | Aparece na busca do modo criativo, e em nenhuma outra aba |
+
 ## Minecraft 26.4
 
 | Negócio | Código | Evite / nota |

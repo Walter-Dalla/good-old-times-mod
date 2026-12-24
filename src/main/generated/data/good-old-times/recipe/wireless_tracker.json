@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "O": "minecraft:obsidian",
+    "p": "good-old-times:rether_pearl",
+    "s": "minecraft:slime_ball"
+  },
+  "pattern": [
+    " p ",
+    "OOO",
+    " s "
+  ],
+  "result": {
+    "id": "good-old-times:wireless_tracker"
+  }
+}

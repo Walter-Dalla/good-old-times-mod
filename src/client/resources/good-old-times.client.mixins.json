@@ -9,7 +9,8 @@
 		"PortalViewSectionGridMixin",
 		"PortalViewSectionsMixin",
 		"PortalViewSortMixin",
-		"PortalViewTargetMixin"
+		"PortalViewTargetMixin",
+		"WirelessMapHandMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

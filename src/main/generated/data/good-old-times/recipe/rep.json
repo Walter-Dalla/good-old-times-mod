@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "O": "minecraft:obsidian",
+    "p": "good-old-times:rether_pearl",
+    "t": "good-old-times:blaze_transceiver"
+  },
+  "pattern": [
+    " Ot",
+    "OpO",
+    "tO "
+  ],
+  "result": {
+    "id": "good-old-times:rep"
+  }
+}

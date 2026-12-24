@@ -1,5 +1,5 @@
 package com.goodoldtimes.gametest;
 
-/** In-world checks of Wireless Redstone; none until the mod is recreated. */
+/** The entry class of Wireless Redstone; its in-world checks are in the {@code Wireless*GameTests} classes. */
 public class WirelessRedstoneGameTests {
 }

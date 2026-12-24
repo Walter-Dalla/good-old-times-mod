@@ -1,0 +1,33 @@
+{
+  "model": {
+    "type": "minecraft:condition",
+    "component": "good-old-times:wireless_remote_on",
+    "on_false": {
+      "type": "minecraft:model",
+      "model": "good-old-times:item/wireless_remote",
+      "tints": [
+        {
+          "type": "minecraft:constant",
+          "value": -1
+        },
+        {
+          "type": "good-old-times:wireless_frequency"
+        }
+      ]
+    },
+    "on_true": {
+      "type": "minecraft:model",
+      "model": "good-old-times:item/wireless_remote_on",
+      "tints": [
+        {
+          "type": "minecraft:constant",
+          "value": -1
+        },
+        {
+          "type": "good-old-times:wireless_frequency"
+        }
+      ]
+    },
+    "property": "minecraft:has_component"
+  }
+}

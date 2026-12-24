@@ -42,6 +42,7 @@ b60bfe59c111ba58db07cb98066c54c526e877b4 data/c/tags/item/ores/apatite.json
 b33afaeecf9f9461bfe7fc4b5ae0a837ed8af09f data/c/tags/item/ores/uranium.json
 3e9d2dee9ec15088893bd36c3b4ce19f69620678 data/c/tags/item/raw_materials.json
 3e9d2dee9ec15088893bd36c3b4ce19f69620678 data/c/tags/item/raw_materials/uranium.json
+e39b5b42abfaf2d54754c0453733f674e558a24d data/c/tags/item/rods/obsidian.json
 405c1e8f93b64618ee52c1441939a837d76c3aa9 data/c/tags/item/storage_blocks.json
 131530e3150c671e8bec8542bb44f41274525c75 data/c/tags/item/storage_blocks/bronze.json
 d27061382df20a4a2e6fde244ff6d8a09a72f197 data/c/tags/item/storage_blocks/ruby.json

@@ -41,7 +41,14 @@ O pacote só dá valor a parte dos itens dos outros mods. O dono decidiu que um 
 
 As pepitas de estanho e de prata ficam sem valor, por decisão do dono: um nono do lingote, arredondado para baixo, faria nove pepitas compradas renderem um lingote que vale mais do que elas. A pepita de ouro já era assim na 1.2.5 e não muda. A pitada de pó de ferro também fica sem valor: a receita custa 1449, mas uma planta do IndustrialCraft 2 a dá de graça, e duas fazem um pó de ferro de 256.
 
-A lista é escolhida à mão (`derived`, em `tools/tables/ee2-emc.json`); o valor, não. Ele é o custo da receita mais barata, do jogo ou do projeto:
+Os 22 itens da execução redpower-microblocks ficam todos sem valor, porque nenhum é matéria-prima:
+
+- **ferramentas:** as cinco serras (`diamond_handsaw` e as outras quatro) e a chave de fenda (`screwdriver`);
+- **aparelhos:** a mesa de projeto (`project_table`), o controle remoto, o triangulador, os dois farejadores, o mapa sem fio, o rastreador (`wireless_tracker`) e o REP;
+- **peças de aparelhos:** `obsidian_stick`, `stone_bowl`, `rether_pearl`, os dois transceptores e as duas antenas, como já era com o graveto impregnado, as engrenagens e os chipsets;
+- **o microbloco** (`microblock`): é um id só para todas as formas e materiais, a tabela é por id, e o valor de um corte não teria como seguir o do bloco.
+
+A lista dos itens com valor derivado é escolhida à mão (`derived`, em `tools/tables/ee2-emc.json`); o valor, não. Ele é o custo da receita mais barata, do jogo ou do projeto:
 
 - cada ingrediente conta pelo item mais barato que a receita aceita;
 - o balde ou a garrafa que volta não conta;

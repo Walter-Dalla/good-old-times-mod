@@ -25,7 +25,8 @@ Tabela de todo id que o mod registra e as regras para dar nome a um id novo. Cad
    As áreas de construtores e portões seguem o mesmo molde. A de construtores tem o arquivo de registro `BuildCraftBuilders` (marcos e preenchedor), o de cliente `BuildCraftBuildersClient`, o de datagen `BuildCraftBuildersData`, dois de gametest (`BuildCraftMarkGameTests` e `BuildCraftFillerGameTests`) e a especificação em `buildcraft-marcos.md` e `buildcraft-preenchedor.md`. A de plantas tem `BuildCraftBlueprints` (molde, planta, mesa do arquiteto, construtor, biblioteca e armazém), `BuildCraftBlueprintsClient`, `BuildCraftBlueprintsData`, dois de gametest (`BuildCraftBlueprintGameTests` e `BuildCraftBuilderGameTests`) e a especificação em `buildcraft-plantas.md`. A de silício tem `BuildCraftSilicon` (laser, mesa de montagem, chips e tipo de receita), `BuildCraftSiliconClient`, `BuildCraftSiliconData`, o gametest `BuildCraftSiliconGameTests` e a especificação em `buildcraft-silicio.md`. A de portões tem `BuildCraftGates` (fios de cano, portões e menu do portão), `BuildCraftGatesClient`, os dados em `BuildCraftSiliconData`, o gametest `BuildCraftGateGameTests` e a especificação em `buildcraft-portoes.md`.
    O Forestry também é dividido por área: os arquivos de registro `ForestryResources`, `ForestryItems`, `ForestryFluids`, `ForestryEnergy`, `ForestryGenerator`, `ForestryContainers`, `ForestryRecipes`, `ForestryBottling`, `ForestryBrewing`, `ForestryWorkshop`, `ForestrySoil`, `ForestryPlanters`, `ForestryHarvesters` e `ForestryMills` (chamados de `Forestry.register()`), os de datagen `ForestryEnergyData`, `ForestryGeneratorData`, `ForestryContainersData`, `ForestryRecipesData`, `ForestryBottlingData`, `ForestryBrewingData`, `ForestryWorkshopData`, `ForestrySoilData`, `ForestryPlantersData`, `ForestryHarvestersData` e `ForestryMillsData` (chamados de `ForestryData.addProviders`), os gametests `ForestryEnergyGameTests` (listado logo depois de `ForestryGameTests`), `ForestryGeneratorGameTests` (logo depois de `ForestryEnergyGameTests`), `ForestryContainersGameTests`, `ForestryRecipesGameTests`, `ForestryBottlingGameTests`, `ForestryBrewingGameTests`, `ForestryWorkshopGameTests`, `ForestryFarmGameTests`, `ForestryPlanterGameTests`, `ForestryHarvesterGameTests` e `ForestryMillGameTests` (nessa ordem, depois de `ForestryGeneratorGameTests`), os arquivos de cliente `ForestryBottlingClient`, `ForestryBrewingClient`, `ForestryWorkshopClient` e `ForestryFarmsClient` e a especificação em `forestry.md`, `forestry-energia.md`, `forestry-liquidos.md`, `forestry-fermentacao.md`, `forestry-oficina.md`, `forestry-cultivo.md`, `forestry-fazendas.md`, `forestry-colhedores.md` e `forestry-moinhos.md`. As abelhas, mochilas, caixas e equipamento acrescentam os arquivos de registro `ForestryBeeProducts`, `ForestryBees`, `ForestryApiary`, `ForestryApiarist`, `ForestryBackpacks`, `ForestryCrates` e `ForestryGear` (chamados de `Forestry.register()`), os de datagen `ForestryBeeProductsData`, `ForestryBeesData`, `ForestryApiaryData`, `ForestryApiaristData`, `ForestryBackpacksData`, `ForestryCratesData` e `ForestryGearData` (chamados de `ForestryData.addProviders`), os gametests `ForestryHiveGameTests`, `ForestryApiaryGameTests`, `ForestryApiaristGameTests`, `ForestryBeeFlowGameTests`, `ForestryBackpackGameTests`, `ForestryGearGameTests` e `ForestryTriggerGameTests` e os arquivos de cliente `ForestryBeesClient`, `ForestryApiaristClient` e `ForestryStorageClient`.
    O Portal Gun também é dividido por área: os arquivos de registro `PortalGunGrab`, `PortalGunGear`, `PortalGunFixtures`, `PortalGunCubes`, `PortalGunEnergy` e `PortalGunTurrets` (chamados de `PortalGun.register()`), os de cliente `PortalGunGearClient`, `PortalGunFixturesClient`, `PortalGunCubesClient`, `PortalGunPelletClient`, `PortalGunBeamClient` e `PortalGunTurretsClient` (chamados de `PortalGunClient.register()`), os de datagen `PortalGunGearData`, `PortalGunFixturesData`, `PortalGunCubesData`, `PortalGunEnergyData` e `PortalGunTurretsData` (chamados de `PortalGunData.addProviders`), os gametests `PortalGunGrabGameTests`, `PortalGunGearGameTests`, `PortalGunFixturesGameTests`, `PortalGunCheckpointGameTests`, `PortalGunCubesGameTests`, `PortalGunEnergyGameTests`, `PortalGunTurretsGameTests`, `PortalGunLinksGameTests` e `PortalGunFlowGameTests` (nessa ordem, listados logo depois de `PortalGunGameTests`), a classe de item compartilhada `PlacedDeviceItem`, as especificações em `portal-gun.md`, `portal-gun-portais.md`, `portal-gun-dispositivos.md`, `portal-gun-energia.md` e `portal-gun-torretas.md`, as texturas em `tools/textures/portalgun.py`, `portalgun_devices.py`, `portalgun_entities.py` e `portalgun_turrets.py` e os sons em `tools/import-portalgun-sounds.py`.
-   O RedPower 2 é dividido por área, como o IC2: os arquivos de registro `RedPowerMaterials`, `RedPowerOres`, `RedPowerStone`, `RedPowerPlants`, `RedPowerTools`, `RedPowerPaint`, `RedPowerAlloy` e `RedPowerLighting` (chamados de `RedPower.register()`), os de datagen `RedPower<Área>Data` mais `RedPowerTweaksData` (chamados de `RedPowerData.addProviders`), os gametests `RedPower<Área>GameTests` mais `RedPowerTweaksGameTests` (nove classes, fixadas por `EntryPointsTest.REDPOWER_AREA_GAMETESTS`), a especificação em `redpower-2.md` e `redpower-2-<área>.md` e os sprites cortados por `tools/cut-sprites.py`.
+   O RedPower 2 é dividido por área, como o IC2: os arquivos de registro `RedPowerMaterials`, `RedPowerOres`, `RedPowerStone`, `RedPowerPlants`, `RedPowerTools`, `RedPowerPaint`, `RedPowerAlloy`, `RedPowerLighting`, `RedPowerMicro`, `RedPowerCutting`, `RedPowerSaws`, `RedPowerHandTools` e `RedPowerBench` (chamados de `RedPower.register()`), os de datagen `RedPower<Área>Data` mais `RedPowerTweaksData` (chamados de `RedPowerData.addProviders`), os de cliente `RedPowerMicroClient` e `RedPowerBenchClient`, os gametests `RedPower<Área>GameTests` (dezenove classes, fixadas por `EntryPointsTest.REDPOWER_AREA_GAMETESTS`), a especificação em `redpower-2.md` e `redpower-2-<área>.md` e os sprites cortados por `tools/cut-sprites.py`.
+   O Wireless Redstone é dividido por área: os arquivos de registro `WirelessItems`, `WirelessFrequency`, `WirelessWorld`, `WirelessDevices`, `WirelessSniffers`, `WirelessMaps` e `WirelessEntities` (chamados de `WirelessRedstone.register()`), os de cliente `Wireless<Área>Client`, os de datagen `Wireless<Área>Data` (chamados de `WirelessRedstoneData.addProviders`), treze classes de gametest `Wireless<Assunto>GameTests`, as regras em Java puro em `wirelessredstone.ether` e a especificação em `wireless-redstone.md`.
    O Logistics Pipes é dividido por área: os arquivos de registro `LogisticsBlocks`, `LogisticsItems`, `LogisticsRequesting`, `LogisticsCrafting`, `LogisticsSupplying`, `LogisticsChassis` e `LogisticsGates` (chamados de `LogisticsPipes.register()`), os de cliente `LogisticsCoreClient`, `LogisticsRequestingClient`, `LogisticsCraftingClient`, `LogisticsSupplyingClient` e `LogisticsChassisClient`, os de datagen `LogisticsBlocksData` e `LogisticsItemsData`, os gametests `LogisticsNetworkGameTests`, `LogisticsKitGameTests`, `LogisticsTransportGameTests`, `LogisticsRequestGameTests`, `LogisticsCraftGameTests`, `LogisticsSupplyGameTests`, `LogisticsChassisGameTests` e `LogisticsModuleGameTests`, e a especificação em `logistics-pipes.md` (índice) e `logistics-pipes-roteamento.md`, `-transporte.md`, `-pedidos.md`, `-telas.md` e `-chassis.md`.
    O Equivalent Exchange 2 é dividido por área: os arquivos de registro `Ee2Materials`, `Ee2Emc`, `Ee2Klein`, `Ee2Power`, `Ee2Passive`, `Ee2Tablet`, `Ee2Stone`, `Ee2Chest` e `Ee2Bag` (chamados de `Ee2.register()`, depois de `Ee2Components` e `Ee2Sounds`), os de cliente `Ee2EmcClient`, `Ee2PowerClient`, `Ee2TabletClient`, `Ee2StoneClient`, `Ee2ChestClient` e `Ee2BagClient` (chamados de `Ee2Client.register()`), os de datagen `Ee2MaterialsData`, `Ee2EmcData`, `Ee2KleinData`, `Ee2PowerData`, `Ee2PassiveData`, `Ee2TabletData`, `Ee2StoneData`, `Ee2ChestData` e `Ee2BagData` (chamados de `Ee2Data.addProviders`), os gametests `Ee2EmcGameTests`, `Ee2KleinGameTests`, `Ee2PowerGameTests`, `Ee2TabletGameTests`, `Ee2StoneGameTests`, `Ee2ChestGameTests`, `Ee2BagGameTests` e `Ee2FlowGameTests` (nessa ordem, listados logo depois de `Ee2GameTests`) e a especificação em `equivalent-exchange-2.md` e `equivalent-exchange-2-<área>.md`.
 9. **Cada execução acrescenta as suas linhas** na tabela abaixo, no mesmo commit do registro.
@@ -51,6 +52,7 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 | `good-old-times:redpower_core` | aba criativa | `core` | technical-fixes |
 | `good-old-times:redpower_world` | aba criativa | `core` | technical-fixes |
 | `good-old-times:redpower_lighting` | aba criativa | `core` | technical-fixes |
+| `good-old-times:wireless_redstone` | aba criativa | `core` | redpower-microblocks |
 | `good-old-times:enderstorage` | aba criativa | `core` | technical-fixes |
 | `good-old-times:portalgun` | aba criativa | `core` | technical-fixes |
 | `good-old-times:musicbox` | aba criativa | `core` | technical-fixes |
@@ -1699,3 +1701,65 @@ Entidade da área: `good-old-times:philosopher_essence` (o projétil que transmu
 Dado salvo com o mundo, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:ee2_alchemy_bags` (o conteúdo das bolsas alquímicas, por jogador e cor; `AlchemyBagState`), pacote `ee2`, execução ee2-transmutation.
 
 Tipo de entidade: `good-old-times:loot_ball` (`Ee2Bag.LOOT_BALL_ENTITY`). Componente de dados do item `loot_ball`: `good-old-times:ee2_loot` (a lista das pilhas que ele carrega; `Ee2Bag.LOOT`). Ambos: pacote `ee2`, execução ee2-transmutation.
+
+### RedPower 2: microblocos, serras e bancada
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:iron_handsaw` | item | `redpower` | redpower-microblocks |
+| `good-old-times:ruby_handsaw` | item | `redpower` | redpower-microblocks |
+| `good-old-times:emerald_handsaw` | item | `redpower` | redpower-microblocks |
+| `good-old-times:sapphire_handsaw` | item | `redpower` | redpower-microblocks |
+| `good-old-times:diamond_handsaw` | item | `redpower` | redpower-microblocks |
+| `good-old-times:microblock` | bloco | `redpower` | redpower-microblocks |
+| `good-old-times:microblock` | item | `redpower` | redpower-microblocks |
+| `good-old-times:microblock` | entidade de bloco | `redpower` | redpower-microblocks |
+| `good-old-times:microblock_crafting` | tipo de receita | `redpower` | redpower-microblocks |
+| `good-old-times:screwdriver` | item | `redpower` | redpower-microblocks |
+| `good-old-times:project_table` | bloco | `redpower` | redpower-microblocks |
+| `good-old-times:project_table` | item | `redpower` | redpower-microblocks |
+| `good-old-times:project_table` | entidade de bloco | `redpower` | redpower-microblocks |
+| `good-old-times:project_table` | menu | `redpower` | redpower-microblocks |
+
+Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:microblock` (o que o item de microbloco carrega), pacote `redpower`, execução redpower-microblocks.
+
+### Wireless Redstone
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:obsidian_stick` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:stone_bowl` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:rether_pearl` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:wireless_transceiver` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:blaze_transceiver` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:receiver_dish` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:blaze_receiver_dish` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:wireless_triangulator` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:wireless_remote` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:wireless_sniffer` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:private_sniffer` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:wireless_map` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:wireless_tracker` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:rep` | item | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:bolt` | tipo de dano | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:wireless_wake` | tipo de ticket | `wirelessredstone` | redpower-microblocks |
+
+Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:wireless_frequency` (a frequência guardada no item), pacote `wirelessredstone`, execução redpower-microblocks.
+
+Componente de dados da área, fora da tabela pelo mesmo motivo: `good-old-times:wireless_remote_on` (o controle remoto ligado, uma marca sem conteúdo; salvo com a pilha e enviado ao cliente; `RemoteItem.LIT`), pacote `wirelessredstone`, execução redpower-microblocks.
+
+Payloads da área: do servidor para o cliente, `good-old-times:wireless_frequency_open` (abrir a tela da frequência, a mão) e `good-old-times:wireless_names` (a tabela de nomes e cores); do cliente para o servidor, `good-old-times:wireless_frequency_set` (mão e frequência), `good-old-times:wireless_name_set` (frequência e nome), `good-old-times:wireless_name_remove` (frequência) e `good-old-times:wireless_colour_set` (frequência e lugar do lumar no inventário). Classe `FrequencyPayloads`, pacote `wirelessredstone`, execução redpower-microblocks.
+
+Payloads dos farejadores: do servidor para o cliente, `good-old-times:wireless_sniffer_open` (abrir a tela, e se é a do Farejador Privado), `good-old-times:wireless_sniffer_state` (o estado de todas as frequências, um bit para cada), `good-old-times:wireless_sniffer_change` (uma frequência que ligou ou desligou) e `good-old-times:wireless_sniffer_jammed` (o jogador está bloqueado); do cliente para o servidor, `good-old-times:wireless_sniffer_closed` (a tela fechou). Classe `SnifferPayloads`, pacote `wirelessredstone`, execução redpower-microblocks.
+
+Payload do mapa sem fio: do servidor para o cliente, `good-old-times:wireless_map_nodes` (os pontos dos mapas nas mãos do jogador; `MapNodesPayload`), pacote `wirelessredstone`, execução redpower-microblocks.
+
+Payloads do triangulador e do controle remoto: do servidor para o cliente, `good-old-times:wireless_needle` (a leitura nova da agulha de uma frequência; `DevicePayloads.NeedlePayload`); do cliente para o servidor, `good-old-times:wireless_remote_release` (o jogador soltou o botão do controle; `DevicePayloads.ReleasePayload`). O id `good-old-times:wireless_needle` é também, no cliente, a cor da agulha e a propriedade que escolhe o desenho dela no modelo do item (`WirelessDevicesClient`). Pacote `wirelessredstone`, execução redpower-microblocks.
+
+Tipos de entidade, fora da tabela pelo mesmo motivo: `good-old-times:wireless_tracker` (o rastreador lançado ou preso a um alvo) e `good-old-times:rep` (o REP em voo), pacote `wirelessredstone`, execução redpower-microblocks.
+
+Payload da área, fora da tabela pelo mesmo motivo: `good-old-times:wireless_bolt` (um raio a desenhar, do servidor para o cliente: as duas pontas e a semente; `BoltServer.BoltPayload`), pacote `wirelessredstone`, execução redpower-microblocks.
+
+Dado salvo com o mundo, fora da tabela pelo mesmo motivo: `good-old-times:wireless_ether` (as frequências e os transmissores), pacote `wirelessredstone`, execução redpower-microblocks.
+
+Grupo de recarga, fora da tabela pelo mesmo motivo: `good-old-times:rep_throw` (o intervalo entre dois lançamentos do REP; `RepItem`). Tipo de modelo de item, no cliente: `good-old-times:moving` (o do rastreador, que se move também no inventário; `WirelessEntitiesClient`). Ambos: pacote `wirelessredstone`, execução redpower-microblocks.

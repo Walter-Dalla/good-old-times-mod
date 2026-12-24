@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "minecraft:stone_button",
+    "S": "minecraft:stone",
+    "d": "good-old-times:receiver_dish",
+    "r": "minecraft:redstone",
+    "t": "good-old-times:wireless_transceiver"
+  },
+  "pattern": [
+    "dtd",
+    "rBr",
+    "SSS"
+  ],
+  "result": {
+    "id": "good-old-times:wireless_sniffer"
+  }
+}

@@ -15,6 +15,6 @@ Um arquivo por mod recriado que já tem código próprio; os demais ficam só no
 | [enderstorage.md](enderstorage.md) | EnderStorage | enderstorage, ender chest, baú do ender, bolsa do ender, frequência |
 | — | Compact Solars | compact solars, painel solar compacto, arranjo solar, `SolarArrayBlock`, `SolarArrayRule`, `CompactSolars` |
 | — | MusicBox | musicbox, caixa de música, `MusicBoxBlock`, `MusicBoxRule`, `MusicBox` |
-| — | RedPower 2 (parte 1 de 7 feita) | redpower, fornalha de liga, lâmpada, mármore, vulcão, linho, foice, athame, blutricity, fio, microbloco |
-| — | Wireless Redstone (a planejar) | wireless redstone, redstone sem fio, transmissor, receptor |
+| [redpower.md](redpower.md) | RedPower 2 (partes 1 e 2 de 7 feitas) | redpower, fornalha de liga, lâmpada, mármore, vulcão, linho, foice, athame, blutricity, fio, microbloco, cobertura, serra, chave de fenda, mesa de projeto |
+| [wirelessredstone.md](wirelessredstone.md) | Wireless Redstone (parte A feita) | wireless redstone, redstone sem fio, transmissor, receptor, éter, frequência, farejador, rastreador, REP, triangulador, controle remoto, mapa sem fio, raio, bloqueio |
 | [ee2.md](ee2.md) | Equivalent Exchange 2 (parte 1 de 3 feita) | equivalent exchange, ee2, EMC, pedra filosofal, mesa de transmutação, tomo, pó de covalência, estrela de Klein, matéria escura, matéria vermelha, baú alquímico, bolsa alquímica, bola de saque, tecla de carga |

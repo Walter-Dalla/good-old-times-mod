@@ -38,7 +38,7 @@ final class RedPowerPaintData {
 		pack.addProvider(Models::new);
 	}
 
-	/** The fine wires, the wool card and its string, the paint cans and brushes. The drawplate has none yet: it takes microblocks. */
+	/** The fine wires, the wool card and its string, the paint cans and brushes. The one of the drawplate takes microblocks: {@code RedPowerCuttingData}. */
 	static final class Recipes extends FabricRecipeProvider {
 		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 			super(output, registries);

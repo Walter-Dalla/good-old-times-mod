@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "minecraft:chest",
+    "S": "minecraft:stone",
+    "T": "minecraft:crafting_table",
+    "W": "#minecraft:planks"
+  },
+  "pattern": [
+    "SSS",
+    "WTW",
+    "WCW"
+  ],
+  "result": {
+    "id": "good-old-times:project_table"
+  }
+}

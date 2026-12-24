@@ -1,0 +1,15 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Wireless Redstone items models
+bb9be50a08307902e48c185790363ffffcdaea4d assets/good-old-times/items/blaze_receiver_dish.json
+20b187705ce533d106ab0f60a2924e0675efdc90 assets/good-old-times/items/blaze_transceiver.json
+4d6b7a4fb3fc9b75077eddbe2be3c281947d4de8 assets/good-old-times/items/obsidian_stick.json
+4b30ea0348f0e523c017bec47fdf7bd04d646d79 assets/good-old-times/items/receiver_dish.json
+3eddcd486f8385b5d807e0577cacc498a1ff6c2e assets/good-old-times/items/rether_pearl.json
+059584bb0a98fa24063e7d33d1106ef2404b455f assets/good-old-times/items/stone_bowl.json
+1e29f7df84bc18d5eadb0dcd79a3faffe769897d assets/good-old-times/items/wireless_transceiver.json
+bab25ef5230e2ad0e8f29fb16a13f62706790b1e assets/good-old-times/models/item/blaze_receiver_dish.json
+94d0ee3f633c71d9acab6e5ec25054139979ae24 assets/good-old-times/models/item/blaze_transceiver.json
+057c71f4ce32bb333aa64493c6e667b4ca8718c8 assets/good-old-times/models/item/obsidian_stick.json
+c9334c46d9db6152bea473e7009211eeb91ce195 assets/good-old-times/models/item/receiver_dish.json
+d6dbbb7a791d7bd6a20875cdd6474d212296ef88 assets/good-old-times/models/item/rether_pearl.json
+115e715ea23945e5dcc2124a25b7408dd69f1f8e assets/good-old-times/models/item/stone_bowl.json
+a89a418a5edc6fe05deed23458d89639596d82cc assets/good-old-times/models/item/wireless_transceiver.json

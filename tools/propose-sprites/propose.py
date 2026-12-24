@@ -542,7 +542,7 @@ class Matcher:
 # -------------------------------------------------------------------- our lists
 
 MODULE_GROUP = {"ic2": "ic2", "buildcraft": "buildcraft", "advancedmachines": "advancedmachines", "compactsolars": "compactsolars",
-                "portalgun": None, "forestry": None, "redpower": "redpower", "core": "ic2", "ironchests": "ironchests"}
+                "portalgun": None, "forestry": None, "wirelessredstone": None, "redpower": "redpower", "core": "ic2", "ironchests": "ironchests"}
 
 
 def drawn():

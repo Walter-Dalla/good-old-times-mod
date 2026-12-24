@@ -1,0 +1,5 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Wireless Redstone sniffers recipes
+f10c3652b74318457c8800ed3a5ead03f97f38ea data/good-old-times/advancement/recipes/misc/private_sniffer.json
+81ae8bb83fa39f2493a4330a113e4cbfb4a06645 data/good-old-times/advancement/recipes/misc/wireless_sniffer.json
+cc850a08d461e377153cba138747cbd9ccf20921 data/good-old-times/recipe/private_sniffer.json
+fcada25ef1af1e8bd8daa5dea5468835c9c869fd data/good-old-times/recipe/wireless_sniffer.json

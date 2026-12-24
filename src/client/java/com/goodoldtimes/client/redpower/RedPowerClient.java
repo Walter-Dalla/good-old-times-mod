@@ -14,5 +14,7 @@ public final class RedPowerClient {
 	public static void register() {
 		var screens = ClientRegistries.menuScreens();
 		MenuScreens.register(screens, RedPowerAlloy.ALLOY_FURNACE_MENU, AlloyFurnaceScreen::new);
+		RedPowerMicroClient.register();
+		RedPowerBenchClient.register();
 	}
 }

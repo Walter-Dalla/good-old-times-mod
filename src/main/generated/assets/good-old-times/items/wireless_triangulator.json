@@ -1,0 +1,1797 @@
+{
+  "model": {
+    "type": "minecraft:composite",
+    "models": [
+      {
+        "type": "minecraft:model",
+        "model": "good-old-times:item/wireless_triangulator",
+        "tints": [
+          {
+            "type": "minecraft:constant",
+            "value": -1
+          },
+          {
+            "type": "good-old-times:wireless_frequency"
+          }
+        ]
+      },
+      {
+        "type": "minecraft:range_dispatch",
+        "entries": [
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_0",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 0.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_1",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 1.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_2",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 2.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_3",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 3.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_4",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 4.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_5",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 5.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_6",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 6.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_7",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 7.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_8",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 8.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_9",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 9.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_10",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 10.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_11",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 11.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_12",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 12.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_13",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 13.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_14",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 14.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_15",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 15.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_16",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 16.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_17",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 17.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_18",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 18.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_19",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 19.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_20",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 20.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_21",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 21.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_22",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 22.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_23",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 23.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_24",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 24.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_25",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 25.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_26",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 26.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_27",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 27.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_28",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 28.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_29",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 29.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_30",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 30.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_31",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 31.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_32",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 32.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_33",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 33.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_34",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 34.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_35",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 35.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_36",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 36.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_37",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 37.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_38",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 38.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_39",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 39.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_40",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 40.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_41",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 41.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_42",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 42.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_43",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 43.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_44",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 44.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_45",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 45.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_46",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 46.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_47",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 47.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_48",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 48.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_49",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 49.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_50",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 50.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_51",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 51.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_52",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 52.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_53",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 53.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_54",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 54.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_55",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 55.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_56",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 56.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_57",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 57.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_58",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 58.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_59",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 59.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_60",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 60.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_61",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 61.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_62",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 62.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_63",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 63.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_64",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 64.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_65",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 65.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_66",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 66.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_67",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 67.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_68",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 68.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_69",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 69.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_70",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 70.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_71",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 71.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_72",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 72.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_73",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 73.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_74",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 74.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_75",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 75.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_76",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 76.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_77",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 77.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_78",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 78.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_79",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 79.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_80",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 80.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_81",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 81.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_82",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 82.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_83",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 83.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_84",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 84.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_85",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 85.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_86",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 86.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_87",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 87.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_88",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 88.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_89",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 89.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_90",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 90.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_91",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 91.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_92",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 92.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_93",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 93.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_94",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 94.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_95",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 95.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_96",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 96.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_97",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 97.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_98",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 98.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_99",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 99.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_100",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 100.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_101",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 101.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_102",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 102.0
+          },
+          {
+            "model": {
+              "type": "minecraft:model",
+              "model": "good-old-times:item/wireless_triangulator_needle_103",
+              "tints": [
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": true
+                },
+                {
+                  "type": "good-old-times:wireless_needle",
+                  "tip": false
+                }
+              ]
+            },
+            "threshold": 103.0
+          }
+        ],
+        "fallback": {
+          "type": "minecraft:empty"
+        },
+        "property": "good-old-times:wireless_needle"
+      }
+    ]
+  }
+}

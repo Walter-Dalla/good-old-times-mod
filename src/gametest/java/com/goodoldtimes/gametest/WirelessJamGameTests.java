@@ -1,0 +1,291 @@
+package com.goodoldtimes.gametest;
+
+import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
+import static com.goodoldtimes.gametest.WirelessTestKit.emits;
+import static com.goodoldtimes.gametest.WirelessTestKit.frequencyIs;
+import static com.goodoldtimes.gametest.WirelessTestKit.power;
+import static com.goodoldtimes.gametest.WirelessTestKit.receiver;
+import static com.goodoldtimes.gametest.WirelessTestKit.transmitter;
+import static com.goodoldtimes.gametest.WirelessTestKit.unload;
+
+import com.goodoldtimes.gametest.WirelessTestKit.TransmitterEntity;
+import com.goodoldtimes.wirelessredstone.JamServer;
+import com.goodoldtimes.wirelessredstone.JamServer.InRange;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.Vec3;
+
+/** In-world checks of jamming. Frequencies 4100 to 4199. */
+public class WirelessJamGameTests {
+	private static final BlockPos TRANSMITTER = new BlockPos(1, 2, 1);
+	private static final BlockPos RECEIVER = new BlockPos(1, 2, 5);
+	private static final BlockPos MOB = new BlockPos(4, 2, 4);
+	/** A term long enough to look inside it. */
+	private static final int TERM = 8;
+	/** Runs from when the far chunk is let go: enough for it to be saved and gone. */
+	private static final int FAR_TERM = 400;
+	/** Holds a chunk loaded; those beside it are held a level lower, where they can no longer be reached and do not unload. */
+	private static final TicketType HELD = Registry.register(BuiltInRegistries.TICKET_TYPE,
+			Identifier.fromNamespaceAndPath("good-old-times-gametest", "wireless_jam_held"), new TicketType(TicketType.NO_TIMEOUT, TicketType.FLAG_LOADING));
+
+	static {
+		WirelessTestKit.register();
+	}
+
+	@GameTest
+	public void aJammedTransmitterStopsAndResumesWhenTheTermEnds(GameTestHelper helper) {
+		int frequency = 4100;
+		ServerLevel level = helper.getLevel();
+		BlockPos at = helper.absolutePos(TRANSMITTER);
+		transmitter(helper, TRANSMITTER, frequency);
+		receiver(helper, RECEIVER, frequency);
+		power(helper, TRANSMITTER, true);
+		JamServer.jamNode(level, at, TERM);
+		check(helper, JamServer.isJammed(level, at), "the transmitter is not jammed");
+		frequencyIs(helper, frequency, false);
+		emits(helper, RECEIVER, false);
+		// A change of its signal does not put it back.
+		power(helper, TRANSMITTER, false);
+		power(helper, TRANSMITTER, true);
+		frequencyIs(helper, frequency, false);
+		helper.startSequence()
+				.thenExecuteAfter(TERM / 2, () -> frequencyIs(helper, frequency, false))
+				.thenExecuteAfter(TERM / 2 + 1, () -> {
+					check(helper, !JamServer.isJammed(level, at), "the term is over and the transmitter is still jammed");
+					frequencyIs(helper, frequency, true);
+					emits(helper, RECEIVER, true);
+				}).thenSucceed();
+	}
+
+	@GameTest
+	public void aJammedReceiverHearsNothingUntilItIsFreed(GameTestHelper helper) {
+		int frequency = 4101;
+		ServerLevel level = helper.getLevel();
+		BlockPos at = helper.absolutePos(RECEIVER);
+		transmitter(helper, TRANSMITTER, frequency);
+		receiver(helper, RECEIVER, frequency);
+		power(helper, TRANSMITTER, true);
+		JamServer.jamNode(level, at, TERM * 100);
+		emits(helper, RECEIVER, false);
+		power(helper, TRANSMITTER, false);
+		power(helper, TRANSMITTER, true);
+		emits(helper, RECEIVER, false);
+		JamServer.freeNode(level, at);
+		emits(helper, RECEIVER, true);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aReloadClearsTheJam(GameTestHelper helper) {
+		int frequency = 4102;
+		ServerLevel level = helper.getLevel();
+		BlockPos at = helper.absolutePos(TRANSMITTER);
+		transmitter(helper, TRANSMITTER, frequency);
+		receiver(helper, RECEIVER, frequency);
+		power(helper, TRANSMITTER, true);
+		JamServer.jamNode(level, at, TERM * 100);
+		frequencyIs(helper, frequency, false);
+		unload(helper, TRANSMITTER);
+		helper.startSequence().thenIdle(3).thenExecute(() -> {
+			check(helper, !JamServer.isJammed(level, at), "the reloaded transmitter is still jammed");
+			frequencyIs(helper, frequency, true);
+			emits(helper, RECEIVER, true);
+		}).thenSucceed();
+	}
+
+	/** Breaking a jammed block forgets the jam: the next one placed there is free. */
+	@GameTest
+	public void aBrokenBlockTakesItsJamAway(GameTestHelper helper) {
+		int frequency = 4103;
+		ServerLevel level = helper.getLevel();
+		transmitter(helper, TRANSMITTER, frequency);
+		JamServer.jamNode(level, helper.absolutePos(TRANSMITTER), TERM * 100);
+		helper.destroyBlock(TRANSMITTER);
+		check(helper, !JamServer.isJammed(level, helper.absolutePos(TRANSMITTER)), "the jam stayed where no block is");
+		transmitter(helper, TRANSMITTER, frequency);
+		power(helper, TRANSMITTER, true);
+		frequencyIs(helper, frequency, true);
+		helper.succeed();
+	}
+
+	/** Waiting for the first bolt is not a jam, and the wait changes nothing when it ends with no jammer near. */
+	@GameTest
+	public void aBlockThatWaitsForABoltStillTransmits(GameTestHelper helper) {
+		int frequency = 4104;
+		ServerLevel level = helper.getLevel();
+		transmitter(helper, TRANSMITTER, frequency);
+		power(helper, TRANSMITTER, true);
+		JamServer.jamNodeSometime(level, helper.absolutePos(TRANSMITTER));
+		helper.startSequence().thenIdle(3).thenExecute(() -> {
+			check(helper, !JamServer.isJammed(level, helper.absolutePos(TRANSMITTER)), "a block that waits is jammed");
+			frequencyIs(helper, frequency, true);
+		}).thenSucceed();
+	}
+
+	/** The jam of a transmitter ends with nobody near it: its chunk is woken for it to transmit again. */
+	@GameTest(maxTicks = WirelessEtherGameTests.CHUNK_TICKS * 2)
+	public void aFarTransmitterTransmitsAgainWhenItsTermEnds(GameTestHelper helper) {
+		int frequency = 4106;
+		ServerLevel level = helper.getLevel();
+		BlockPos far = WirelessEtherGameTests.far(helper, 4);
+		receiver(helper, RECEIVER, frequency);
+		level.setBlockAndUpdate(far, WirelessTestKit.TRANSMITTER.defaultBlockState());
+		TransmitterEntity placed = (TransmitterEntity) level.getBlockEntity(far);
+		placed.setFrequency(frequency);
+		level.setBlockAndUpdate(far.above(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+		emits(helper, RECEIVER, true);
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					// The term is renewed while the block can be reached: how long the unload takes is up to the disk.
+					if (WirelessEtherGameTests.chunkNow(level, far) != null) {
+						JamServer.jamNode(level, far, FAR_TERM);
+					}
+					WirelessEtherGameTests.isUnloaded(helper, placed);
+				})
+				.thenExecute(() -> {
+					check(helper, JamServer.isJammed(level, far), "the term ended before the chunk unloaded");
+					frequencyIs(helper, frequency, false);
+				})
+				.thenWaitUntil(() -> check(helper, !JamServer.isJammed(level, far), "the term is not over"))
+				.thenWaitUntil(() -> {
+					frequencyIs(helper, frequency, true);
+					emits(helper, RECEIVER, true);
+				}).thenSucceed();
+	}
+
+	/**
+	 * The chunk beside is held, so the far one is kept in memory at a level where nothing reaches its blocks. The
+	 * wake brings it back with no load, which leaves the block to the queue of those that were freed.
+	 */
+	@GameTest(maxTicks = WirelessEtherGameTests.CHUNK_TICKS)
+	public void aJamThatEndsInAHeldChunkGivesTheBlockBack(GameTestHelper helper) {
+		int frequency = 4109;
+		ServerLevel level = helper.getLevel();
+		BlockPos far = WirelessEtherGameTests.far(helper, 5);
+		ChunkPos chunk = ChunkPos.containing(far);
+		ChunkPos beside = new ChunkPos(chunk.x() + 1, chunk.z());
+		level.getChunkSource().addTicketWithRadius(HELD, beside, 0);
+		receiver(helper, RECEIVER, frequency);
+		level.setBlockAndUpdate(far, WirelessTestKit.TRANSMITTER.defaultBlockState());
+		TransmitterEntity placed = (TransmitterEntity) level.getBlockEntity(far);
+		placed.setFrequency(frequency);
+		level.setBlockAndUpdate(far.above(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+		emits(helper, RECEIVER, true);
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					if (WirelessEtherGameTests.chunkNow(level, far) != null) {
+						JamServer.jamNode(level, far, TERM);
+						throw helper.assertionException(Component.literal("the far chunk can still be reached"));
+					}
+				})
+				.thenExecute(() -> {
+					check(helper, JamServer.isJammed(level, far), "the term ended while the chunk was within reach");
+					frequencyIs(helper, frequency, false);
+				})
+				.thenWaitUntil(() -> check(helper, !JamServer.isJammed(level, far), "the term is not over"))
+				.thenWaitUntil(() -> {
+					frequencyIs(helper, frequency, true);
+					emits(helper, RECEIVER, true);
+				})
+				.thenExecute(() -> {
+					check(helper, !placed.isRemoved(), "the chunk loaded again, so its load gave the block back");
+					check(helper, placed.freed == 1, "the transmitter was freed " + placed.freed + " times");
+					level.getChunkSource().removeTicketWithRadius(HELD, beside, 0);
+				}).thenSucceed();
+	}
+
+	/** A jammed block that is made to wait for a bolt is out of the ether until the wait ends, 201 to 400 ticks later. */
+	@GameTest(maxTicks = 500)
+	public void aBlockJammedAgainComesBackOnce(GameTestHelper helper) {
+		int frequency = 4107;
+		ServerLevel level = helper.getLevel();
+		BlockPos at = helper.absolutePos(TRANSMITTER);
+		TransmitterEntity placed = transmitter(helper, TRANSMITTER, frequency);
+		power(helper, TRANSMITTER, true);
+		JamServer.jamNode(level, at, TERM * 100);
+		JamServer.jamNode(level, at, TERM * 100);
+		JamServer.jamNodeSometime(level, at);
+		frequencyIs(helper, frequency, false);
+		check(helper, placed.freed == 0, "the wait ended the jam at once");
+		helper.startSequence()
+				.thenWaitUntil(() -> frequencyIs(helper, frequency, true))
+				.thenIdle(5)
+				.thenExecute(() -> check(helper, placed.freed == 1, "the transmitter was freed " + placed.freed + " times"))
+				.thenSucceed();
+	}
+
+	/** A bolt cut while such a block waits frees it as well. */
+	@GameTest
+	public void aWaitingBlockThatWasJammedIsFreedByACutBolt(GameTestHelper helper) {
+		int frequency = 4108;
+		ServerLevel level = helper.getLevel();
+		BlockPos at = helper.absolutePos(TRANSMITTER);
+		TransmitterEntity placed = transmitter(helper, TRANSMITTER, frequency);
+		power(helper, TRANSMITTER, true);
+		JamServer.jamNode(level, at, TERM * 100);
+		JamServer.jamNodeSometime(level, at);
+		JamServer.freeNode(level, at);
+		frequencyIs(helper, frequency, true);
+		check(helper, placed.freed == 1, "the transmitter was freed " + placed.freed + " times");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aJammedMobIsFreeWhenTheTermEnds(GameTestHelper helper) {
+		LivingEntity cow = helper.spawnWithNoFreeWill(EntityTypes.COW, MOB);
+		check(helper, !JamServer.isJammed(cow), "a cow is born jammed");
+		JamServer.jamEntity(cow, TERM);
+		check(helper, JamServer.isJammed(cow), "the cow is not jammed");
+		helper.startSequence()
+				.thenExecuteAfter(TERM / 2, () -> check(helper, JamServer.isJammed(cow), "the jam ended too soon"))
+				.thenExecuteAfter(TERM / 2 + 1, () -> check(helper, !JamServer.isJammed(cow), "the term is over and the cow is still jammed"))
+				.thenSucceed();
+	}
+
+	@GameTest
+	public void deathEndsAPlayersJam(GameTestHelper helper) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		JamServer.jamEntity(player, TERM * 100);
+		check(helper, JamServer.isJammed(player), "the player is not jammed");
+		player.hurtServer(helper.getLevel(), player.damageSources().source(JamServer.BOLT), 1000.0F);
+		check(helper, player.isDeadOrDying(), "the player survived");
+		check(helper, !JamServer.isJammed(player), "the jam outlived the player");
+		JamServer.jamEntity(player, TERM);
+		check(helper, !JamServer.isJammed(player), "a dead player was jammed");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theRangeFindsBlocksAndCreatures(GameTestHelper helper) {
+		int frequency = 4105;
+		ServerLevel level = helper.getLevel();
+		transmitter(helper, TRANSMITTER, frequency);
+		receiver(helper, RECEIVER, frequency);
+		LivingEntity cow = helper.spawnWithNoFreeWill(EntityTypes.COW, MOB);
+		BlockPos transmitter = helper.absolutePos(TRANSMITTER);
+		BlockPos receiver = helper.absolutePos(RECEIVER);
+		JamServer.jamNode(level, receiver, TERM);
+		InRange near = JamServer.inRange(level, Vec3.atLowerCornerOf(transmitter).add(0.0, 5.0, 0.0));
+		check(helper, near.nodes().contains(transmitter), "the transmitter was not found");
+		check(helper, near.nodes().contains(receiver), "the jammed receiver was not found");
+		check(helper, near.creatures().contains(cow), "the cow was not found");
+		InRange edge = JamServer.inRange(level, Vec3.atLowerCornerOf(transmitter).add(0.0, 10.0, 0.0));
+		check(helper, !edge.nodes().contains(transmitter), "a block at 10 blocks sharp was found");
+		helper.succeed();
+	}
+}

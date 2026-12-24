@@ -26,5 +26,10 @@ final class RedPowerData {
 		RedPowerLampsData.addProviders(pack);
 		RedPowerLightingData.addProviders(pack);
 		RedPowerTweaksData.addProviders(pack);
+		RedPowerMicroData.addProviders(pack);
+		RedPowerSawsData.addProviders(pack);
+		RedPowerCuttingData.addProviders(pack);
+		RedPowerHandToolsData.addProviders(pack);
+		RedPowerBenchData.addProviders(pack);
 	}
 }

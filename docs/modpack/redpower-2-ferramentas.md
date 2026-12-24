@@ -86,4 +86,4 @@ Encantamento de arma contra o enderman: **+6 de dano por nível** nele, nada nos
 
 ## Adiado
 
-As serras de mão, incluídas as três de gema, dependem dos microblocos. Ver `redpower-2.md` § Adiado.
+As serras de mão, incluídas as três de gema, estão em `redpower-2-serras.md`.

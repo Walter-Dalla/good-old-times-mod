@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "b": "minecraft:blaze_rod",
+    "t": "good-old-times:rether_pearl"
+  },
+  "pattern": [
+    "t",
+    "b"
+  ],
+  "result": {
+    "id": "good-old-times:blaze_transceiver"
+  }
+}
