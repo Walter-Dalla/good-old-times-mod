@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "minecraft:bone",
+    "C": "good-old-times:wax_capsule",
+    "F": "good-old-times:pollen"
+  },
+  "pattern": [
+    "CCC",
+    "FBF"
+  ],
+  "result": {
+    "count": 3,
+    "id": "good-old-times:catalyst"
+  }
+}

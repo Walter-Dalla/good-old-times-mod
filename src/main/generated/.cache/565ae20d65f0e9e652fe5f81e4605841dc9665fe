@@ -1,6 +1,28 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/Forestry links recipes
 76c88afee329b85fc6bb0723036adda9adf65aac data/good-old-times/advancement/recipes/building_blocks/bog_earth_from_water_cell.json
+493437cd2376259a07585aee2381746af349fd94 data/good-old-times/advancement/recipes/misc/catalyst.json
+877306f9dad193b8e9d0aa25b522f2936cf51fcb data/good-old-times/advancement/recipes/misc/catalyst_from_can.json
+2e1ee490be086773279d28b3ca07895f0923c44e data/good-old-times/advancement/recipes/misc/catalyst_from_can_and_pollen.json
+4753f82cb6f5e0a47257698feed56317e9fe9fb0 data/good-old-times/advancement/recipes/misc/catalyst_from_honey.json
+bef4f6910af3768439622217738e771db1fcfca4 data/good-old-times/advancement/recipes/misc/catalyst_from_honey_and_can.json
+b44b8ba298a9b27cb0453b89a584ba40a805046d data/good-old-times/advancement/recipes/misc/catalyst_from_honey_and_pollen.json
+d8b9227f87f9e0482cdcd6098f477504a3e9d22e data/good-old-times/advancement/recipes/misc/catalyst_from_honey_can_and_pollen.json
+a4939c352ee2324f7952455c18f08b54d2f4fe52 data/good-old-times/advancement/recipes/misc/catalyst_from_pollen.json
+eb941cd07242df07dadc3837c2dbf77f6def813a data/good-old-times/advancement/recipes/misc/pipe_waterproof_from_beeswax.json
+fb8b7e80952beadd92b1346e7a3771558e5c6b39 data/good-old-times/advancement/recipes/misc/rainmaker.json
 bd238123b66db065cb1b5863365dbe3b2335a71e data/good-old-times/recipe/bog_earth_from_water_cell.json
+84ad4f98e85e6a440ea2b60165e2eec7b4d02cf8 data/good-old-times/recipe/catalyst.json
+0a0f531e312a06ff77552db4c933c0530a30328c data/good-old-times/recipe/catalyst_from_can.json
+ea7c8bede1c49eb1736e0b3b9b9491c1d5e4202a data/good-old-times/recipe/catalyst_from_can_and_pollen.json
+0982c75884e7b293a20563ecac9641ad4c049044 data/good-old-times/recipe/catalyst_from_honey.json
+de908438103d4c078427b8a6d7e1332b04b6c34b data/good-old-times/recipe/catalyst_from_honey_and_can.json
+4f5e18415d25bd9d96ae682965728020002387b6 data/good-old-times/recipe/catalyst_from_honey_and_pollen.json
+6b8474244a55d77a1dd83d319ed96e255dc8f619 data/good-old-times/recipe/catalyst_from_honey_can_and_pollen.json
+9a3a8cffd30f05c6e5eb29c863b68731f7418238 data/good-old-times/recipe/catalyst_from_pollen.json
+197a59aafe6da2e52ec46883cbf256baae2cbfb9 data/good-old-times/recipe/forestry_carpenter/dissipation_charge.json
+2a4070f0981b751fbdad35537da82fefb46ab4aa data/good-old-times/recipe/forestry_carpenter/ender_pearl.json
+49f0c3cd35bef2110f453efeb4510db36c51fb23 data/good-old-times/recipe/forestry_carpenter/humus.json
+1c106672085899d2d6f0ae0a5c6c17f8cd162f9a data/good-old-times/recipe/forestry_carpenter/iodine_charge.json
 939427453a98b0187957e6e165ba841c7daf66a5 data/good-old-times/recipe/forestry_centrifuge/propolis.json
 ff7cb3b1c4096db5a6e0e9494f5e2d6f48992d33 data/good-old-times/recipe/forestry_fermenter/compressed_plants_with_apple_juice.json
 181aba4cb7f8abe02282e84b4971323565661497 data/good-old-times/recipe/forestry_fermenter/compressed_plants_with_honey.json
@@ -10,3 +32,5 @@ c2744f20a77ae83c64e404af1fedf657e49f6327 data/good-old-times/recipe/forestry_fer
 cf477e19ddc93b27b014f2f522ad46a9ae4e8b56 data/good-old-times/recipe/forestry_fermenter/plantball_with_water.json
 1c9d50f0905d35ff6380089033e0793690201ba4 data/good-old-times/recipe/forestry_squeezer/lava_cell.json
 6a754e3314a18f3caea08970301ebaec95518e9d data/good-old-times/recipe/forestry_squeezer/water_cell.json
+f78067240e394c45457f452321205501f447dd5c data/good-old-times/recipe/pipe_waterproof_from_beeswax.json
+2ed8c89957bfe6f5f4b39950bb57267161700c03 data/good-old-times/recipe/rainmaker.json

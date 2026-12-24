@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_pollen": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:pollen"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "good-old-times:catalyst_from_pollen"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_pollen"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "good-old-times:catalyst_from_pollen"
+    ]
+  }
+}

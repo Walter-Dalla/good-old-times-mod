@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "#": "minecraft:glass",
+    "X": "#c:gears/tin",
+    "Y": "good-old-times:hardened_machine"
+  },
+  "pattern": [
+    "X#X",
+    "#Y#",
+    "X#X"
+  ],
+  "result": {
+    "id": "good-old-times:rainmaker"
+  }
+}

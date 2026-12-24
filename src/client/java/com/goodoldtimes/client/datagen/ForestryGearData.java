@@ -129,7 +129,7 @@ final class ForestryGearData {
 		}
 	}
 
-	/** The recipes between Forestry and IndustrialCraft 2 items. */
+	/** The recipes between Forestry and the other mods, and those that waited for the bee products. */
 	static final class LinkRecipes extends FabricRecipeProvider {
 		LinkRecipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 			super(output, registries);
@@ -153,6 +153,58 @@ final class ForestryGearData {
 							"{\"ingredient\": \"good-old-times:propolis\", \"products\": [{\"id\": \"good-old-times:sticky_resin\", \"chance\": 100}], \"time\": 20}");
 					squeezedCell("water_cell", "minecraft:water");
 					squeezedCell("lava_cell", "minecraft:lava");
+
+					overBone("catalyst", "wax_capsule", "forestry_fertilizer");
+					overBone("catalyst_from_can", "forestry_can", "forestry_fertilizer");
+					overBone("catalyst_from_pollen", "wax_capsule", "pollen");
+					overBone("catalyst_from_can_and_pollen", "forestry_can", "pollen");
+					inHoney("catalyst_from_honey", "wax_capsule", "forestry_fertilizer");
+					inHoney("catalyst_from_honey_and_can", "forestry_can", "forestry_fertilizer");
+					inHoney("catalyst_from_honey_and_pollen", "wax_capsule", "pollen");
+					inHoney("catalyst_from_honey_can_and_pollen", "forestry_can", "pollen");
+					shaped(RecipeCategory.MISC, modItem("rainmaker")).pattern("X#X").pattern("#Y#").pattern("X#X")
+							.define('#', Items.GLASS)
+							.define('X', ForestryData.TIN_GEARS)
+							.define('Y', modItem("hardened_machine"))
+							.unlockedBy("has_hardened_machine", has(modItem("hardened_machine")))
+							.save(output, Recipes.key("rainmaker"));
+					shapeless(RecipeCategory.MISC, modItem("pipe_waterproof")).requires(modItem("beeswax"))
+							.unlockedBy("has_beeswax", has(modItem("beeswax")))
+							.save(output, Recipes.key("pipe_waterproof_from_beeswax"));
+					TableRecipes.accept(output, registries, "forestry_carpenter", "humus",
+							"{\"pattern\": [\"###\", \"#X#\", \"###\"], \"key\": {\"#\": \"minecraft:dirt\", \"X\": \"good-old-times:mulch\"}, \"result\": {\"id\": \"good-old-times:humus\", \"count\": 9}, \"fluid\": \"minecraft:water\", \"amount\": 1000, \"time\": 5}");
+					charge("iodine_charge", "honey_drop", "pollen");
+					charge("dissipation_charge", "honeydew", "royal_jelly");
+					TableRecipes.accept(output, registries, "forestry_carpenter", "ender_pearl",
+							"{\"pattern\": [\" # \", \"###\", \" # \"], \"key\": {\"#\": \"good-old-times:pulsating_mesh\"}, \"result\": {\"id\": \"minecraft:ender_pearl\"}, \"time\": 100}");
+				}
+
+				/** Three catalysts: three containers over a bone between two of the feed. */
+				private void overBone(String id, String container, String feed) {
+					shaped(RecipeCategory.MISC, modItem("catalyst"), 3).pattern("CCC").pattern("FBF")
+							.define('C', modItem(container))
+							.define('F', modItem(feed))
+							.define('B', Items.BONE)
+							.unlockedBy("has_" + feed, has(modItem(feed)))
+							.save(output, Recipes.key(id));
+				}
+
+				/** One catalyst: a container between two of the feed, honey drops above and below. */
+				private void inHoney(String id, String container, String feed) {
+					shaped(RecipeCategory.MISC, modItem("catalyst")).pattern("DDD").pattern("FCF").pattern("DDD")
+							.define('D', modItem("honey_drop"))
+							.define('F', modItem(feed))
+							.define('C', modItem(container))
+							.unlockedBy("has_honey_drop", has(modItem("honey_drop")))
+							.save(output, Recipes.key(id));
+				}
+
+				/** A charge of the rainmaker: gunpowder in the lower corners, the other two around an empty can. */
+				private void charge(String id, String upperCorners, String sides) {
+					TableRecipes.accept(output, registries, "forestry_carpenter", id,
+							"{\"pattern\": [\"Z#Z\", \"#Y#\", \"X#X\"], \"key\": {\"Z\": \"good-old-times:" + upperCorners + "\", \"#\": \"good-old-times:" + sides
+									+ "\", \"Y\": \"good-old-times:forestry_can\", \"X\": \"minecraft:gunpowder\"}, \"result\": {\"id\": \"good-old-times:" + id
+									+ "\"}, \"fluid\": \"minecraft:water\", \"amount\": 1000, \"time\": 5}");
 				}
 
 				/** Biomass from the item with each liquid the fermenter takes; juice and honey give half as much again. */

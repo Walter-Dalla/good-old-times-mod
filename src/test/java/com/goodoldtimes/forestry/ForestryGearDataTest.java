@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.CsvSource;
@@ -110,7 +111,17 @@ class ForestryGearDataTest {
 				Arguments.of("bronze_ingot_from_broken_bronze_pickaxe", "{'pattern': ['X'], 'key': {'X': 'good-old-times:broken_bronze_pickaxe'},"
 						+ "'time': 5, 'result': {'id': 'good-old-times:bronze_ingot', 'count': 2}}"),
 				Arguments.of("bronze_ingot_from_broken_bronze_shovel", "{'pattern': ['X'], 'key': {'X': 'good-old-times:broken_bronze_shovel'},"
-						+ "'time': 5, 'result': {'id': 'good-old-times:bronze_ingot'}}"));
+						+ "'time': 5, 'result': {'id': 'good-old-times:bronze_ingot'}}"),
+				Arguments.of("humus", "{'pattern': ['###', '#X#', '###'], 'key': {'#': 'minecraft:dirt', 'X': 'good-old-times:mulch'},"
+						+ "'fluid': 'minecraft:water', 'amount': 1000, 'time': 5, 'result': {'id': 'good-old-times:humus', 'count': 9}}"),
+				Arguments.of("iodine_charge", "{'pattern': ['Z#Z', '#Y#', 'X#X'], 'key': {'#': 'good-old-times:pollen', 'X': 'minecraft:gunpowder',"
+						+ "'Y': 'good-old-times:forestry_can', 'Z': 'good-old-times:honey_drop'},"
+						+ "'fluid': 'minecraft:water', 'amount': 1000, 'time': 5, 'result': {'id': 'good-old-times:iodine_charge'}}"),
+				Arguments.of("dissipation_charge", "{'pattern': ['Z#Z', '#Y#', 'X#X'], 'key': {'#': 'good-old-times:royal_jelly', 'X': 'minecraft:gunpowder',"
+						+ "'Y': 'good-old-times:forestry_can', 'Z': 'good-old-times:honeydew'},"
+						+ "'fluid': 'minecraft:water', 'amount': 1000, 'time': 5, 'result': {'id': 'good-old-times:dissipation_charge'}}"),
+				Arguments.of("ender_pearl", "{'pattern': [' # ', '###', ' # '], 'key': {'#': 'good-old-times:pulsating_mesh'},"
+						+ "'time': 100, 'result': {'id': 'minecraft:ender_pearl'}}"));
 	}
 
 	@ParameterizedTest
@@ -119,6 +130,44 @@ class ForestryGearDataTest {
 		JsonObject expected = JsonParser.parseString(json.replace('\'', '"')).getAsJsonObject();
 		expected.addProperty("type", NS + "forestry_carpenter");
 		assertEquals(expected, read(DATA.resolve("good-old-times/recipe/forestry_carpenter/" + id + ".json")), id);
+	}
+
+	/** The bench recipes that waited for the bee products: id, the whole file. Eight make the catalyst, and no ninth. */
+	static Stream<Arguments> lateRecipes() {
+		return Stream.of(
+				Arguments.of("catalyst", "{'type': 'minecraft:crafting_shaped', 'pattern': ['CCC', 'FBF'],"
+						+ "'key': {'C': 'good-old-times:wax_capsule', 'F': 'good-old-times:forestry_fertilizer', 'B': 'minecraft:bone'}, 'result': {'id': 'good-old-times:catalyst', 'count': 3}}"),
+				Arguments.of("catalyst_from_can", "{'type': 'minecraft:crafting_shaped', 'pattern': ['CCC', 'FBF'],"
+						+ "'key': {'C': 'good-old-times:forestry_can', 'F': 'good-old-times:forestry_fertilizer', 'B': 'minecraft:bone'}, 'result': {'id': 'good-old-times:catalyst', 'count': 3}}"),
+				Arguments.of("catalyst_from_pollen", "{'type': 'minecraft:crafting_shaped', 'pattern': ['CCC', 'FBF'],"
+						+ "'key': {'C': 'good-old-times:wax_capsule', 'F': 'good-old-times:pollen', 'B': 'minecraft:bone'}, 'result': {'id': 'good-old-times:catalyst', 'count': 3}}"),
+				Arguments.of("catalyst_from_can_and_pollen", "{'type': 'minecraft:crafting_shaped', 'pattern': ['CCC', 'FBF'],"
+						+ "'key': {'C': 'good-old-times:forestry_can', 'F': 'good-old-times:pollen', 'B': 'minecraft:bone'}, 'result': {'id': 'good-old-times:catalyst', 'count': 3}}"),
+				Arguments.of("catalyst_from_honey", "{'type': 'minecraft:crafting_shaped', 'pattern': ['DDD', 'FCF', 'DDD'],"
+						+ "'key': {'D': 'good-old-times:honey_drop', 'F': 'good-old-times:forestry_fertilizer', 'C': 'good-old-times:wax_capsule'}, 'result': {'id': 'good-old-times:catalyst'}}"),
+				Arguments.of("catalyst_from_honey_and_can", "{'type': 'minecraft:crafting_shaped', 'pattern': ['DDD', 'FCF', 'DDD'],"
+						+ "'key': {'D': 'good-old-times:honey_drop', 'F': 'good-old-times:forestry_fertilizer', 'C': 'good-old-times:forestry_can'}, 'result': {'id': 'good-old-times:catalyst'}}"),
+				Arguments.of("catalyst_from_honey_and_pollen", "{'type': 'minecraft:crafting_shaped', 'pattern': ['DDD', 'FCF', 'DDD'],"
+						+ "'key': {'D': 'good-old-times:honey_drop', 'F': 'good-old-times:pollen', 'C': 'good-old-times:wax_capsule'}, 'result': {'id': 'good-old-times:catalyst'}}"),
+				Arguments.of("catalyst_from_honey_can_and_pollen", "{'type': 'minecraft:crafting_shaped', 'pattern': ['DDD', 'FCF', 'DDD'],"
+						+ "'key': {'D': 'good-old-times:honey_drop', 'F': 'good-old-times:pollen', 'C': 'good-old-times:forestry_can'}, 'result': {'id': 'good-old-times:catalyst'}}"),
+				Arguments.of("rainmaker", "{'type': 'minecraft:crafting_shaped', 'pattern': ['X#X', '#Y#', 'X#X'],"
+						+ "'key': {'#': 'minecraft:glass', 'X': '#c:gears/tin', 'Y': 'good-old-times:hardened_machine'}, 'result': {'id': 'good-old-times:rainmaker'}}"),
+				Arguments.of("pipe_waterproof_from_beeswax", "{'type': 'minecraft:crafting_shapeless', 'ingredients': ['good-old-times:beeswax'],"
+						+ "'result': {'id': 'good-old-times:pipe_waterproof'}}"));
+	}
+
+	@ParameterizedTest
+	@MethodSource("lateRecipes")
+	void lateRecipe(String id, String json) throws IOException {
+		assertEquals(JsonParser.parseString(json.replace('\'', '"')), read(DATA.resolve("good-old-times/recipe/" + id + ".json")), id);
+	}
+
+	@Test
+	void eightRecipesMakeTheCatalyst() throws IOException {
+		try (Stream<Path> files = Files.walk(DATA.resolve("good-old-times/recipe"))) {
+			assertEquals(8, files.filter(file -> file.getFileName().toString().startsWith("catalyst")).count());
+		}
 	}
 
 	/** Both tools are held as tools. */

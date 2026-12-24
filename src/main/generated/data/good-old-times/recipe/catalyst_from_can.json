@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "minecraft:bone",
+    "C": "good-old-times:forestry_can",
+    "F": "good-old-times:forestry_fertilizer"
+  },
+  "pattern": [
+    "CCC",
+    "FBF"
+  ],
+  "result": {
+    "count": 3,
+    "id": "good-old-times:catalyst"
+  }
+}
