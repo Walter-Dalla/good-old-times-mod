@@ -19,10 +19,10 @@
     {"id": "red_matter", "kind": "item", "en": "Red Matter", "pt": "Matéria Vermelha", "tab": "EQUIVALENT_EXCHANGE",
      "recipe": {"type": "shaped", "count": 1, "pattern": ["FFF", "DDD", "FFF"], "key": {"F": "aeternalis_fuel", "D": "dark_matter"}}},
     {"id": "dark_matter_block", "kind": "block", "en": "Dark Matter Block", "pt": "Bloco de Matéria Escura", "tab": "EQUIVALENT_EXCHANGE",
-     "hardness": 1000000, "resistance": 1000000, "color": "COLOR_BLACK", "tool": "PICKAXE", "tier": "ANY", "requires_tool": true, "drop": "self",
+     "hardness": 1000000, "resistance": 1000000, "color": "COLOR_BLACK", "tool": "PICKAXE", "tier": "ANY", "requires_tool": true, "drop": "self", "properties": ["pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE)"],
      "recipe": {"type": "shaped", "count": 4, "category": "building", "pattern": ["DD", "DD"], "key": {"D": "dark_matter"}}},
     {"id": "red_matter_block", "kind": "block", "en": "Red Matter Block", "pt": "Bloco de Matéria Vermelha", "tab": "EQUIVALENT_EXCHANGE",
-     "hardness": 2000000, "resistance": 2000000, "color": "COLOR_RED", "tool": "PICKAXE", "tier": "ANY", "requires_tool": true, "drop": "self",
+     "hardness": 2000000, "resistance": 2000000, "color": "COLOR_RED", "tool": "PICKAXE", "tier": "ANY", "requires_tool": true, "drop": "self", "properties": ["pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE)"],
      "recipe": {"type": "shaped", "count": 4, "category": "building", "pattern": ["DD", "DD"], "key": {"D": "red_matter"}}},
     {"id": "iron_band", "kind": "item", "en": "Iron Band", "pt": "Anel de Ferro", "tab": "EQUIVALENT_EXCHANGE",
      "recipe": {"type": "shaped", "count": 1, "pattern": ["III", "ILI", "III"], "key": {"I": "minecraft:iron_ingot", "L": "minecraft:lava_bucket"}}}

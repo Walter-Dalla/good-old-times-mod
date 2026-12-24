@@ -15,11 +15,13 @@ public final class Ee2Materials {
 	public static final Block DARK_MATTER_BLOCK = CoreBlocks.register("dark_matter_block", Block::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.COLOR_BLACK)
 			.requiresCorrectToolForDrops()
-			.strength(1000000.0F, 1000000.0F), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+			.strength(1000000.0F, 1000000.0F)
+			.pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
 	public static final Block RED_MATTER_BLOCK = CoreBlocks.register("red_matter_block", Block::new, BlockBehaviour.Properties.of()
 			.mapColor(MapColor.COLOR_RED)
 			.requiresCorrectToolForDrops()
-			.strength(2000000.0F, 2000000.0F), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+			.strength(2000000.0F, 2000000.0F)
+			.pushReaction(net.minecraft.world.level.material.PushReaction.IMMOVEABLE), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
 
 	public static final BlockItem DARK_MATTER_BLOCK_ITEM = CoreItems.register("dark_matter_block", properties -> new BlockItem(DARK_MATTER_BLOCK, properties),
 			new Item.Properties().useBlockDescriptionPrefix());

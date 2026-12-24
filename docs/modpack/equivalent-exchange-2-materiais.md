@@ -18,7 +18,7 @@ Os materiais simples do Equivalent Exchange 2 (versão 1.4.6.7, a do FTB Retro S
 | `red_matter_block` | Red Matter Block | O mesmo, com dureza e resistência 2 000 000. |
 | `iron_band` | Iron Band | Base dos anéis. |
 
-Os blocos largam a si mesmos e pedem picareta. A dureza é tão alta que, na prática, só as ferramentas de matéria escura e vermelha os quebram; elas chegam numa execução posterior.
+Os blocos largam a si mesmos e pedem picareta. A dureza é tão alta que, na prática, só as ferramentas de matéria escura e vermelha os quebram; elas chegam numa execução posterior. Pistões não os movem, como no original, em que os dois blocos têm entidade de bloco.
 
 ## Receitas sem a pedra filosofal
 
