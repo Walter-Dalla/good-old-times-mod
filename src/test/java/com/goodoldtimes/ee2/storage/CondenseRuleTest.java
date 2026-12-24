@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -100,6 +101,22 @@ class CondenseRuleTest {
 		assertEquals(40, storage.count("minecraft:cobblestone"));
 		assertEquals(1, storage.count(IRON.id()));
 		assertEquals(new Step(4, List.of(), null, -1), storage.step());
+	}
+
+	/** The gold is paid from the first step, so no iron is made on the way to it. */
+	@Test
+	void anUnfinishedGoldIngotDoesNotGiveWayToIron() {
+		Slot[] content = new Slot[48];
+		Arrays.fill(content, cobblestone(64));
+		content[0] = GEM;
+		content[47] = cobblestone(56);
+		Storage storage = new Storage(VISIBLE, 0, content);
+		for (int i = 1; i <= 204; i++) {
+			assertNull(storage.step().product(), "step " + i);
+		}
+		assertEquals(2040, storage.stored);
+		assertEquals(GOLD, storage.step().product());
+		assertEquals(2, storage.stored);
 	}
 
 	@Test
