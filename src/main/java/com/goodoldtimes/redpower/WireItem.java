@@ -30,6 +30,15 @@ public final class WireItem extends Item {
 		this.colour = colour;
 	}
 
+	public WireKind kind() {
+		return kind;
+	}
+
+	/** 0-15; -1 for none. */
+	public int colour() {
+		return colour;
+	}
+
 	@Override
 	public InteractionResult useOn(UseOnContext click) {
 		Level level = click.getLevel();

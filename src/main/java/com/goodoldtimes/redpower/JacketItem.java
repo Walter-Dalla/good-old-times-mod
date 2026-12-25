@@ -35,6 +35,10 @@ public final class JacketItem extends Item {
 		this.kind = kind;
 	}
 
+	public WireKind kind() {
+		return kind;
+	}
+
 	/** Items of this one in a material ({@link MicroMaterials.Material#id}). */
 	public ItemStack stack(String material, int count) {
 		ItemStack stack = new ItemStack(this, count);
