@@ -15,6 +15,7 @@ import com.goodoldtimes.ee2.Ee2Materials;
 import com.goodoldtimes.ee2.EnergyMachineBlock;
 import com.goodoldtimes.ee2.EnergyMachineBlockEntity;
 import com.goodoldtimes.ee2.KleinStarItem;
+import com.goodoldtimes.ee2.RelayBlock;
 import com.goodoldtimes.ee2.RelayBlockEntity;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -299,6 +300,170 @@ public class Ee2EnergyGameTests {
 		helper.succeed();
 	}
 
+	// Relays.
+
+	/** The 16 of a collector plus the bonus of 4 reach the next collector whole. */
+	@GameTest(maxTicks = 60, skyAccess = true)
+	public void aPacketCrossesARelayWithItsBonus(GameTestHelper helper) {
+		RelayBlockEntity relay = relay(helper, Ee2Energy.ANTIMATTER_RELAY, 0);
+		CollectorBlockEntity from = place(helper, MACHINE.west(), Ee2Energy.ENERGY_COLLECTOR, CollectorBlockEntity.class);
+		CollectorBlockEntity to = worker(helper, MACHINE.east());
+		helper.runAfterDelay(LIGHT_DELAY, () -> {
+			// The machines ticked by themselves meanwhile: this puts away what the last packet brought.
+			tick(helper, to);
+			at(helper, ClockTimeMarkers.NOON, () -> tick(helper, from));
+			check(helper, received(helper, MACHINE.east()) == 20, "it received " + received(helper, MACHINE.east()));
+			tick(helper, relay);
+			check(helper, relay.scaledEnergy() == 0, "the relay kept " + relay.scaledEnergy());
+			helper.succeed();
+		});
+	}
+
+	@GameTest
+	public void whatLeavesTheStockHasNoBonus(GameTestHelper helper) {
+		RelayBlockEntity relay = relay(helper, Ee2Energy.ANTIMATTER_RELAY, 128);
+		worker(helper, MACHINE.east());
+		tick(helper, relay);
+		check(helper, received(helper, MACHINE.east()) == 64, "it received " + received(helper, MACHINE.east()));
+		check(helper, relay.scaledEnergy() == 64, "left " + relay.scaledEnergy());
+		helper.succeed();
+	}
+
+	/** Neither its stock nor a packet: the packet stays in the first. */
+	@GameTest
+	public void aRelayGivesNothingToARelay(GameTestHelper helper) {
+		RelayBlockEntity relay = relay(helper, Ee2Energy.ANTIMATTER_RELAY, 1000);
+		RelayBlockEntity beside = place(helper, MACHINE.east(), Ee2Energy.ANTIMATTER_RELAY_MK3, RelayBlockEntity.class);
+		check(helper, relay.receive(20, true), "a packet refused");
+		tick(helper, relay);
+		tick(helper, beside);
+		check(helper, relay.scaledEnergy() == 1020 && beside.scaledEnergy() == 0, relay.scaledEnergy() + " and " + beside.scaledEnergy());
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aStarInSlotZeroIsDrained(GameTestHelper helper) {
+		RelayBlockEntity relay = relay(helper, Ee2Energy.ANTIMATTER_RELAY, 0);
+		relay.setItem(0, star(Ee2Klein.KLEIN_STAR_EIN, 1000));
+		tick(helper, relay);
+		check(helper, KleinStarItem.points(relay.getItem(0)) == 1000 - 64, "the star has " + KleinStarItem.points(relay.getItem(0)));
+		check(helper, relay.scaledEnergy() == 64 * 80, "stock " + relay.scaledEnergy());
+		helper.succeed();
+	}
+
+	/** Only with stock for the output of the level, and with more than the 80 of one point. */
+	@GameTest
+	public void theStarOfTheLastSlotIsChargedOnlyWithinTheOutput(GameTestHelper helper) {
+		checkCharge(helper, Ee2Energy.ANTIMATTER_RELAY, 80, 0, 80);
+		checkCharge(helper, Ee2Energy.ANTIMATTER_RELAY, 81, 1, 1);
+		checkCharge(helper, Ee2Energy.ANTIMATTER_RELAY, 100 * 80, 64, 36 * 80);
+		checkCharge(helper, Ee2Energy.ANTIMATTER_RELAY_MK2, 191, 0, 191);
+		helper.succeed();
+	}
+
+	private static void checkCharge(GameTestHelper helper, RelayBlock block, int stock, long charged, int left) {
+		RelayBlockEntity relay = relay(helper, block, stock);
+		int last = relay.getContainerSize() - 1;
+		relay.setItem(last, star(Ee2Klein.KLEIN_STAR_EIN, 0));
+		tick(helper, relay);
+		long points = KleinStarItem.points(relay.getItem(last));
+		check(helper, points == charged && relay.scaledEnergy() == left, "with " + stock + ": star " + points + ", stock " + relay.scaledEnergy());
+	}
+
+	/** Two packets fit in the room of one, and what came since the last tick is lost with a reload. */
+	@GameTest
+	public void whatArrivesIsNeitherCountedNorSaved(GameTestHelper helper) {
+		int max = 100_000 * 80;
+		RelayBlockEntity relay = relay(helper, Ee2Energy.ANTIMATTER_RELAY, max - 100);
+		check(helper, relay.receive(100, true) && relay.receive(100, true), "a packet refused");
+		reload(helper, relay);
+		relay = helper.getBlockEntity(MACHINE, RelayBlockEntity.class);
+		tick(helper, relay);
+		check(helper, relay.scaledEnergy() == max - 100, "after a reload " + relay.scaledEnergy());
+		check(helper, relay.receive(100, true) && relay.receive(100, true), "a packet refused");
+		tick(helper, relay);
+		check(helper, relay.scaledEnergy() == max + 100, "stock " + relay.scaledEnergy());
+		check(helper, !relay.receive(100, true), "a full relay took a packet");
+		helper.succeed();
+	}
+
+	/** Worth more than a level 1 holds: it stays in slot 0 before the coal; a level 2 burns it. */
+	@GameTest
+	public void darkMatterNeverBurnsInTheFirstLevel(GameTestHelper helper) {
+		RelayBlockEntity relay = relay(helper, Ee2Energy.ANTIMATTER_RELAY, 0);
+		relay.setItem(0, new ItemStack(Ee2Materials.DARK_MATTER));
+		relay.setItem(6, new ItemStack(Items.COAL, 8));
+		for (int i = 0; i < 45; i++) {
+			tick(helper, relay);
+		}
+		checkItem(helper, relay, 0, Ee2Materials.DARK_MATTER, 1);
+		check(helper, relay.countItem(Items.COAL) == 8 && relay.scaledEnergy() == 0, "stock " + relay.scaledEnergy());
+
+		relay = relay(helper, Ee2Energy.ANTIMATTER_RELAY_MK2, 0);
+		relay.setItem(0, new ItemStack(Ee2Materials.DARK_MATTER));
+		tick(helper, relay);
+		check(helper, relay.isEmpty() && relay.scaledEnergy() == 139_264 * 80, "stock " + relay.scaledEnergy());
+		helper.succeed();
+	}
+
+	@GameTest
+	public void anotherMachineTakesFromTheStockAllItAsksOrNothing(GameTestHelper helper) {
+		RelayBlockEntity relay = relay(helper, Ee2Energy.ANTIMATTER_RELAY, 1000);
+		check(helper, !relay.takeScaled(1001) && relay.scaledEnergy() == 1000, "it gave more than it had");
+		check(helper, !relay.takeScaled(-1) && relay.scaledEnergy() == 1000, "it took a negative amount");
+		check(helper, relay.takeScaled(400) && relay.scaledEnergy() == 600, "left " + relay.scaledEnergy());
+		reload(helper, relay);
+		relay = helper.getBlockEntity(MACHINE, RelayBlockEntity.class);
+		check(helper, relay.takeScaled(600) && relay.scaledEnergy() == 0, "left " + relay.scaledEnergy());
+		helper.succeed();
+	}
+
+	/** Anything but a star through any face, in the last slot only at level 1. */
+	@GameTest
+	public void aPipeFillsARelay(GameTestHelper helper) {
+		for (RelayBlock block : List.of(Ee2Energy.ANTIMATTER_RELAY, Ee2Energy.ANTIMATTER_RELAY_MK2, Ee2Energy.ANTIMATTER_RELAY_MK3)) {
+			boolean first = block == Ee2Energy.ANTIMATTER_RELAY;
+			for (Direction side : Direction.values()) {
+				RelayBlockEntity relay = relay(helper, block, 0);
+				int last = relay.getContainerSize() - 1;
+				int open = first ? last + 1 : last;
+				check(helper, insert(helper, side, new ItemStack(Items.BEDROCK, 64 * 30)) == 64L * open, block + " through " + side);
+				check(helper, relay.getItem(last).isEmpty() != first, "the last slot holds " + relay.getItem(last));
+
+				relay = relay(helper, block, 0);
+				boolean top = side == Direction.UP;
+				check(helper, insert(helper, side, star(Ee2Klein.KLEIN_STAR_EIN, 0)) == (top && first ? 1 : 0), "an empty star through " + side);
+				relay.clearContent();
+				check(helper, insert(helper, side, star(Ee2Klein.KLEIN_STAR_EIN, 50_000)) == (top ? 0 : 1), "a full star through " + side);
+				check(helper, isStar(relay.getItem(0)) != top, "slot 0 holds " + relay.getItem(0));
+			}
+		}
+		helper.succeed();
+	}
+
+	/** Stars only: the last slot's through the top, slot 0's through the rest, and through the top while something else lies in the last. */
+	@GameTest
+	public void aPipeTakesOnlyStarsFromARelay(GameTestHelper helper) {
+		ItemStack drained = star(Ee2Klein.KLEIN_STAR_EIN, 5);
+		ItemStack charged = star(Ee2Klein.KLEIN_STAR_EIN, 9);
+		for (Direction side : Direction.values()) {
+			boolean top = side == Direction.UP;
+			RelayBlockEntity relay = relay(helper, Ee2Energy.ANTIMATTER_RELAY, 0);
+			relay.setItem(0, drained.copy());
+			relay.setItem(1, new ItemStack(Items.COAL));
+			check(helper, extract(helper, side, new ItemStack(Items.COAL)) == 0, "coal through " + side);
+			check(helper, !top || extract(helper, side, drained) == 0, "slot 0 through the top with the last slot empty");
+			relay.setItem(7, charged.copy());
+			check(helper, extract(helper, side, top ? drained : charged) == 0, "the wrong star through " + side);
+			check(helper, extract(helper, side, top ? charged : drained) == 1, "no star through " + side);
+		}
+		RelayBlockEntity relay = relay(helper, Ee2Energy.ANTIMATTER_RELAY, 0);
+		relay.setItem(0, drained.copy());
+		relay.setItem(7, new ItemStack(Items.COAL));
+		check(helper, extract(helper, Direction.UP, drained) == 1, "slot 0 through the top with coal in the last slot");
+		helper.succeed();
+	}
+
 	// Automation.
 
 	/** Any face: fuel from slot 0 on, never in the output nor the lock; a star only in slot 0. */
@@ -391,6 +556,26 @@ public class Ee2EnergyGameTests {
 
 	private static CollectorBlockEntity collector(GameTestHelper helper) {
 		return helper.getBlockEntity(MACHINE, CollectorBlockEntity.class);
+	}
+
+	/** A fresh relay with this much in stock. */
+	private static RelayBlockEntity relay(GameTestHelper helper, RelayBlock block, int stock) {
+		helper.setBlock(MACHINE, Blocks.AIR);
+		reloadWith(helper, place(helper, MACHINE, block, RelayBlockEntity.class), "scaledEnergy", stock);
+		return helper.getBlockEntity(MACHINE, RelayBlockEntity.class);
+	}
+
+	/** A collector that takes packets: it has a star to charge. */
+	private static CollectorBlockEntity worker(GameTestHelper helper, BlockPos pos) {
+		CollectorBlockEntity collector = place(helper, pos, Ee2Energy.ENERGY_COLLECTOR, CollectorBlockEntity.class);
+		collector.setItem(0, star(Ee2Klein.KLEIN_STAR_OMEGA, 0));
+		return collector;
+	}
+
+	/** Scaled EMC a collector received since its last tick. */
+	private static int received(GameTestHelper helper, BlockPos pos) {
+		return helper.getBlockEntity(pos, CollectorBlockEntity.class).saveWithFullMetadata(helper.getLevel().registryAccess())
+				.getIntOr("accumulate", 0);
 	}
 
 	private static <T extends BlockEntity> T place(GameTestHelper helper, BlockPos pos, Block block, Class<T> type) {

@@ -46,6 +46,16 @@ public class RelayBlockEntity extends EnergyMachineBlockEntity {
 		return rule.stock();
 	}
 
+	/** Takes this much scaled EMC from the stock, all of it or nothing: false when the stock is short. */
+	public boolean takeScaled(int amount) {
+		if (amount < 0 || amount > rule.stock()) {
+			return false;
+		}
+		rule.setStock(rule.stock() - amount);
+		markUnsaved();
+		return true;
+	}
+
 	@Override
 	void serverTick(ServerLevel level) {
 		int stock = rule.stock();

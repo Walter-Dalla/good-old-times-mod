@@ -181,3 +181,5 @@ O bloco do original responde aos canos do BuildCraft por `addItem` e `extractIte
 | | outras | todos menos o último |
 
 **Baú do coletor.** O combustível pronto vai para o primeiro baú encontrado em cima, baixo, +x, −x, +z, −z, e só um baú comum ou alquímico serve (`TileEE.java:70-148`). Vai a pilha inteira ou nada, e o baú seguinte não é tentado. Um baú duplo recebe pelas duas metades.
+
+**Estoque do relé para outras máquinas.** `RelayBlockEntity.scaledEnergy()` diz o estoque e `takeScaled(quantidade)` tira dele tudo o que se pede ou nada, na mesma unidade escalada. O que chegou depois do último tick ainda não está no estoque.
