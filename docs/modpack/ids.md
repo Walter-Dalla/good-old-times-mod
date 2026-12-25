@@ -1702,6 +1702,15 @@ Dado salvo com o mundo, fora da tabela pelo mesmo motivo dos do laser: `good-old
 
 Tipo de entidade: `good-old-times:loot_ball` (`Ee2Bag.LOOT_BALL_ENTITY`). Componente de dados do item `loot_ball`: `good-old-times:ee2_loot` (a lista das pilhas que ele carrega; `Ee2Bag.LOOT`). Ambos: pacote `ee2`, execução ee2-transmutation.
 
+### Equivalent Exchange 2: pedestal
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:dark_matter_pedestal` | bloco | `ee2` | ee2-finish |
+| `good-old-times:dark_matter_pedestal` | item | `ee2` | ee2-finish |
+| `good-old-times:dark_matter_pedestal` | entidade de bloco | `ee2` | ee2-finish |
+| `good-old-times:ee2_pedestal` | menu | `ee2` | ee2-finish |
+
 ### Equivalent Exchange 2: energia
 
 | Id | Tipo | Pacote | Execução |

@@ -1,0 +1,74 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        }
+      },
+      "from": [
+        3.2,
+        0.0,
+        3.2
+      ],
+      "to": [
+        12.8,
+        2.4,
+        12.8
+      ]
+    },
+    {
+      "faces": {
+        "down": {
+          "texture": "#side"
+        },
+        "east": {
+          "texture": "#side"
+        },
+        "north": {
+          "texture": "#side"
+        },
+        "south": {
+          "texture": "#side"
+        },
+        "up": {
+          "texture": "#side"
+        },
+        "west": {
+          "texture": "#side"
+        }
+      },
+      "from": [
+        4.8,
+        2.4,
+        4.8
+      ],
+      "to": [
+        11.2,
+        11.2,
+        11.2
+      ]
+    }
+  ],
+  "textures": {
+    "particle": "good-old-times:block/dark_matter_pedestal_side",
+    "side": "good-old-times:block/dark_matter_pedestal_side"
+  }
+}

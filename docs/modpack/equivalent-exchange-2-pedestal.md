@@ -89,3 +89,44 @@ Nesta ordem (`TilePedestal.java:208-336`):
 
 - Ligado antes, volta ligado, e o primeiro tick vale como recém-ligado (`:87-89`). Exceções: o Amuleto da Maré Eterna e o de Vulcanita. A espera não é salva, então eles se desligam no primeiro tick sem mexer no tempo de novo (`:567-570,1052-1055`).
 - A espera e quem ligou não são salvos.
+
+## Tela
+
+Imagem `gui/ee2/pedestal.png`, 175 × 135 a partir do canto (`GuiPedestal.java:16-17,25-32`).
+
+| Texto | Posição | Cor |
+|---|---|---|
+| "Pedestal" (`container.good-old-times.dark_matter_pedestal`) | (60, 6), não centralizado | 0x404040, sem sombra |
+| nome do inventário do jogador | (8, 41) | idem |
+
+| Espaço (`ContainerPedestal.java:14-24`) | Posição |
+|---|---|
+| do pedestal | (80, 20) |
+| inventário, 3 × 9 | a partir de (8, 54), de 18 em 18 |
+| barra rápida | a partir de (8, 112) |
+
+- Não há botão, barra nem outro valor.
+- Shift e clique não movem nada (`ContainerPedestal.java:31-33`).
+- A tela só fecha sozinha a mais de 64 blocos do pedestal: o original compara a distância, e não o quadrado dela, com 64 (`TilePedestal.java:1262-1264`).
+
+## Desenho
+
+**Bloco no mundo** (`mod_EE.java:587-601`): pé, haste e prato, as três caixas da colisão, com `block/dark_matter_pedestal_side.png` em todas as faces, cada uma com o pedaço da figura que fica na posição da caixa. Não muda com o lado nem com ligado ou desligado.
+
+**No inventário e na mão** (`mod_EE.java:542-581`): duas caixas, o pé e uma coluna de 0,3 a 0,7 e altura 0,15 a 0,7. É mais grosso que o do mundo, e assim no original.
+
+**Item guardado** (`TilePedestalRenderer.java:20-104`), em ordem:
+
+| Passo | Original | Aqui |
+|---|---|---|
+| lugar | meio do bloco, altura 0,8 | igual, já no meio da figura: 0,8833 |
+| giro em volta da vertical | 180, 90, 0 ou 270 graus para quem o colocou olhando para sul, oeste, norte ou leste: a frente fica para o jogador | igual, pelo lado do bloco |
+| tamanho | 1/3 | igual |
+| figura | um quadrado, visto dos dois lados, um quarto dele abaixo da altura 0,8 | o modelo do item, com a espessura de 1 pixel do jogo |
+
+O item fica parado: não gira nem flutua. Aparece ligado ou não, com a figura do estado em que está.
+
+**Não desenhado:**
+
+- O ramo dos blocos em três dimensões (`:46-61`), a 0,25 ou 0,5 do tamanho: nenhum dos doze itens passa por ele. A tocha é desenhada como figura (`BlockRenderer.isItem3d`, 4820-4840, não inclui a forma dela).
+- A segunda cor do item (`:77-81`): nenhum dos doze tem.

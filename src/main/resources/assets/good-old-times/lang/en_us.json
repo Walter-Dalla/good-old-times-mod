@@ -1674,5 +1674,7 @@
 	"item.good-old-times.wireless_tracker.tuned": "Wireless Tracker %s",
 	"entity.good-old-times.wireless_tracker": "Wireless Tracker",
 	"item.good-old-times.rep": "REP",
-	"entity.good-old-times.rep": "REP"
+	"entity.good-old-times.rep": "REP",
+	"block.good-old-times.dark_matter_pedestal": "DM Pedestal",
+	"container.good-old-times.dark_matter_pedestal": "Pedestal"
 }

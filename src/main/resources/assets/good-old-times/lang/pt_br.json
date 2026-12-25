@@ -1674,5 +1674,7 @@
 	"item.good-old-times.wireless_tracker.tuned": "Rastreador Sem Fio %s",
 	"entity.good-old-times.wireless_tracker": "Rastreador Sem Fio",
 	"item.good-old-times.rep": "REP",
-	"entity.good-old-times.rep": "REP"
+	"entity.good-old-times.rep": "REP",
+	"block.good-old-times.dark_matter_pedestal": "Pedestal de Matéria Escura",
+	"container.good-old-times.dark_matter_pedestal": "Pedestal"
 }
