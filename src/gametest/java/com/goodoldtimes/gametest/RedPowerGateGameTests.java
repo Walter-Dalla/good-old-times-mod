@@ -86,7 +86,7 @@ public class RedPowerGateGameTests {
 	}
 
 	/** Puts a gate on a block of stone, with its item, by a player who looks east. */
-	private static GateCore place(GameTestHelper helper, BlockPos pos, Item item) {
+	static GateCore place(GameTestHelper helper, BlockPos pos, Item item) {
 		helper.setBlock(pos.below(), Blocks.STONE);
 		ServerPlayer player = player(helper, GameType.SURVIVAL);
 		player.setYRot(EASTWARD);
@@ -99,17 +99,17 @@ public class RedPowerGateGameTests {
 	}
 
 	/** The gate that is at a place now, which is another after a reload. */
-	private static GateCore gate(GameTestHelper helper, BlockPos pos) {
+	static GateCore gate(GameTestHelper helper, BlockPos pos) {
 		return (GateCore) host(helper, pos).core();
 	}
 
-	private static void configure(GameTestHelper helper, BlockPos pos, int config) {
+	static void configure(GameTestHelper helper, BlockPos pos, int config) {
 		host(helper, pos).rotate(0, true, config);
 		helper.assertValueEqual(gate(helper, pos).state().config(), config, "the configuration chosen");
 	}
 
 	/** The local sides on which the game reads power from the gate. */
-	private static int lit(GameTestHelper helper, BlockPos pos) {
+	static int lit(GameTestHelper helper, BlockPos pos) {
 		int lit = 0;
 		for (int local = RIGHT; local <= FRONT; local <<= 1) {
 			Direction side = Direction.from3DDataValue(FaceFrame.worldFace(0, gate(helper, pos).rotation(), local));
@@ -120,15 +120,15 @@ public class RedPowerGateGameTests {
 		return lit;
 	}
 
-	private static void litIs(GameTestHelper helper, BlockPos pos, int expected, String when) {
+	static void litIs(GameTestHelper helper, BlockPos pos, int expected, String when) {
 		helper.assertValueEqual(lit(helper, pos), expected, "the lit sides " + when);
 	}
 
-	private static void redAlloy(GameTestHelper helper, BlockPos pos) {
+	static void redAlloy(GameTestHelper helper, BlockPos pos) {
 		onStone(helper, pos, WireKind.RED_ALLOY, RedPowerWireKit.NO_COLOUR);
 	}
 
-	private static void source(GameTestHelper helper, BlockPos pos, boolean on) {
+	static void source(GameTestHelper helper, BlockPos pos, boolean on) {
 		helper.setBlock(pos, on ? Blocks.REDSTONE_BLOCK : Blocks.AIR);
 	}
 

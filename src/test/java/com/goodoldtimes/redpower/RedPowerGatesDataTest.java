@@ -23,6 +23,7 @@ import com.google.gson.JsonParser;
  * files. No game class is loaded.
  */
 class RedPowerGatesDataTest {
+	private static final Path DATA = Path.of("src/main/generated/data");
 	private static final Path LANG = Path.of("src/main/resources/assets/good-old-times/lang");
 	private static final Path ITEMS = Path.of("src/main/generated/assets/good-old-times/items");
 
@@ -76,6 +77,48 @@ class RedPowerGatesDataTest {
 			JsonObject model = read(ITEMS.resolve(kind.id() + ".json")).getAsJsonObject("model");
 			assertEquals("good-old-times:redpower_gate", model.get("type").getAsString(), kind.id());
 		}
+	}
+
+	/** Recipe id, the whole file. */
+	static Stream<Arguments> recipes() {
+		return Stream.of(
+				Arguments.of("redpower_timer", "{\"result\": {\"id\": \"good-old-times:redpower_timer\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"BWB\", \"WPW\", \"ACA\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"A\": \"good-old-times:stone_anode\", \"C\": \"good-old-times:stone_cathode\", \"P\": \"good-old-times:stone_pointer\", \"W\": \"good-old-times:stone_wire\"}}"),
+				Arguments.of("sequencer", "{\"result\": {\"id\": \"good-old-times:sequencer\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"BCB\", \"CPC\", \"BCB\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"C\": \"good-old-times:stone_cathode\", \"P\": \"good-old-times:stone_pointer\"}}"),
+				Arguments.of("state_cell", "{\"result\": {\"id\": \"good-old-times:state_cell\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"BAC\", \"WSP\", \"BWB\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"A\": \"good-old-times:stone_anode\", \"C\": \"good-old-times:stone_cathode\", \"P\": \"good-old-times:stone_pointer\", \"S\": \"good-old-times:silicon_chip\", \"W\": \"good-old-times:stone_wire\"}}"),
+				Arguments.of("rs_latch", "{\"result\": {\"id\": \"good-old-times:rs_latch\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"WWA\", \"CBC\", \"AWW\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"A\": \"good-old-times:stone_anode\", \"C\": \"good-old-times:stone_cathode\", \"W\": \"good-old-times:stone_wire\"}}"),
+				Arguments.of("nor_gate", "{\"result\": {\"id\": \"good-old-times:nor_gate\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"BAB\", \"WCW\", \"BWB\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"A\": \"good-old-times:stone_anode\", \"C\": \"good-old-times:stone_cathode\", \"W\": \"good-old-times:stone_wire\"}}"),
+				Arguments.of("redpower_or_gate", "{\"result\": {\"id\": \"good-old-times:redpower_or_gate\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"BCB\", \"WCW\", \"BWB\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"C\": \"good-old-times:stone_cathode\", \"W\": \"good-old-times:stone_wire\"}}"),
+				Arguments.of("nand_gate", "{\"result\": {\"id\": \"good-old-times:nand_gate\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"AAA\", \"CCC\", \"BWB\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"A\": \"good-old-times:stone_anode\", \"C\": \"good-old-times:stone_cathode\", \"W\": \"good-old-times:stone_wire\"}}"),
+				Arguments.of("redpower_and_gate", "{\"result\": {\"id\": \"good-old-times:redpower_and_gate\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"ACA\", \"CCC\", \"BWB\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"A\": \"good-old-times:stone_anode\", \"C\": \"good-old-times:stone_cathode\", \"W\": \"good-old-times:stone_wire\"}}"),
+				Arguments.of("xnor_gate", "{\"result\": {\"id\": \"good-old-times:xnor_gate\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"ACA\", \"CAC\", \"WCW\"], \"key\": {\"A\": \"good-old-times:stone_anode\", \"C\": \"good-old-times:stone_cathode\", \"W\": \"good-old-times:stone_wire\"}}"),
+				Arguments.of("xor_gate", "{\"result\": {\"id\": \"good-old-times:xor_gate\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"AWA\", \"CAC\", \"WCW\"], \"key\": {\"A\": \"good-old-times:stone_anode\", \"C\": \"good-old-times:stone_cathode\", \"W\": \"good-old-times:stone_wire\"}}"),
+				Arguments.of("pulse_former", "{\"result\": {\"id\": \"good-old-times:pulse_former\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"ACA\", \"CAC\", \"WWB\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"A\": \"good-old-times:stone_anode\", \"C\": \"good-old-times:stone_cathode\", \"W\": \"good-old-times:stone_wire\"}}"),
+				Arguments.of("toggle_latch", "{\"result\": {\"id\": \"good-old-times:toggle_latch\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"BCB\", \"WLW\", \"BCB\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"C\": \"good-old-times:stone_cathode\", \"L\": \"minecraft:lever\", \"W\": \"good-old-times:stone_wire\"}}"),
+				Arguments.of("not_gate", "{\"result\": {\"id\": \"good-old-times:not_gate\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"BAB\", \"ACA\", \"BWB\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"A\": \"good-old-times:stone_anode\", \"C\": \"good-old-times:stone_cathode\", \"W\": \"good-old-times:stone_wire\"}}"),
+				Arguments.of("buffer_gate", "{\"result\": {\"id\": \"good-old-times:buffer_gate\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"ACA\", \"WCW\", \"BWB\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"A\": \"good-old-times:stone_anode\", \"C\": \"good-old-times:stone_cathode\", \"W\": \"good-old-times:stone_wire\"}}"),
+				Arguments.of("multiplexer", "{\"result\": {\"id\": \"good-old-times:multiplexer\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"ACA\", \"CBC\", \"ACW\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"A\": \"good-old-times:stone_anode\", \"C\": \"good-old-times:stone_cathode\", \"W\": \"good-old-times:stone_wire\"}}"),
+				Arguments.of("redpower_repeater", "{\"result\": {\"id\": \"good-old-times:redpower_repeater\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"BCW\", \"BAW\", \"BWC\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"A\": \"good-old-times:stone_anode\", \"C\": \"good-old-times:stone_cathode\", \"W\": \"good-old-times:stone_wire\"}}"),
+				Arguments.of("synchronizer", "{\"result\": {\"id\": \"good-old-times:synchronizer\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"WCW\", \"SAS\", \"WWW\"], \"key\": {\"A\": \"good-old-times:stone_anode\", \"C\": \"good-old-times:stone_cathode\", \"S\": \"good-old-times:silicon_chip\", \"W\": \"good-old-times:stone_wire\"}}"),
+				Arguments.of("randomizer", "{\"result\": {\"id\": \"good-old-times:randomizer\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"BSB\", \"WWW\", \"SWS\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"S\": \"good-old-times:tainted_silicon_chip\", \"W\": \"good-old-times:stone_wire\"}}"),
+				Arguments.of("transparent_latch", "{\"result\": {\"id\": \"good-old-times:transparent_latch\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"ACW\", \"CCC\", \"CWB\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"A\": \"good-old-times:stone_anode\", \"C\": \"good-old-times:stone_cathode\", \"W\": \"good-old-times:stone_wire\"}}"),
+				Arguments.of("light_sensor", "{\"result\": {\"id\": \"good-old-times:light_sensor\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"BWB\", \"BSB\", \"BBB\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"S\": \"good-old-times:blue_doped_wafer\", \"W\": \"good-old-times:stone_wire\"}}"),
+				Arguments.of("null_cell", "{\"result\": {\"id\": \"good-old-times:null_cell\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"BRB\", \"RRR\", \"BRB\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"R\": \"good-old-times:stone_redwire\"}}"),
+				Arguments.of("invert_cell", "{\"result\": {\"id\": \"good-old-times:invert_cell\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"BRB\", \"RPR\", \"BRB\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"P\": \"good-old-times:plate_assembly\", \"R\": \"good-old-times:stone_redwire\"}}"),
+				Arguments.of("non_invert_cell", "{\"result\": {\"id\": \"good-old-times:non_invert_cell\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"BRB\", \"RPR\", \"BRC\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"C\": \"good-old-times:stone_cathode\", \"P\": \"good-old-times:plate_assembly\", \"R\": \"good-old-times:stone_redwire\"}}"),
+				Arguments.of("redpower_counter", "{\"result\": {\"id\": \"good-old-times:redpower_counter\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"BWB\", \"CPC\", \"BWB\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"C\": \"good-old-times:stone_cathode\", \"P\": \"good-old-times:stone_pointer\", \"W\": \"good-old-times:stone_wire\"}}"),
+				Arguments.of("bus_transceiver", "{\"result\": {\"id\": \"good-old-times:bus_transceiver\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"CCC\", \"WBW\", \"CCC\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"C\": \"good-old-times:stone_bundle\", \"W\": \"good-old-times:red_doped_wafer\"}}"));
+	}
+
+	@ParameterizedTest
+	@MethodSource("recipes")
+	void recipeIsTheOneOfTheTable(String id, String json) throws IOException {
+		assertEquals(JsonParser.parseString(json), read(DATA.resolve("good-old-times/recipe/" + id + ".json")), id);
+	}
+
+	/** The original has one recipe for each gate, and each makes one. */
+	@Test
+	void everyKindHasItsRecipe() {
+		assertEquals(Arrays.stream(GateKind.values()).map(GateKind::id).toList(), recipes().map(row -> (String) row.get()[0]).toList());
 	}
 
 	private static JsonObject read(Path file) throws IOException {
