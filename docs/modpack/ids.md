@@ -1888,6 +1888,8 @@ Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `go
 | `good-old-times:silicon_chip` | item | `redpower` | redpower-signals |
 | `good-old-times:tainted_silicon_chip` | item | `redpower` | redpower-signals |
 | `good-old-times:stone_bundle` | item | `redpower` | redpower-signals |
+| `good-old-times:redpower_gate` | bloco | `redpower` | redpower-signals |
+| `good-old-times:redpower_gate` | entidade de bloco | `redpower` | redpower-signals |
 
 ### Wireless Redstone
 
