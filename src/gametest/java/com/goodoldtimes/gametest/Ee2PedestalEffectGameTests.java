@@ -2,47 +2,70 @@ package com.goodoldtimes.gametest;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.TreeSet;
 import java.util.function.BiConsumer;
 import java.util.stream.IntStream;
 
+import com.goodoldtimes.ee2.CollectorBlockEntity;
 import com.goodoldtimes.ee2.Ee2Devices;
 import com.goodoldtimes.ee2.Ee2Elements;
+import com.goodoldtimes.ee2.Ee2Energy;
 import com.goodoldtimes.ee2.Ee2Passive;
 import com.goodoldtimes.ee2.Ee2Pedestal;
 import com.goodoldtimes.ee2.Ee2Power;
 import com.goodoldtimes.ee2.Ee2Rings;
 import com.goodoldtimes.ee2.LootBallEntity;
 import com.goodoldtimes.ee2.LootBallItem;
+import com.goodoldtimes.ee2.energy.CollectorRule;
+import com.goodoldtimes.ee2.energy.EnergySlots;
+import com.goodoldtimes.ee2.energy.EnergyStack;
+import com.goodoldtimes.ee2.energy.TimeFactor;
+import com.goodoldtimes.ee2.energy.TimeFactorRule;
 import com.goodoldtimes.ee2.pedestal.PedestalBlockEntity;
+import com.goodoldtimes.ee2.pedestal.effect.StormEffect;
 import com.goodoldtimes.ee2.ring.GrimArrowEntity;
+import com.goodoldtimes.gametest.Ee2RingGameTests.Weather;
 
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.LightLayer;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.saveddata.WeatherData;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * In-world checks of the effects on the pedestal of Equivalent Exchange 2. Each runs its pedestal by hand, all in one tick
- * of the game, so that no creature moves meanwhile and nothing acts on the tests beside.
+ * of the game, so that no creature moves meanwhile and nothing acts on the tests beside, which also share the weather and
+ * the time factor.
  */
 public class Ee2PedestalEffectGameTests {
 	private static final BlockPos PEDESTAL = new BlockPos(3, 1, 3);
@@ -271,7 +294,340 @@ public class Ee2PedestalEffectGameTests {
 		});
 	}
 
+	// Weather.
+
+	/** Rain for 6000 ticks, or 6000 more; it goes off by itself after 60 ticks, and at once when it comes back with the world. */
+	@GameTest(padding = PADDING)
+	public void theEvertideBringsRainAndGoesOff(GameTestHelper helper) {
+		Weather before = new Weather(helper);
+		try {
+			inWorld(helper, (player, things) -> {
+				WeatherData weather = helper.getLevel().getWeatherData();
+				weather.setRaining(false);
+				weather.setClearWeatherTime(500);
+				PedestalBlockEntity pedestal = switchedOn(helper, player, Ee2Elements.EVERTIDE_AMULET);
+				run(helper, pedestal, 60);
+				check(helper, weather.isRaining() && weather.getRainTime() == 6000 && weather.getClearWeatherTime() == 0, "rain for " + weather.getRainTime());
+				check(helper, pedestal.isActivated(), "off before the wait is over");
+				run(helper, pedestal, 1);
+				check(helper, !pedestal.isActivated(), "still on after 61 ticks");
+				pedestal.activate(player);
+				run(helper, pedestal, 1);
+				check(helper, weather.getRainTime() == 12000, "with rain already, " + weather.getRainTime());
+				PedestalBlockEntity loaded = reload(helper, pedestal);
+				check(helper, loaded.isActivated(), "it came back off");
+				run(helper, loaded, 1);
+				check(helper, !loaded.isActivated() && weather.getRainTime() == 12000, "back with the world, on " + loaded.isActivated() + ", rain " + weather.getRainTime());
+			});
+		} finally {
+			before.restore();
+		}
+	}
+
+	@GameTest(padding = PADDING)
+	public void theVolcaniteClearsTheSky(GameTestHelper helper) {
+		Weather before = new Weather(helper);
+		try {
+			inWorld(helper, (player, things) -> {
+				WeatherData weather = helper.getLevel().getWeatherData();
+				weather.setRaining(true);
+				weather.setRainTime(700);
+				weather.setThundering(true);
+				weather.setThunderTime(700);
+				PedestalBlockEntity pedestal = switchedOn(helper, player, Ee2Elements.VOLCANITE_AMULET);
+				run(helper, pedestal, 60);
+				check(helper, !weather.isRaining() && !weather.isThundering() && weather.getRainTime() == 0 && weather.getThunderTime() == 0, "the weather stays");
+				check(helper, pedestal.isActivated(), "off before the wait is over");
+				run(helper, pedestal, 1);
+				check(helper, !pedestal.isActivated(), "still on after 61 ticks");
+			});
+		} finally {
+			before.restore();
+		}
+	}
+
+	/** One bolt on a monster in fine weather, 2 or 3 in rain, 2 to 4 in a storm; the loose ones fall at the corner 5 blocks away. */
+	@GameTest(padding = PADDING, skyAccess = true)
+	public void theGaleStrikesMoreInBadWeather(GameTestHelper helper) {
+		Weather before = new Weather(helper);
+		BlockPos corner = PEDESTAL.offset(-5, 5, -5);
+		try {
+			inWorld(helper, (player, things) -> {
+				WeatherData weather = helper.getLevel().getWeatherData();
+				Mob zombie = still(helper, things, EntityTypes.ZOMBIE, new Vec3(6.5, 2.0, 3.5));
+				still(helper, things, EntityTypes.COW, new Vec3(1.5, 2.0, 3.5));
+				helper.setBlock(corner, Blocks.STONE);
+				PedestalBlockEntity pedestal = switchedOn(helper, player, Ee2Elements.SWIFTWOLFS_RENDING_GALE);
+				Vec3 loose = Vec3.atLowerCornerOf(helper.absolutePos(corner));
+				int looseBolts = 0;
+				List<Set<Integer>> seen = new ArrayList<>();
+				for (int sky = 0; sky < 3; sky++) {
+					weather.setRaining(sky > 0);
+					weather.setThundering(sky > 1);
+					Set<Integer> together = new TreeSet<>();
+					for (int tick = 0; tick < 6000; tick++) {
+						run(helper, pedestal, 1);
+						List<LightningBolt> bolts = helper.getLevel().getEntitiesOfClass(LightningBolt.class, helper.getBounds().inflate(12.0));
+						bolts.forEach(Entity::discard);
+						int onZombie = (int) bolts.stream().filter(bolt -> bolt.position().equals(zombie.position())).count();
+						int onCorner = (int) bolts.stream().filter(bolt -> bolt.position().equals(loose)).count();
+						check(helper, onZombie + onCorner == bolts.size(), "a bolt fell elsewhere, not at " + loose);
+						looseBolts += onCorner;
+						if (onZombie > 0) {
+							together.add(onZombie);
+						}
+					}
+					seen.add(together);
+				}
+				check(helper, seen.equals(List.of(Set.of(1), Set.of(2, 3), Set.of(2, 3, 4))), "bolts at once: " + seen);
+				check(helper, looseBolts > 0, "no loose bolt in 18000 ticks");
+			});
+		} finally {
+			helper.setBlock(corner, Blocks.AIR);
+			before.restore();
+		}
+	}
+
+	/** With every column around empty nothing is struck; the first block found is. In a chunk far from any test, emptied for this. */
+	@GameTest(dimension = "minecraft:the_end")
+	public void theLooseBoltNeedsABlock(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos over = new BlockPos(600, 60, 8);
+		level.getChunkAt(over);
+		check(helper, level.hasChunkAt(over), "the chunk is not there");
+		check(helper, over.offset(-5, 0, -5).equals(StormEffect.looseTarget(level, over).atY(over.getY())), "over the ground it strikes " + StormEffect.looseTarget(level, over));
+		for (BlockPos pos : BlockPos.betweenClosed(over.offset(-5, 0, -5).atY(level.getMinY()), over.offset(5, 0, 5))) {
+			level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+		}
+		check(helper, StormEffect.looseTarget(level, over) == null, "over nothing it strikes " + StormEffect.looseTarget(level, over));
+		BlockPos only = over.offset(2, 10, -1);
+		level.setBlockAndUpdate(only, Blocks.STONE.defaultBlockState());
+		BlockPos struck = StormEffect.looseTarget(level, over);
+		level.setBlockAndUpdate(only, Blocks.AIR.defaultBlockState());
+		check(helper, only.equals(struck), "it strikes " + struck);
+		helper.succeed();
+	}
+
+	// Harvest.
+
+	@GameTest(padding = PADDING)
+	public void theHarvestBandReapsAroundThePedestal(GameTestHelper helper) {
+		inWorld(helper, (player, things) -> {
+			BlockPos near = PEDESTAL.offset(3, 0, 0);
+			BlockPos wheat = PEDESTAL.offset(0, 0, 3);
+			helper.setBlock(near.below(), Blocks.GRASS_BLOCK);
+			helper.setBlock(near, Blocks.DANDELION);
+			helper.setBlock(wheat.below(), Blocks.FARMLAND);
+			helper.setBlock(wheat, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, CropBlock.MAX_AGE));
+			PedestalBlockEntity pedestal = pedestal(helper, PEDESTAL, Ee2Rings.HARVEST_GODDESS_BAND);
+			run(helper, pedestal, 1);
+			check(helper, helper.getBlockState(near).is(Blocks.DANDELION), "it reaps while switched off");
+			pedestal.activate(player);
+			run(helper, pedestal, 1);
+			check(helper, helper.getBlockState(near).isAir() && helper.getBlockState(wheat).isAir(), "not reaped");
+			int crops = helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.getBounds()).stream()
+					.filter(item -> item.getItem().is(Items.WHEAT) || item.getItem().is(Items.DANDELION)).mapToInt(item -> item.getItem().getCount()).sum();
+			check(helper, crops >= 2, "dropped " + crops);
+		});
+	}
+
+	// The watch and the time factor.
+
+	/** Sideways by 257 and a fall by 1.034, once; what rises, items and players are left alone. */
+	@GameTest(padding = PADDING)
+	public void theWatchSlowsWhatMoves(GameTestHelper helper) {
+		inWorld(helper, (player, things) -> {
+			Mob falling = still(helper, things, EntityTypes.COW, new Vec3(6.5, 2.0, 3.5));
+			Mob rising = still(helper, things, EntityTypes.COW, new Vec3(1.5, 2.0, 3.5));
+			ItemEntity item = drop(helper, things, new Vec3(3.5, 3.5, 6.5), new ItemStack(Items.APPLE));
+			for (Entity entity : List.of(falling, item, player)) {
+				entity.setDeltaMovement(0.5, -0.5, 0.25);
+			}
+			rising.setDeltaMovement(0.5, 0.5, 0.25);
+			PedestalBlockEntity pedestal = switchedOn(helper, player, Ee2Devices.WATCH_OF_FLOWING_TIME);
+			run(helper, pedestal, 1);
+			moves(helper, falling, new Vec3(0.5 / 257, -0.5 / 1.034, 0.25 / 257));
+			moves(helper, rising, new Vec3(0.5 / 257, 0.5, 0.25 / 257));
+			moves(helper, item, new Vec3(0.5, -0.5, 0.25));
+			moves(helper, player, new Vec3(0.5, -0.5, 0.25));
+		});
+	}
+
+	/**
+	 * Two on: 0.81. The first off: 1, because the second is past the size. A third on fills the gap: 0.81. One broken goes.
+	 * Twenty-five: the floor of 0.1.
+	 */
+	@GameTest(padding = PADDING)
+	public void theTimeFactorCountsThePedestals(GameTestHelper helper) {
+		inWorld(helper, (player, things) -> {
+			TimeFactor.setWatches(helper.getLevel(), 0);
+			factor(helper, 1.0, "with none");
+			PedestalBlockEntity first = watch(helper, player, new BlockPos(1, 1, 1));
+			PedestalBlockEntity second = watch(helper, player, new BlockPos(2, 1, 1));
+			factor(helper, 0.81, "with two");
+			switchOff(helper, player, first);
+			factor(helper, 1.0, "with the first off");
+			watch(helper, player, new BlockPos(3, 1, 1));
+			factor(helper, 0.81, "with a third");
+			switchOff(helper, player, second);
+			factor(helper, 0.9, "with the second off");
+			helper.destroyBlock(new BlockPos(3, 1, 1));
+			factor(helper, 1.0, "with the last one broken");
+
+			List<PedestalBlockEntity> many = new ArrayList<>();
+			for (int i = 0; i < 25; i++) {
+				many.add(watch(helper, player, new BlockPos(1 + i % 5, 3, 1 + i / 5)));
+			}
+			factor(helper, 0.1, "with twenty-five");
+			// The last ones first, so that no gap hides an entry from the walk.
+			for (PedestalBlockEntity pedestal : many.reversed()) {
+				switchOff(helper, player, pedestal);
+			}
+			factor(helper, 1.0, "with all off");
+		});
+	}
+
+	/** One in a chunk that is not loaded stays and counts, and is not loaded for it; once the chunk is there without a pedestal it goes. */
+	@GameTest(padding = PADDING)
+	public void aPedestalInAnUnloadedChunkCounts(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		TimeFactor.setWatches(level, 0);
+		BlockPos far = helper.absolutePos(PEDESTAL).offset(20_000, 0, 20_000);
+		check(helper, !level.hasChunkAt(far), "the chunk is loaded");
+		TimeFactor.pedestalOn(level, far);
+		TimeFactor.validate(level);
+		float kept = TimeFactor.of(level);
+		boolean loaded = level.hasChunkAt(far);
+		level.getChunkAt(far);
+		check(helper, close(kept, 0.9) && !loaded, "factor " + 1 / kept + ", loaded " + loaded);
+		factor(helper, 1.0, "in a loaded chunk with no pedestal");
+		helper.succeed();
+	}
+
+	/**
+	 * The collector makes what its rule makes at 0.9. After a server stop nothing is left for the next world, and the
+	 * pedestal, saved and loaded, counts again from its first tick. In the End, where no other test reads what the stop
+	 * makes the whole mod forget.
+	 */
+	@GameTest(padding = PADDING, dimension = "minecraft:the_end")
+	public void theWatchHurriesACollectorAlsoAfterAReload(GameTestHelper helper) {
+		inWorld(helper, (player, things) -> {
+			ServerLevel level = helper.getLevel();
+			TimeFactor.setWatches(level, 0);
+			BlockPos place = new BlockPos(6, 1, 6);
+			helper.setBlock(place, Ee2Energy.ENERGY_COLLECTOR_MK3);
+			CollectorBlockEntity collector = helper.getBlockEntity(place, CollectorBlockEntity.class);
+			int plain = made(helper, collector, 1.0F);
+			PedestalBlockEntity pedestal = watch(helper, player, PEDESTAL);
+			int hurried = made(helper, collector, 0.9F);
+			check(helper, hurried > plain, "at 0.9 it makes " + hurried + ", without the watch " + plain);
+
+			ServerLifecycleEvents.SERVER_STOPPED.invoker().onServerStopped(level.getServer());
+			ServerLifecycleEvents.SERVER_STARTED.invoker().onServerStarted(level.getServer());
+			check(helper, pedestal.isActivated(), "the pedestal is off");
+			factor(helper, 1.0, "after the server stopped");
+
+			PedestalBlockEntity loaded = reload(helper, pedestal);
+			CollectorBlockEntity again = new CollectorBlockEntity(collector.getBlockPos(), collector.getBlockState());
+			load(helper, again, collector.saveWithFullMetadata(level.registryAccess()));
+			check(helper, again.store() == collector.store(), "the collector came back with " + again.store());
+			factor(helper, 1.0, "before the first tick");
+			run(helper, loaded, 1);
+			made(helper, again, 0.9F);
+			run(helper, loaded, 20);
+			switchOff(helper, player, loaded);
+			factor(helper, 1.0, "switched off");
+		});
+	}
+
+	/**
+	 * The end of the tick forgets a pedestal that was switched off without a word: switched on again behind its back, it
+	 * does not count. In the Nether, where no other pedestal takes a number meanwhile.
+	 */
+	@GameTest(padding = PADDING, dimension = "minecraft:the_nether")
+	public void theEndOfTheTickForgetsAPedestal(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		PedestalBlockEntity pedestal = watch(helper, player, PEDESTAL);
+		leave(player);
+		TimeFactor.setWatches(helper.getLevel(), 0);
+		factor(helper, 0.9, "with one");
+		CompoundTag on = pedestal.saveWithFullMetadata(helper.getLevel().registryAccess());
+		pedestal.clearContent();
+		pedestal.setChanged();
+		check(helper, !pedestal.isActivated(), "still on without its item");
+		helper.runAfterDelay(2, () -> {
+			PedestalBlockEntity back = new PedestalBlockEntity(pedestal.getBlockPos(), pedestal.getBlockState());
+			load(helper, back, on);
+			check(helper, back.isActivated(), "it came back off");
+			float factor = TimeFactor.of(helper.getLevel());
+			helper.setBlock(PEDESTAL, Blocks.AIR);
+			helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.getBounds()).forEach(Entity::discard);
+			check(helper, close(factor, 1.0), "still counted: " + 1 / factor);
+			helper.succeed();
+		});
+	}
+
 	// Helpers.
+
+	/** A pedestal with the watch, switched on, after its first tick. */
+	private static PedestalBlockEntity watch(GameTestHelper helper, ServerPlayer player, BlockPos pos) {
+		PedestalBlockEntity pedestal = pedestal(helper, pos, Ee2Devices.WATCH_OF_FLOWING_TIME);
+		pedestal.activate(player);
+		run(helper, pedestal, 1);
+		return pedestal;
+	}
+
+	private static void switchOff(GameTestHelper helper, ServerPlayer player, PedestalBlockEntity pedestal) {
+		run(helper, pedestal, 20);
+		pedestal.activate(player);
+		check(helper, !pedestal.isActivated(), "not switched off");
+		run(helper, pedestal, 1);
+	}
+
+	private static void factor(GameTestHelper helper, double expected, String when) {
+		float reciprocal = TimeFactor.of(helper.getLevel());
+		check(helper, close(reciprocal, expected), when + " the factor is " + 1 / reciprocal + ", not " + expected);
+	}
+
+	/** Whether the reciprocal is that of {@code factor}. */
+	private static boolean close(float reciprocal, double factor) {
+		return Math.abs(reciprocal * factor - 1.0) < 1e-5;
+	}
+
+	/** What the collector makes in one tick, which must be what its rule makes of the same light at {@code factor}. */
+	private static int made(GameTestHelper helper, CollectorBlockEntity collector, float factor) {
+		int before = collector.store();
+		run(helper, collector, 1);
+		int made = collector.store() - before;
+		EnergyStack[] items = new EnergyStack[collector.collectorLevel().slots()];
+		CollectorRule rule = new CollectorRule(collector.collectorLevel(), new EnergySlots() {
+			@Override
+			public EnergyStack get(int slot) {
+				return items[slot];
+			}
+
+			@Override
+			public void set(int slot, EnergyStack stack) {
+				items[slot] = stack;
+			}
+		}, side -> null, null, null);
+		// In the End a collector sees only the light of blocks.
+		rule.tick(helper.getLevel().getBrightness(LightLayer.BLOCK, collector.getBlockPos().above()), false, TimeFactorRule.reciprocal(factor));
+		check(helper, made == rule.store() && made > 0, "it made " + made + ", the rule " + rule.store());
+		return made;
+	}
+
+	/** Saved, and loaded in its place. */
+	private static PedestalBlockEntity reload(GameTestHelper helper, PedestalBlockEntity pedestal) {
+		PedestalBlockEntity loaded = new PedestalBlockEntity(pedestal.getBlockPos(), pedestal.getBlockState());
+		load(helper, loaded, pedestal.saveWithFullMetadata(helper.getLevel().registryAccess()));
+		return loaded;
+	}
+
+	private static void load(GameTestHelper helper, BlockEntity into, CompoundTag saved) {
+		into.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
+		helper.getLevel().setBlockEntity(into);
+	}
 
 	private static ItemStack named(int count) {
 		ItemStack stack = new ItemStack(Items.DIAMOND, count);
@@ -343,13 +699,12 @@ public class Ee2PedestalEffectGameTests {
 		return pedestal;
 	}
 
-	/** The pedestal's own ticks, now. */
+	/** The block entity's own ticks, now. */
 	@SuppressWarnings("unchecked")
-	private static void run(GameTestHelper helper, PedestalBlockEntity pedestal, int ticks) {
-		BlockEntityTicker<PedestalBlockEntity> ticker = (BlockEntityTicker<PedestalBlockEntity>) pedestal.getBlockState()
-				.getTicker(helper.getLevel(), pedestal.getType());
+	private static void run(GameTestHelper helper, BlockEntity entity, int ticks) {
+		BlockEntityTicker<BlockEntity> ticker = (BlockEntityTicker<BlockEntity>) entity.getBlockState().getTicker(helper.getLevel(), entity.getType());
 		for (int i = 0; i < ticks; i++) {
-			ticker.tick(helper.getLevel(), pedestal.getBlockPos(), pedestal.getBlockState(), pedestal);
+			ticker.tick(helper.getLevel(), entity.getBlockPos(), entity.getBlockState(), entity);
 		}
 	}
 

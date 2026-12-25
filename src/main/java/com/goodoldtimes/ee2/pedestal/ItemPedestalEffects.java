@@ -7,16 +7,24 @@ import com.goodoldtimes.ee2.Ee2Elements;
 import com.goodoldtimes.ee2.Ee2Passive;
 import com.goodoldtimes.ee2.Ee2Rings;
 import com.goodoldtimes.ee2.Ee2Sounds;
+import com.goodoldtimes.ee2.device.WatchItem;
+import com.goodoldtimes.ee2.energy.TimeFactor;
 import com.goodoldtimes.ee2.pedestal.effect.ArchangelEffect;
 import com.goodoldtimes.ee2.pedestal.effect.AttractionEffect;
 import com.goodoldtimes.ee2.pedestal.effect.ItemReach;
+import com.goodoldtimes.ee2.pedestal.effect.StormEffect;
+import com.goodoldtimes.ee2.ring.Harvest;
+import com.goodoldtimes.ee2.ring.Harvest.Garden;
 import com.goodoldtimes.ee2.storage.StorageAdapter;
 
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.saveddata.WeatherData;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * What the rings, amulets and trinkets of Equivalent Exchange 2 do on a pedestal
@@ -28,6 +36,11 @@ public final class ItemPedestalEffects {
 	private static final int BURN_CHANCE = 5;
 	private static final float BURN_DAMAGE = 3.0F;
 	private static final float BURN_SECONDS = 40.0F;
+	private static final int WEATHER_COOLDOWN = 60;
+	private static final int RAIN = 6000;
+	/** The one whose divisor, 257, is the pedestal's. */
+	private static final int WATCH_CHARGE = 3;
+	private static final double FALL_DIVISOR = 1.0 + 0.002 * 17;
 
 	private ItemPedestalEffects() {
 	}
@@ -42,6 +55,11 @@ public final class ItemPedestalEffects {
 		PedestalEffects.register(Ee2Elements.ZERO_RING, whileOn(context -> {
 		}));
 		PedestalEffects.register(Ee2Rings.ARCHANGELS_SMITE, new ArchangelEffect());
+		PedestalEffects.register(Ee2Elements.EVERTIDE_AMULET, once(ItemPedestalEffects::bringRain));
+		PedestalEffects.register(Ee2Elements.VOLCANITE_AMULET, once(ItemPedestalEffects::clearSky));
+		PedestalEffects.register(Ee2Elements.SWIFTWOLFS_RENDING_GALE, new StormEffect());
+		PedestalEffects.register(Ee2Rings.HARVEST_GODDESS_BAND, whileOn(ItemPedestalEffects::harvest));
+		PedestalEffects.register(Ee2Devices.WATCH_OF_FLOWING_TIME, ItemPedestalEffects::bendTime);
 	}
 
 	/** Runs {@code work} in each tick switched on, and holds the switch for a second after it goes on. */
@@ -52,6 +70,19 @@ public final class ItemPedestalEffects {
 			}
 			if (context.activated()) {
 				work.accept(context);
+			}
+		};
+	}
+
+	/** Changes the weather when switched on, and switches itself off when the wait is over; one that comes back on with the world has no wait. */
+	private static PedestalEffect once(Consumer<WeatherData> change) {
+		return context -> {
+			if (context.activated() && context.justActivated()) {
+				context.setCooldown(WEATHER_COOLDOWN);
+				change.accept(context.level().getWeatherData());
+			}
+			if (context.activated() && context.cooldown() == 0) {
+				context.deactivate();
 			}
 		};
 	}
@@ -104,6 +135,54 @@ public final class ItemPedestalEffects {
 			if (level.getRandom().nextInt(BURN_CHANCE) == 0) {
 				monster.hurtServer(level, level.damageSources().inFire(), BURN_DAMAGE);
 				monster.igniteForSeconds(BURN_SECONDS);
+			}
+		}
+	}
+
+	private static void bringRain(WeatherData weather) {
+		// Fine weather asked for by a command would end the rain at once.
+		weather.setClearWeatherTime(0);
+		weather.setRainTime(weather.isRaining() ? weather.getRainTime() + RAIN : RAIN);
+		weather.setRaining(true);
+	}
+
+	private static void clearSky(WeatherData weather) {
+		if (weather.isThundering()) {
+			weather.setThundering(false);
+			weather.setThunderTime(0);
+		}
+		if (weather.isRaining()) {
+			weather.setRaining(false);
+			weather.setRainTime(0);
+		}
+	}
+
+	/** What the ring does on the hotbar and switched on, around the pedestal and for nothing. */
+	private static void harvest(PedestalContext context) {
+		ServerLevel level = context.level();
+		Garden garden = new Garden(level, level::hasChunkAt, level.getRandom(), 1);
+		Harvest.grow(garden, context.pos());
+		Harvest.reap(garden, context.pos());
+	}
+
+	/** Hurries the machines of the dimension and slows what moves near. */
+	private static void bendTime(PedestalContext context) {
+		ServerLevel level = context.level();
+		if (context.justActivated()) {
+			TimeFactor.pedestalOn(level, context.pos());
+			context.setCooldown(ItemReach.COOLDOWN);
+		}
+		if (context.justDeactivated()) {
+			TimeFactor.validate(level);
+			context.setCooldown(ItemReach.COOLDOWN);
+		}
+		if (!context.activated()) {
+			return;
+		}
+		for (Entity entity : WatchItem.slow(level, ItemReach.box(context.pos()), WATCH_CHARGE)) {
+			Vec3 speed = entity.getDeltaMovement();
+			if (speed.y < 0.0) {
+				entity.setDeltaMovement(speed.x, speed.y / FALL_DIVISOR, speed.z);
 			}
 		}
 	}

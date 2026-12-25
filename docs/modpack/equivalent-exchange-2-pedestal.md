@@ -123,6 +123,27 @@ O original tem o código do congelamento, mas o tick nunca o chama (`:283-325`).
 - Só funciona enquanto se sabe quem ligou, e é dele a flecha. Depois de recarregar o mundo fica ligado e parado: um clique desliga, outro liga. A redstone não o liga (acima).
 - **Diferença:** suportes de armadura não contam.
 
+### Amuletos: o tempo (`:552-571`, `:1040-1056`)
+
+- **Evertide Amulet:** ao ligar, começa uma chuva de 6000 ticks; se já chove, soma 6000. Zera também o tempo bom pedido por comando, que não existia e acabaria com a chuva na hora.
+- **Volcanite Amulet:** ao ligar, acaba com a trovoada e com a chuva.
+- Os dois se desligam no 61º tick, quando a espera de 60 acaba, e então podem ser ligados de novo.
+
+### Swiftwolf's Rending Gale: raios (`:573-645`)
+
+- Cada monstro a até 10 blocos tem 1 chance em 60 por tick de levar raio. A céu aberto: 1 com tempo bom, 2 ou 3 com chuva, 2 a 4 com trovoada. Coberto: sempre 1.
+- **Raio solto:** 1 chance em 1000 por tick, o dobro com chuva e o dobro de novo com trovoada (`:586`). O alvo é o bloco mais alto da primeira coluna que tenha algum, de −5 a +5 em x e depois em z (`:592-615`): sobre o chão, sempre a coluna (−5, −5).
+- **Correção** (decisão do dono, EC8): o original soma o deslocamento de x ao **z** do pedestal (`:613`) e o raio cai longe. Aqui cai a −5, −5 do pedestal. A altura é a do mundo de hoje, e não 127. Sem bloco em nenhuma das 121 colunas não há raio; o original atingia o ponto 0, 0, 0.
+
+### Harvest Goddess Band: colheita (`:822-983`)
+
+Faz as plantas crescerem e colhe o que está maduro a até 5 blocos, como o anel ligado na barra (`equivalent-exchange-2-aneis.md`), de graça. A fumaça sai sempre.
+
+### Watch of Flowing Time: tempo (`:526-550`, `:1137-1154`)
+
+- Divide por 257 (4⁴ + 1) a velocidade horizontal do que se move a até 10 blocos, a cada tick, e a de queda por 1,034 (1 + 0,002 × 17). Fora disso: itens, experiência, jogadores e os projéteis do mod. É o divisor do relógio na mão com carga 3, e não 4.
+- Acelera as máquinas da dimensão: ao ligar, entra na lista do fator de tempo; ao desligar, manda conferir a lista (`:1128-1135`). Nada é avisado quando o relógio sai do pedestal ou o bloco some, porque a conferência de cada tick resolve. As regras da lista estão em `equivalent-exchange-2-energia.md`.
+
 ## Salvar e recarregar
 
 | Original (`:61-120`, `TileEE.java:27-39`) | Aqui |
