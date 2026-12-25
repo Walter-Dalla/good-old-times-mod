@@ -1,0 +1,34 @@
+{
+  "class": "RedPowerWires",
+  "package": "redpower",
+  "label": "RedPower wires",
+  "section": "### RedPower 2: fios",
+  "run": "redpower-signals",
+  "families": {
+    "dye": [
+      {"key": "white", "en": "White", "pt": "Branco", "colour": 0},
+      {"key": "orange", "en": "Orange", "pt": "Laranja", "colour": 1},
+      {"key": "magenta", "en": "Magenta", "pt": "Magenta", "colour": 2},
+      {"key": "light_blue", "en": "Light Blue", "pt": "Azul-Claro", "colour": 3},
+      {"key": "yellow", "en": "Yellow", "pt": "Amarelo", "colour": 4},
+      {"key": "lime", "en": "Lime", "pt": "Verde-Limão", "colour": 5},
+      {"key": "pink", "en": "Pink", "pt": "Rosa", "colour": 6},
+      {"key": "gray", "en": "Gray", "pt": "Cinza", "colour": 7},
+      {"key": "light_gray", "en": "Light Gray", "pt": "Cinza-Claro", "colour": 8},
+      {"key": "cyan", "en": "Cyan", "pt": "Ciano", "colour": 9},
+      {"key": "purple", "en": "Purple", "pt": "Roxo", "colour": 10},
+      {"key": "blue", "en": "Blue", "pt": "Azul", "colour": 11},
+      {"key": "brown", "en": "Brown", "pt": "Marrom", "colour": 12},
+      {"key": "green", "en": "Green", "pt": "Verde", "colour": 13},
+      {"key": "red", "en": "Red", "pt": "Vermelho", "colour": 14},
+      {"key": "black", "en": "Black", "pt": "Preto", "colour": 15}
+    ]
+  },
+  "rows": [
+    {"id": "red_alloy_wire", "kind": "item", "en": "Red Alloy Wire", "pt": "Fio de Liga Vermelha", "tab": "REDPOWER_WIRING", "class": "WireItem", "args": ["com.goodoldtimes.redpower.wiring.WireKind.RED_ALLOY", "-1"], "model": "none"},
+    {"id": "{key}_insulated_wire", "family": "dye", "kind": "item", "en": "{en} Insulated Wire", "pt": "Fio Isolado {pt}", "tab": "REDPOWER_WIRING", "class": "WireItem", "args": ["com.goodoldtimes.redpower.wiring.WireKind.INSULATED", "{colour}"], "model": "none"},
+    {"id": "bundled_cable", "kind": "item", "en": "Bundled Cable", "pt": "Cabo Agrupado", "tab": "REDPOWER_WIRING", "class": "WireItem", "args": ["com.goodoldtimes.redpower.wiring.WireKind.CABLE", "-1"], "model": "none"},
+    {"id": "{key}_bundled_cable", "family": "dye", "kind": "item", "en": "{en} Bundled Cable", "pt": "Cabo Agrupado {pt}", "tab": "REDPOWER_WIRING", "class": "WireItem", "args": ["com.goodoldtimes.redpower.wiring.WireKind.CABLE", "{colour}"], "model": "none"},
+    {"id": "blue_alloy_wire", "kind": "item", "en": "Blue Alloy Wire", "pt": "Fio de Liga Azul", "tab": "REDPOWER_WIRING", "class": "WireItem", "args": ["com.goodoldtimes.redpower.wiring.WireKind.BLUE_ALLOY", "-1"], "model": "none"}
+  ]
+}
