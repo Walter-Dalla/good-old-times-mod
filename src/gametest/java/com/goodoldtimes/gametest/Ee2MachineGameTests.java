@@ -36,6 +36,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
@@ -43,12 +44,14 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of the machines of Equivalent Exchange 2. */
@@ -640,6 +643,42 @@ public class Ee2MachineGameTests {
 			player.getInventory().clearContent();
 		}
 		helper.succeed();
+	}
+
+	/** Every slot holds something, the target or the fuel among them, and two stacks are above their item's limit. */
+	@GameTest
+	public void aBrokenMachineDropsEachItemOnce(GameTestHelper helper) {
+		for (Block block : List.of(Ee2Machines.ENERGY_CONDENSER, Ee2Machines.DARK_MATTER_FURNACE, Ee2Machines.RED_MATTER_FURNACE)) {
+			helper.setBlock(MACHINE, block);
+			BaseContainerBlockEntity machine = helper.getBlockEntity(MACHINE, BaseContainerBlockEntity.class);
+			int size = machine.getContainerSize();
+			machine.setItem(0, new ItemStack(Items.EMERALD, 5));
+			for (int slot = 1; slot < size - 2; slot++) {
+				machine.setItem(slot, new ItemStack(Items.BEDROCK, 2));
+			}
+			setWhole(machine, size - 2, Items.MINECART);
+			setWhole(machine, size - 1, Items.ENDER_PEARL);
+			helper.getLevel().destroyBlock(helper.absolutePos(MACHINE), true);
+
+			List<ItemEntity> drops = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(MACHINE)).inflate(1));
+			check(helper, dropped(drops, Items.EMERALD) == 5, block + ", slot 0: " + dropped(drops, Items.EMERALD));
+			check(helper, dropped(drops, Items.BEDROCK) == 2 * (size - 3), block + ", other slots: " + dropped(drops, Items.BEDROCK));
+			check(helper, dropped(drops, Items.MINECART) == 64, block + ", minecarts: " + dropped(drops, Items.MINECART));
+			check(helper, dropped(drops, Items.ENDER_PEARL) == 64, block + ", pearls: " + dropped(drops, Items.ENDER_PEARL));
+			check(helper, dropped(drops, block.asItem()) == 1, block + " itself: " + dropped(drops, block.asItem()));
+			drops.forEach(ItemEntity::discard);
+		}
+		helper.succeed();
+	}
+
+	private static int dropped(List<ItemEntity> drops, Item item) {
+		return drops.stream().map(ItemEntity::getItem).filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
+	}
+
+	/** 64 of an item, whatever its limit, as the machines themselves pile it. */
+	private static void setWhole(Container container, int slot, Item item) {
+		container.setItem(slot, new ItemStack(item));
+		container.getItem(slot).setCount(64);
 	}
 
 	private static MatterFurnaceMenu menu(GameTestHelper helper, MatterFurnaceBlockEntity furnace) {
