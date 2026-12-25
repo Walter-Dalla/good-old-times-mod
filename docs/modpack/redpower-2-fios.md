@@ -133,7 +133,7 @@ Quem segura está em `WireSupport.holds`:
 | os quatro lados da terra arada | o topo da terra arada |
 | pistão, menos pela face que empurra, mesmo recolhido | a face que empurra |
 | pistão em movimento e chunk não carregado | |
-| gerador de criaturas, espuma, cabo do IC2 com espuma, topo e base do andaime do IC2 | cabo do IC2 sem espuma |
+| gerador de criaturas, ponto de controle da Portal Gun, espuma, cabo do IC2 com espuma, topo e base do andaime do IC2 | cabo do IC2 sem espuma |
 | face coberta por microblocos cheios e opacos | cobertura oca ou de vidro |
 
 A recusa do vidro e das faces abertas foi confirmada pelo dono (2026-12-22): o pó de hoje aceita algumas delas, o fio não.
@@ -155,7 +155,7 @@ Por enquanto só se liga: não tem canal, não lê nem dá sinal. A eletricidade
 
 ## Formato salvo
 
-Sob a chave do núcleo: tipo, cor, faces, capa, força (um número por canal) e as duas máscaras de ligação. Um tipo ou uma cor que esta versão não conhece vira um núcleo vazio: some no próximo aviso e as coberturas ficam.
+Sob a chave do núcleo: tipo, cor, faces, capa, força (um número por fio: o encapado guarda um só, o cabo em feixe guarda 16) e as duas máscaras de ligação. Um tipo ou uma cor que esta versão não conhece vira um núcleo vazio: some no próximo aviso e as coberturas ficam.
 
 ## Desenho
 
