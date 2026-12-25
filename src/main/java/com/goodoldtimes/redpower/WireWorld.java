@@ -77,10 +77,23 @@ public final class WireWorld implements SignalWorld {
 		List<BlockPos> cells = List.copyOf(loaded);
 		loaded.clear();
 		for (BlockPos pos : cells) {
-			if (level.hasChunkAt(pos)) {
-				SignalEngine.changed(this, cell(pos));
+			if (host(pos) != null) {
+				heal(cell(pos));
 			}
 		}
+	}
+
+	/** The wires on both sides of a border see each other again, and then their strengths agree. */
+	private void heal(Cell cell) {
+		if (node(cell) instanceof WireCore wire) {
+			wire.rejoinMasks();
+			for (Cell other : joinedCells(cell)) {
+				if (node(other) instanceof WireCore beyond) {
+					beyond.rejoinMasks();
+				}
+			}
+		}
+		SignalEngine.changed(this, cell);
 	}
 
 	private static boolean isAtBorder(BlockPos pos) {
@@ -172,6 +185,11 @@ public final class WireWorld implements SignalWorld {
 			host.notifyAround();
 			return;
 		}
+		joinedCells(cell).forEach(other -> level.neighborChanged(pos(other), host.getBlockState().getBlock(), null));
+	}
+
+	/** The cells of the nodes joined to a node, around the outer corners too. */
+	private Set<Cell> joinedCells(Cell cell) {
 		Set<Cell> joined = new LinkedHashSet<>();
 		for (int places = SignalEngine.joined(this, cell); places != 0; places &= places - 1) {
 			joined.add(cell.at(WireMask.towards(Integer.numberOfTrailingZeros(places))));
@@ -179,7 +197,23 @@ public final class WireWorld implements SignalWorld {
 		for (int places = SignalEngine.joinedAround(this, cell); places != 0; places &= places - 1) {
 			joined.add(around(cell, Integer.numberOfTrailingZeros(places)));
 		}
-		joined.forEach(other -> level.neighborChanged(pos(other), host.getBlockState().getBlock(), null));
+		return joined;
+	}
+
+	/** Of some places of a cell, those that lead into a chunk that is not loaded, straight or around a corner. */
+	int unseen(Cell cell, int places) {
+		if (level == null || !isAtBorder(pos(cell))) {
+			return 0;
+		}
+		int unseen = 0;
+		for (int left = places; left != 0; left &= left - 1) {
+			int place = Integer.numberOfTrailingZeros(left);
+			if (!level.hasChunkAt(pos(cell.at(WireMask.towards(place))))
+					|| place < WireMask.CENTRES && !level.hasChunkAt(pos(around(cell, place)))) {
+				unseen |= 1 << place;
+			}
+		}
+		return unseen;
 	}
 
 	/** The cell that an edge reaches around the outer corner. */

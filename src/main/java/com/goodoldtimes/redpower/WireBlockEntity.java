@@ -8,4 +8,9 @@ public class WireBlockEntity extends MicroHostBlockEntity {
 	public WireBlockEntity(BlockPos pos, BlockState state) {
 		super(RedPowerWiring.WIRE_ENTITY, pos, state);
 	}
+
+	@Override
+	protected HostCore newCore() {
+		return WireCore.empty();
+	}
 }
