@@ -8,26 +8,40 @@ import java.util.function.IntUnaryOperator;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+import com.goodoldtimes.ee2.CovalenceRepairRecipe;
+import com.goodoldtimes.ee2.Ee2Bag;
+import com.goodoldtimes.ee2.Ee2Components;
+import com.goodoldtimes.ee2.Ee2Materials;
+import com.goodoldtimes.ee2.Ee2Passive;
 import com.goodoldtimes.ee2.Ee2Power;
 import com.goodoldtimes.ee2.Ee2Rings;
+import com.goodoldtimes.ee2.LootBallEntity;
+import com.goodoldtimes.ee2.LootBallItem;
 import com.goodoldtimes.ee2.area.Shape.Look;
 import com.goodoldtimes.ee2.power.HotbarTicker;
 import com.goodoldtimes.ee2.power.Ee2HotbarItem;
 import com.goodoldtimes.ee2.power.PowerPayer;
 import com.goodoldtimes.ee2.ring.Harvest;
 import com.goodoldtimes.ee2.ring.Harvest.Garden;
+import com.goodoldtimes.ee2.ring.RepairTalismanItem;
+import com.goodoldtimes.ee2.ring.RepairTalismanItem.Mending;
 import com.goodoldtimes.ee2.ring.SwitchedItem;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -425,6 +439,232 @@ public class Ee2RingGameTests {
 			item.onToggle(band, helper.getLevel(), player);
 			check(helper, ItemStack.matches(item.getCraftingRemainder(band).create(), new ItemStack(item)), "what stays in the grid is not a new band");
 		});
+	}
+
+	/** Switches a new one of the item on, in the first slot. */
+	private static ItemStack on(GameTestHelper helper, ServerPlayer player, SwitchedItem item) {
+		ItemStack stack = new ItemStack(item);
+		player.getInventory().setItem(0, stack);
+		item.onToggle(stack, helper.getLevel(), player);
+		return stack;
+	}
+
+	/** The band pulls all three forms a dropped thing has, for nothing, and leaves experience where it is. */
+	@GameTest(padding = PADDING)
+	public void theBandPullsItemsAndLootBalls(GameTestHelper helper) {
+		clear(helper);
+		for (SwitchedItem item : List.of(Ee2Passive.BLACK_HOLE_BAND, Ee2Passive.VOID_RING)) {
+			inWorld(helper, player -> {
+				on(helper, player, item);
+				Vec3 eye = player.getEyePosition();
+				ItemEntity near = add(helper, new ItemEntity(helper.getLevel(), eye.x + 3.5, eye.y, eye.z + 0.5, new ItemStack(Items.STICK), 0, 0, 0));
+				ItemStack packed = new ItemStack(Ee2Bag.LOOT_BALL);
+				LootBallItem.setContents(packed, List.of(new ItemStack(Items.APPLE)));
+				ItemEntity ballItem = add(helper, new ItemEntity(helper.getLevel(), eye.x + 3.5, eye.y, eye.z + 0.5, packed, 0, 0, 0));
+				LootBallEntity ball = add(helper, new LootBallEntity(helper.getLevel(), eye.x + 3.5, eye.y, eye.z + 0.5, List.of(new ItemStack(Items.APPLE))));
+				ball.setDeltaMovement(Vec3.ZERO);
+				ItemEntity far = add(helper, new ItemEntity(helper.getLevel(), eye.x + 6.6, eye.y, eye.z + 0.5, new ItemStack(Items.STICK), 0, 0, 0));
+				ExperienceOrb orb = add(helper, new ExperienceOrb(helper.getLevel(), eye.x + 2, eye.y, eye.z, 1));
+				orb.setDeltaMovement(Vec3.ZERO);
+				tick(player);
+				for (Entity pulled : List.of(near, ballItem, ball)) {
+					check(helper, Math.abs(pulled.getDeltaMovement().x + 0.12) < 1e-6, item + " pulled " + pulled + " at " + pulled.getDeltaMovement());
+				}
+				check(helper, far.getDeltaMovement().equals(Vec3.ZERO) && orb.getDeltaMovement().equals(Vec3.ZERO), item + " pulled what it leaves alone");
+				near.setNoPickUpDelay();
+				ballItem.setNoPickUpDelay();
+				near.playerTouch(player);
+				ballItem.playerTouch(player);
+				check(helper, player.getInventory().countItem(Items.STICK) == 1, "the item did not enter");
+				check(helper, player.getInventory().countItem(Ee2Bag.LOOT_BALL) == 1, "the ball did not enter as an item");
+				for (Entity left : List.of(near, ballItem, ball, far, orb)) {
+					left.discard();
+				}
+			});
+		}
+	}
+
+	private static <E extends Entity> E add(GameTestHelper helper, E entity) {
+		helper.getLevel().addFreshEntity(entity);
+		return entity;
+	}
+
+	/** The loot ball flies to the player and opens in his inventory. */
+	@GameTest(maxTicks = 100, padding = PADDING)
+	@SuppressWarnings("removal")
+	public void aLootBallPulledByTheBandOpensInTheInventory(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		helper.runBeforeTestEnd(() -> {
+			player.level().getServer().getPlayerList().remove(player);
+			Ee2Power.forget(player);
+		});
+		player.getInventory().clearContent();
+		player.getInventory().setSelectedSlot(0);
+		player.snapTo(helper.absoluteVec(new Vec3(2.5, 2.0, 4.5)));
+		on(helper, player, Ee2Passive.BLACK_HOLE_BAND);
+		Vec3 at = helper.absoluteVec(new Vec3(5.5, 3.0, 4.5));
+		LootBallEntity ball = add(helper, new LootBallEntity(helper.getLevel(), at.x, at.y, at.z, List.of(new ItemStack(Items.APPLE, 3), new ItemStack(Items.STICK))));
+		helper.onEachTick(() -> {
+			// The game moves no mock player and touches nothing for it.
+			if (ball.isAlive() && ball.getBoundingBox().intersects(player.getBoundingBox().inflate(1.0, 0.5, 1.0))) {
+				ball.playerTouch(player);
+			}
+		});
+		helper.succeedWhen(() -> check(helper, player.getInventory().countItem(Items.APPLE) == 3 && player.getInventory().countItem(Items.STICK) == 1,
+				"in the inventory " + player.getInventory().getNonEquipmentItems()));
+	}
+
+	@GameTest(padding = PADDING)
+	public void aClickRemovesOneBlockOfLiquid(GameTestHelper helper) {
+		clear(helper);
+		for (SwitchedItem item : List.of(Ee2Passive.BLACK_HOLE_BAND, Ee2Passive.VOID_RING)) {
+			for (Block liquid : List.of(Blocks.WATER, Blocks.LAVA)) {
+				inWorld(helper, player -> {
+					player.getInventory().setItem(0, new ItemStack(item));
+					player.setXRot(90.0F);
+					BlockPos floor = new BlockPos(4, 0, 4);
+					helper.setBlock(floor, Blocks.STONE);
+					helper.setBlock(floor.above(), liquid.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+					check(helper, item.use(helper.getLevel(), player, InteractionHand.MAIN_HAND).consumesAction(), item + " left " + liquid);
+					check(helper, helper.getBlockState(floor.above()).isAir(), liquid + " is there");
+					check(helper, !item.use(helper.getLevel(), player, InteractionHand.MAIN_HAND).consumesAction(), item + " took a click on stone");
+					check(helper, helper.getBlockState(floor).is(Blocks.STONE), "the stone is gone");
+				});
+			}
+		}
+	}
+
+	private static long stored(ItemStack stack) {
+		return stack.getOrDefault(Ee2Components.STORED_EMC, 0L);
+	}
+
+	/** One item a tick, at the price of nothing but itself, and the product the tick after it is paid. */
+	@GameTest(padding = PADDING)
+	public void theGemMakesIronOfCobblestone(GameTestHelper helper) {
+		for (SwitchedItem item : List.of(Ee2Passive.GEM_OF_ETERNAL_DENSITY, Ee2Passive.VOID_RING)) {
+			inWorld(helper, player -> {
+				ItemStack gem = on(helper, player, item);
+				for (int slot = 10; slot < 15; slot++) {
+					player.getInventory().setItem(slot, new ItemStack(Items.COBBLESTONE, 64));
+				}
+				player.getInventory().setItem(20, new ItemStack(Items.OAK_LOG, 5));
+				for (int i = 0; i < 256; i++) {
+					tick(player);
+				}
+				check(helper, stored(gem) == 256 && player.getInventory().countItem(Items.COBBLESTONE) == 64, stored(gem) + " EMC held");
+				tick(player);
+				// The new ingot is the only thing to eat now, so the last 64 stay.
+				check(helper, player.getInventory().countItem(Items.COBBLESTONE) == 64, "ate the last 64");
+				check(helper, player.getInventory().countItem(Items.IRON_INGOT) == 0 && stored(gem) == 256, "the ingot is not eaten in its turn");
+				check(helper, player.getInventory().countItem(Items.OAK_LOG) == 5, "ate logs");
+			});
+		}
+	}
+
+	/** The last 64 cobblestones are only not chosen: chosen before, they are eaten to the end, and become EMC. */
+	@GameTest(padding = PADDING)
+	public void theLastCobblestonesGoWhenNothingElseIsChosen(GameTestHelper helper) {
+		inWorld(helper, player -> {
+			ItemStack gem = on(helper, player, Ee2Passive.GEM_OF_ETERNAL_DENSITY);
+			player.getInventory().setItem(10, new ItemStack(Items.COBBLESTONE, 64));
+			tick(player);
+			check(helper, player.getInventory().countItem(Items.COBBLESTONE) == 64 && stored(gem) == 0, "64 were not spared");
+			player.getInventory().setItem(11, new ItemStack(Items.COBBLESTONE, 1));
+			for (int i = 0; i < 65; i++) {
+				tick(player);
+			}
+			check(helper, player.getInventory().countItem(Items.COBBLESTONE) == 0 && stored(gem) == 65, "left " + stored(gem) + " EMC");
+		});
+	}
+
+	@GameTest(padding = PADDING)
+	public void switchedOffTheGemGivesTheMatterBack(GameTestHelper helper) {
+		for (SwitchedItem item : List.of(Ee2Passive.GEM_OF_ETERNAL_DENSITY, Ee2Passive.VOID_RING)) {
+			inWorld(helper, player -> {
+				ItemStack gem = new ItemStack(item);
+				player.getInventory().setItem(0, gem);
+				gem.set(Ee2Components.STORED_EMC, 466944L + 139264 + 2 * 8192 + 2048 + 256 + 70);
+				tick(player);
+				check(helper, stored(gem) == 0 && !gem.has(Ee2Components.STORED_EMC), "still holds " + stored(gem));
+				check(helper, count(player, Ee2Materials.RED_MATTER, Ee2Materials.DARK_MATTER, Items.DIAMOND, Items.GOLD_INGOT, Items.IRON_INGOT,
+						Items.COBBLESTONE).equals(List.of(1, 1, 2, 1, 1, 70)), "gave " + player.getInventory().getNonEquipmentItems());
+				for (int slot = 1; slot < 36; slot++) {
+					player.getInventory().setItem(slot, new ItemStack(Items.BEDROCK));
+				}
+				gem.set(Ee2Components.STORED_EMC, 300L);
+				tick(player);
+				check(helper, stored(gem) == 300, "without room it kept " + stored(gem));
+			});
+		}
+	}
+
+	private static List<Integer> count(ServerPlayer player, Item... items) {
+		return List.of(items).stream().map(player.getInventory()::countItem).toList();
+	}
+
+	@GameTest(padding = PADDING)
+	public void theVoidRingTeleportsToWhereThePlayerLooks(GameTestHelper helper) {
+		clear(helper);
+		inWorld(helper, player -> {
+			player.getInventory().setItem(0, new ItemStack(Ee2Passive.VOID_RING));
+			player.setYRot(-90.0F);
+			BlockPos wall = new BlockPos(7, 3, 4);
+			helper.setBlock(wall, Blocks.STONE);
+			player.fallDistance = 10;
+			Ee2Passive.VOID_RING.onRelease(player.getMainHandItem(), helper.getLevel(), player);
+			Vec3 corner = Vec3.atLowerCornerOf(helper.absolutePos(wall.west()));
+			check(helper, player.position().equals(corner) && player.fallDistance == 0, "went to " + helper.relativeVec(player.position()));
+			player.snapTo(helper.absoluteVec(new Vec3(2.5, 2.0, 4.5)), -90.0F, 0.0F);
+			helper.setBlock(wall.west().above(), Blocks.TORCH.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+			Vec3 before = player.position();
+			Ee2Passive.VOID_RING.onRelease(player.getMainHandItem(), helper.getLevel(), player);
+			check(helper, player.position().equals(before), "went where there is no room");
+		});
+	}
+
+	@GameTest(padding = PADDING)
+	public void theTalismanMendsOneDustPerItemAndTick(GameTestHelper helper) {
+		inWorld(helper, player -> {
+			ItemStack talisman = new ItemStack(Ee2Passive.TALISMAN_OF_REPAIR);
+			player.getInventory().setItem(30, talisman);
+			ItemStack pickaxe = worn(Items.IRON_PICKAXE, 170);
+			ItemStack boots = worn(Items.DIAMOND_BOOTS, 64);
+			ItemStack sword = worn(Items.IRON_SWORD, 124);
+			player.getInventory().setItem(3, pickaxe);
+			player.getInventory().setItem(4, sword);
+			player.setItemSlot(EquipmentSlot.FEET, boots);
+			player.getInventory().setItem(20, new ItemStack(Ee2Materials.MEDIUM_COVALENCE_DUST, 5));
+			player.getInventory().setItem(21, new ItemStack(Ee2Materials.HIGH_COVALENCE_DUST, 5));
+			player.getInventory().tick();
+			check(helper, pickaxe.getDamageValue() == 85 && boots.getDamageValue() == 0 && sword.getDamageValue() == 124,
+					"after a tick " + pickaxe.getDamageValue() + ", " + boots.getDamageValue() + ", " + sword.getDamageValue());
+			player.getInventory().tick();
+			player.getInventory().tick();
+			check(helper, pickaxe.getDamageValue() == 0 && count(player, Ee2Materials.MEDIUM_COVALENCE_DUST, Ee2Materials.HIGH_COVALENCE_DUST).equals(List.of(3, 4)),
+					"mended for " + count(player, Ee2Materials.MEDIUM_COVALENCE_DUST, Ee2Materials.HIGH_COVALENCE_DUST));
+		});
+	}
+
+	private static ItemStack worn(Item item, int damage) {
+		ItemStack stack = new ItemStack(item);
+		stack.setDamageValue(damage);
+		return stack;
+	}
+
+	/** Every item the covalence dust repairs has a row; those of the mods take as many dusts as in the crafting grid. */
+	@GameTest
+	public void theTalismanKnowsTheItemsOfTheMods(GameTestHelper helper) {
+		CovalenceRepairRecipe.Table.rows().forEach((id, row) -> {
+			Item item = BuiltInRegistries.ITEM.getValue(Identifier.parse(id));
+			Mending mending = RepairTalismanItem.mending(item);
+			check(helper, mending != null && mending.wear() > 0, "no row for " + id);
+			if (!id.startsWith("minecraft:")) {
+				int lasts = new ItemStack(item).getMaxDamage();
+				check(helper, mending.wear() * row.count() >= lasts && (mending.wear() - 1) * row.count() < lasts, id + " mends " + mending.wear() + " of " + lasts);
+			}
+		});
+		check(helper, RepairTalismanItem.mending(Items.NETHERITE_PICKAXE) == null, "mends netherite");
+		helper.succeed();
 	}
 
 	private static InteractionResult click(GameTestHelper helper, ServerPlayer player, BlockPos at) {

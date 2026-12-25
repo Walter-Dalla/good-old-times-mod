@@ -81,3 +81,51 @@ Fora a cana plantada e as hastes adubadas, cada mudança do adubo, da colheita e
 
 - O anel respeita a proteção de blocos: nada é sorteado nem cobrado por um bloco que o jogador não pode mudar.
 - O pedestal e o anel Arcane usam as mesmas chances e sempre soltam fumaça. `Harvest` recebe essa chance por parâmetro.
+
+## Black Hole Band
+
+`BlackHoleBandItem`. Ligada na barra rápida, puxa a cada tick o que está caído em volta. É de graça: o tempo se renova sozinho, 200 ticks por vez (`ItemAttractionRing.java:166`).
+
+- **O que puxa:** itens caídos e a bola de itens (`LootBallEntity`), com a mesma força (:27-93). Orbes de experiência são procurados e não são puxados (:155-160). Só conta o item caído do jogo, não uma classe que derive dele (:27).
+- **Alcance:** procura em 10 blocos para cada lado (:144) e puxa até 6 blocos do ponto de atração (:34). O ponto fica meio bloco além dos olhos do jogador em cada eixo (:29-31).
+- **Força:** em cada eixo, a distância × 0,02 × 6³ dividida pela distância total à quarta potência, limitada a 0,1 e multiplicada por 1,2 (:35-58): no máximo 0,12 por tick. É a mesma conta do baú (`AttractRule`). No ponto exato o original dividia por zero e perdia o item; aqui a força é zero.
+- **Quando chega:** o anel não recolhe nada. O item entra pelo toque, como qualquer outro, com a espera normal. A bola de itens também se esvazia pelo toque: cada pilha que cabe inteira entra, as outras ficam nela (`EntityLootBall.java:135-158`). O anel não a marca como puxada; quem marca é o baú e a bolsa. Uma bola que está caída como item é puxada como item e entra no inventário ainda como bola.
+- **Botão de usar:** tira um bloco de líquido até 5 blocos à frente (:115). Só a fonte para o olhar. A ordem é água no bloco olhado, água em cima dele, lava nele, lava em cima dele (:126-134).
+
+## Gem of Eternal Density
+
+`EternalDensityItem`; as escolhas ficam em `DensityRule`. O tempo também é de graça, 200 ticks por vez (`ItemEternalDensity.java:228`).
+
+**Ligada**, a cada tick (:136-165):
+
+1. Se o EMC guardado paga o produto, e há espaço, faz um produto.
+2. Escolhe o que consumir: o material mais barato do inventário; entre iguais, o do último espaço.
+3. Consome um item do que foi escolhido e guarda o EMC dele.
+
+O produto depende do que está sendo consumido (:109-134): é o primeiro que vale mais, na ordem ferro (256), ouro (2048), diamante (8192), Dark Matter (139264) e Red Matter (466944).
+
+**Materiais** (`EEMaps.java:1472-1487`): pedregulho, terra, areia, rocha do Nether, areia das almas, cascalho, arenito (os três da 1.2.5), obsidiana, folhas, bloco de neve, ferro, ouro, diamante e Dark Matter. As folhas são hoje as de `#minecraft:leaves` que têm EMC.
+
+**Os últimos 64 pedregulhos** não são escolhidos (:167-186). A escolha anterior, porém, vale enquanto não houver outra: se o pedregulho já era o escolhido e não sobra outro material, os últimos 64 também viram EMC. É o comportamento do original, mantido. O escolhido fica no item (`good-old-times:ee2_density_target`), mesmo desligado.
+
+**Desligada**, devolve o EMC guardado, enquanto houver espaço: Red Matter, Dark Matter, diamante, ouro, ferro e, com o resto, pedregulho (:67-97).
+
+Dentro do baú e da bolsa a condensação segue outra regra e não mudou (`equivalent-exchange-2-armazenamento.md`).
+
+## Void Ring
+
+`VoidRingItem`. Faz o que a Black Hole Band e a Gem of Eternal Density fazem, ligado e desligado (`ItemVoidRing.java:221-230`), e o botão de usar tira líquido do mesmo jeito (:184-218). Não conta tempo.
+
+**Tecla de soltar:** teleporta para onde o jogador olha, até 150 blocos (:120), também com o anel desligado. Uma fonte de líquido para o olhar.
+
+- O destino é o bloco encostado na face olhada; na face de baixo, dois blocos abaixo (:129-151). Só vai se os dois blocos do corpo são ar (:166).
+- O jogador chega ao canto do bloco, não ao meio (:167), como no original.
+- A altura de queda volta a zero e saem 32 partículas de portal, mesmo quando não há espaço (:153-164, :170).
+
+## Talisman of Repair
+
+`RepairTalismanItem`. Age em qualquer espaço do inventário, sem ligar. A cada tick, para cada item dos 36 espaços e depois de cada peça da armadura vestida, gasta um pó de covalência e conserta uma parte fixa (`ItemRepairCharm.java:24-58`). Só conserta quando o desgaste é de pelo menos essa parte. Dois talismãs trabalham em dobro.
+
+A parte e o pó de cada um dos 49 itens do original vêm de `ItemRepairCharm.java:60-172`, lidos por `tools/extract/ee2-repair-charm.py` para `data/good-old-times/ee2/repair_charm.json`.
+
+**Escolha nossa:** os 37 itens dos mods recriados que o pó de covalência conserta na bancada também entram. O original não tem número para eles. O tipo e a quantidade de pós são os da receita (`repair.json`), e cada pó conserta a durabilidade total dividida por essa quantidade, arredondada para cima.
