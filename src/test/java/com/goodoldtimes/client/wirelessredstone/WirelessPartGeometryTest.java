@@ -11,6 +11,7 @@ import org.junit.jupiter.api.Test;
 
 import com.goodoldtimes.client.wirelessredstone.TrackerGeometry.Quad;
 import com.goodoldtimes.client.wirelessredstone.TrackerGeometry.Vertex;
+import com.goodoldtimes.wirelessredstone.WirelessPartCore.View;
 import com.goodoldtimes.wirelessredstone.ether.PartRule;
 
 /** What holds without the original beside; the oracle case {@code wireless-parts-draw} compares every corner with it. */
@@ -62,6 +63,41 @@ class WirelessPartGeometryTest {
 				}
 			}
 		}
+	}
+
+	@Test
+	void aJammerTurnsAndGlowsWhileItHasNoSignal() {
+		WirelessPartGeometry.Pearl working = pearlNow(new View(PartRule.JAMMER, 0, 0, false, false, 0, 0, 0));
+		WirelessPartGeometry.Pearl stopped = pearlNow(new View(PartRule.JAMMER, 0, 0, true, false, 0, 0, 0));
+		assertEquals(PartRule.rotation(500L, 700, 0.5F), working.angle());
+		assertEquals(PartRule.jammerLight(0.4F, true), working.light());
+		assertEquals(0.0F, stopped.angle());
+		assertEquals(PartRule.jammerLight(0.4F, false), stopped.light());
+	}
+
+	@Test
+	void theOthersGlowWhileTheyAreOnAndNotJammed() {
+		for (int type : new int[] {PartRule.TRANSMITTER, PartRule.RECEIVER}) {
+			WirelessPartGeometry.Pearl on = pearlNow(new View(type, 0, 0, true, false, 30, 0, 100));
+			assertEquals(PartRule.rotation(400L, 30, 0.5F), on.angle(), "at its own frequency, since its own time");
+			assertEquals(0.7F, on.light(), EXACT);
+			assertEquals(0.35F, pearlNow(new View(type, 0, 0, false, false, 30, 0, 100)).light(), EXACT, "off");
+			assertEquals(0.35F, pearlNow(new View(type, 0, 0, true, true, 30, 0, 100)).light(), EXACT, "jammed");
+			assertEquals(0.35F, pearlNow(new View(type, 0, 0, true, false, 30, 3, 100)).light(), EXACT, "dimmed by its blink");
+		}
+	}
+
+	private static WirelessPartGeometry.Pearl pearlNow(View part) {
+		return WirelessPartGeometry.pearlNow(part, 700, 0.4F, 1, 2, 3, 500L, 0.5F);
+	}
+
+	@Test
+	void onlyTheRodIsSeenFromSixtyFourBlocks() {
+		assertEquals(new WirelessPartGeometry.Seen(true, true, true), WirelessPartGeometry.seen(PartRule.TRANSMITTER, 4095.9));
+		assertEquals(new WirelessPartGeometry.Seen(false, true, true), WirelessPartGeometry.seen(PartRule.RECEIVER, 4095.9));
+		assertEquals(new WirelessPartGeometry.Seen(true, true, false), WirelessPartGeometry.seen(PartRule.JAMMER, 4095.9));
+		assertEquals(new WirelessPartGeometry.Seen(true, false, false), WirelessPartGeometry.seen(PartRule.TRANSMITTER, 4096.0));
+		assertEquals(new WirelessPartGeometry.Seen(false, false, false), WirelessPartGeometry.seen(PartRule.RECEIVER, 4096.0));
 	}
 
 	@Test

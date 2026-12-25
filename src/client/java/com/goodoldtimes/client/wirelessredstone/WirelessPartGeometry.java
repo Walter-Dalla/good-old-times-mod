@@ -6,11 +6,12 @@ import java.util.List;
 import com.goodoldtimes.client.wirelessredstone.TrackerGeometry.Quad;
 import com.goodoldtimes.client.wirelessredstone.TrackerGeometry.Vertex;
 import com.goodoldtimes.redpower.logic.FaceFrame;
+import com.goodoldtimes.wirelessredstone.WirelessPartCore;
 import com.goodoldtimes.wirelessredstone.ether.PartRule;
 
 /**
  * The shapes of the wireless parts, with no game class: the plate, the rod under the pearl, the dish of a receiver, the
- * pearl and the two numbers.
+ * pearl and the two numbers; and what of them the state of a part shows in a frame.
  *
  * <p>Each is made for a part on the floor of its block, unturned, from the middle of that floor: x to its front, z to its
  * right. {@link #turned} puts it in the block, from 0 to 1, for a face and a rotation. A place on a texture is a fraction
@@ -20,6 +21,9 @@ import com.goodoldtimes.wirelessredstone.ether.PartRule;
  * the oracle case {@code wireless-parts-draw}.
  */
 final class WirelessPartGeometry {
+	/** How near the pearl and the numbers are drawn, in blocks, squared. */
+	private static final double NEAR = 64.0 * 64.0;
+
 	/** The size of one unit of the number's font, in blocks. */
 	static final double LETTER = 0.015;
 
@@ -57,6 +61,43 @@ final class WirelessPartGeometry {
 	private static final double NUMBER_HEIGHT = 0.126;
 
 	private WirelessPartGeometry() {
+	}
+
+	/**
+	 * What is drawn of a part from one frame to the next, besides what stands still in its chunk.
+	 *
+	 * @param rod     the rod of a transmitter or a jammer, from any distance
+	 * @param pearl   whether the pearl is near enough
+	 * @param numbers the two numbers of a transmitter or a receiver, as near as the pearl
+	 */
+	record Seen(boolean rod, boolean pearl, boolean numbers) {
+	}
+
+	/** The pearl in one frame: the radians it has turned, how far it is from its place, and its light. */
+	record Pearl(float angle, double bob, float light) {
+	}
+
+	/** @param distance from the eye to the middle of the block, squared */
+	static Seen seen(int type, double distance) {
+		boolean near = distance < NEAR;
+		return new Seen(type != PartRule.RECEIVER, near, near && type != PartRule.JAMMER);
+	}
+
+	/**
+	 * The pearl of a part in one frame. That of a jammer turns and glows while the part has no signal, which is when it works.
+	 *
+	 * @param jammerFrequency the one a jammer turns at now, by {@link PartRule#jammerFrequency}; of no use to the others
+	 * @param brightness      of the place, 0 to 1
+	 * @param time            the time of the level
+	 */
+	static Pearl pearlNow(WirelessPartCore.View part, int jammerFrequency, float brightness, int x, int y, int z, long time, float partial) {
+		double bob = PartRule.bob(time, x, y, z, partial, PartRule.bobAmplitude(part.type()));
+		if (part.type() == PartRule.JAMMER) {
+			boolean working = !part.on();
+			return new Pearl(working ? PartRule.rotation(time, jammerFrequency, partial) : 0.0F, bob, PartRule.jammerLight(brightness, working));
+		}
+		return new Pearl(PartRule.pearlAngle(part.spinOffset(), time, part.frequency(), partial), bob,
+				PartRule.pearlLight(brightness, part.blink(), part.jammed(), part.on(), part.frequency()));
 	}
 
 	/** A face of the plate: which way it looks, 0-5, and its light. */

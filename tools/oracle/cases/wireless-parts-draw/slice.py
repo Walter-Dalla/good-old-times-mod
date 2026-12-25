@@ -15,6 +15,7 @@ core = named / "RedPowerCore-2.0pr5b2/eloraam/core"
 logic = (named / "RedPowerLogic-2.0pr5b2/eloraam/logic/RenderLogic.java").read_text()
 wireless = named / "WR-CBE_RedPower-Client_1.2.2/codechicken/wirelessredstone/redpower"
 wireless_core = named / "WR-CBE_Core-Client_1.2.2/codechicken/wirelessredstone/core"
+minecraft = named / "minecraft-1.2.5-forge/net/minecraft"
 chicken = named / "CodeChickenCore-Client_0.5.3/codechicken/core"
 
 for name in ("RenderContext", "RenderCovers", "RenderCustomBlock", "MathLib", "Matrix3", "Quat", "Vector3", "TexVertex"):
@@ -144,7 +145,15 @@ put(out, "eloraam/core/CoverRenderer.java", """package eloraam.core;
 public class CoverRenderer { CoverRenderer(RenderContext c) { } void render(int uc, short[] covs) { throw new IllegalStateException(); } }""")
 put(out, "eloraam/core/RenderModel.java", """package eloraam.core;
 public class RenderModel { public Vector3[] vertexList; public TexVertex[][] texList; public int[][][] groups; }""")
-put(out, "net/minecraft/block/entity/BlockEntity.java", "package net.minecraft.block.entity;\npublic class BlockEntity { public int x, y, z; }")
+put(out, "net/minecraft/block/entity/BlockEntity.java", "package net.minecraft.block.entity;\npublic class BlockEntity { public int x, y, z;\n"
+    + block((minecraft / "block/entity/BlockEntity.java").read_text(), "public double squaredDistanceTo(") + "\n}\n")
+# The one condition under which the game of 1.2.5 draws a block entity.
+text = (minecraft / "client/render/block/entity/BlockEntityRenderDispatcher.java").read_text()
+start = text.index("blockEntity.squaredDistanceTo(")
+put(out, "net/minecraft/client/render/block/entity/BlockEntityRenderDispatcher.java", """package net.minecraft.client.render.block.entity;
+public class BlockEntityRenderDispatcher {
+  public double cameraX, cameraY, cameraZ;
+  public boolean draws(net.minecraft.block.entity.BlockEntity blockEntity) { return """ + text[start:text.index(") {", start)] + "; }\n}\n")
 put(out, "net/minecraft/entity/Entity.java", "package net.minecraft.entity;\npublic class Entity { public double x, y, z; public float eyeHeight, height; }")
 put(out, "net/minecraft/util/math/Vec3d.java", """package net.minecraft.util.math;
 public class Vec3d { public double x, y, z; public static Vec3d of(double x, double y, double z) { throw new IllegalStateException(); }
@@ -174,6 +183,11 @@ put(out, "net/minecraft/client/Minecraft.java", "package net.minecraft.client;\n
 put(out, "net/minecraft/client/render/block/BlockRenderer.java",
     "package net.minecraft.client.render.block;\npublic class BlockRenderer { public int forcedSprite = -1; }")
 
+# What a client is told of a part, the record that WirelessPartCore hands out: the rest of that class needs the game.
+ours = (Path(__file__).resolve().parents[4] / "src/main/java/com/goodoldtimes/wirelessredstone/WirelessPartCore.java").read_text()
+put(out, "com/goodoldtimes/wirelessredstone/WirelessPartCore.java",
+    "package com.goodoldtimes.wirelessredstone;\npublic class WirelessPartCore {\n" + block(ours, "public record View(") + "\n}\n")
+
 # Our shapes are seen only inside their package.
 put(out, "com/goodoldtimes/client/wirelessredstone/Ours.java", """package com.goodoldtimes.client.wirelessredstone;
 import java.util.*;
@@ -201,6 +215,16 @@ public class Ours {
   public static List<Face> dish(int face, int rotation) { return faces(WirelessPartGeometry.dish(), face, rotation); }
   public static List<Face> pearl(int type, float angle, double bob, int face, int rotation) {
     return faces(WirelessPartGeometry.pearl(type, angle, bob), face, rotation);
+  }
+  /** The angle, the bob and the light of the pearl. */
+  public static double[] pearlNow(com.goodoldtimes.wirelessredstone.WirelessPartCore.View part, int jammerFrequency, float brightness, int x, int y, int z, long time, float partial) {
+    var pearl = WirelessPartGeometry.pearlNow(part, jammerFrequency, brightness, x, y, z, time, partial);
+    return new double[] {pearl.angle(), pearl.bob(), pearl.light()};
+  }
+  /** Whether the rod, the pearl and the numbers are drawn. */
+  public static boolean[] seen(int type, double distance) {
+    var seen = WirelessPartGeometry.seen(type, distance);
+    return new boolean[] {seen.rod(), seen.pearl(), seen.numbers()};
   }
   public static double[] onNumber(boolean second, double right, double down, int face, int rotation) {
     Vertex at = WirelessPartGeometry.turned(WirelessPartGeometry.onNumber(second, right * WirelessPartGeometry.LETTER, down * WirelessPartGeometry.LETTER), face, rotation);

@@ -15,6 +15,10 @@ class Faults {
 			{"the pearl of a receiver bobs straight up", "0.0F, 0.0F).leaning(tilt)", "0.0F, 0.0F).leaning(0.0)"},
 			{"the second number is read from the first's side", "second ? -1.0 : 1.0", "second ? 1.0 : 1.0"},
 			{"the part is mirrored", "FaceFrame.RIGHT), at.z()", "FaceFrame.LEFT), at.z()"},
+			{"the jammer works while it has signal", "working = !part.on()", "working = part.on()"},
+			{"a jammed part glows as one that is on", "part.jammed(), part.on(), part.frequency()", "false, part.on(), part.frequency()"},
+			{"the pearl is drawn at 64 blocks too", "distance < NEAR", "distance <= NEAR"},
+			{"the jammer has a number", "near && type != PartRule.JAMMER", "near"},
 	};
 
 	public static void main(String[] args) {

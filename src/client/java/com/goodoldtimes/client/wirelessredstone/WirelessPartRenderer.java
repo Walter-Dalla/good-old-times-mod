@@ -36,6 +36,7 @@ import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
@@ -48,7 +49,8 @@ import net.minecraft.world.phys.Vec3;
  * and of the rods of {@code RenderRPWireless.java}, everything is drawn:
  *
  * <ul>
- * <li>the pearl, which turns, bobs, glows and blinks as {@link PartRule} says, up to 64 blocks away;
+ * <li>the pearl, which turns ({@link PartRule#pearlAngle}), bobs ({@link PartRule#bob}), glows and blinks
+ * ({@link PartRule#pearlLight}) as {@link WirelessPartGeometry#pearlNow} puts together, up to 64 blocks away;
  * <li>the frequency of a transmitter and of a receiver, 0 too, in black on the plate, twice, to be read from both
  * sides of the part, as far as the pearl;
  * <li>the rod under the pearl of a transmitter, of obsidian, and of a jammer, of a blaze's rod, darker in a dark place
@@ -63,8 +65,7 @@ final class WirelessPartRenderer implements BlockEntityRenderer<MicroHostBlockEn
 	private static final Identifier SHEET_TEXTURE = GoodOldTimes.id("textures/block/wirelessredstone/part.png");
 	private static final Identifier BLAZE_TEXTURE = Identifier.withDefaultNamespace("textures/entity/blaze/blaze.png");
 	private static final int BLACK = 0xFF000000;
-	/** How far the original draws the pearl and the number, in blocks; the rod goes with the chunk, 32 of them at most. */
-	private static final double PEARL_DISTANCE = 64.0;
+	/** In blocks: the rod is seen as far as its chunk, 32 of them at most. */
 	private static final int ROD_DISTANCE = 512;
 
 	/** As the game's entities with holes in their texture and one-sided faces, but with no light by direction. */
@@ -88,11 +89,9 @@ final class WirelessPartRenderer implements BlockEntityRenderer<MicroHostBlockEn
 		WirelessPartCore.@Nullable View part;
 		/** The brightness of the place, 0 to 1. */
 		float brightness;
-		/** Whether the pearl and the number are near enough. */
-		boolean near;
-		float angle;
-		double bob;
-		float light;
+		WirelessPartGeometry.Seen seen = new WirelessPartGeometry.Seen(false, false, false);
+		/** Of a part whose pearl is seen. */
+		WirelessPartGeometry.Pearl pearl = new WirelessPartGeometry.Pearl(0.0F, 0.0, 0.0F);
 	}
 
 	@Override
@@ -111,22 +110,20 @@ final class WirelessPartRenderer implements BlockEntityRenderer<MicroHostBlockEn
 			return;
 		}
 		WirelessPartCore.View part = state.part;
-		state.brightness = level.getLightLevelDependentMagicValue(state.blockPos);
-		state.near = Vec3.atCenterOf(state.blockPos).closerThan(camera, PEARL_DISTANCE);
-		if (!state.near) {
+		BlockPos pos = state.blockPos;
+		state.seen = WirelessPartGeometry.seen(part.type(), Vec3.atCenterOf(pos).distanceToSqr(camera));
+		if (!state.seen.rod() && !state.seen.pearl()) {
 			return;
 		}
-		long time = level.getGameTime();
-		if (part.type() == PartRule.JAMMER) {
-			int frequency = PartRule.jammerFrequency(jammers.getOrDefault(host, Ether.NO_FREQUENCY), level.getRandom()::nextInt);
-			jammers.put(host, frequency);
-			state.angle = part.on() ? 0.0F : PartRule.rotation(time, frequency, partial);
-			state.light = PartRule.jammerLight(state.brightness, !part.on());
-		} else {
-			state.angle = PartRule.pearlAngle(part.spinOffset(), time, part.frequency(), partial);
-			state.light = PartRule.pearlLight(state.brightness, part.blink(), part.jammed(), part.on(), part.frequency());
+		state.brightness = level.getLightLevelDependentMagicValue(pos);
+		if (state.seen.pearl()) {
+			int frequency = Ether.NO_FREQUENCY;
+			if (part.type() == PartRule.JAMMER) {
+				frequency = PartRule.jammerFrequency(jammers.getOrDefault(host, Ether.NO_FREQUENCY), level.getRandom()::nextInt);
+				jammers.put(host, frequency);
+			}
+			state.pearl = WirelessPartGeometry.pearlNow(part, frequency, state.brightness, pos.getX(), pos.getY(), pos.getZ(), level.getGameTime(), partial);
 		}
-		state.bob = PartRule.bob(time, state.blockPos.getX(), state.blockPos.getY(), state.blockPos.getZ(), partial, PartRule.bobAmplitude(part.type()));
 	}
 
 	@Override
@@ -135,16 +132,17 @@ final class WirelessPartRenderer implements BlockEntityRenderer<MicroHostBlockEn
 		if (part == null) {
 			return;
 		}
-		if (part.type() != PartRule.RECEIVER) {
+		if (state.seen.rod()) {
 			submitRod(poseStack, collector, part.type(), part.face(), part.rotation(), state.brightness, state.lightCoords);
 		}
-		if (state.near) {
-			submitPearl(poseStack, collector, part.type(), state.angle, state.bob, part.face(), part.rotation(), state.light, state.lightCoords);
-			if (part.type() != PartRule.JAMMER) {
-				FormattedCharSequence number = Component.literal(Integer.toString(part.frequency())).getVisualOrderText();
-				submitNumber(poseStack, collector, number, false, part, state.lightCoords);
-				submitNumber(poseStack, collector, number, true, part, state.lightCoords);
-			}
+		if (state.seen.pearl()) {
+			submitPearl(poseStack, collector, part.type(), state.pearl.angle(), state.pearl.bob(), part.face(), part.rotation(), state.pearl.light(),
+					state.lightCoords);
+		}
+		if (state.seen.numbers()) {
+			FormattedCharSequence number = Component.literal(Integer.toString(part.frequency())).getVisualOrderText();
+			submitNumber(poseStack, collector, number, false, part, state.lightCoords);
+			submitNumber(poseStack, collector, number, true, part, state.lightCoords);
 		}
 	}
 

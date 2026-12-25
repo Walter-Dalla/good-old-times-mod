@@ -7,6 +7,7 @@ import codechicken.wirelessredstone.redpower.TileRPWireless;
 import codechicken.wirelessredstone.redpower.TileRPWirelessRenderer;
 import com.goodoldtimes.client.wirelessredstone.Ours;
 import com.goodoldtimes.client.wirelessredstone.Ours.Face;
+import com.goodoldtimes.wirelessredstone.WirelessPartCore.View;
 import com.goodoldtimes.wirelessredstone.ether.PartRule;
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -16,6 +17,7 @@ import net.minecraft.block.Block;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.client.render.TextRenderer;
 import net.minecraft.client.render.block.BlockRenderer;
+import net.minecraft.client.render.block.entity.BlockEntityRenderDispatcher;
 import net.minecraft.client.render.vertex.Tesselator;
 import net.minecraft.world.World;
 import net.minecraft.world.WorldView;
@@ -87,6 +89,13 @@ public class Compare {
 				}
 			}
 		}
+		long distances = 0;
+		for (int type = 0; type < 3; type++) {
+			for (int i = 0; i < 2000; i++) {
+				distance(type, random);
+				distances++;
+			}
+		}
 		long items = 0;
 		for (int type = 0; type < 3; type++) {
 			for (int i = 0; i < 50; i++) {
@@ -95,7 +104,7 @@ public class Compare {
 			}
 		}
 		differences += Ours.wrongSides;
-		System.out.println("cases=" + (blocks + pearls + items) + " blocks=" + blocks + " pearls and numbers=" + pearls + " items=" + items
+		System.out.println("cases=" + (blocks + pearls + distances + items) + " blocks=" + blocks + " pearls and numbers=" + pearls + " distances=" + distances + " items=" + items
 				+ " sides that look another way=" + Ours.wrongSides + " differences=" + differences);
 		System.exit(differences == 0 ? 0 : 1);
 	}
@@ -178,22 +187,35 @@ public class Compare {
 		TextRenderer.LINES.clear();
 		PEARL_RENDERER.render(tile, 0, 0, 0, partial);
 
-		float angle;
-		float light;
-		if (type == PartRule.JAMMER) {
-			int frequency = PartRule.jammerFrequency(0, new Random(seed)::nextInt);
-			angle = tile.Powered ? 0 : PartRule.rotation(World.ONLY.time, frequency, partial);
-			light = PartRule.jammerLight(Block.light, !tile.Powered);
-		} else {
-			angle = PartRule.pearlAngle(tile.spinoffset, World.ONLY.time, tile.currentfreq, partial);
-			light = PartRule.pearlLight(Block.light, tile.Deadmap, tile.Disabled, tile.Powered, tile.currentfreq);
-		}
-		double bob = PartRule.bob(World.ONLY.time, tile.j, tile.k, tile.l, partial, PartRule.bobAmplitude(type));
+		int frequency = type == PartRule.JAMMER ? PartRule.jammerFrequency(0, new Random(seed)::nextInt) : 0;
+		View part = new View(type, face, rotation, tile.Powered, tile.Disabled, tile.currentfreq, tile.Deadmap, tile.spinoffset);
+		double[] now = Ours.pearlNow(part, frequency, Block.light, tile.j, tile.k, tile.l, World.ONLY.time, partial);
 		List<Drawn> ours = new ArrayList<>();
-		add(ours, PEARL, Ours.pearl(type, angle, bob, face, rotation), light);
+		add(ours, PEARL, Ours.pearl(type, (float) now[0], now[1], face, rotation), (float) now[2]);
 		String what = "pearl " + type + " on " + face + " turned " + rotation;
 		compare(what, theirs(false, 0), ours);
 		numbers(what, type, face, rotation, tile.currentfreq);
+	}
+
+	/** From near and from far of 64 blocks: what is drawn per frame, against the game's own condition. */
+	private static void distance(int type, Random random) {
+		TileRPWireless tile = tile(type, 0, 0, false);
+		tile.x = random.nextInt(4001) - 2000;
+		tile.y = random.nextInt(256);
+		tile.z = random.nextInt(4001) - 2000;
+		BlockEntityRenderDispatcher camera = new BlockEntityRenderDispatcher();
+		// One time in four at 64 blocks along an axis, where the pearl is not drawn any more.
+		double far = random.nextInt(4) == 0 ? 64 : 60 + random.nextDouble() * 8;
+		double turn = far == 64 ? 0 : random.nextDouble() * 6;
+		camera.cameraX = tile.x + 0.5 + far * Math.cos(turn);
+		camera.cameraY = tile.y + 0.5;
+		camera.cameraZ = tile.z + 0.5 + far * Math.sin(turn);
+		boolean near = camera.draws(tile);
+		boolean[] expected = {type != PartRule.RECEIVER, near, near && type != PartRule.JAMMER};
+		boolean[] seen = Ours.seen(type, tile.squaredDistanceTo(camera.cameraX, camera.cameraY, camera.cameraZ));
+		if (!Arrays.equals(expected, seen)) {
+			differ("type " + type + " from " + far + ": " + Arrays.toString(seen) + " instead of " + Arrays.toString(expected));
+		}
 	}
 
 	private static void numbers(String what, int type, int face, int rotation, int frequency) {
