@@ -56,10 +56,8 @@ public class Ee2TorchGameTests {
 
 		helper.setBlock(SIGNAL, Blocks.REDSTONE_BLOCK);
 
-		InterdictionRule.Push push = InterdictionRule.push(2.5, 0.5, 0.5);
-		Vec3 expected = new Vec3(push.x(), push.y(), push.z()).scale(InterdictionRule.NOTICE_PUSHES);
 		for (Entity entity : pushed) {
-			check(helper, entity.getDeltaMovement().distanceTo(expected) < EPSILON, entity + " has " + entity.getDeltaMovement() + " instead of " + expected);
+			checkPushes(helper, entity, InterdictionRule.NOTICE_PUSHES);
 			check(helper, entity.needsSync, entity + " is not sent to the client");
 		}
 		for (Entity entity : left) {
@@ -134,6 +132,40 @@ public class Ee2TorchGameTests {
 		});
 	}
 
+	@GameTest
+	public void aTorchOnAWallObeysRedstoneToo(GameTestHelper helper) {
+		InterdictionTorchBlockEntity torch = wallTorch(helper);
+		Entity zombie = still(helper);
+		helper.setBlock(SIGNAL, Blocks.REDSTONE_BLOCK);
+		check(helper, torch.poweredTicks() == InterdictionRule.POWERED_TICKS, "counts " + torch.poweredTicks());
+		checkPushes(helper, zombie, InterdictionRule.NOTICE_PUSHES);
+		zombie.discard();
+		helper.runAfterDelay(5, () -> {
+			check(helper, torch.poweredTicks() > 0 && torch.poweredTicks() < InterdictionRule.POWERED_TICKS, "later " + torch.poweredTicks());
+			clear(helper, TORCH);
+			helper.succeed();
+		});
+	}
+
+	/** BlockEETorch.java:25: a random tick of the block is one more tick of the torch. */
+	@GameTest
+	public void aRandomTickPushesOnceMore(GameTestHelper helper) {
+		for (boolean wall : new boolean[] {false, true}) {
+			if (wall) {
+				wallTorch(helper);
+			} else {
+				torch(helper, TORCH);
+			}
+			Entity zombie = still(helper);
+			helper.getBlockState(TORCH).randomTick(helper.getLevel(), helper.absolutePos(TORCH), helper.getLevel().getRandom());
+			checkPushes(helper, zombie, 1);
+			check(helper, helper.getBlockState(TORCH).isRandomlyTicking(), "the game gives it no random ticks");
+			zombie.discard();
+			clear(helper, TORCH);
+		}
+		helper.succeed();
+	}
+
 	/** On a wall it is the other block, with the same light, and falls as the same item with its support. */
 	@GameTest
 	public void theItemPlacesBothForms(GameTestHelper helper) {
@@ -173,6 +205,25 @@ public class Ee2TorchGameTests {
 		});
 		helper.runAfterDelay(45, () -> {
 			check(helper, zombie.getX() - start > 0.8, "the zombie went from " + start + " to " + zombie.getX());
+			zombie.discard();
+			clear(helper, TORCH);
+			helper.succeed();
+		});
+	}
+
+	/** 5.8 blocks from the corner: outside the box the torch alone searches, inside the six blocks of the push. */
+	@GameTest(maxTicks = 60)
+	public void aPedestalReachesFartherThanTheTorchAlone(GameTestHelper helper) {
+		torch(helper, TORCH);
+		Zombie zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new Vec3(TORCH.getX() + 5.8, 1.0, TORCH.getZ()));
+		double start = zombie.getX();
+		helper.runAfterDelay(10, () -> {
+			check(helper, Math.abs(zombie.getX() - start) < 0.01, "the torch alone moved the zombie to " + zombie.getX());
+			pedestal(helper).setItem(0, new ItemStack(Ee2Torch.INTERDICTION_TORCH_ITEM));
+			helper.setBlock(SIGNAL, Blocks.REDSTONE_BLOCK);
+		});
+		helper.runAfterDelay(25, () -> {
+			check(helper, zombie.getX() - start > 0.15, "the zombie went from " + start + " to " + zombie.getX());
 			zombie.discard();
 			clear(helper, TORCH);
 			helper.succeed();
@@ -255,6 +306,27 @@ public class Ee2TorchGameTests {
 
 	private static int light(GameTestHelper helper) {
 		return helper.getBlockState(TORCH).getLightEmission();
+	}
+
+	/** At {@link #TORCH}, on a block to its west. */
+	private static InterdictionTorchBlockEntity wallTorch(GameTestHelper helper) {
+		floor(helper);
+		helper.setBlock(TORCH.west(), Blocks.STONE);
+		helper.setBlock(TORCH, Ee2Torch.INTERDICTION_WALL_TORCH.defaultBlockState().setValue(WallTorchBlock.FACING, Direction.EAST));
+		return helper.getBlockEntity(TORCH, InterdictionTorchBlockEntity.class);
+	}
+
+	/** A zombie without speed near {@link #TORCH}, for a check in the same tick. */
+	private static Entity still(GameTestHelper helper) {
+		Entity zombie = helper.spawn(EntityTypes.ZOMBIE, new Vec3(3.5, 1.5, 3.5));
+		zombie.setDeltaMovement(Vec3.ZERO);
+		return zombie;
+	}
+
+	private static void checkPushes(GameTestHelper helper, Entity entity, int times) {
+		InterdictionRule.Push push = InterdictionRule.push(2.5, 0.5, 0.5);
+		Vec3 expected = new Vec3(push.x(), push.y(), push.z()).scale(times);
+		check(helper, entity.getDeltaMovement().distanceTo(expected) < EPSILON, entity + " has " + entity.getDeltaMovement() + " instead of " + expected);
 	}
 
 	private static List<Entity> spawn(GameTestHelper helper, Vec3 at, List<EntityType<? extends Entity>> types) {
