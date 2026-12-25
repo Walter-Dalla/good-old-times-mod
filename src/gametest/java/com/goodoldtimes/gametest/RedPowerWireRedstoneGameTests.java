@@ -536,6 +536,47 @@ public class RedPowerWireRedstoneGameTests {
 		sequence.thenSucceed();
 	}
 
+	/** The wire is lit in the tick in which its source goes again, and so is tried in the next. */
+	@GameTest
+	public void aSourceThatComesAndGoesInOneTickLeavesTheLoopDark(GameTestHelper helper) {
+		BlockPos first = SHORT_TRAIL.getFirst();
+		loop(helper, SHORT_TRAIL);
+		helper.startSequence()
+				.thenExecuteAfter(2, () -> {
+					helper.setBlock(first.west(), Blocks.REDSTONE_BLOCK);
+					helper.setBlock(first.west(), Blocks.AIR);
+				})
+				.thenExecuteAfter(3, () -> {
+					strengthIs(helper, MIDDLE, 0, 0);
+					trailIs(helper, SHORT_TRAIL, false);
+				})
+				.thenSucceed();
+	}
+
+	/** Every tick ends by hand. A block of redstone comes and goes beside the wire, and halfway the source of the dust goes for good. */
+	@GameTest
+	public void aLoopWhoseWireChangesEveryTickGoesDarkAllTheSame(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		BlockPos first = SHORT_TRAIL.getFirst();
+		loop(helper, SHORT_TRAIL);
+		helper.setBlock(MIDDLE.east(), RedPowerWireKit.COUNTER);
+		helper.setBlock(first.west(), Blocks.REDSTONE_BLOCK);
+		for (int tick = 0; tick < 40; tick++) {
+			boolean beat = tick % 2 == 0;
+			if (tick == 20) {
+				helper.setBlock(first.west(), Blocks.AIR);
+			}
+			helper.setBlock(MIDDLE.above(), beat ? Blocks.REDSTONE_BLOCK : Blocks.AIR);
+			int strength = beat ? 255 : tick < 20 ? 13 : 0;
+			strengthIs(helper, MIDDLE, 0, strength);
+			trailIs(helper, SHORT_TRAIL.subList(0, 1), strength > 0);
+			RedPowerWireKit.notices(helper.absolutePos(MIDDLE.east()));
+			WireWorld.endOfTick(server);
+			helper.assertValueEqual(RedPowerWireKit.notices(helper.absolutePos(MIDDLE.east())), 0, "what the block beside the wire heard at the end of tick " + tick);
+		}
+		helper.succeed();
+	}
+
 	/** The loop feeds the line back at more than the comparator gave: when that goes, no dust changes. */
 	@GameTest(maxTicks = 60)
 	public void aDustLoopLitByAWeakSourceGoesDark(GameTestHelper helper) {
@@ -614,6 +655,7 @@ public class RedPowerWireRedstoneGameTests {
 				.thenExecuteAfter(20, lit)
 				.thenExecute(() -> {
 					WireWorld.endOfTick(level.getServer());
+					WireWorld.endOfTick(level.getServer());
 					RedPowerWireKit.notices(helper.absolutePos(behind.south()));
 					long settles = SignalEngine.settles();
 					long floods = SignalEngine.floods();
@@ -636,6 +678,8 @@ public class RedPowerWireRedstoneGameTests {
 		BlockPos behind = MIDDLE.west(2);
 		loop(helper, List.of(behind));
 		dust(helper, MIDDLE.north());
+		// Twice: a wire of another scene that changed in this tick waits for the next.
+		WireWorld.endOfTick(server);
 		WireWorld.endOfTick(server);
 		long settles = SignalEngine.settles();
 		for (int tick = 0; tick < 40; tick++) {

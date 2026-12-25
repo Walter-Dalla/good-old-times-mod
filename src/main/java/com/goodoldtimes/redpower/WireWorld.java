@@ -67,7 +67,7 @@ public final class WireWorld implements SignalWorld {
 	private final Map<BlockPos, Integer> dustBefore = new LinkedHashMap<>();
 	/** {@link #besideFallenDust} */
 	private final Set<Cell> besideFallen = new LinkedHashSet<>();
-	/** The wires that dust asked since the last tick ended: {@link #noteAsked}. */
+	/** The wires that dust asked and that are still to be tried: {@link #noteAsked}. */
 	private final Set<BlockPos> asked = new LinkedHashSet<>();
 	/** The dust to follow when the tick ends: {@link #noteDust}. */
 	private final Set<BlockPos> noted = new LinkedHashSet<>();
@@ -241,8 +241,9 @@ public final class WireWorld implements SignalWorld {
 	}
 
 	/**
-	 * Has the engine try the networks that dust asked in this tick. Not a wire that changed in it: the engine looked at its
-	 * dust then, and it was asked by the dust it had just lit, as at each beat of a clock that goes through dust and wire.
+	 * Has the engine try the networks that dust asked in this tick. A wire that changed in it waits for the next: the engine
+	 * looked at its dust then, and it was asked by the dust it had just lit, as at each beat of a clock that goes through
+	 * dust and wire. None waits for ever: a wire this weak does not rise for long, and when it falls the engine tries it.
 	 *
 	 * <p>What it costs: a block that changes beside dust that a wire reads or lights, with nothing wrong, has that network
 	 * worked out once at the end of the tick, however many of its wires were asked. Its dust goes out and comes back
@@ -255,7 +256,12 @@ public final class WireWorld implements SignalWorld {
 		changedNow.clear();
 		for (BlockPos pos : wires) {
 			// Gone already when its network was tried for another of its wires.
-			if (asked.remove(pos) && !changed.contains(pos) && !changedNow.contains(pos)) {
+			if (!asked.remove(pos)) {
+				continue;
+			}
+			if (changed.contains(pos) || changedNow.contains(pos)) {
+				asked.add(pos);
+			} else {
 				SignalEngine.settle(this, cell(pos));
 			}
 		}
