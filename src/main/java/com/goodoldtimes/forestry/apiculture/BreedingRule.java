@@ -1,5 +1,7 @@
 package com.goodoldtimes.forestry.apiculture;
 
+import com.goodoldtimes.forestry.apiculture.BeeTables.Ee2Block;
+import com.goodoldtimes.forestry.apiculture.BeeTables.Ee2Requirement;
 import com.goodoldtimes.forestry.apiculture.BeeTables.Mutation;
 import com.goodoldtimes.forestry.apiculture.Genome.Gene;
 import com.goodoldtimes.forestry.apiculture.Genome.Pair;
@@ -21,13 +23,46 @@ public final class BreedingRule {
 		void shuffle(List<?> list);
 	}
 
+	/** What Equivalent Exchange 2 has around the apiary. */
+	public interface Ee2Site {
+		/** The sides of the apiary where a relay counts, in the order they are tried: east, west, south, north. */
+		int SIDES = 4;
+
+		/** Whether the apiary stands on this block. */
+		boolean below(Ee2Block block);
+
+		/**
+		 * Takes this much scaled EMC, all or nothing, from the relay on {@code side}, 0 to 3. False when it is short, or
+		 * when there is no relay of exactly this level there.
+		 */
+		boolean take(int side, int relay, int scaled);
+	}
+
+	/** A place with nothing of Equivalent Exchange 2 around. */
+	private static final Ee2Site NO_EE2 = new Ee2Site() {
+		@Override
+		public boolean below(Ee2Block block) {
+			return false;
+		}
+
+		@Override
+		public boolean take(int side, int relay, int scaled) {
+			return false;
+		}
+	};
+
 	/**
-	 * Where and when the young are born: which biomes of 1.2.5 the one here stands for ({@link #BIOMES_125}), and
-	 * the day of the month and the month, both from 1, of the computer's date.
+	 * Where and when the young are born: which biomes of 1.2.5 the one here stands for ({@link #BIOMES_125}),
+	 * the day of the month and the month, both from 1, of the computer's date, and what Equivalent Exchange 2 has there.
 	 */
-	public record Conditions(Set<String> biomes125, int day, int month) {
+	public record Conditions(Set<String> biomes125, int day, int month, Ee2Site ee2) {
 		public Conditions {
 			biomes125 = Set.copyOf(biomes125);
+		}
+
+		/** With nothing of Equivalent Exchange 2 around. */
+		public Conditions(Set<String> biomes125, int day, int month) {
+			this(biomes125, day, month, NO_EE2);
 		}
 	}
 
@@ -81,16 +116,33 @@ public final class BreedingRule {
 		List<Mutation> order = new ArrayList<>(REGISTERED);
 		rolls.shuffle(order);
 		for (Mutation mutation : order) {
-			if (applies(mutation, a, b, at) && rolls.below(100) < mutation.chance()) {
+			// a relay pays before the roll, so a roll that failed would not give the cost back
+			if (applies(mutation, a, b, at) && paid(mutation.ee2(), at.ee2()) && rolls.below(100) < mutation.chance()) {
 				return mutation;
 			}
 		}
 		return null;
 	}
 
-	private static boolean applies(Mutation mutation, String a, String b, Conditions at) {
+	static boolean applies(Mutation mutation, String a, String b, Conditions at) {
 		boolean parents = mutation.a().equals(a) && mutation.b().equals(b) || mutation.a().equals(b) && mutation.b().equals(a);
 		return parents && inBiome(mutation.biomes(), at) && inSeason(mutation.fromToDayMonth(), at);
+	}
+
+	/** The block is looked at first; then the first relay that has the whole cost loses it. */
+	static boolean paid(Ee2Requirement asked, Ee2Site site) {
+		if (asked == null) {
+			return true;
+		}
+		if (!site.below(asked.blockBelow())) {
+			return false;
+		}
+		for (int side = 0; side < Ee2Site.SIDES; side++) {
+			if (site.take(side, asked.relay(), asked.relayCharge())) {
+				return true;
+			}
+		}
+		return false;
 	}
 
 	private static boolean inBiome(List<String> biomes, Conditions at) {

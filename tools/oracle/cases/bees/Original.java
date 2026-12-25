@@ -1,4 +1,5 @@
 import com.goodoldtimes.forestry.apiculture.BeeTables;
+import com.goodoldtimes.forestry.apiculture.BeeTables.Ee2Requirement;
 import com.goodoldtimes.forestry.apiculture.BeeTables.Mutation;
 import com.goodoldtimes.forestry.apiculture.BeeTables.Product;
 import com.goodoldtimes.forestry.apiculture.BeeTables.Species;
@@ -36,6 +37,7 @@ import forestry.apiculture.genetics.Genome;
 import forestry.apiculture.genetics.IJubilanceProvider;
 import forestry.apiculture.genetics.JubilanceDefault;
 import forestry.apiculture.genetics.JubilanceReqRes;
+import forestry.apiculture.genetics.MutationEMC;
 import forestry.apiculture.genetics.MutationTimeLimited;
 import forestry.utils.Vect;
 import java.util.ArrayList;
@@ -46,6 +48,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Random;
 import net.minecraft.block.Block;
+import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 import net.minecraft.world.biome.Biome;
@@ -125,8 +128,13 @@ final class Original {
 	private static final int CLIMATES = 100;
 	/** A biome in no list of the original. */
 	private static final int NO_LEVEL = 99;
-	/** Any id that is not below the apiary, as this world has only air. */
+	/** The block with the two matter blocks, by metadata; 0 below the apiary is anything else. */
 	private static final int EE2_BLOCK = 200;
+
+	/** By level, from 1. */
+	private static final List<Class<? extends BlockEntity>> RELAYS = List.of(ee.TileRelay.class, ee.TileRelay2.class, ee.TileRelay3.class);
+	/** The offsets in x and z of the sides, in the order of ours. */
+	private static final List<List<Integer>> SIDES = List.of(List.of(1, 0), List.of(-1, 0), List.of(0, 1), List.of(0, -1));
 
 	private final List<String> names = new ArrayList<>();
 	private final Map<String, IAllele> alleles = new HashMap<>();
@@ -190,11 +198,63 @@ final class Original {
 		IAllele b = alleles.get(row.b());
 		int[] dates = row.fromToDayMonth();
 		// each one adds itself to the list of the original
-		var mutation = dates.length == 0 ? new forestry.apiculture.genetics.Mutation(a, b, template, row.chance())
+		var mutation = row.ee2() != null ? ee2Mutation(a, b, template, row.chance(), row.ee2())
+				: dates.length == 0 ? new forestry.apiculture.genetics.Mutation(a, b, template, row.chance())
 				: new MutationTimeLimited(a, b, template, row.chance(), new MutationTimeLimited.DayMonth(dates[0], dates[1]),
 						new MutationTimeLimited.DayMonth(dates[2], dates[3]));
 		row.biomes().forEach(biome -> mutation.restrictBiome(biomes.indexOf(biome)));
 		return mutation;
+	}
+
+	private static forestry.apiculture.genetics.Mutation ee2Mutation(IAllele a, IAllele b, IAllele[] template, int chance, Ee2Requirement asked) {
+		Class<? extends BlockEntity> relay = RELAYS.get(asked.relay() - 1);
+		try {
+			return new MutationEMC(a, b, template, chance, new ItemStack(EE2_BLOCK, asked.blockBelow().meta(), null), relay,
+					relay.getField("scaledEnergy"), asked.emc());
+		} catch (NoSuchFieldException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	/**
+	 * Puts a matter block below the apiary, by its metadata, 0 for none, and relays on its sides.
+	 *
+	 * @param relays the level of the relay of each side, 0 for none, and its stock
+	 */
+	void surround(int metaBelow, List<int[]> relays) {
+		world.blockBelow = metaBelow == 0 ? 0 : EE2_BLOCK;
+		world.metadataBelow = metaBelow;
+		world.beside.clear();
+		for (int side = 0; side < SIDES.size(); side++) {
+			int[] relay = relays.get(side);
+			if (relay[0] > 0) {
+				world.beside.put(SIDES.get(side), relay(relay[0], relay[1]));
+			}
+		}
+	}
+
+	private static BlockEntity relay(int level, int stock) {
+		try {
+			BlockEntity relay = RELAYS.get(level - 1).getConstructor().newInstance();
+			relay.getClass().getField("scaledEnergy").setInt(relay, stock);
+			return relay;
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	/** The stock of the relay on each side, 0 where there is none. */
+	List<Integer> stocks() {
+		List<Integer> stocks = new ArrayList<>();
+		for (List<Integer> side : SIDES) {
+			BlockEntity relay = world.beside.get(side);
+			try {
+				stocks.add(relay == null ? 0 : relay.getClass().getField("scaledEnergy").getInt(relay));
+			} catch (ReflectiveOperationException e) {
+				throw new IllegalStateException(e);
+			}
+		}
+		return stocks;
 	}
 
 	private static int climate(Temperature temperature, Humidity humidity) {

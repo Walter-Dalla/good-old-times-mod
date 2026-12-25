@@ -115,6 +115,9 @@ class Ee2ElementsDataTest {
 	/** Recipe id, the whole file. */
 	static Stream<Arguments> recipes() {
 		return Stream.of(
+				Arguments.of("destruction_catalyst", "{\"result\": {\"id\": \"good-old-times:destruction_catalyst\"}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"#C#\", \"CFC\", \"#C#\"], \"key\": {\"#\": \"good-old-times:nova_catalyst\", \"C\": \"good-old-times:mobius_fuel\", \"F\": \"minecraft:flint_and_steel\"}}"),
+				Arguments.of("hyperkinetic_lens", "{\"result\": {\"id\": \"good-old-times:hyperkinetic_lens\"}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"DDD\", \"MCM\", \"DDD\"], \"key\": {\"D\": \"minecraft:diamond\", \"C\": \"good-old-times:nova_catalyst\", \"M\": \"good-old-times:dark_matter\"}}"),
+				Arguments.of("catalytic_lens", "{\"result\": {\"id\": \"good-old-times:catalytic_lens\"}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"DDD\", \"CDL\", \"DDD\"], \"key\": {\"D\": \"good-old-times:dark_matter\", \"C\": \"good-old-times:destruction_catalyst\", \"L\": \"good-old-times:hyperkinetic_lens\"}}"),
 				Arguments.of("evertide_amulet", "{\"result\": {\"id\": \"good-old-times:evertide_amulet\"}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"WWW\", \"DDD\", \"WWW\"], \"key\": {\"W\": \"minecraft:water_bucket\", \"D\": \"good-old-times:dark_matter\"}}"),
 				Arguments.of("volcanite_amulet", "{\"result\": {\"id\": \"good-old-times:volcanite_amulet\"}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"LLL\", \"DDD\", \"LLL\"], \"key\": {\"L\": \"minecraft:lava_bucket\", \"D\": \"good-old-times:dark_matter\"}}"),
 				Arguments.of("swiftwolfs_rending_gale", "{\"result\": {\"id\": \"good-old-times:swiftwolfs_rending_gale\"}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"DFD\", \"FBF\", \"DFD\"], \"key\": {\"D\": \"good-old-times:dark_matter\", \"F\": \"minecraft:feather\", \"B\": \"good-old-times:iron_band\"}}"),

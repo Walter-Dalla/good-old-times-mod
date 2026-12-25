@@ -13,10 +13,14 @@ import java.util.stream.Collectors;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.buildcraft.energy.MjBuffer;
+import com.goodoldtimes.ee2.Ee2Materials;
+import com.goodoldtimes.ee2.RelayBlockEntity;
+import com.goodoldtimes.ee2.energy.RelayLevel;
 import com.goodoldtimes.forestry.apiculture.ApiaryRule;
 import com.goodoldtimes.forestry.apiculture.ApiaryRule.Kind;
 import com.goodoldtimes.forestry.apiculture.ApiaryRule.Young;
 import com.goodoldtimes.forestry.apiculture.BeeRule;
+import com.goodoldtimes.forestry.apiculture.BeeTables.Ee2Block;
 import com.goodoldtimes.forestry.apiculture.BreedingRule;
 import com.goodoldtimes.forestry.apiculture.ClimateRule.Humidity;
 import com.goodoldtimes.forestry.apiculture.ClimateRule.Temperature;
@@ -74,6 +78,8 @@ public class ApiaryBlockEntity extends FactoryMachineBlockEntity {
 	private static final int DUST_TICKS = 100;
 	private static final DustParticleOptions HONEY_DUST = new DustParticleOptions(0xE6BF00, 1.0F);
 	private static final double DUST_DISTANCE = 0.52;
+	/** The sides of {@link BreedingRule.Ee2Site}, in its order. */
+	private static final Direction[] RELAY_SIDES = {Direction.EAST, Direction.WEST, Direction.SOUTH, Direction.NORTH};
 
 	/**
 	 * The bees that fly around a working apiary.
@@ -93,6 +99,7 @@ public class ApiaryBlockEntity extends FactoryMachineBlockEntity {
 	};
 
 	private final ApiaryRule rule = new ApiaryRule(new Host());
+	private final BreedingRule.Ee2Site ee2 = new Ee2Around();
 	private int[] effectTime = new int[EffectRule.STATE];
 	/** The biome at the placement; null before the first tick. */
 	private @Nullable ResourceKey<Biome> biome;
@@ -237,7 +244,7 @@ public class ApiaryBlockEntity extends FactoryMachineBlockEntity {
 		public BreedingRule.Conditions conditions() {
 			LocalDate today = LocalDate.now();
 			return new BreedingRule.Conditions(testPlace == null ? biomes125() : testPlace.biomes125(), today.getDayOfMonth(),
-					today.getMonthValue());
+					today.getMonthValue(), ee2);
 		}
 
 		private Set<String> biomes125() {
@@ -270,6 +277,30 @@ public class ApiaryBlockEntity extends FactoryMachineBlockEntity {
 		public void registerMutation(String id) {
 			BeeTracker.get(server()).registerMutation(id);
 		}
+	}
+
+	/** The block below and the relays beside, those of the world also in a test. */
+	private final class Ee2Around implements BreedingRule.Ee2Site {
+		@Override
+		public boolean below(Ee2Block block) {
+			return server().getBlockState(worldPosition.below()).is(matterBlock(block));
+		}
+
+		@Override
+		public boolean take(int side, int relay, int scaled) {
+			BlockPos pos = worldPosition.relative(RELAY_SIDES[side]);
+			return server().hasChunkAt(pos) && server().getBlockEntity(pos) instanceof RelayBlockEntity there
+					&& there.relayLevel() == RelayLevel.values()[relay - 1] && there.takeScaled(scaled);
+		}
+	}
+
+	/** Today's block for the one the tables name as in 1.2.5. */
+	private static Block matterBlock(Ee2Block block) {
+		return switch (block.meta()) {
+			case 8 -> Ee2Materials.DARK_MATTER_BLOCK;
+			case 9 -> Ee2Materials.RED_MATTER_BLOCK;
+			default -> throw new IllegalArgumentException("no block for " + block);
+		};
 	}
 
 	private ServerLevel server() {

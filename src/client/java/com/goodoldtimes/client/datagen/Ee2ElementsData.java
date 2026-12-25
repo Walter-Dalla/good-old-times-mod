@@ -5,6 +5,7 @@ import java.util.concurrent.CompletableFuture;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ee2.Ee2Components;
 import com.goodoldtimes.ee2.Ee2Elements;
+import com.goodoldtimes.ee2.Ee2Nova;
 import com.goodoldtimes.ee2.element.ElementComponents;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
@@ -57,6 +58,25 @@ final class Ee2ElementsData {
 			return new RecipeProvider(recipes, advancements) {
 				@Override
 				public void buildRecipes() {
+					shaped(RecipeCategory.MISC, Ee2Elements.DESTRUCTION_CATALYST, 1).pattern("#C#").pattern("CFC").pattern("#C#")
+							.define('#', Ee2Nova.NOVA_CATALYST_ITEM)
+							.define('C', modItem("mobius_fuel"))
+							.define('F', Items.FLINT_AND_STEEL)
+							.unlockedBy("has_nova_catalyst", has(Ee2Nova.NOVA_CATALYST_ITEM))
+							.save(output, key("destruction_catalyst"));
+					shaped(RecipeCategory.MISC, Ee2Elements.HYPERKINETIC_LENS, 1).pattern("DDD").pattern("MCM").pattern("DDD")
+							.define('D', Items.DIAMOND)
+							.define('C', Ee2Nova.NOVA_CATALYST_ITEM)
+							.define('M', modItem("dark_matter"))
+							.unlockedBy("has_nova_catalyst", has(Ee2Nova.NOVA_CATALYST_ITEM))
+							.save(output, key("hyperkinetic_lens"));
+					// The original's second recipe, catalyst and lens swapped, is this one mirrored, which the game accepts by itself.
+					shaped(RecipeCategory.MISC, Ee2Elements.CATALYTIC_LENS, 1).pattern("DDD").pattern("CDL").pattern("DDD")
+							.define('D', modItem("dark_matter"))
+							.define('C', Ee2Elements.DESTRUCTION_CATALYST)
+							.define('L', Ee2Elements.HYPERKINETIC_LENS)
+							.unlockedBy("has_destruction_catalyst", has(Ee2Elements.DESTRUCTION_CATALYST))
+							.save(output, key("catalytic_lens"));
 					shaped(RecipeCategory.MISC, Ee2Elements.EVERTIDE_AMULET, 1).pattern("WWW").pattern("DDD").pattern("WWW")
 							.define('W', Items.WATER_BUCKET)
 							.define('D', modItem("dark_matter"))

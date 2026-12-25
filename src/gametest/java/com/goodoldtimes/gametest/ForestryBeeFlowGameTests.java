@@ -641,8 +641,8 @@ public class ForestryBeeFlowGameTests {
 	private static final int CROWD_REST = 80;
 
 	/**
-	 * Thirty apiaries side by side, a queen of every species but those that destroy blocks or wait for Equivalent
-	 * Exchange 2, some with no flower, some in a wrong climate and some about to die. Ten have a hopper below. What
+	 * Thirty apiaries side by side, a queen of every species but those that destroy blocks or ask for one of Equivalent
+	 * Exchange 2 below, some with no flower, some in a wrong climate and some about to die. Ten have a hopper below. What
 	 * each made is counted at once, before the hoppers move it, and must all be there at the end.
 	 * <p>
 	 * The time of a tick is only logged: it went from 101 to 277 microseconds between runs of the same code, too far

@@ -2,7 +2,7 @@
 
 Especificação do valor de cada item, em palavras próprias, a partir do Equivalent Exchange 2 1.4.6.7 do modpack (`.reference/ftb-retro/decompiled-named/EE2ClientV1.4.6.7/`).
 
-A especificação tem cinco arquivos:
+A especificação tem dezessete arquivos:
 
 | Arquivo | Assunto |
 |---|---|
@@ -11,6 +11,18 @@ A especificação tem cinco arquivos:
 | [mesa](equivalent-exchange-2-mesa.md) | mesa de transmutação, mesa portátil e tomo |
 | [pedra](equivalent-exchange-2-pedra.md) | Pedra Filosofal: teclas, troca de blocos, projétil, bancada portátil e receitas |
 | [armazenamento](equivalent-exchange-2-armazenamento.md) | baú e bolsas alquímicos, os quatro itens que agem dentro deles e a bola de saque |
+| [energia](equivalent-exchange-2-energia.md) | coletores e relés: a rede de EMC das máquinas |
+| [máquinas](equivalent-exchange-2-maquinas.md) | as duas fornalhas de matéria e o condensador |
+| [novas](equivalent-exchange-2-novas.md) | as duas explosões próprias e os blocos nova |
+| [pedestal](equivalent-exchange-2-pedestal.md) | o pedestal de matéria escura |
+| [tocha](equivalent-exchange-2-tocha.md) | a tocha de interdição |
+| [poder](equivalent-exchange-2-poder.md) | o que os itens de poder têm em comum: teclas, combustível, modos e barra rápida |
+| [áreas](equivalent-exchange-2-areas.md) | as células que cada item de poder visita, em que ordem e a que custo |
+| [ferramentas](equivalent-exchange-2-ferramentas.md) | as dezesseis ferramentas de matéria |
+| [elementos](equivalent-exchange-2-elementos.md) | os itens de destruição e dos quatro elementos |
+| [anéis](equivalent-exchange-2-aneis.md) | os anéis na mão e no inventário |
+| [dispositivos](equivalent-exchange-2-dispositivos.md) | as quatro pedras, o relógio, o Mercurial Eye e as varas de adivinhação |
+| [armaduras](equivalent-exchange-2-armaduras.md) | as armaduras de matéria |
 
 O fator das máquinas (`mod_EE.props`) é 16, que também é o padrão e o máximo do original: não muda nada.
 
@@ -33,7 +45,6 @@ Cinco contas do original leem uma entrada que ainda não foi escrita, e somam ze
 - **Oito valores baixaram.** Receitas da 26.4 rendem mais do que as da 1.2.5, e comprar os ingredientes para vender o produto criaria EMC sem fim: porta de ferro 1536 → 512, porta de carvalho 48 → 16, placa de carvalho 52 → 17, pedregulho musgoso 145 → 9, escada de tijolos 96 → 64, escada de tijolos do Nether 6 → 4, cerca de tijolos do Nether 4 → 3, botão de pedra 2 → 1.
 - **A esmeralda e as seis ferramentas de esmeralda não têm valor.** No pacote, a esmeralda era uma gema do RedPower achada na mina; hoje os aldeões a vendem.
 - **O suporte de poções não tem valor.** O original deu o valor ao bloco, e o item que o jogador segurava era outro, sem entrada.
-- **Entradas à espera.** Os treze blocos do original (coletores, relés, condensador, fornalhas, pedestal, tocha e novas) já têm o id do projeto na tabela e cada um entra quando o bloco é registrado. Até lá a ferramenta lista o id ao rodar e não o escreve.
 
 ## Itens do projeto sem valor no pacote
 
@@ -77,5 +88,5 @@ Cada linha de `emc.json` traz, para um id:
 
 1. Registrar os itens e rodar o `runDatagen`.
 2. Se um deles é matéria-prima sem valor no pacote, acrescentar o id a `derived`; `python3 -I tools/ee2-emc-table.py --candidates` lista os que têm receita e quanto valeriam.
-3. Se um deles corresponde a uma entrada à espera, mover a linha de `awaiting` para `ee2` em `tools/tables/ee2-emc.json`, com o id do projeto.
+3. Se um deles tem entrada no original, conferir o id em `ee2`, em `tools/tables/ee2-emc.json`. A tabela já aponta cada entrada para um id do projeto, e a ferramenta só escreve a que tem o id registrado; a que falta é listada ao rodar.
 4. Rodar `python3 -I tools/ee2-emc-table.py` (numa worktree, com `--reference` apontando para a pasta do checkout principal) e gravar no commit os arquivos que mudaram. Nenhum é editado à mão; `--check` diz se estão em dia.

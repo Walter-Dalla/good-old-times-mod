@@ -50,8 +50,12 @@ public class Ee2GameTests {
 				List.of(Ee2Components.KLEIN_POINTS, Ee2Components.STORED_EMC, Ee2Components.CHARGE, Ee2Components.MODE, Ee2Components.ACTIVE),
 				List.of("ee2_klein_points", "ee2_stored_emc", "ee2_charge", "ee2_mode", "ee2_active"));
 		assertIds(helper, BuiltInRegistries.SOUND_EVENT,
-				List.of(Ee2Sounds.TRANSMUTE, Ee2Sounds.CHARGE_TICK, Ee2Sounds.FLASH, Ee2Sounds.BREAK, Ee2Sounds.HEAL),
-				List.of("ee2.transmute", "ee2.charge_tick", "ee2.flash", "ee2.break", "ee2.heal"));
+				List.of(Ee2Sounds.TRANSMUTE, Ee2Sounds.CHARGE_TICK, Ee2Sounds.FLASH, Ee2Sounds.BREAK, Ee2Sounds.HEAL,
+						Ee2Sounds.DESTRUCT, Ee2Sounds.GUST, Ee2Sounds.KINESIS, Ee2Sounds.LAUNCH, Ee2Sounds.NOVA,
+						Ee2Sounds.PHILBALL, Ee2Sounds.TOCK, Ee2Sounds.WALL, Ee2Sounds.WATERBALL, Ee2Sounds.WIND),
+				List.of("ee2.transmute", "ee2.charge_tick", "ee2.flash", "ee2.break", "ee2.heal",
+						"ee2.destruct", "ee2.gust", "ee2.kinesis", "ee2.launch", "ee2.nova",
+						"ee2.philball", "ee2.tock", "ee2.wall", "ee2.waterball", "ee2.wind"));
 		helper.succeed();
 	}
 

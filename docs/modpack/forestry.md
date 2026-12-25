@@ -154,7 +154,6 @@ O silvicultor se faz na bancada com diamante nos quatro cantos, vidro no meio de
 
 Continua em aberto:
 
-- **Três mutações de abelha e o seu júbilo** (`darkened`, `reddened` e `omega`): esperam os relés do Equivalent Exchange 2 (P-040); os blocos de matéria escura e vermelha sobre os quais o apiário fica já existem (`dark_matter_block` e `red_matter_block`). Ver `forestry-abelhas.md` § O que não se alcança.
 - **Segunda receita do silvicultor**, com o diamante industrial do IndustrialCraft 2, que não existe aqui.
 
 ## Abelhas, mochilas e o resto (partes 4 e 5)

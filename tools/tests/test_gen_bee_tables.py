@@ -90,7 +90,7 @@ EXPECTED = """
 	/** The mutations, those that cannot happen included. */
 	public static final List<Mutation> MUTATIONS = List.of(
 			new Mutation("two_a", "one", "one", "two", 8, List.of("hell", "desert"), new int[] {6, 4, 15, 4}, true, true, null),
-			new Mutation("two_b", "one", "two", "two", 100, List.of(), new int[] {}, false, false, new Ee2Requirement(10, new Ee2Block("ee_stone", 8), 2, 800)),
+			new Mutation("two_b", "one", "two", "two", 100, List.of(), new int[] {}, true, false, new Ee2Requirement(10, new Ee2Block("ee_stone", 8), 2, 800)),
 			new Mutation("one_a", "two", "two", "one", 90, List.of(), new int[] {}, false, false, null));
 
 	/** What each hive may drop, by hive, in the order of the original. */
