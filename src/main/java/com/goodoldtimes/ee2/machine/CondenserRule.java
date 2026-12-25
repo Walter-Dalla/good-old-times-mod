@@ -24,7 +24,7 @@ public final class CondenserRule<S> {
 
 		boolean isKleinStar(S stack);
 
-		/** What the target makes: one item of it, with the item's default components. */
+		/** What the target makes: one item of it, with the item's default components, and a new stack at every call. */
 		S product(S target);
 
 		/** Whether the stack is the item of the target with the same wear; a name or anything else on it does not count. */
@@ -74,9 +74,8 @@ public final class CondenserRule<S> {
 		}
 		boolean changed = false;
 		S target = condenser.get(TARGET);
-		S product = condenser.product(target);
 		long cost = (long) targetValue() * SCALE;
-		while (energy >= cost && store(product)) {
+		while (energy >= cost && store(condenser.product(target))) {
 			energy -= (int) cost;
 			changed = true;
 		}

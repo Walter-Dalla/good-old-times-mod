@@ -74,6 +74,22 @@ public class Ee2MachineGameTests {
 		});
 	}
 
+	/** Several tools are made in one tick, each in its own slot: taking one leaves the others. */
+	@GameTest
+	public void eachToolTheCondenserMakesIsItsOwn(GameTestHelper helper) {
+		CondenserBlockEntity condenser = condenser(helper);
+		condenser.setItem(0, new ItemStack(Items.IRON_PICKAXE));
+		condenser.setItem(1, new ItemStack(Items.DIAMOND));
+		helper.runAfterDelay(6, () -> {
+			int held = condenser.countItem(Items.IRON_PICKAXE);
+			ItemStack taken = condenser.removeItem(1, 1);
+			int left = condenser.countItem(Items.IRON_PICKAXE);
+			check(helper, held > 2 && taken.getCount() == 1 && left == held - 1, "held " + held + ", took " + taken + ", left " + left);
+			condenser.clearContent();
+			helper.succeed();
+		});
+	}
+
 	@GameTest
 	public void aDamagedTargetStopsTheCondenser(GameTestHelper helper) {
 		CondenserBlockEntity condenser = condenser(helper);
