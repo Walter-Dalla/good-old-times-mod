@@ -170,7 +170,7 @@
   "entity/equipment/humanoid/dark_matter.png": {"from": ["EE2ClientV1.4.6.7.jar", "ee/art/armor/darkmatter_1.png"], "whole": true},
   "entity/equipment/humanoid_leggings/dark_matter.png": {"from": ["EE2ClientV1.4.6.7.jar", "ee/art/armor/darkmatter_2.png"], "whole": true},
   "entity/equipment/humanoid/red_matter.png": {"from": ["EE2ClientV1.4.6.7.jar", "ee/art/armor/redmatter_1.png"], "whole": true},
-  "entity/equipment/humanoid_leggings/red_matter.png": {"from": ["EE2ClientV1.4.6.7.jar", "ee/art/armor/redmatter_2.png"], "whole": true},
+  "entity/equipment/humanoid_leggings/red_matter.png": {"from": ["EE2ClientV1.4.6.7.jar", "ee/art/armor/redmatter_1.png"], "whole": true},
   "entity/equipment/humanoid/red_matter_plus.png": {"from": ["EE2ClientV1.4.6.7.jar", "ee/art/armor/redmatterplus_1.png"], "whole": true},
-  "entity/equipment/humanoid_leggings/red_matter_plus.png": {"from": ["EE2ClientV1.4.6.7.jar", "ee/art/armor/redmatterplus_2.png"], "whole": true}
+  "entity/equipment/humanoid_leggings/red_matter_plus.png": {"from": ["EE2ClientV1.4.6.7.jar", "ee/art/armor/redmatterplus_1.png"], "whole": true}
 }

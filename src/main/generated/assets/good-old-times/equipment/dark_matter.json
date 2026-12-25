@@ -1,0 +1,14 @@
+{
+  "layers": {
+    "humanoid": [
+      {
+        "texture": "good-old-times:dark_matter"
+      }
+    ],
+    "humanoid_leggings": [
+      {
+        "texture": "good-old-times:dark_matter"
+      }
+    ]
+  }
+}
