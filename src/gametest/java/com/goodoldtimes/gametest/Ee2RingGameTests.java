@@ -51,6 +51,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
@@ -803,6 +804,44 @@ public class Ee2RingGameTests {
 		check(helper, arrow.pickup == Pickup.DISALLOWED, "the blow made it a plain arrow");
 		helper.succeedWhen(() -> check(helper, shooter.getHealth() == shooter.getMaxHealth() - 4 && attacker.getHealth() == attacker.getMaxHealth(),
 				"shooter " + shooter.getHealth() + ", attacker " + attacker.getHealth()));
+	}
+
+	/** Who may not build changes nothing with a ring and pays nothing; the same in survival does. */
+	@GameTest(padding = PADDING)
+	public void inAdventureTheRingsChangeAndChargeNothing(GameTestHelper helper) {
+		for (GameType mode : List.of(GameType.ADVENTURE, GameType.SURVIVAL)) {
+			boolean may = mode == GameType.SURVIVAL;
+			clear(helper);
+			inWorld(helper, player -> {
+				player.setGameMode(mode);
+				ItemStack band = new ItemStack(Ee2Rings.HARVEST_GODDESS_BAND);
+				player.getInventory().setItem(0, band);
+				player.getInventory().setItem(10, new ItemStack(Items.BONE_MEAL, 4));
+				BlockPos wheat = new BlockPos(2, 3, 2);
+				helper.setBlock(wheat.below(), Blocks.FARMLAND);
+				helper.setBlock(wheat, Blocks.WHEAT);
+				Ee2Rings.HARVEST_GODDESS_BAND.onLeftClick(band, helper.getLevel(), player);
+				check(helper, helper.getBlockState(wheat).getValue(CropBlock.AGE) == (may ? 1 : 0), mode + ": fertilised " + helper.getBlockState(wheat));
+				check(helper, player.getInventory().countItem(Items.BONE_MEAL) == (may ? 0 : 4), mode + ": bone meal left " + player.getInventory().getItem(10));
+
+				helper.setBlock(wheat, Blocks.WHEAT.defaultBlockState().setValue(CropBlock.AGE, 7));
+				Ee2Rings.HARVEST_GODDESS_BAND.active(band, helper.getLevel(), player);
+				check(helper, helper.getBlockState(wheat).isAir() == may, mode + ": harvested, there is " + helper.getBlockState(wheat));
+				List<ItemEntity> fallen = helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.getBounds().inflate(1.0));
+				check(helper, fallen.isEmpty() != may, mode + ": fell " + fallen);
+				fallen.forEach(ItemEntity::discard);
+				helper.setBlock(wheat, Blocks.AIR);
+
+				for (SwitchedItem item : List.of(Ee2Passive.BLACK_HOLE_BAND, Ee2Passive.VOID_RING)) {
+					player.getInventory().setItem(0, new ItemStack(item));
+					player.setXRot(90.0F);
+					put(helper, new BlockPos(4, 0, 4), Blocks.STONE);
+					put(helper, new BlockPos(4, 1, 4), Blocks.WATER);
+					item.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+					check(helper, helper.getBlockState(new BlockPos(4, 1, 4)).isAir() == may, mode + ": " + item + " and the water");
+				}
+			});
+		}
 	}
 
 	private static InteractionResult click(GameTestHelper helper, ServerPlayer player, BlockPos at) {
