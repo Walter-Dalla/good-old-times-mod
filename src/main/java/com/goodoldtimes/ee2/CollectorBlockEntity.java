@@ -8,16 +8,13 @@ import com.goodoldtimes.ee2.energy.EnergyStack;
 import com.goodoldtimes.ee2.energy.TimeFactor;
 
 import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
-import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
-import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
-import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
-import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.Container;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Inventory;
@@ -184,17 +181,33 @@ public class CollectorBlockEntity extends EnergyMachineBlockEntity implements Ex
 		for (Direction side : CHEST_ORDER) {
 			BlockPos pos = worldPosition.relative(side);
 			if (level.hasChunkAt(pos) && isChest(level.getBlockEntity(pos))) {
-				Storage<ItemVariant> chest = ItemStorage.SIDED.find(level, pos, side.getOpposite());
-				if (chest == null) {
-					return false;
-				}
-				try (Transaction transaction = Transaction.openOuter()) {
-					boolean all = chest.insert(ItemVariant.of(stack), stack.getCount(), transaction) == stack.getCount();
-					if (all) {
-						transaction.commit();
-					}
-					return all;
-				}
+				return storeIn((Container) level.getBlockEntity(pos), stack);
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * As the original, slot by slot: on the first equal stack with room for all of it, else in the first empty slot. A
+	 * double chest is only the half beside the collector, and a lid that cannot open changes nothing.
+	 */
+	private static boolean storeIn(Container chest, ItemStack stack) {
+		for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+			ItemStack there = chest.getItem(slot);
+			if (ItemStack.isSameItemSameComponents(there, stack) && there.getCount() + stack.getCount() <= chest.getMaxStackSize(there)) {
+				there.grow(stack.getCount());
+				chest.setChanged();
+				return true;
+			}
+		}
+		for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+			if (chest.getItem(slot).isEmpty()) {
+				int count = stack.getCount();
+				chest.setItem(slot, stack.copy());
+				// The chest cuts a pile over the item's limit, as two oil buckets; the original keeps it whole.
+				chest.getItem(slot).setCount(count);
+				chest.setChanged();
+				return true;
 			}
 		}
 		return false;

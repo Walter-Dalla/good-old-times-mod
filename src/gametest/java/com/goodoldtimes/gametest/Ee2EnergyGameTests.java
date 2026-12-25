@@ -58,11 +58,14 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.HopperBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
 
@@ -258,6 +261,64 @@ public class Ee2EnergyGameTests {
 		checkItem(helper, collector, 9, Ee2Materials.AETERNALIS_FUEL, 1);
 		checkDropped(helper, Items.BUCKET, 1);
 		helper.succeed();
+	}
+
+	/** Only the 27 slots of the half beside it, and only one slot for the whole stack. */
+	@GameTest
+	public void aFullStackNeedsOneSlotOfTheHalfBesideTheCollector(GameTestHelper helper) {
+		BlockPos near = MACHINE.east();
+		BlockState chest = Blocks.CHEST.defaultBlockState().setValue(ChestBlock.FACING, Direction.NORTH);
+		helper.setBlock(near, chest.setValue(ChestBlock.TYPE, ChestType.LEFT));
+		helper.setBlock(near.east(), chest.setValue(ChestBlock.TYPE, ChestType.RIGHT));
+		// A lid that cannot open.
+		helper.setBlock(near.above(), Blocks.STONE);
+		Container half = helper.getBlockEntity(near, ChestBlockEntity.class);
+		Container other = helper.getBlockEntity(near.east(), ChestBlockEntity.class);
+		CollectorBlockEntity collector = fullOfMobiusFuel(helper);
+		helper.assertBlockProperty(near, ChestBlock.TYPE, ChestType.LEFT);
+		for (int slot = 0; slot < half.getContainerSize(); slot++) {
+			half.setItem(slot, new ItemStack(Items.BEDROCK, 64));
+		}
+		half.setItem(4, new ItemStack(Ee2Materials.MOBIUS_FUEL, 32));
+		half.setItem(5, new ItemStack(Ee2Materials.MOBIUS_FUEL, 32));
+		tick(helper, collector);
+		check(helper, collector.countItem(Ee2Materials.MOBIUS_FUEL) == 128 && other.isEmpty(), "it split a stack or used the other half");
+		checkItem(helper, half, 4, Ee2Materials.MOBIUS_FUEL, 32);
+
+		half.setItem(9, ItemStack.EMPTY);
+		// Refused, the output moved into the grid: set the machine up again.
+		collector.clearContent();
+		collector = fullOfMobiusFuel(helper);
+		tick(helper, collector);
+		checkItem(helper, half, 9, Ee2Materials.MOBIUS_FUEL, 64);
+		check(helper, collector.countItem(Ee2Materials.MOBIUS_FUEL) == 64 && other.isEmpty(), "the second stack left too");
+		helper.succeed();
+	}
+
+	/** Two buckets piled in a slot go as one pile, and a third one does not fit on them. */
+	@GameTest
+	public void aPileOverTheLimitOfItsItemReachesTheChestWhole(GameTestHelper helper) {
+		CollectorBlockEntity collector = collector(helper, 0);
+		helper.setBlock(MACHINE.above(), Blocks.CHEST);
+		collector.setItem(0, new ItemStack(Items.REDSTONE));
+		collector.setItem(3, new ItemStack(BuildCraftFluids.OIL_BUCKET, 2));
+		collector.setItem(9, new ItemStack(BuildCraftFluids.OIL_BUCKET));
+		collector.setItem(10, new ItemStack(BuildCraftFluids.OIL_BUCKET));
+		tick(helper, collector);
+		Container chest = helper.getBlockEntity(MACHINE.above(), ChestBlockEntity.class);
+		checkItem(helper, chest, 0, BuildCraftFluids.OIL_BUCKET, 2);
+		checkItem(helper, chest, 1, BuildCraftFluids.OIL_BUCKET, 1);
+		check(helper, collector.countItem(BuildCraftFluids.OIL_BUCKET) == 1, "only the lock stays");
+		helper.succeed();
+	}
+
+	/** Glowstone waits in slot 0 for room in the output; a stack of Mobius Fuel is there and one in the grid. */
+	private static CollectorBlockEntity fullOfMobiusFuel(GameTestHelper helper) {
+		CollectorBlockEntity collector = collector(helper, 0);
+		collector.setItem(0, new ItemStack(Items.GLOWSTONE));
+		collector.setItem(8, new ItemStack(Ee2Materials.MOBIUS_FUEL, 64));
+		collector.setItem(9, new ItemStack(Ee2Materials.MOBIUS_FUEL, 64));
+		return collector;
 	}
 
 	// Saved state.
