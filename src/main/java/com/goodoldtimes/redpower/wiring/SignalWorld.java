@@ -1,0 +1,49 @@
+package com.goodoldtimes.redpower.wiring;
+
+/** The world as {@link SignalEngine} sees it. No Minecraft class. */
+public interface SignalWorld {
+	/** A block position. */
+	record Cell(int x, int y, int z) {
+		/** The neighbour on a face, 0-5 = down, up, north, south, west, east. */
+		public Cell at(int face) {
+			return switch (face) {
+				case 0 -> new Cell(x, y - 1, z);
+				case 1 -> new Cell(x, y + 1, z);
+				case 2 -> new Cell(x, y, z - 1);
+				case 3 -> new Cell(x, y, z + 1);
+				case 4 -> new Cell(x - 1, y, z);
+				case 5 -> new Cell(x + 1, y, z);
+				default -> throw new IllegalArgumentException("face " + face);
+			};
+		}
+	}
+
+	/** Null: no node of ours, or the chunk is not loaded (never loads one). */
+	SignalNode node(Cell cell);
+
+	/**
+	 * What the game gives through that place: 0, the dust's level 1-15, or 255 for any other source; dust, our wires and
+	 * arrays give 0 here. That last part is what reaches the place through a solid block: dust lying at the place itself
+	 * gives its level.
+	 */
+	int outside(Cell cell, int place);
+
+	/**
+	 * May a connection go around the corner through this cell.
+	 *
+	 * @param cell the cell the connection crosses, between the two wires
+	 * @param face the face on which the wire that asks lies, in its own cell
+	 * @param towards the direction in which that wire leaves its cell to enter this one
+	 * @see WireMask#closesCorner
+	 */
+	boolean cornerOpen(Cell cell, int face, int towards);
+
+	/** After the flood, once per wire cell whose strength changed: tell the game. */
+	void changed(Cell cell);
+
+	/**
+	 * The game's dust within the 63 positions of this wire cell computes its level again NOW, from the strengths as
+	 * written; nothing else is told.
+	 */
+	void settleDust(Cell cell);
+}
