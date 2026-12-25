@@ -457,7 +457,8 @@ def main():
         print("ee2-emc-table: %s" % error, file=sys.stderr)
         return 1
 
-    print("waiting for a later run, not written: %s" % " ".join(awaiting))
+    if awaiting:
+        print("waiting for a later run, not written: %s" % " ".join(awaiting))
     differ = [path for path, text in files.items() if not path.is_file() or path.read_text(encoding="utf-8") != text]
     if options.check:
         for path in differ:
