@@ -33,13 +33,15 @@ public class Compare {
 	private static final int MATERIAL = 5;
 	/** In tiles: the original's margin (0.001) and its height of 0.188 for 3 sixteenths (0.0005). */
 	private static final double NEAR = 0.0026;
+	/** Ours is rounded to one of 255 steps. */
+	private static final double SAME_COLOUR = 0.51 / 255;
 	private static final String SHEET = "/eloraam/wiring/redpower1.png";
 
 	/** One cell of a drawn surface: the tile (negative: of the material), the place on it and the colour. */
 	private record Cell(int tile, double u, double v, float r, float g, float b) {
 		private boolean isNear(Cell other) {
-			return tile == other.tile && Math.abs(u - other.u) < NEAR && Math.abs(v - other.v) < NEAR && Math.abs(r - other.r) < 1e-4
-					&& Math.abs(g - other.g) < 1e-4 && Math.abs(b - other.b) < 1e-4;
+			return tile == other.tile && Math.abs(u - other.u) < NEAR && Math.abs(v - other.v) < NEAR && Math.abs(r - other.r) < SAME_COLOUR
+					&& Math.abs(g - other.g) < SAME_COLOUR && Math.abs(b - other.b) < SAME_COLOUR;
 		}
 	}
 
@@ -137,16 +139,15 @@ public class Compare {
 			WireKind kind = WireKind.values()[i];
 			for (int colour = kind == WireKind.INSULATED ? 0 : -1; colour < (kind == WireKind.INSULATED || kind == WireKind.CABLE ? 16 : 0); colour++) {
 				int meta = kind == WireKind.INSULATED ? colour : colour + 1;
-				// The item of red alloy is drawn as one of full strength, but its jacket shows a dark wire.
 				compare("item " + kind + " " + colour, item(numbers[i][0] << 8 | meta),
-						ours(WireGeometry.itemBoxes(kind.width(), kind.height(), false), kind, colour, kind == WireKind.RED_ALLOY ? 255 : 0));
+						ours(WireGeometry.itemBoxes(kind.width(), kind.height(), false), kind, colour, WireGeometry.itemStrength(kind, false)));
 				cases++;
 			}
 			if (numbers[i][1] > 0) {
 				Map<Long, List<Cell>> theirs = item(numbers[i][1] << 8 | MATERIAL);
 				theirs.keySet().removeIf(Compare::isInsideTheJacket);
 				compare("jacketed item " + kind, theirs,
-						ours(WireGeometry.itemBoxes(kind.width(), kind.height(), true), kind, -1, 0));
+						ours(WireGeometry.itemBoxes(kind.width(), kind.height(), true), kind, -1, WireGeometry.itemStrength(kind, true)));
 				cases++;
 			}
 		}
@@ -246,11 +247,9 @@ public class Compare {
 					Corner c = side.corners().get(i);
 					at[i] = new double[] {c.x(), c.y(), c.z(), c.u(), c.v()};
 				}
-				boolean jacket = side.look() == Look.JACKET || side.look() == Look.JACKET_END;
 				int tile = side.look() == Look.JACKET ? -1 - (MATERIAL * 8 + side.face()) : WireGeometry.tile(kind, colour, strength > 0, side.look());
-				float shade = side.shade();
-				boolean tinted = kind == WireKind.RED_ALLOY && !jacket;
-				cut(cells, at, tile, tinted ? new float[] {shade * WireGeometry.red(strength), 0, 0} : new float[] {shade, shade, shade});
+				int argb = WireGeometry.colour(kind, side.look(), side.shade(), strength);
+				cut(cells, at, tile, new float[] {(argb >> 16 & 0xFF) / 255F, (argb >> 8 & 0xFF) / 255F, (argb & 0xFF) / 255F});
 			}
 		}
 		return cells;

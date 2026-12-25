@@ -139,7 +139,7 @@ public class RedPowerGateClockGameTests {
 	}
 
 	/** Lets a test move the day, and puts the day and the jumps back in the same tick: every other gate counts by them. */
-	private static void withClock(ServerLevel level, Consumer<Holder<WorldClock>> test) {
+	static void withClock(ServerLevel level, Consumer<Holder<WorldClock>> test) {
 		Holder<WorldClock> clock = overworldClock(level);
 		RedPowerClock.observe(level.getServer());
 		long day = level.clockManager().getInstance(clock).totalTicks();
