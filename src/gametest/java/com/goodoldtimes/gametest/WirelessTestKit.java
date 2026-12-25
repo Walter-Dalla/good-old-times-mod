@@ -65,7 +65,8 @@ import net.minecraft.world.phys.Vec3;
 
 /**
  * What the gametest classes of Wireless Redstone share: stand-ins for the transmitter and the
- * receiver, which the mod does not have yet, built only on {@link WirelessNode}. It holds no test.
+ * receiver, built only on {@link WirelessNode}, so that the ether is tested without the real parts
+ * ({@code WirelessPartCore}). It holds no test.
  *
  * <p>A class that uses it calls {@link #register} from a static block: a block registers only while
  * the game starts.
