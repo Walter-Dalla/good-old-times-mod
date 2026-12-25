@@ -5,6 +5,7 @@ import java.util.OptionalLong;
 import com.goodoldtimes.ee2.Ee2Emc;
 import com.goodoldtimes.ee2.Ee2Sounds;
 import com.goodoldtimes.ee2.KleinStarItem;
+import com.goodoldtimes.ee2.NovaBlock;
 import com.goodoldtimes.ee2.area.AreaBinding;
 import com.goodoldtimes.ee2.area.Shape;
 import com.goodoldtimes.ee2.area.Shape.Cell;
@@ -74,12 +75,17 @@ public class MercurialEyeItem extends ChargedDevice {
 		}
 		BlockPos clicked = context.getClickedPos();
 		BlockState state = level.getBlockState(clicked);
-		if (state.hasBlockEntity() || item.getBlock().defaultBlockState().hasBlockEntity()) {
+		if (holdsContent(state) || holdsContent(item.getBlock().defaultBlockState())) {
 			return InteractionResult.CONSUME;
 		}
 		new Use(level, player, context.getItemInHand(), context.getClickedFace(), eye, item.getBlock(), Ee2Emc.of(target))
 				.run(AreaBinding.cell(clicked), state.is(Blocks.SNOW));
 		return InteractionResult.SUCCESS_SERVER;
+	}
+
+	/** A nova has a block entity only to know who placed it; the original let the eye build and change it. */
+	private static boolean holdsContent(BlockState state) {
+		return state.hasBlockEntity() && !(state.getBlock() instanceof NovaBlock);
 	}
 
 	/** One use that found a star and a block. */

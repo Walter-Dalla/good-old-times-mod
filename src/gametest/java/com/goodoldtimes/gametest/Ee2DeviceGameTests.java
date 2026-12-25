@@ -16,6 +16,7 @@ import com.goodoldtimes.ee2.Ee2Components;
 import com.goodoldtimes.ee2.Ee2Devices;
 import com.goodoldtimes.ee2.Ee2Emc;
 import com.goodoldtimes.ee2.Ee2Klein;
+import com.goodoldtimes.ee2.Ee2Nova;
 import com.goodoldtimes.ee2.Ee2Power;
 import com.goodoldtimes.ee2.Ee2Stone;
 import com.goodoldtimes.ee2.Ee2Tablet;
@@ -559,6 +560,25 @@ public class Ee2DeviceGameTests {
 				}
 			}
 			assertStar(helper, star, 100 - 26);
+		});
+		helper.succeed();
+	}
+
+	/** ItemMercurialEye.java:158-176: a nova is a block like the others for the eye, as the target and as what it changes. */
+	@GameTest
+	public void theEyeBuildsAndChangesANova(GameTestHelper helper) {
+		long value = Ee2Emc.of(new ItemStack(Ee2Nova.NOVA_CATALYST));
+		withEye(helper, MercurialRule.CREATE, 0, Ee2Nova.NOVA_CATALYST, value, (player, star) -> {
+			helper.setBlock(MIDDLE, Blocks.STONE);
+			useEye(helper, player, Direction.NORTH);
+			helper.assertBlockPresent(Ee2Nova.NOVA_CATALYST, MIDDLE.north());
+			assertStar(helper, star, 0);
+		});
+		withEye(helper, MercurialRule.TRANSMUTE, 0, Blocks.COBBLESTONE, 0, (player, star) -> {
+			helper.setBlock(MIDDLE, Ee2Nova.NOVA_CATALYST);
+			useEye(helper, player, Direction.NORTH);
+			helper.assertBlockPresent(Blocks.COBBLESTONE, MIDDLE);
+			assertStar(helper, star, value - 1);
 		});
 		helper.succeed();
 	}
