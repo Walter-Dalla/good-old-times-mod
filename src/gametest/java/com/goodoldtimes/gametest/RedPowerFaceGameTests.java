@@ -11,6 +11,7 @@ import static com.goodoldtimes.gametest.RedPowerMicroKit.part;
 import static com.goodoldtimes.gametest.RedPowerMicroKit.player;
 
 import java.util.Set;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import com.goodoldtimes.gametest.RedPowerFaceKit.Part;
 import com.goodoldtimes.redpower.FacePlace;
@@ -27,11 +28,14 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.level.ServerChunkCache;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeverBlock;
@@ -56,6 +60,7 @@ public class RedPowerFaceGameTests {
 	static {
 		RedPowerMicroKit.register();
 		RedPowerFaceKit.register();
+		RedPowerWireKit.register();
 		// Its way to unload and load a block; its blocks are registered with it.
 		RedPowerHostKit.register();
 	}
@@ -458,5 +463,41 @@ public class RedPowerFaceGameTests {
 		wire.strength(0, 0, 200);
 		helper.assertValueEqual(closed.readNow(FaceFrame.ALL, 0), 0, "read from the wire by the closed front");
 		helper.succeed();
+	}
+
+	/** What lies beyond a chunk border is read again when that chunk arrives, and when the part itself comes from disk. */
+	@GameTest(maxTicks = WirelessEtherGameTests.CHUNK_TICKS)
+	public void aPartAtAChunkBorderReadsWhatArrives(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos far = helper.absolutePos(POS).offset(0, 0, 70_000);
+		BlockPos border = new BlockPos(far.getX() | 15, far.getY(), (far.getZ() & ~15) + 8);
+		BlockPos lever = border.east();
+		level.setBlockAndUpdate(border.below(), Blocks.STONE.defaultBlockState());
+		level.setBlockAndUpdate(lever.below(), Blocks.STONE.defaultBlockState());
+		level.setBlockAndUpdate(lever, Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR).setValue(LeverBlock.POWERED, true));
+		Part part = new Part(0, 0);
+		helper.assertTrue(MicroHostSwap.place(level, border, RedPowerFaceKit.BLOCK, part), "the part of the scene was refused");
+		int east = sideTo(part, Direction.EAST);
+		part.neighbourChanged();
+		helper.assertValueEqual(part.read(), east, "the lever beside the part");
+		ServerChunkCache chunks = level.getChunkSource();
+		chunks.addTicketWithRadius(RedPowerWireKit.HELD, ChunkPos.containing(border), 0);
+		helper.runBeforeTestEnd(() -> chunks.removeTicketWithRadius(RedPowerWireKit.HELD, ChunkPos.containing(border), 0));
+		AtomicInteger told = new AtomicInteger();
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(chunks.getChunkNow(lever.getX() >> 4, lever.getZ() >> 4) == null, "the chunk of the lever is still loaded"))
+				.thenExecute(() -> {
+					part.neighbourChanged();
+					helper.assertValueEqual(part.read(), 0, "the part told while the lever is away");
+					level.getChunk(lever);
+				})
+				.thenExecuteAfter(1, () -> {
+					helper.assertValueEqual(part.read(), east, "the part once the lever came back");
+					told.set(part.told());
+					part.loaded();
+					helper.assertValueEqual(part.told(), told.get(), "the reads while its chunk may still be loading");
+				})
+				.thenExecuteAfter(1, () -> helper.assertTrue(part.told() > told.get(), "a part that came from disk read nothing"))
+				.thenSucceed();
 	}
 }

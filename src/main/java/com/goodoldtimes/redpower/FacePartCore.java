@@ -217,6 +217,7 @@ public abstract class FacePartCore implements HostCore, SignalNode {
 
 	@Override
 	public void loaded() {
+		WireWorld.of(host.getLevel()).noteLoaded(host.getBlockPos());
 	}
 
 	@Override
