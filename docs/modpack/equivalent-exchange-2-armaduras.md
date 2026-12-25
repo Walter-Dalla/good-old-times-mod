@@ -30,6 +30,7 @@ As peças entram no passo de armadura do Forge da 1.2.5, o mesmo das peças do I
 | Vermelha melhorada | `abyss_helmet` | `infernal_armor` | `gravity_greaves` | `hurricane_boots` |
 
 - **Encantamento.** Nenhuma peça é encantável, nem na bigorna: por isso elas ficam fora das etiquetas de armadura do jogo (`#minecraft:head_armor` e as outras três), que só servem para isso.
+- **Quem veste.** Diferença do original: qualquer criatura que hoje veste armadura pode vestir uma peça, e a absorção vale para ela também, como nas armaduras do IndustrialCraft 2 (`industrialcraft-2-armaduras.md`). Na 1.2.5 só o jogador vestia. Os poderes são só do jogador.
 - **Aparência.** Cada conjunto tem a sua imagem. As calças vermelhas e as melhoradas usam a imagem das outras peças, não a de calças: o original compara o item com os ids da matéria escura (`ItemRedArmor.java:24-30`, `ItemRedArmorPlus.java:24-30`). O defeito é reproduzido: o arquivo dessas duas em `humanoid_leggings/` é a mesma imagem de `humanoid/`.
 - **Som.** Vestir uma peça não faz som, como na 1.2.5.
 
@@ -67,6 +68,8 @@ Só as quatro peças melhoradas têm poderes. A cada tick, depois do movimento d
 **O limite de 0,3 do empurrão nunca é alcançado.** O original soma 0,04 ao campo `speedInAir` e corta em 0,3 (`:247-250`), mas o tick do jogador devolve o campo a 0,02, ou 0,026 correndo, logo depois de andar (`PlayerEntity.java:377-380`). O empurrão fica sempre em 0,06 ou 0,066.
 
 **Como é feito na 26.4.** O jogo de hoje não tem o campo: o empurrão do jogo no ar é de 0,02, ou 0,026 correndo, e as botas somam os seus 0,04 depois do tick, para o movimento do tick seguinte. O movimento é decidido no cliente do próprio jogador; o servidor diz a ele, com o payload `ee2_armor_moves`, que os poderes estão ligados. Num líquido ou voando, a corrida não é forçada nem há empurrão: na 1.2.5 nenhum dos dois tinha efeito ali.
+
+**Servidor dedicado.** Precisa de `allow-flight=true` no `server.properties`: sem isso, o jogo expulsa por voo quem sobe com as botas sem parar. Vale também para as mochilas a jato do IndustrialCraft 2. A 1.2.5 tinha a mesma opção.
 
 **Medida.** Segurando o pulo desde o chão, o original sobe 10,631 blocos em 20 ticks (contas do original refeitas passo a passo no jshell); o gametest exige a mesma altura.
 
