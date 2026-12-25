@@ -465,6 +465,22 @@ public class Ee2DeviceGameTests {
 		helper.succeed();
 	}
 
+	/** Asks the item itself: through the stack the game would refuse the use before the eye checks each block. */
+	@GameTest
+	public void theEyeChangesNothingInAdventureMode(GameTestHelper helper) {
+		for (int mode : new int[] {MercurialRule.EXTEND, MercurialRule.CREATE, MercurialRule.TRANSMUTE, MercurialRule.PILLAR}) {
+			withEye(helper, mode, 1, Blocks.COBBLESTONE, 100, (player, star) -> {
+				helper.setBlock(MIDDLE, Blocks.OBSIDIAN);
+				player.setGameMode(GameType.ADVENTURE);
+				player.getMainHandItem().getItem().useOn(context(helper, player, MIDDLE, Direction.NORTH));
+				helper.assertBlockPresent(Blocks.OBSIDIAN, MIDDLE);
+				check(helper, count(helper, Blocks.COBBLESTONE) == 0, "mode " + mode + " placed " + count(helper, Blocks.COBBLESTONE));
+				assertStar(helper, star, 100);
+			});
+		}
+		helper.succeed();
+	}
+
 	@GameTest
 	public void theEyeLeavesAContainerAlone(GameTestHelper helper) {
 		withEye(helper, MercurialRule.TRANSMUTE, 0, Blocks.COBBLESTONE, 100, (player, star) -> {
@@ -744,9 +760,13 @@ public class Ee2DeviceGameTests {
 	}
 
 	private static InteractionResult useOn(GameTestHelper helper, ServerPlayer player, BlockPos pos, Direction face) {
+		return player.getMainHandItem().useOn(context(helper, player, pos, face));
+	}
+
+	private static UseOnContext context(GameTestHelper helper, ServerPlayer player, BlockPos pos, Direction face) {
 		BlockPos at = helper.absolutePos(pos);
-		return player.getMainHandItem().useOn(new UseOnContext(helper.getLevel(), player, InteractionHand.MAIN_HAND, player.getMainHandItem(),
-				new BlockHitResult(Vec3.atCenterOf(at), face, at, false)));
+		return new UseOnContext(helper.getLevel(), player, InteractionHand.MAIN_HAND, player.getMainHandItem(),
+				new BlockHitResult(Vec3.atCenterOf(at), face, at, false));
 	}
 
 	private static int count(GameTestHelper helper, Block block) {
