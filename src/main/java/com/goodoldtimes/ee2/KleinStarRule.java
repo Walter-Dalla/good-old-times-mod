@@ -1,5 +1,7 @@
 package com.goodoldtimes.ee2;
 
+import java.util.List;
+
 /**
  * The rule of the Klein stars, batteries of EMC in six levels, each holding four times the one before
  * ({@code docs/modpack/equivalent-exchange-2-materiais.md} § Estrelas de Klein). Pure: no game class.
@@ -14,6 +16,10 @@ public final class KleinStarRule {
 	/** The original drew the charge as wear: 1001 at the lowest charge, 1 on a full star. */
 	private static final int MAX_DAMAGE = 1001;
 	private static final int CHARGE_STEPS = 1000;
+	/** Level 1 first. */
+	private static final List<String> IDS = List.of("good-old-times:klein_star_ein", "good-old-times:klein_star_zwei",
+			"good-old-times:klein_star_drei", "good-old-times:klein_star_vier", "good-old-times:klein_star_sphere",
+			"good-old-times:klein_star_omega");
 
 	private KleinStarRule() {
 	}
@@ -25,6 +31,11 @@ public final class KleinStarRule {
 	 * @param done   whether it was accepted
 	 */
 	public record Change(long points, boolean done) {
+	}
+
+	/** Level of the star with this id, 1 to 6; 0 = not a Klein star. */
+	public static int levelOf(String id) {
+		return IDS.indexOf(id) + 1;
 	}
 
 	/** The most points a star of {@code level}, 1 to 6, holds. */
@@ -65,6 +76,11 @@ public final class KleinStarRule {
 	 */
 	public static int barWidth(long points, long capacity, int width) {
 		return points <= 0 ? 0 : (int) Math.round(width - damage(points, capacity) * (double) width / MAX_DAMAGE);
+	}
+
+	/** The wear the original showed the charge as: 0 on an empty star, 1001 at the lowest charge, 1 on a full one. */
+	public static long wear(long points, long capacity) {
+		return points == 0 ? 0 : damage(points, capacity);
 	}
 
 	private static long damage(long points, long capacity) {

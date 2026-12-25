@@ -1,6 +1,5 @@
 package com.goodoldtimes.ee2.energy;
 
-import java.util.List;
 import java.util.Objects;
 
 import com.goodoldtimes.ee2.KleinStarRule;
@@ -15,13 +14,6 @@ import com.goodoldtimes.ee2.KleinStarRule;
 public record EnergyStack(String id, int count, long points, Object data) {
 	/** The most of any fuel in one slot, and of whatever a rule merges. */
 	static final int MAX = 64;
-
-	/** Level 1 first. */
-	private static final List<String> KLEIN_STARS = List.of("good-old-times:klein_star_ein", "good-old-times:klein_star_zwei",
-			"good-old-times:klein_star_drei", "good-old-times:klein_star_vier", "good-old-times:klein_star_sphere",
-			"good-old-times:klein_star_omega");
-	/** The original kept a star's charge as wear, in thousandths of the capacity. */
-	private static final int CHARGE_STEPS = 1000;
 
 	public EnergyStack {
 		if (count < 1) {
@@ -49,7 +41,7 @@ public record EnergyStack(String id, int count, long points, Object data) {
 
 	/** Level of a Klein star, 1 to 6; 0 for any other item. */
 	int starLevel() {
-		return KLEIN_STARS.indexOf(id) + 1;
+		return KleinStarRule.levelOf(id);
 	}
 
 	/** Points the star still takes. */
@@ -69,11 +61,7 @@ public record EnergyStack(String id, int count, long points, Object data) {
 		return other != null && id.equals(other.id) && Objects.equals(data, other.data) && shownCharge() == other.shownCharge();
 	}
 
-	/** The steps of the star's bar; -1 when it is empty, which is told apart from less than one step. */
 	private long shownCharge() {
-		if (points == 0) {
-			return -1;
-		}
-		return Math.min(CHARGE_STEPS, points / (KleinStarRule.capacity(starLevel()) / CHARGE_STEPS));
+		return isStar() ? KleinStarRule.wear(points, KleinStarRule.capacity(starLevel())) : 0;
 	}
 }
