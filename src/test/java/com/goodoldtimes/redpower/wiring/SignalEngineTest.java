@@ -39,6 +39,8 @@ class SignalEngineTest {
 		final List<Cell> changed = new ArrayList<>();
 		final List<Integer> seen = new ArrayList<>();
 		boolean sendsBack;
+		/** What powered() answered on every place of the wires each time the engine read the game; null: not asked. */
+		List<Integer> askedDuringFlood;
 		List<Cell> later;
 		int settled;
 		long visits;
@@ -51,6 +53,9 @@ class SignalEngineTest {
 
 		@Override
 		public int outside(Cell cell, int place) {
+			if (askedDuringFlood != null && SignalEngine.searching()) {
+				nodes.keySet().forEach(wire -> askedDuringFlood.add(SignalEngine.powered(this, wire, -1, 0)));
+			}
 			if (place >= WireMask.CENTRES && !(nodes.get(cell) instanceof Line line && (line.faces >> place - WireMask.CENTRES & 1) != 0)) {
 				return 0;
 			}
@@ -509,6 +514,16 @@ class SignalEngineTest {
 		assertEquals(0, SignalEngine.powered(world, cell(6, 0), 1 << WireMask.edge(DOWN, WEST), 4));
 		world.level(cell(-1, 0), 0);
 		assertEquals(2, device.told);
+	}
+
+	@Test
+	void duringAFloodNothingArrivesAnywhere() {
+		World world = line(4);
+		world.level(cell(-1, 0), LEVER);
+		assertEquals(255, SignalEngine.powered(world, cell(1, 0), -1, 0));
+		world.askedDuringFlood = new ArrayList<>();
+		world.level(cell(-1, 0), 0);
+		assertEquals(Set.of(0), new HashSet<>(world.askedDuringFlood), "also of wires still at their old strength");
 	}
 
 	@Test
