@@ -1783,5 +1783,15 @@
 	"gui.good-old-times.redpower.timer_interval": "Intervalo: %s s",
 	"gui.good-old-times.redpower.counter_max": "Contagem máxima: %s",
 	"gui.good-old-times.redpower.counter_up": "Soma: %s",
-	"gui.good-old-times.redpower.counter_down": "Subtrai: %s"
+	"gui.good-old-times.redpower.counter_down": "Subtrai: %s",
+	"item.good-old-times.stone_wafer": "Pastilha de Pedra",
+	"item.good-old-times.stone_wire": "Fio de Pedra",
+	"item.good-old-times.stone_anode": "Ânodo de Pedra",
+	"item.good-old-times.stone_cathode": "Cátodo de Pedra",
+	"item.good-old-times.stone_pointer": "Ponteiro de Pedra",
+	"item.good-old-times.stone_redwire": "Fio Vermelho de Pedra",
+	"item.good-old-times.plate_assembly": "Conjunto de Placas",
+	"item.good-old-times.silicon_chip": "Chip de Silício",
+	"item.good-old-times.tainted_silicon_chip": "Chip de Silício Contaminado",
+	"item.good-old-times.stone_bundle": "Feixe de Pedra"
 }

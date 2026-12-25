@@ -1876,6 +1876,16 @@ Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `go
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:stone_wafer` | item | `redpower` | redpower-signals |
+| `good-old-times:stone_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:stone_anode` | item | `redpower` | redpower-signals |
+| `good-old-times:stone_cathode` | item | `redpower` | redpower-signals |
+| `good-old-times:stone_pointer` | item | `redpower` | redpower-signals |
+| `good-old-times:stone_redwire` | item | `redpower` | redpower-signals |
+| `good-old-times:plate_assembly` | item | `redpower` | redpower-signals |
+| `good-old-times:silicon_chip` | item | `redpower` | redpower-signals |
+| `good-old-times:tainted_silicon_chip` | item | `redpower` | redpower-signals |
+| `good-old-times:stone_bundle` | item | `redpower` | redpower-signals |
 
 ### Wireless Redstone
 

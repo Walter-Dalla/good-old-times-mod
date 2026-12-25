@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "good-old-times:stone_wafer",
+    "R": "minecraft:redstone"
+  },
+  "pattern": [
+    " R ",
+    "RRR",
+    "BBB"
+  ],
+  "result": {
+    "count": 3,
+    "id": "good-old-times:stone_anode"
+  }
+}

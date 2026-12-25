@@ -66,8 +66,7 @@ public class CoreGameTests {
 			"redpower_logic", "wireless_redstone", "enderstorage", "portalgun",
 			"musicbox", "equivalentexchange");
 	/** The tabs that have no item yet. */
-	private static final Set<CoreCreativeTab.Tab> EMPTY_TABS = Set.of(CoreCreativeTab.Tab.REDPOWER_WIRING,
-			CoreCreativeTab.Tab.REDPOWER_LOGIC);
+	private static final Set<CoreCreativeTab.Tab> EMPTY_TABS = Set.of(CoreCreativeTab.Tab.REDPOWER_WIRING);
 
 	/** The tin ore resists like the game's iron ore (1.2.5 gave both 5, on the old scale). */
 	@GameTest
