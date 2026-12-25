@@ -13,6 +13,7 @@ import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -72,6 +73,13 @@ final class Ee2RingsData {
 							.define('B', modItem("iron_band"))
 							.unlockedBy("has_iron_band", has(modItem("iron_band")))
 							.save(output, key("harvest_goddess_band_turned"));
+					shaped(RecipeCategory.MISC, Ee2Rings.ARCHANGELS_SMITE, 1).pattern("#F#").pattern("DRD").pattern("#F#")
+							.define('#', Items.BOW)
+							.define('F', Items.FEATHER)
+							.define('D', modItem("dark_matter"))
+							.define('R', modItem("iron_band"))
+							.unlockedBy("has_iron_band", has(modItem("iron_band")))
+							.save(output, key("archangels_smite"));
 					// The band stays in the grid.
 					shapeless(RecipeCategory.BUILDING_BLOCKS, Items.GRASS_BLOCK, 1)
 							.requires(Ee2Rings.HARVEST_GODDESS_BAND)
@@ -104,6 +112,7 @@ final class Ee2RingsData {
 		@Override
 		public void generateItemModels(ItemModelGenerators generators) {
 			Ee2PassiveData.Models.switched(generators, Ee2Rings.HARVEST_GODDESS_BAND);
+			generators.generateFlatItem(Ee2Rings.ARCHANGELS_SMITE, ModelTemplates.FLAT_ITEM);
 		}
 
 		@Override

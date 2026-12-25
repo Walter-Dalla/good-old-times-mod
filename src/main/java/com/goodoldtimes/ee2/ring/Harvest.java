@@ -24,8 +24,8 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /**
- * What the Harvest Goddess Band does to the plants of an area ({@code docs/modpack/equivalent-exchange-2-aneis.md} §
- * Harvest Goddess Band). Every scan reads the world live, x then y then z rising, so what one block becomes is seen by
+ * What the Harvest Goddess Band does to the plants of an area ({@code docs/modpack/equivalent-exchange-2-aneis.md},
+ * "Harvest Goddess Band"). Every scan reads the world live, x then y then z rising, so what one block becomes is seen by
  * the next.
  */
 public final class Harvest {

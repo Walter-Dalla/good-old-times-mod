@@ -1,6 +1,6 @@
 package com.goodoldtimes.ee2.ring;
 
-/** What a Gem of Eternal Density in the hotbar eats and makes ({@code docs/modpack/equivalent-exchange-2-aneis.md} § Gem of Eternal Density). */
+/** What a Gem of Eternal Density in the hotbar eats and makes ({@code docs/modpack/equivalent-exchange-2-aneis.md}, "Gem of Eternal Density"). */
 public final class DensityRule {
 	/** With this many cobblestones or fewer, none of them is chosen to be eaten. */
 	private static final int SPARED_COBBLESTONE = 64;

@@ -12,7 +12,7 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 
-/** An item the toggle key switches on and off ({@code docs/modpack/equivalent-exchange-2-aneis.md} § Ligar e desligar). */
+/** An item the toggle key switches on and off ({@code docs/modpack/equivalent-exchange-2-aneis.md}, "Ligar e desligar"). */
 public abstract class SwitchedItem extends Item implements Ee2HotbarItem {
 	/** Volume of the sounds of the switch. */
 	private static final float VOLUME = 0.8F;

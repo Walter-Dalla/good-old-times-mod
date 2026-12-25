@@ -29,7 +29,9 @@ class Ee2RingsDataTest {
 	/** Lang key, English name, Portuguese name. */
 	static Stream<Arguments> names() {
 		return Stream.of(
-				Arguments.of("item.good-old-times.harvest_goddess_band", "Harvest Goddess Band", "Aliança da Deusa da Colheita"));
+				Arguments.of("item.good-old-times.harvest_goddess_band", "Harvest Goddess Band", "Aliança da Deusa da Colheita"),
+				Arguments.of("item.good-old-times.archangels_smite", "Archangel's Smite", "Golpe do Arcanjo"),
+				Arguments.of("entity.good-old-times.grim_arrow", "Archangel's Arrow", "Flecha do Arcanjo"));
 	}
 
 	@ParameterizedTest
@@ -44,6 +46,7 @@ class Ee2RingsDataTest {
 		return Stream.of(
 				Arguments.of("harvest_goddess_band", "{\"result\": {\"id\": \"good-old-times:harvest_goddess_band\"}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"SYS\", \"DBD\", \"SRS\"], \"key\": {\"S\": \"#minecraft:saplings\", \"Y\": \"minecraft:dandelion\", \"R\": \"minecraft:poppy\", \"D\": \"good-old-times:dark_matter\", \"B\": \"good-old-times:iron_band\"}}"),
 				Arguments.of("harvest_goddess_band_turned", "{\"result\": {\"id\": \"good-old-times:harvest_goddess_band\"}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"SRS\", \"DBD\", \"SYS\"], \"key\": {\"S\": \"#minecraft:saplings\", \"Y\": \"minecraft:dandelion\", \"R\": \"minecraft:poppy\", \"D\": \"good-old-times:dark_matter\", \"B\": \"good-old-times:iron_band\"}}"),
+				Arguments.of("archangels_smite", "{\"result\": {\"id\": \"good-old-times:archangels_smite\"}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"#F#\", \"DRD\", \"#F#\"], \"key\": {\"#\": \"minecraft:bow\", \"F\": \"minecraft:feather\", \"D\": \"good-old-times:dark_matter\", \"R\": \"good-old-times:iron_band\"}}"),
 				Arguments.of("harvest_goddess_band/grass_block", "{\"result\": {\"id\": \"minecraft:grass_block\"}, \"type\": \"minecraft:crafting_shapeless\", \"category\": \"building\", \"ingredients\": [\"good-old-times:harvest_goddess_band\", \"minecraft:dirt\"]}"));
 	}
 
@@ -53,6 +56,11 @@ class Ee2RingsDataTest {
 		assertEquals("good-old-times:ee2_active", model.get("component").getAsString());
 		assertTexture("harvest_goddess_band_active", model.getAsJsonArray("cases").get(0).getAsJsonObject().getAsJsonObject("model"));
 		assertTexture("harvest_goddess_band", model.getAsJsonObject("fallback"));
+	}
+
+	@Test
+	void theSmiteHasOneTexture() throws IOException {
+		assertTexture("archangels_smite", read(ASSETS.resolve("items/archangels_smite.json")).getAsJsonObject("model"));
 	}
 
 	private static void assertTexture(String texture, JsonObject shown) throws IOException {

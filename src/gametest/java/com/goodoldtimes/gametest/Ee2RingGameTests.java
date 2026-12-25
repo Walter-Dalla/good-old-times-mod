@@ -21,6 +21,7 @@ import com.goodoldtimes.ee2.area.Shape.Look;
 import com.goodoldtimes.ee2.power.HotbarTicker;
 import com.goodoldtimes.ee2.power.Ee2HotbarItem;
 import com.goodoldtimes.ee2.power.PowerPayer;
+import com.goodoldtimes.ee2.ring.GrimArrowEntity;
 import com.goodoldtimes.ee2.ring.Harvest;
 import com.goodoldtimes.ee2.ring.Harvest.Garden;
 import com.goodoldtimes.ee2.ring.RepairTalismanItem;
@@ -40,9 +41,12 @@ import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow.Pickup;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -665,6 +669,104 @@ public class Ee2RingGameTests {
 		});
 		check(helper, RepairTalismanItem.mending(Items.NETHERITE_PICKAXE) == null, "mends netherite");
 		helper.succeed();
+	}
+
+	private static List<GrimArrowEntity> arrows(GameTestHelper helper) {
+		return helper.getLevel().getEntitiesOfClass(GrimArrowEntity.class, helper.getBounds().inflate(8.0));
+	}
+
+	private static int arrowsShot(GameTestHelper helper) {
+		List<GrimArrowEntity> arrows = arrows(helper);
+		arrows.forEach(Entity::discard);
+		return arrows.size();
+	}
+
+	@GameTest(padding = PADDING)
+	public void theSmiteShootsWhatIsPaid(GameTestHelper helper) {
+		clear(helper);
+		inWorld(helper, player -> {
+			ItemStack smite = new ItemStack(Ee2Rings.ARCHANGELS_SMITE);
+			player.getInventory().setItem(0, smite);
+			player.getInventory().setItem(9, new ItemStack(Items.ARROW, 2));
+			player.getInventory().setItem(10, new ItemStack(Items.COBBLESTONE, 15));
+			player.getInventory().setItem(11, new ItemStack(Items.SAND, 14));
+			player.getInventory().setItem(12, new ItemStack(Items.DIRT, 27));
+			smite.use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+			check(helper, arrowsShot(helper) == 1 && player.getInventory().countItem(Items.ARROW) == 1, "a click takes one arrow");
+			Ee2Rings.ARCHANGELS_SMITE.onLeftClick(smite, helper.getLevel(), player);
+			int shot = arrowsShot(helper);
+			check(helper, shot == 4 && count(player, Items.ARROW, Items.DIRT, Items.SAND, Items.COBBLESTONE).equals(List.of(0, 13, 0, 1)),
+					shot + " shot, left " + player.getInventory().getNonEquipmentItems());
+			player.getInventory().setItem(9, new ItemStack(Items.ARROW, 12));
+			Ee2Rings.ARCHANGELS_SMITE.onLeftClick(smite, helper.getLevel(), player);
+			check(helper, arrowsShot(helper) == 10 && player.getInventory().countItem(Items.ARROW) == 2, "a volley is of ten");
+			Ee2Rings.ARCHANGELS_SMITE.onRelease(smite, helper.getLevel(), player);
+			for (int i = 0; i < 3; i++) {
+				tick(player);
+			}
+			check(helper, arrowsShot(helper) == 2 && SwitchedItem.isActive(smite), "switched on it shoots one a tick while it is paid");
+			Ee2Rings.ARCHANGELS_SMITE.onRelease(smite, helper.getLevel(), player);
+			check(helper, !SwitchedItem.isActive(smite), "the release key did not switch it off");
+		});
+	}
+
+	/** Shot past the cow, the arrows turn to it, and each one hurts. */
+	@GameTest(maxTicks = 100, padding = PADDING)
+	@SuppressWarnings("removal")
+	public void everyArrowOfAVolleyFindsTheCow(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		helper.runBeforeTestEnd(() -> {
+			player.level().getServer().getPlayerList().remove(player);
+			Ee2Power.forget(player);
+			arrows(helper).forEach(Entity::discard);
+		});
+		player.getInventory().clearContent();
+		player.getInventory().setSelectedSlot(0);
+		player.snapTo(helper.absoluteVec(new Vec3(1.5, 1.0, 1.5)), 0.0F, -60.0F);
+		ItemStack smite = new ItemStack(Ee2Rings.ARCHANGELS_SMITE);
+		player.getInventory().setItem(0, smite);
+		player.getInventory().setItem(9, new ItemStack(Items.ARROW, 2));
+		LivingEntity cow = helper.spawnWithNoFreeWill(EntityTypes.COW, new Vec3(6.5, 1.0, 6.5));
+		Ee2Rings.ARCHANGELS_SMITE.onLeftClick(smite, helper.getLevel(), player);
+		helper.succeedWhen(() -> check(helper, cow.getHealth() == cow.getMaxHealth() - 8, "health " + cow.getHealth()));
+	}
+
+	/** An arrow let go by a pedestal starts at rest, spares its owner and is never taken; a player's is, as a plain arrow. */
+	@GameTest(maxTicks = 100, padding = PADDING)
+	public void anArrowOfThePedestalIsNotTaken(GameTestHelper helper) {
+		clear(helper);
+		fill(helper, 0, Blocks.STONE);
+		LivingEntity owner = helper.spawnWithNoFreeWill(EntityTypes.COW, new Vec3(1.5, 1.0, 1.5));
+		GrimArrowEntity arrow = GrimArrowEntity.shootAt(helper.getLevel(), helper.absoluteVec(new Vec3(5.5, 3.0, 5.5)), owner);
+		check(helper, arrow.getDeltaMovement().equals(Vec3.ZERO) && arrow.pickup == Pickup.DISALLOWED, "it starts at " + arrow.getDeltaMovement());
+		helper.runAfterDelay(60, () -> {
+			check(helper, owner.getHealth() == owner.getMaxHealth() && arrow.isAlive(), "it went for its owner");
+			check(helper, arrow.getY() < helper.absoluteVec(new Vec3(0, 1.5, 0)).y, "it did not fall");
+			inWorld(helper, player -> {
+				arrow.playerTouch(player);
+				check(helper, player.getInventory().countItem(Items.ARROW) == 0, "the arrow of a pedestal was taken");
+				arrow.pickup = Pickup.ALLOWED;
+				arrow.playerTouch(player);
+				check(helper, player.getInventory().countItem(Items.ARROW) == 1, "the arrow of a player was not taken");
+			});
+		});
+	}
+
+	/** Only a blow of 8 or more, and then it goes after who shot it. */
+	@GameTest(maxTicks = 100, padding = PADDING)
+	public void aStrongBlowSendsTheArrowBack(GameTestHelper helper) {
+		clear(helper);
+		LivingEntity shooter = helper.spawnWithNoFreeWill(EntityTypes.COW, new Vec3(1.5, 2.0, 4.5));
+		LivingEntity attacker = helper.spawnWithNoFreeWill(EntityTypes.COW, new Vec3(6.5, 2.0, 4.5));
+		shooter.setNoGravity(true);
+		attacker.setNoGravity(true);
+		GrimArrowEntity arrow = GrimArrowEntity.shootAt(helper.getLevel(), helper.absoluteVec(new Vec3(4.5, 5.0, 4.5)), shooter);
+		var blow = helper.getLevel().damageSources().mobAttack(attacker);
+		check(helper, !arrow.hurtServer(helper.getLevel(), blow, 7.9F) && arrow.getOwner() == shooter, "a weak blow sent it back");
+		check(helper, arrow.hurtServer(helper.getLevel(), blow, 8.0F) && arrow.getOwner() == attacker, "a strong blow did not");
+		check(helper, arrow.pickup == Pickup.DISALLOWED, "the blow made it a plain arrow");
+		helper.succeedWhen(() -> check(helper, shooter.getHealth() == shooter.getMaxHealth() - 4 && attacker.getHealth() == attacker.getMaxHealth(),
+				"shooter " + shooter.getHealth() + ", attacker " + attacker.getHealth()));
 	}
 
 	private static InteractionResult click(GameTestHelper helper, ServerPlayer player, BlockPos at) {

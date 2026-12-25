@@ -9,6 +9,9 @@
      "class": "com.goodoldtimes.ee2.ring.HarvestRingItem", "properties": ["stacksTo(1)"], "model": "none",
      "recipes": [
        {"id": "harvest_goddess_band", "type": "shaped", "count": 1, "pattern": ["SYS", "DBD", "SRS"], "key": {"S": "#minecraft:saplings", "Y": "minecraft:dandelion", "R": "minecraft:poppy", "D": "good-old-times:dark_matter", "B": "good-old-times:iron_band"}},
-       {"id": "harvest_goddess_band_turned", "type": "shaped", "count": 1, "pattern": ["SRS", "DBD", "SYS"], "key": {"S": "#minecraft:saplings", "Y": "minecraft:dandelion", "R": "minecraft:poppy", "D": "good-old-times:dark_matter", "B": "good-old-times:iron_band"}}]}
+       {"id": "harvest_goddess_band_turned", "type": "shaped", "count": 1, "pattern": ["SRS", "DBD", "SYS"], "key": {"S": "#minecraft:saplings", "Y": "minecraft:dandelion", "R": "minecraft:poppy", "D": "good-old-times:dark_matter", "B": "good-old-times:iron_band"}}]},
+    {"id": "archangels_smite", "kind": "item", "en": "Archangel's Smite", "pt": "Golpe do Arcanjo", "tab": "EQUIVALENT_EXCHANGE",
+     "class": "com.goodoldtimes.ee2.ring.ArchangelsSmiteItem", "properties": ["stacksTo(1)"],
+     "recipe": {"type": "shaped", "count": 1, "pattern": ["#F#", "DRD", "#F#"], "key": {"#": "minecraft:bow", "F": "minecraft:feather", "D": "good-old-times:dark_matter", "R": "good-old-times:iron_band"}}}
   ]
 }

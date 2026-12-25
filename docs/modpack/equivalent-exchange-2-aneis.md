@@ -129,3 +129,35 @@ Dentro do baú e da bolsa a condensação segue outra regra e não mudou (`equiv
 A parte e o pó de cada um dos 49 itens do original vêm de `ItemRepairCharm.java:60-172`, lidos por `tools/extract/ee2-repair-charm.py` para `data/good-old-times/ee2/repair_charm.json`.
 
 **Escolha nossa:** os 37 itens dos mods recriados que o pó de covalência conserta na bancada também entram. O original não tem número para eles. O tipo e a quantidade de pós são os da receita (`repair.json`), e cada pó conserta a durabilidade total dividida por essa quantidade, arredondada para cima.
+
+## Archangel's Smite
+
+`good-old-times:archangels_smite` (`ArchangelsSmiteItem`). Atira flechas que perseguem o alvo. Não empilha e tem uma textura só.
+
+**Receita** (`EEMaps.java:1271-1273`): arcos nos quatro cantos, penas em cima e embaixo, Dark Matter dos lados e Iron Band no centro.
+
+| Comando | O que faz | Linha (`ItemGrimarchRing.java`) |
+|---|---|---|
+| Botão de usar | uma flecha | :46-54 |
+| Botão de atacar | até dez flechas, enquanto houver com que pagar | :100-105 |
+| Tecla de alternar | liga e desliga; ligado na barra rápida, uma flecha por tick | :66-68 |
+| Tecla de soltar | também liga e desliga, com os sons mais graves (tom 0,8 no lugar de 1) | :75-85 |
+
+- **Preço de cada flecha** (:14-26), o primeiro que o jogador tiver: 14 pontos de uma estrela de Klein, 1 flecha, 14 terras, 14 areias ou 14 pedregulhos.
+- **Tempo:** é de graça, 100 ticks por vez (:58). Só as flechas custam.
+- **Som:** o do arco, com volume 0,8 e tom 0,8 dividido por um sorteio entre 0,8 e 1,2. Toca uma vez por comando, mesmo sem flecha, e mais uma por flecha (:38, :47, :101).
+
+### A flecha
+
+`good-old-times:grim_arrow` (`GrimArrowEntity`), desenhada como a flecha do jogo: `RenderGrimArrow.java` usa a mesma forma, escala e tremor. É vista a 300 blocos (`mod_EE.java:91`).
+
+- **Saída:** dos olhos do jogador, 0,16 para o lado e 0,02 acima, com até 1 grau de desvio em cada ângulo (`EntityEEProjectile.java:50-64`). Velocidade 1,5 (`EntityGrimArrow.java:68`).
+- **Voo:** não perde velocidade, nem na água (:146). Sem alvo, cai 0,03 por tick (:65, :171-173).
+- **Alvo:** a partir do quarto tick de voo, a criatura viva mais próxima que ela enxerga em 16 blocos para cada lado, menos quem atirou (:177-228). Vale qualquer criatura, inclusive animais mansos. A cada tick ela aponta para o meio do alvo, com um desvio pequeno sorteado para cada flecha (:67, :193). Se o alvo morre ou some de vista, escolhe outro.
+- **Acerto:** 4 de dano, sempre (`EntityEEProjectile.java:81`), numa margem de 0,3 em volta do corpo (:77). Contra tudo que não é jogador, cada flecha fere, mesmo logo depois de outra (:196-198). Quem atirou só pode ser atingido a partir do quinto tick (:318). Uma flecha destas não acerta outra (`EntityGrimArrow.java:203-205`).
+- **Presa num bloco:** some depois de 1200 ticks (`EntityEEProjectile.java:83`). A do jogador pode ser recolhida como uma flecha comum, qualquer que tenha sido o preço; a do pedestal, nunca (:303-315).
+- **Golpe de 8 ou mais de dano:** a flecha sai para onde o atacante olha e passa a perseguir quem a atirou (`EntityGrimArrow.java:113-136`).
+
+O pedestal solta a flecha parada, com `GrimArrowEntity.shootAt`: ela cai por três ticks e então busca o próprio alvo (`TilePedestal.java:1023-1037`). Sem dono, ela pode perseguir também jogadores.
+
+**Escolha nossa:** suportes de armadura e espectadores, que não existiam na 1.2.5, não são alvos.

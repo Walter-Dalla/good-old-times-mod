@@ -1757,6 +1757,9 @@ Tipo de entidade: `good-old-times:loot_ball` (`Ee2Bag.LOOT_BALL_ENTITY`). Compon
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
 | `good-old-times:harvest_goddess_band` | item | `ee2` | ee2-finish |
+| `good-old-times:archangels_smite` | item | `ee2` | ee2-finish |
+
+Entidade da área: `good-old-times:grim_arrow` (a flecha do Archangel's Smite, salva com o mundo como as do jogo; `Ee2Rings.GRIM_ARROW`), pacote `ee2`, execução ee2-finish.
 
 ### Equivalent Exchange 2: dispositivos
 
