@@ -199,17 +199,18 @@ public final class Harvest {
 			BlockPos cut = pos.below(state.is(Blocks.SUGAR_CANE) ? STALK_HEIGHT - 1 : STALK_HEIGHT);
 			if (garden.allowed.test(cut)) {
 				garden.dropTwice(cut, state, EXTRA_STALK_DROP);
-				// Two canes may stand one over the other with something else between them, which the original deleted.
+				// Two canes may stand one over the other with something else between them, which the original deleted: it
+				// stays, and the cane that stands on it falls all the same.
 				if (garden.at(cut).is(state.getBlock())) {
 					garden.set(cut, Blocks.AIR.defaultBlockState());
-					fall(garden, cut.above(), state.getBlock());
 				}
+				fall(garden, cut.above(), state.getBlock());
 				garden.smoke(pos.below(STALK_HEIGHT - 1));
 			}
 		}
 	}
 
-	/** What stood on a cut stalk falls at once, before the scan reads it, each block for its one drop. */
+	/** The stalk that stood on the cut falls at once, before the scan reads it, each block for its one drop. */
 	private static void fall(Garden garden, BlockPos from, Block stalk) {
 		for (BlockPos pos = from; garden.at(pos).is(stalk); pos = pos.above()) {
 			garden.drop(pos, garden.at(pos), 1.0F);

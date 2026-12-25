@@ -300,6 +300,29 @@ public class Ee2RingGameTests {
 		helper.succeed();
 	}
 
+	/** A cane on soil that lies over another cane: the soil stays, and the upper cane comes down once each time it has grown. */
+	@GameTest
+	public void aCaneOverTheSoilOfAnotherFallsOnce(GameTestHelper helper) {
+		clear(helper);
+		BlockPos low = new BlockPos(4, 1, 4);
+		put(helper, low, Blocks.SUGAR_CANE);
+		put(helper, low.above(), Blocks.DIRT);
+		for (int growth = 0; growth < 2; growth++) {
+			for (int y = 2; y <= 4; y++) {
+				put(helper, low.above(y), Blocks.SUGAR_CANE);
+			}
+			int first = reap(helper, 0.26F, Items.SUGAR_CANE);
+			check(helper, first == 4, "the cut and the three canes above it dropped " + first);
+			check(helper, helper.getBlockState(low).is(Blocks.SUGAR_CANE) && helper.getBlockState(low.above()).is(Blocks.DIRT), "the soil or the lower cane is gone");
+			for (int y = 2; y <= 4; y++) {
+				check(helper, helper.getBlockState(low.above(y)).isAir(), "the upper cane stands at " + y);
+			}
+			int second = reap(helper, 0.26F, Items.SUGAR_CANE);
+			check(helper, second == 0, "with nothing grown it dropped " + second);
+		}
+		helper.succeed();
+	}
+
 	private static void put(GameTestHelper helper, BlockPos pos, Block block) {
 		helper.setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
 	}
