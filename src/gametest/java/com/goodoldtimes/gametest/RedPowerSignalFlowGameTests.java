@@ -10,13 +10,21 @@ import static com.goodoldtimes.gametest.RedPowerMicroKit.player;
 import static com.goodoldtimes.gametest.RedPowerWireKit.strengthIs;
 import static com.goodoldtimes.gametest.RedPowerWireKit.wireAt;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import com.goodoldtimes.redpower.GateBlockEntity;
+import com.goodoldtimes.redpower.GateCore;
+import com.goodoldtimes.redpower.MicroHostSwap;
 import com.goodoldtimes.redpower.RedPowerGates;
+import com.goodoldtimes.redpower.RedPowerLogic;
 import com.goodoldtimes.redpower.RedPowerWires;
+import com.goodoldtimes.redpower.WireCore;
 import com.goodoldtimes.redpower.logic.FaceFrame;
 import com.goodoldtimes.redpower.logic.GateKind;
+import com.goodoldtimes.redpower.wiring.SignalEngine;
+import com.goodoldtimes.redpower.wiring.WireKind;
 import com.goodoldtimes.wirelessredstone.FrequencyPayloads;
 import com.goodoldtimes.wirelessredstone.WirelessPartItems;
 
@@ -26,6 +34,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
@@ -229,5 +239,144 @@ public class RedPowerSignalFlowGameTests {
 			helper.assertValueEqual(full[0], fifth[0] + GATE_DELAY, "the tick at which the counter lit its front");
 			litIs(helper, counter, FaceFrame.FRONT, "of a counter that goes on being told to add");
 		}).thenSucceed();
+	}
+
+	// ---- a crowd ----
+
+	private static final int LINES = 32;
+	private static final int WIRES = 30;
+	private static final int LINE_STEP = 3;
+	/** Over the roof that the game puts on a structure. */
+	private static final int LOWEST_LINE = 10;
+	private static final int BEAT = 4;
+	private static final int CROWD_TICKS = 200;
+	/** The ticks over which the server averages the time of one. */
+	private static final int AVERAGED = 100;
+	/** How many times longer than with the timers held a tick of the server may take. */
+	private static final int MOST_TIMES_HELD = 15;
+
+	/** From the timer of a line, which looks east, to its lamp: four rows with one free between them. */
+	private static List<BlockPos> winding(int line) {
+		int y = LOWEST_LINE + LINE_STEP * line;
+		List<BlockPos> path = new ArrayList<>();
+		for (int row = 0; row < 4; row++) {
+			for (int step = 0; step < 8; step++) {
+				path.add(new BlockPos(row % 2 == 0 ? step : 7 - step, y, 1 + 2 * row));
+			}
+			path.add(new BlockPos(row % 2 == 0 ? 7 : 0, y, 2 + 2 * row));
+		}
+		return path.subList(0, 1 + WIRES + 1);
+	}
+
+	/** What holds the timer of a line, beside it and beside nothing else. */
+	private static BlockPos holder(int line) {
+		return winding(line).getFirst().north();
+	}
+
+	/**
+	 * Each timer drives a line of its own, that ends in a lamp. The beats are counted on the last wire: the game's lamp waits
+	 * 4 ticks before it goes dark, and by then a timer of 4 has lit it again, so it stays lit.
+	 */
+	@GameTest(maxTicks = 500)
+	public void aCrowdOfGatesAndWiresSettles(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		for (int line = 0; line < LINES; line++) {
+			List<BlockPos> path = winding(line);
+			source(helper, holder(line), true);
+			helper.setBlock(path.getFirst().below(), Blocks.STONE);
+			helper.assertTrue(MicroHostSwap.place(helper.getLevel(), helper.absolutePos(path.getFirst()), RedPowerLogic.GATE_BLOCK,
+					GateCore.of(GateKind.TIMER, DOWN, 0)), "the timer was refused");
+			((GateBlockEntity) host(helper, path.getFirst())).settings(new int[] {BEAT});
+			path.subList(1, 1 + WIRES).forEach(pos -> RedPowerGateGameTests.redAlloy(helper, pos));
+			helper.setBlock(path.getLast(), Blocks.REDSTONE_LAMP);
+		}
+		WirelessTestKit.afterTest(helper, () -> {
+			for (int line = 0; line < LINES; line++) {
+				helper.setBlock(winding(line).getFirst(), Blocks.AIR);
+			}
+		});
+		List<List<Integer>> rises = new ArrayList<>();
+		boolean[] wasLit = new boolean[LINES];
+		long[] held = {0};
+		GameTestSequence sequence = helper.startSequence().thenIdle(SETTLE + AVERAGED).thenExecute(() -> {
+			held[0] = server.getAverageTickTimeNanos();
+			for (int line = 0; line < LINES; line++) {
+				strengthIs(helper, winding(line).get(WIRES), 0, 0);
+				rises.add(new ArrayList<>());
+				source(helper, holder(line), false);
+			}
+		});
+		for (int tick = 1; tick <= CROWD_TICKS; tick++) {
+			int now = tick;
+			sequence.thenExecuteAfter(1, () -> {
+				for (int line = 0; line < LINES; line++) {
+					boolean isLit = wireAt(helper, winding(line).get(WIRES)).strength(0, 0) > 0;
+					if (isLit && !wasLit[line]) {
+						rises.get(line).add(now);
+					}
+					wasLit[line] = isLit;
+					helper.assertBlockProperty(winding(line).getLast(), RedstoneLampBlock.LIT, now >= GATE_DELAY);
+				}
+			});
+		}
+		sequence.thenExecute(() -> {
+			long running = server.getAverageTickTimeNanos();
+			List<Integer> expected = IntStream.rangeClosed(1, CROWD_TICKS).filter(tick -> tick % BEAT == GATE_DELAY).boxed().toList();
+			for (int line = 0; line < LINES; line++) {
+				helper.assertValueEqual(rises.get(line), expected, "the ticks at which line " + line + " rose");
+			}
+			helper.assertTrue(running < held[0] * MOST_TIMES_HELD, "a tick takes " + running + " ns, and " + held[0] + " with the timers held");
+		}).thenSucceed();
+	}
+
+	private static final int FLOOR = 24;
+	/** Where the floor stands, far from every structure. */
+	private static final int FAR_FLOOR = 78_000;
+	/** The first lever and the way to the next, on both sides: 4 x 4 of them. */
+	private static final int FIRST_LEVER = 2;
+	private static final int LEVER_STEP = 6;
+
+	/** Each lever hangs under a stone of the floor and lights the wire that lies on it. */
+	@GameTest
+	public void aFloorOfWiresWithSixteenSourcesToggling(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos corner = helper.absolutePos(BlockPos.ZERO).offset(0, 3, FAR_FLOOR);
+		WireCore[][] floor = new WireCore[FLOOR][FLOOR];
+		for (int x = 0; x < FLOOR; x++) {
+			for (int z = 0; z < FLOOR; z++) {
+				floor[x][z] = RedPowerWireKit.onStone(level, corner.offset(x, 0, z), WireKind.RED_ALLOY, RedPowerWireKit.NO_COLOUR);
+			}
+		}
+		List<BlockPos> levers = new ArrayList<>();
+		for (int x = FIRST_LEVER; x < FLOOR; x += LEVER_STEP) {
+			for (int z = FIRST_LEVER; z < FLOOR; z += LEVER_STEP) {
+				levers.add(new BlockPos(x, -2, z));
+				level.setBlockAndUpdate(corner.offset(x, -2, z), Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.CEILING));
+			}
+		}
+		helper.assertValueEqual(levers.size(), 16, "levers");
+		List<BlockPos> lit = new ArrayList<>();
+		for (boolean on : new boolean[] {true, false}) {
+			for (BlockPos lever : levers) {
+				BlockPos at = corner.offset(lever);
+				long floods = SignalEngine.floods();
+				((LeverBlock) Blocks.LEVER).pull(level.getBlockState(at), level, at, null);
+				helper.assertValueEqual(SignalEngine.floods() - floods, 1L, "the networks worked out for one lever");
+				if (on) {
+					lit.add(lever);
+				} else {
+					lit.remove(lever);
+				}
+				for (int x = 0; x < FLOOR; x++) {
+					for (int z = 0; z < FLOOR; z++) {
+						int here = x;
+						int there = z;
+						int expected = lit.stream().mapToInt(source -> FULL - Math.abs(source.getX() - here) - Math.abs(source.getZ() - there)).max().orElse(0);
+						helper.assertValueEqual(floor[x][z].strength(0, 0), expected, "the wire at " + x + ", " + z + " with the levers " + lit);
+					}
+				}
+			}
+		}
+		helper.succeed();
 	}
 }
