@@ -26,6 +26,7 @@ import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DiodeBlock;
 import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.RedstoneWireBlock;
 import net.minecraft.world.level.block.piston.MovingPistonBlock;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.piston.PistonMovingBlockEntity;
@@ -192,16 +193,62 @@ public final class WireWorld implements SignalWorld {
 		return host != null && host.core() instanceof SignalNode node ? node : null;
 	}
 
-	/** Dust gives nothing yet, nor does a block that is itself no source and is powered through. */
+	/**
+	 * Dust gives its level, whichever way it points; any other source of the game is full however weak, a comparator at 1
+	 * too ({@code TileRedwire.java:93}). Only what the wire is joined to counts, but for the block that red alloy lies on.
+	 */
 	@Override
 	public int outside(Cell cell, int place) {
-		int towards = WireMask.towards(place);
-		BlockPos pos = pos(cell.at(towards));
-		if ((offeredByTheGame(pos, towards) & 1 << place) == 0) {
+		Direction towards = Direction.from3DDataValue(WireMask.towards(place));
+		BlockPos pos = pos(cell).relative(towards);
+		BlockState state = blockNow(pos);
+		if (state == null) {
 			return 0;
 		}
+		if (state.is(Blocks.REDSTONE_WIRE)) {
+			return state.getValue(RedstoneWireBlock.POWER);
+		}
+		boolean source;
+		if (place == WireMask.CENTRES + towards.get3DDataValue() && liesOn(cell, towards)) {
+			source = signalFrom(state, pos, towards)
+					// Covers that fill their block still let no signal through.
+					|| !(state.getBlock() instanceof MicroHostBlock) && state.isRedstoneConductor(level, pos) && isPoweredStrongly(pos, towards.getOpposite());
+		} else {
+			source = (offeredByTheGame(pos, towards.get3DDataValue()) & 1 << place) != 0 && signalFrom(state, pos, towards);
+		}
+		return source ? SignalEngine.FULL : 0;
+	}
+
+	private boolean liesOn(Cell cell, Direction face) {
+		return node(cell) instanceof WireCore wire && wire.kind().touchesSupport() && (wire.wires() >> face.get3DDataValue() & 1) != 0;
+	}
+
+	/** Our own wires and arrays give nothing here: the engine reads them as nodes. A plain gate is a source as any other. */
+	private boolean signalFrom(BlockState state, BlockPos pos, Direction towards) {
+		return !(node(cell(pos)) instanceof SignalNode.Wire) && state.getSignal(level, pos, towards) > 0;
+	}
+
+	/**
+	 * Whether something gives strong power to a block, dust and our wires left out, or a wire would hold itself up through
+	 * the block it lies on. The game's own answer counts them ({@code RedPowerLib.java:151-181}).
+	 *
+	 * @param reader the side of the wire that asks, which is not looked at
+	 */
+	private boolean isPoweredStrongly(BlockPos pos, Direction reader) {
+		for (Direction side : Direction.values()) {
+			BlockPos beside = pos.relative(side);
+			BlockState state = side == reader ? null : blockNow(beside);
+			if (state != null && !state.is(Blocks.REDSTONE_WIRE) && !(node(cell(beside)) instanceof SignalNode.Wire)
+					&& state.getDirectSignal(level, beside, side) > 0) {
+				return true;
+			}
+		}
+		return false;
+	}
+
+	boolean isDust(BlockPos pos) {
 		BlockState state = blockNow(pos);
-		return !state.is(Blocks.REDSTONE_WIRE) && state.getSignal(level, pos, Direction.from3DDataValue(towards)) > 0 ? SignalEngine.FULL : 0;
+		return state != null && state.is(Blocks.REDSTONE_WIRE);
 	}
 
 	/** The places, of those that leave a cell in a direction, on which the block of the game that is there joins a wire. */

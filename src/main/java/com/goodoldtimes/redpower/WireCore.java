@@ -50,6 +50,7 @@ public final class WireCore implements HostCore, SignalNode.Wire {
 	private static final int ALL_FACES = 0b111111;
 	private static final float HARDNESS = 0.1F;
 	private static final int REDSTONE_SIGNAL = 15;
+	private static final int DUST_MAX = 15;
 	private static final Box JACKET_BOX = new Box(0.25F, 0.25F, 0.25F, 0.75F, 0.75F, 0.75F);
 	private static final Micro.Shape JACKET_SHAPE = new Micro.Shape(Micro.Family.COVER, 1);
 	/** One network, of every place. The engine only reads it. */
@@ -484,10 +485,16 @@ public final class WireCore implements HostCore, SignalNode.Wire {
 
 	// ---- the signal, as the game sees it ----
 
-	/** Full to every side on which a place is offered, joined or not: a lamp is never joined. */
+	/**
+	 * Full to every side on which a place is offered, joined or not: a lamp is never joined. Dust gets nothing of a wire
+	 * at {@link #DUST_MAX} or less, which dust alone may be feeding ({@code TileRedwire.java:37}).
+	 */
 	@Override
 	public int weakPower(Direction side, int edge) {
-		return isLit() && WireMask.weakTo(kind, faces, offered(edge), side.get3DDataValue()) ? REDSTONE_SIGNAL : 0;
+		if (!isLit() || !WireMask.weakTo(kind, faces, offered(edge), side.get3DDataValue())) {
+			return 0;
+		}
+		return strength(0, 0) > DUST_MAX || !WireWorld.of(host.getLevel()).isDust(host.getBlockPos().relative(side)) ? REDSTONE_SIGNAL : 0;
 	}
 
 	@Override
