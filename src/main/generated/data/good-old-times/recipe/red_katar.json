@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "good-old-times:red_matter_shears",
+    "good-old-times:red_matter_axe",
+    "good-old-times:red_matter_sword",
+    "good-old-times:red_matter_hoe",
+    "good-old-times:red_matter",
+    "good-old-times:red_matter",
+    "good-old-times:red_matter",
+    "good-old-times:red_matter",
+    "good-old-times:red_matter"
+  ],
+  "result": {
+    "id": "good-old-times:red_katar"
+  }
+}

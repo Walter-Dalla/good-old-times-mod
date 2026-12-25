@@ -1714,5 +1714,21 @@
 	"block.good-old-times.antimatter_relay_mk3": "Relé MK3",
 	"container.good-old-times.antimatter_relay": "Relé",
 	"block.good-old-times.interdiction_torch": "Tocha de Interdição",
-	"block.good-old-times.interdiction_wall_torch": "Tocha de Interdição"
+	"block.good-old-times.interdiction_wall_torch": "Tocha de Interdição",
+	"item.good-old-times.dark_matter_pickaxe": "Picareta de Matéria Escura",
+	"item.good-old-times.dark_matter_axe": "Machado de Matéria Escura",
+	"item.good-old-times.dark_matter_shovel": "Pá de Matéria Escura",
+	"item.good-old-times.dark_matter_hoe": "Enxada de Matéria Escura",
+	"item.good-old-times.dark_matter_sword": "Espada de Matéria Escura",
+	"item.good-old-times.dark_matter_shears": "Tesoura de Matéria Escura",
+	"item.good-old-times.dark_matter_hammer": "Martelo de Matéria Escura",
+	"item.good-old-times.red_matter_pickaxe": "Picareta de Matéria Vermelha",
+	"item.good-old-times.red_matter_axe": "Machado de Matéria Vermelha",
+	"item.good-old-times.red_matter_shovel": "Pá de Matéria Vermelha",
+	"item.good-old-times.red_matter_hoe": "Enxada de Matéria Vermelha",
+	"item.good-old-times.red_matter_sword": "Espada de Matéria Vermelha",
+	"item.good-old-times.red_matter_shears": "Tesoura de Matéria Vermelha",
+	"item.good-old-times.red_matter_hammer": "Martelo de Matéria Vermelha",
+	"item.good-old-times.red_katar": "Katar Vermelho",
+	"item.good-old-times.red_morning_star": "Estrela da Manhã Vermelha"
 }

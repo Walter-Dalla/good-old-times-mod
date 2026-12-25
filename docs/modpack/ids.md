@@ -1778,6 +1778,22 @@ Tipo de entidade: `good-old-times:nova_primed` (as duas novas acesas; chaves sal
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:dark_matter_pickaxe` | item | `ee2` | ee2-finish |
+| `good-old-times:dark_matter_axe` | item | `ee2` | ee2-finish |
+| `good-old-times:dark_matter_shovel` | item | `ee2` | ee2-finish |
+| `good-old-times:dark_matter_hoe` | item | `ee2` | ee2-finish |
+| `good-old-times:dark_matter_sword` | item | `ee2` | ee2-finish |
+| `good-old-times:dark_matter_shears` | item | `ee2` | ee2-finish |
+| `good-old-times:dark_matter_hammer` | item | `ee2` | ee2-finish |
+| `good-old-times:red_matter_pickaxe` | item | `ee2` | ee2-finish |
+| `good-old-times:red_matter_axe` | item | `ee2` | ee2-finish |
+| `good-old-times:red_matter_shovel` | item | `ee2` | ee2-finish |
+| `good-old-times:red_matter_hoe` | item | `ee2` | ee2-finish |
+| `good-old-times:red_matter_sword` | item | `ee2` | ee2-finish |
+| `good-old-times:red_matter_shears` | item | `ee2` | ee2-finish |
+| `good-old-times:red_matter_hammer` | item | `ee2` | ee2-finish |
+| `good-old-times:red_katar` | item | `ee2` | ee2-finish |
+| `good-old-times:red_morning_star` | item | `ee2` | ee2-finish |
 
 ### Equivalent Exchange 2: armaduras
 

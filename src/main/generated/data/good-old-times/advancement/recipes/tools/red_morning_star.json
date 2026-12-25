@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_red_matter_hammer": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:red_matter_hammer"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "good-old-times:red_morning_star"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_red_matter_hammer"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "good-old-times:red_morning_star"
+    ]
+  }
+}

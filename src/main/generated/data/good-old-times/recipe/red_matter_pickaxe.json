@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "D": "good-old-times:dark_matter",
+    "M": "good-old-times:red_matter",
+    "T": "good-old-times:dark_matter_pickaxe"
+  },
+  "pattern": [
+    "MMM",
+    " T ",
+    " D "
+  ],
+  "result": {
+    "id": "good-old-times:red_matter_pickaxe"
+  }
+}

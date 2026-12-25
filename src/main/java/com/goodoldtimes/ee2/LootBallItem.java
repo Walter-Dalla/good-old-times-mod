@@ -53,19 +53,25 @@ public class LootBallItem extends Item {
 	}
 
 	/**
-	 * The game has no event for an item picked up, so the ball unpacks in its first tick in an inventory. The backpacks
-	 * are offered each stack first, as they are offered every item picked up.
+	 * Opens the ball for {@code player} and uses it up. The backpacks are offered each stack first, as they are offered
+	 * every item picked up; what fits nowhere falls beside the player.
 	 */
-	@Override
-	public void inventoryTick(ItemStack stack, ServerLevel level, Entity owner, @Nullable EquipmentSlot slot) {
-		if (!(owner instanceof ServerPlayer player)) {
-			return;
-		}
-		List<ItemStack> contents = contents(stack);
-		stack.shrink(1); // first, so that its slot is free
+	public static void open(ItemStack ball, ServerPlayer player) {
+		List<ItemStack> contents = contents(ball);
+		// First, so that its slot is free. Emptied too: after a pickup the game puts the count back on the stack.
+		ball.remove(Ee2Bag.LOOT);
+		ball.shrink(1);
 		for (ItemStack loot : contents) {
 			loot.setCount(ForestryBackpacks.onPickup(player, loot));
 			player.getInventory().placeItemBackInInventory(loot, Prediction.SERVER_ONLY);
+		}
+	}
+
+	/** A ball that a player touches never gets here; one that comes into an inventory in another way opens in its first tick there. */
+	@Override
+	public void inventoryTick(ItemStack stack, ServerLevel level, Entity owner, @Nullable EquipmentSlot slot) {
+		if (owner instanceof ServerPlayer player) {
+			open(stack, player);
 		}
 	}
 }

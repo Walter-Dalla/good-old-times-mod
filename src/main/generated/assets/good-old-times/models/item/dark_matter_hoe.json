@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "good-old-times:item/dark_matter_hoe"
+  }
+}
