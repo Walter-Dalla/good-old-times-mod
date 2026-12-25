@@ -1,0 +1,21 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/RedPower logic parts models
+17075958b654453d69786ccc2d8a91eb01473c3f assets/good-old-times/items/plate_assembly.json
+717dd2c4a1354fd817e529abeef3c1eb6b207934 assets/good-old-times/items/silicon_chip.json
+8e57147d94af6f45f5bdbb2057fce76c1e78b8df assets/good-old-times/items/stone_anode.json
+2a060f35e083f87bb9615eee7eda1020f1e61767 assets/good-old-times/items/stone_bundle.json
+d99c08fbd4d14bb824e23d849164422bfbb05dda assets/good-old-times/items/stone_cathode.json
+734f1a7de8efacafc74c95bc5b6d72b56ad5cdca assets/good-old-times/items/stone_pointer.json
+52f820ba084b02f9f4305a65b15074088538309d assets/good-old-times/items/stone_redwire.json
+efca251626b9dedb5bdac25e1bbadf3da6d779b5 assets/good-old-times/items/stone_wafer.json
+8bcd74870caa0be15d0804911275b591105f40e4 assets/good-old-times/items/stone_wire.json
+09dd430c128d7ea33da7963c1b8e7926b47099a5 assets/good-old-times/items/tainted_silicon_chip.json
+1f78e300e742d8ff89f299da7d3cf69fa418cc9e assets/good-old-times/models/item/plate_assembly.json
+761d4fd52a7e093743aeb4b1fb3d97c1dfacb73a assets/good-old-times/models/item/silicon_chip.json
+9a717678ff2ad96881312bc6ba0a80a4dbbf6df6 assets/good-old-times/models/item/stone_anode.json
+b8833f375c45472249a1b3f07a52065bcdcfdb9b assets/good-old-times/models/item/stone_bundle.json
+3ddc94a57b19a989aad2bad1a0b3db272a3e30be assets/good-old-times/models/item/stone_cathode.json
+32da8bcf3d3445e435252533211fec38926caac6 assets/good-old-times/models/item/stone_pointer.json
+111b986c289b6c05cc28f25c3ae2bffc1e16acbd assets/good-old-times/models/item/stone_redwire.json
+d0db798bd93d9b7c448686de610a6fc292126754 assets/good-old-times/models/item/stone_wafer.json
+ad90309aae9b10086e11fcf5aac756f6b38f095f assets/good-old-times/models/item/stone_wire.json
+65f7616314a94a1d928c7d9a36b1a7f742c36ed2 assets/good-old-times/models/item/tainted_silicon_chip.json
