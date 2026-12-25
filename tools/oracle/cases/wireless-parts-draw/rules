@@ -1,0 +1,7 @@
+src/client/java/com/goodoldtimes/client/wirelessredstone/WirelessPartGeometry.java
+src/client/java/com/goodoldtimes/client/wirelessredstone/TrackerGeometry.java
+src/main/java/com/goodoldtimes/wirelessredstone/ether/PartRule.java
+src/main/java/com/goodoldtimes/wirelessredstone/ether/Ether.java
+src/main/java/com/goodoldtimes/redpower/logic/FaceFrame.java
+src/main/java/com/goodoldtimes/redpower/wiring/WireMask.java
+src/main/java/com/goodoldtimes/redpower/wiring/WireKind.java
