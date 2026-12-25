@@ -34,6 +34,8 @@ class SignalEngineTest {
 		final Map<Cell, Integer> levels = new HashMap<>();
 		final List<Dust> dust = new ArrayList<>();
 		final Set<Cell> solid = new HashSet<>();
+		/** Corner cells closed only to a wire lying on this face. */
+		final Map<Cell, Integer> closedFrom = new HashMap<>();
 		final List<Cell> changed = new ArrayList<>();
 		final List<Integer> seen = new ArrayList<>();
 		boolean sendsBack;
@@ -57,7 +59,8 @@ class SignalEngineTest {
 
 		@Override
 		public boolean cornerOpen(Cell cell, int face, int towards) {
-			return !nodes.containsKey(cell) && !levels.containsKey(cell) && !solid.contains(cell);
+			return !nodes.containsKey(cell) && !levels.containsKey(cell) && !solid.contains(cell)
+					&& closedFrom.getOrDefault(cell, -1) != face;
 		}
 
 		@Override
@@ -512,6 +515,28 @@ class SignalEngineTest {
 		world.solid.add(new Cell(1, 1, 0));
 		SignalEngine.changed(world, new Cell(0, 1, 0));
 		assertEquals(0, world.strength(below, 0), "a block on the corner closes it");
+	}
+
+	@Test
+	void aWireThatReadsACableFromOneEndOnlyHearsAtTheNextNotice() {
+		World world = new World();
+		world.wire(new Cell(-6, 1, 0), WireKind.INSULATED, 3);
+		for (int x = -5; x <= 0; x++) {
+			world.wire(new Cell(x, 1, 0), WireKind.CABLE, -1);
+		}
+		Cell below = new Cell(1, 0, 0);
+		world.nodes.put(below, new Line(WireKind.CABLE, -1, 1 << WEST));
+		world.closedFrom.put(new Cell(1, 1, 0), DOWN);
+		world.level(new Cell(-7, 1, 0), LEVER);
+		assertEquals(249, world.strength(new Cell(0, 1, 0), 4));
+		assertEquals(0, world.strength(below, 4));
+		SignalEngine.changed(world, below);
+		assertEquals(248, world.strength(below, 4));
+		world.level(new Cell(-7, 1, 0), 0);
+		assertEquals(0, world.strength(new Cell(0, 1, 0), 4));
+		assertEquals(248, world.strength(below, 4));
+		SignalEngine.changed(world, below);
+		assertEquals(0, world.strength(below, 4));
 	}
 
 	@Test

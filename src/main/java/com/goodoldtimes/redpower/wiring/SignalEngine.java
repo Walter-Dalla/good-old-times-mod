@@ -20,6 +20,10 @@ import java.util.Set;
  * channel 0 and for the places no node of ours joins: an edge only when there is no node at all in that direction, a
  * centre also when there is one, because red alloy reads the block it lies on without being joined to it.
  *
+ * <p>Pieces may close a corner from one end only; then one wire reads the other and is not read by it. A cable tells
+ * nobody but the wires it reads, so a wire that reads a cable that way keeps its old strength until something else tells
+ * it. The original does the same.
+ *
  * <p>Two calls of one level should bring equal {@link SignalWorld}s: that is how a cell already waiting is known.
  */
 public final class SignalEngine {
@@ -27,6 +31,9 @@ public final class SignalEngine {
 	public static final int FULL = 255;
 	/** The strongest dust; anything above it that comes from the game is a source. */
 	private static final int DUST = 15;
+
+	/** Channel 0 as a mask. */
+	private static final int REDSTONE = 1;
 
 	private record Call(SignalWorld world, Cell cell) {
 	}
@@ -96,6 +103,30 @@ public final class SignalEngine {
 		return strongest;
 	}
 
+	/** The places on which the node of a cell is joined to the node beside it, of the same face or centre. */
+	public static int joined(SignalWorld world, Cell cell) {
+		return joined(world, cell, false);
+	}
+
+	/** The edges on which the node of a cell is joined, around an outer corner, to a wire on another side of a block. */
+	public static int joinedAround(SignalWorld world, Cell cell) {
+		return joined(world, cell, true);
+	}
+
+	private static int joined(SignalWorld world, Cell cell, boolean around) {
+		Flood flood = new Flood(world, RUN.get());
+		Spot here = flood.spot(cell);
+		int joined = 0;
+		for (int places = here.offered; places != 0; places &= places - 1) {
+			int place = Integer.numberOfTrailingZeros(places);
+			Meeting meeting = flood.meet(here, place);
+			if (meeting.reads && meeting.around() == around) {
+				joined |= 1 << place;
+			}
+		}
+		return joined;
+	}
+
 	/** Whether a flood is reading the world: until it ends every wire and array answers "no signal" to the game. */
 	public static boolean searching() {
 		return RUN.get().searching;
@@ -114,6 +145,11 @@ public final class SignalEngine {
 	private record Meeting(Spot spot, int place, boolean reads, boolean feeds, boolean outside) {
 		static final Meeting GAME = new Meeting(null, 0, false, false, true);
 		static final Meeting NOTHING = new Meeting(null, 0, false, false, false);
+
+		/** The cell between the two is empty, so the game is asked there too. */
+		boolean around() {
+			return spot != null && outside;
+		}
 	}
 
 	/** A cell as one engine call sees it. */
@@ -271,18 +307,28 @@ public final class SignalEngine {
 
 		/** The strands of a cell and those beside it that are, or could have been, joined to it. */
 		private List<Strand> near(Cell cell) {
-			List<Strand> near = spot(cell).strands();
+			Spot here = spot(cell);
+			List<Strand> near = here.strands();
 			for (int side = 0; side < 6; side++) {
 				Spot beside = spot(cell.at(side));
 				near.addAll(beside.strands(WireMask.toward(side ^ 1), -1));
 				if (beside.node == null) {
 					for (int face : WireMask.TOWARDS[side]) {
-						int met = WireMask.around(WireMask.edge(face, side));
+						int edge = WireMask.edge(face, side);
+						if (here.wire != null && (here.offered & 1 << edge) != 0 && unheard(here, meet(here, edge))) {
+							continue;
+						}
+						int met = WireMask.around(edge);
 						near.addAll(spot(beside.cell.at(face)).strands(1 << met, -1));
 					}
 				}
 			}
 			return near;
+		}
+
+		/** Whether the node a place meets reads this wire without being told of its changes. */
+		private static boolean unheard(Spot spot, Meeting meeting) {
+			return meeting.feeds && !meeting.reads && !spot.wire.kind().tellsAround();
 		}
 
 		private boolean agrees(Strand strand) {
@@ -359,9 +405,14 @@ public final class SignalEngine {
 						strand.own = Math.max(strand.own, level - 1);
 					}
 				}
-				if (meeting.reads && meeting.spot.wire == null && powers(meeting.spot.node, 1 << meeting.place, strand.channels)) {
-					// A cable reads no source: to it a machine is one more step of cable.
-					source(strand, readsSources ? FULL : FULL - 1);
+				if (meeting.reads && meeting.spot.wire == null) {
+					int there = 1 << meeting.place;
+					if (readsSources && powers(meeting.spot.node, there, strand.channels & REDSTONE)) {
+						source(strand, FULL);
+					} else if (powers(meeting.spot.node, there, strand.channels)) {
+						// A colour is no source of redstone: to the wire the machine is one more step of cable.
+						source(strand, FULL - 1);
+					}
 				}
 			}
 		}
@@ -380,7 +431,7 @@ public final class SignalEngine {
 			return false;
 		}
 
-		/** Every strand joined to this one, however far; each knows from then on who reads it. */
+		/** Every strand that hears of this one, and those they read, however far; each knows from then on who reads it. */
 		private List<Strand> collect(Strand start) {
 			List<Strand> network = new ArrayList<>();
 			Deque<Strand> next = new ArrayDeque<>();
@@ -392,7 +443,7 @@ public final class SignalEngine {
 				feed(strand);
 				for (int places = strand.places; places != 0; places &= places - 1) {
 					Meeting meeting = meet(strand.spot, Integer.numberOfTrailingZeros(places));
-					if (meeting.spot == null || meeting.spot.wire == null) {
+					if (meeting.spot == null || meeting.spot.wire == null || unheard(strand.spot, meeting)) {
 						continue;
 					}
 					for (Strand other : meeting.spot.strands(1 << meeting.place, strand.channels)) {
@@ -422,7 +473,7 @@ public final class SignalEngine {
 					told.add(strand.spot.cell);
 					for (int places = strand.places; places != 0; places &= places - 1) {
 						Meeting meeting = meet(strand.spot, Integer.numberOfTrailingZeros(places));
-						if (meeting.feeds) {
+						if (meeting.feeds && !unheard(strand.spot, meeting)) {
 							told.add(meeting.spot.cell);
 						}
 					}
