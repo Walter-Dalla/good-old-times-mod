@@ -5,6 +5,7 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.ee2.area.AreaBinding;
 import com.goodoldtimes.ee2.charge.ChargeRule;
 import com.goodoldtimes.ee2.stone.StoneAreaRule;
 import com.goodoldtimes.ee2.stone.StoneAreaRule.Face;
@@ -143,7 +144,7 @@ public class PhilosophersStoneItem extends Item implements Ee2KeyItem {
 		for (int[] offset : offsets) {
 			BlockPos pos = origin.offset(offset[0], offset[1], offset[2]);
 			BlockState state = level.getBlockState(pos);
-			if (StoneExchangeRule.sameOrigin(clicked, id(state)) && mayChange(level, player, pos, side, stack)) {
+			if (StoneExchangeRule.sameOrigin(clicked, id(state)) && AreaBinding.mayChange(level, player, pos, side, stack)) {
 				exchange(level, player, pos, state, side, stack);
 			}
 		}
@@ -163,7 +164,7 @@ public class PhilosophersStoneItem extends Item implements Ee2KeyItem {
 				level.setBlockAndUpdate(pos, changed);
 			} else {
 				BlockPos other = pos.above(beside.y());
-				if (!mayChange(level, player, other, side, stack)) {
+				if (!AreaBinding.mayChange(level, player, other, side, stack)) {
 					return;
 				}
 				BlockState otherChanged = block(beside.block()).defaultBlockState();
@@ -223,7 +224,7 @@ public class PhilosophersStoneItem extends Item implements Ee2KeyItem {
 					BlockPos pos = centre.offset(x, y, z);
 					BlockState state = level.getBlockState(pos);
 					if (state.is(liquid) && (liquid == Blocks.WATER || state.getFluidState().isSource())
-							&& level.getBlockState(pos.above()).isAir() && mayChange(level, player, pos, Direction.UP, stack)) {
+							&& level.getBlockState(pos.above()).isAir() && AreaBinding.mayChange(level, player, pos, Direction.UP, stack)) {
 						level.setBlockAndUpdate(pos, hard);
 						smoke(level, pos);
 					}
@@ -259,11 +260,6 @@ public class PhilosophersStoneItem extends Item implements Ee2KeyItem {
 		if (owner instanceof ServerPlayer player) {
 			Ee2Power.play(level, player, ChargeRule.tickStack(stack, maxCharge()));
 		}
-	}
-
-	/** Spawn protection, the world border and adventure mode. */
-	private static boolean mayChange(ServerLevel level, ServerPlayer player, BlockPos pos, Direction side, ItemStack stack) {
-		return level.mayInteract(player, pos) && player.mayUseItemAt(pos, side, stack);
 	}
 
 	private static void playTransmute(ServerLevel level, ServerPlayer player) {

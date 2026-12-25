@@ -126,9 +126,14 @@ public final class AreaBinding {
 		}
 	}
 
-	/** Whether the player may change {@code pos}: a loaded chunk, spawn protection, the world border and adventure mode. */
+	/** Whether the use may change {@code pos}: its chunk is loaded, and the player may. */
 	public static boolean mayChange(Use use, BlockPos pos) {
-		return use.level.hasChunkAt(pos) && use.level.mayInteract(use.player, pos) && use.player.mayUseItemAt(pos, Direction.UP, use.stack);
+		return use.level.hasChunkAt(pos) && mayChange(use.level, use.player, pos, Direction.UP, use.stack);
+	}
+
+	/** Whether the player may change {@code pos}, from {@code side}: spawn protection, the world border and adventure mode. */
+	public static boolean mayChange(ServerLevel level, ServerPlayer player, BlockPos pos, Direction side, ItemStack stack) {
+		return level.mayInteract(player, pos) && player.mayUseItemAt(pos, side, stack);
 	}
 
 	public static BlockPos pos(Cell cell) {

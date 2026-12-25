@@ -141,7 +141,7 @@ Os membros são os da 26.4 com o Fabric; outro mod pode acrescentar os seus.
 
 ### Regras
 
-- **Permissão.** Uma célula é recusada fora da borda do mundo, na proteção do ponto de partida e no modo aventura, como na pedra filosofal (`PhilosophersStoneItem.mayChange`). A recusa não compra nem gasta; o catalisador, que compra antes de olhar, pode ter comprado. Um chunk que não está carregado não é carregado para isso.
+- **Permissão.** Uma célula é recusada fora da borda do mundo, na proteção do ponto de partida e no modo aventura, pela mesma regra da pedra filosofal (`AreaBinding.mayChange`). A recusa não compra nem gasta; o catalisador, que compra antes de olhar, pode ter comprado. Um chunk que não está carregado não é carregado para isso.
 - **Queda.** O que o bloco dá vai para o destino do item, como a lista de quedas do original. A tesoura escura dá o próprio bloco: o item passa a mudança dele.
 - **Recipiente.** Só os catalisadores os quebram. O recipiente vai para o destino do item, e o que ele guardava cai no chão onde ele estava (`ItemCatalystStone.java:162-168`).
 - **Lava.** O catalisador tira a lava que corre, por 1 unidade e sem queda, e deixa a fonte e toda a água. Na 1.2.5 a lava que corre tinha dureza 0, e a fonte e a água 100 (`Block.java:70-88`). Hoje toda lava tem 100, então o filtro a nomeia.
