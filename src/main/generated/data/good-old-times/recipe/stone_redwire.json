@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "good-old-times:stone_wafer",
+    "W": "good-old-times:red_alloy_wire"
+  },
+  "pattern": [
+    "W",
+    "B"
+  ],
+  "result": {
+    "id": "good-old-times:stone_redwire"
+  }
+}

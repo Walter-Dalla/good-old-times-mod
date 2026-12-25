@@ -85,6 +85,11 @@ final class RedPowerLogicPartsData {
 							.define('T', Items.REDSTONE_TORCH)
 							.unlockedBy("has_stone_wafer", has(RedPowerLogicParts.STONE_WAFER))
 							.save(output, key("stone_pointer"));
+					shaped(RecipeCategory.MISC, RedPowerLogicParts.STONE_REDWIRE, 1).pattern("W").pattern("B")
+							.define('B', RedPowerLogicParts.STONE_WAFER)
+							.define('W', modItem("red_alloy_wire"))
+							.unlockedBy("has_stone_wafer", has(RedPowerLogicParts.STONE_WAFER))
+							.save(output, key("stone_redwire"));
 					shaped(RecipeCategory.MISC, RedPowerLogicParts.PLATE_ASSEMBLY, 1).pattern(" B ").pattern("SRS").pattern("BCB")
 							.define('B', RedPowerLogicParts.STONE_WAFER)
 							.define('C', RedPowerLogicParts.STONE_CATHODE)
@@ -102,6 +107,11 @@ final class RedPowerLogicPartsData {
 							.requires(Items.GLOWSTONE_DUST)
 							.unlockedBy("has_silicon_chip", has(RedPowerLogicParts.SILICON_CHIP))
 							.save(output, key("tainted_silicon_chip"));
+					shaped(RecipeCategory.MISC, RedPowerLogicParts.STONE_BUNDLE, 1).pattern("W").pattern("B")
+							.define('B', RedPowerLogicParts.STONE_WAFER)
+							.define('W', modItem("bundled_cable"))
+							.unlockedBy("has_stone_wafer", has(RedPowerLogicParts.STONE_WAFER))
+							.save(output, key("stone_bundle"));
 				}
 			};
 		}
