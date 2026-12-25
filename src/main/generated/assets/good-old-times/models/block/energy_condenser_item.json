@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable_with_bottom",
+  "textures": {
+    "bottom": "good-old-times:block/energy_condenser_top",
+    "front": "good-old-times:block/energy_condenser_front",
+    "side": "good-old-times:block/energy_condenser_side",
+    "top": "good-old-times:block/energy_condenser_top"
+  }
+}

@@ -109,11 +109,10 @@ public final class FurnaceRule<S> {
 		return burnTime > 0;
 	}
 
-	/** One tick; {@code timeFactor} is below 1 while something hurries the time. */
-	public Tick tick(float timeFactor) {
+	/** One tick; {@code pace} is how many times faster than normal the time runs, as TimeFactor.of gives it; below 1 it counts as 1. */
+	public Tick tick(float pace) {
 		boolean changed = false;
 		boolean updated = false;
-		float pace = 1.0F / timeFactor;
 		float step = pace >= 1.0F ? pace : 1.0F;
 		if (burnTime > 0) {
 			burnTime = (int) (burnTime - step);

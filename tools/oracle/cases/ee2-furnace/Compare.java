@@ -122,7 +122,7 @@ public class Compare {
 			tile.dirty = false;
 			tile.world.updates = 0;
 			tile.tick();
-			FurnaceRule.Tick step = ours.rule.tick(EEBase.factor);
+			FurnaceRule.Tick step = ours.rule.tick(1.0F / EEBase.factor);
 			changes += tile.dirty ? 1 : 0;
 			String expected = tile.dirty + " " + (tile.world.updates > 0) + " " + state(tile) + " " + tile.getCookProgressScaled(24) + " "
 					+ tile.getBurnTimeRemainingScaled(12);

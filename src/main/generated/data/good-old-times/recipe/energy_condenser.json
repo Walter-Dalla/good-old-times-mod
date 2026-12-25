@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "A": "good-old-times:alchemical_chest",
+    "D": "minecraft:diamond",
+    "O": "minecraft:obsidian"
+  },
+  "pattern": [
+    "ODO",
+    "DAD",
+    "ODO"
+  ],
+  "result": {
+    "id": "good-old-times:energy_condenser"
+  }
+}

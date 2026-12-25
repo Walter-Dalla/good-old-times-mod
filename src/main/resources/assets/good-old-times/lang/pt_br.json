@@ -1700,5 +1700,10 @@
 	"death.attack.combustion.player": "%1$s foi pego por uma combustão enquanto lutava contra %2$s",
 	"block.good-old-times.nova_catalyst": "Catalisador Nova",
 	"block.good-old-times.nova_cataclysm": "Cataclismo Nova",
-	"entity.good-old-times.nova_primed": "Nova"
+	"entity.good-old-times.nova_primed": "Nova",
+	"block.good-old-times.energy_condenser": "Condensador de Energia",
+	"container.good-old-times.dark_matter_furnace": "Fornalha ME",
+	"container.good-old-times.red_matter_furnace": "Fornalha MV",
+	"block.good-old-times.dark_matter_furnace": "Fornalha de Matéria Escura",
+	"block.good-old-times.red_matter_furnace": "Fornalha de Matéria Vermelha"
 }

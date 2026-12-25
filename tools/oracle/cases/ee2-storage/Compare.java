@@ -16,6 +16,7 @@ import ee.ItemKleinStar;
 import ee.ModLoader;
 import ee.Storage;
 import ee.TileAlchChest;
+import ee.TileCondenser;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashMap;
@@ -34,7 +35,7 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.util.math.Box;
 
 /**
- * Runs the rules of com.goodoldtimes.ee2.storage beside the original's chest and bag on random storages and counts the
+ * Runs the rules of com.goodoldtimes.ee2.storage beside the original's chest, bag and energy condenser on random storages and counts the
  * differences. {@code --fault <n>} plants one wrong rule; {@code --faults} plants each, and exits 0 only when all are caught.
  *
  * <p>The original's array has only the visible slots here, so the slots it hid, a named fix of ours, are out of the
@@ -97,7 +98,7 @@ public class Compare {
 		for (int n = 0; n < CASES; n++) {
 			effects(owner());
 			repair(owner());
-			made += condense(owner());
+			made += condense(random.nextInt(3) == 0 ? new TileCondenser() : owner());
 			grabbed += attract(n % 2 == 0);
 			taken += push(owner()) ? 1 : 0;
 		}
@@ -150,6 +151,7 @@ public class Compare {
 	/** Fifteen steps of one storage; how many products they make. */
 	private static int condense(Storage owner) {
 		owner.items = fill(1 + random.nextInt(12), Arrays.copyOf(ITEMS, 1 + random.nextInt(ITEMS.length)));
+		int first = owner instanceof TileCondenser ? 1 : 0;
 		int working = random.nextInt(owner.items.length);
 		ItemStack gem = new ItemStack(random.nextBoolean() ? EEItem.eternalDensity : EEItem.voidRing, 1);
 		gem.emc = random.nextInt(random.nextInt(3) == 0 ? 600_000 : 3000);
@@ -159,7 +161,7 @@ public class Compare {
 		int made = 0;
 		for (int step = 1; step <= 15; step++) {
 			owner.doCondense(owner.items[working]);
-			Step change = rules.step(slots(ours, s -> s.item == STAR || s.item == EEItem.redMatter || s.item == CHEST_BLOCK), working,
+			Step change = rules.step(slots(ours, s -> s.item == STAR || s.item == EEItem.redMatter || s.item == CHEST_BLOCK), first, working,
 					ours[working].emc, CHAIN);
 			ours[working].emc = Math.toIntExact(change.stored());
 			for (Eaten eaten : change.eaten()) {

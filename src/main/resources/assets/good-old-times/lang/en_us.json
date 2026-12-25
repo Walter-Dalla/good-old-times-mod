@@ -1700,5 +1700,10 @@
 	"death.attack.combustion.player": "%1$s was caught in a combustion while fighting %2$s",
 	"block.good-old-times.nova_catalyst": "Nova Catalyst",
 	"block.good-old-times.nova_cataclysm": "Nova Cataclysm",
-	"entity.good-old-times.nova_primed": "Nova"
+	"entity.good-old-times.nova_primed": "Nova",
+	"block.good-old-times.energy_condenser": "Energy Condenser",
+	"container.good-old-times.dark_matter_furnace": "DM Furnace",
+	"container.good-old-times.red_matter_furnace": "RM Furnace",
+	"block.good-old-times.dark_matter_furnace": "DM Furnace",
+	"block.good-old-times.red_matter_furnace": "RM Furnace"
 }
