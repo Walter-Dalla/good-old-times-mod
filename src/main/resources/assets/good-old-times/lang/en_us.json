@@ -1697,5 +1697,21 @@
 	"block.good-old-times.dark_matter_pedestal": "DM Pedestal",
 	"container.good-old-times.dark_matter_pedestal": "Pedestal",
 	"death.attack.combustion": "%1$s was caught in a combustion",
-	"death.attack.combustion.player": "%1$s was caught in a combustion while fighting %2$s"
+	"death.attack.combustion.player": "%1$s was caught in a combustion while fighting %2$s",
+	"item.good-old-times.dark_matter_pickaxe": "Dark Matter Pickaxe",
+	"item.good-old-times.dark_matter_axe": "Dark Matter Axe",
+	"item.good-old-times.dark_matter_shovel": "Dark Matter Shovel",
+	"item.good-old-times.dark_matter_hoe": "Dark Matter Hoe",
+	"item.good-old-times.dark_matter_sword": "Dark Matter Sword",
+	"item.good-old-times.dark_matter_shears": "Dark Matter Shears",
+	"item.good-old-times.dark_matter_hammer": "Dark Matter Hammer",
+	"item.good-old-times.red_matter_pickaxe": "Red Matter Pickaxe",
+	"item.good-old-times.red_matter_axe": "Red Matter Axe",
+	"item.good-old-times.red_matter_shovel": "Red Matter Shovel",
+	"item.good-old-times.red_matter_hoe": "Red Matter Hoe",
+	"item.good-old-times.red_matter_sword": "Red Matter Sword",
+	"item.good-old-times.red_matter_shears": "Red Matter Shears",
+	"item.good-old-times.red_matter_hammer": "Red Matter Hammer",
+	"item.good-old-times.red_katar": "Red Katar",
+	"item.good-old-times.red_morning_star": "Red Morning Star"
 }

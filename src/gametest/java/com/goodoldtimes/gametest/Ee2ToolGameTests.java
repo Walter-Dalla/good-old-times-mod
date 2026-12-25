@@ -1,5 +1,358 @@
 package com.goodoldtimes.gametest;
 
+import java.util.List;
+
+import com.goodoldtimes.ee2.Ee2Components;
+import com.goodoldtimes.ee2.Ee2Materials;
+import com.goodoldtimes.ee2.Ee2Tools;
+import com.goodoldtimes.ee2.LootBallItem;
+import com.goodoldtimes.ee2.power.PowerPayer;
+import com.goodoldtimes.ee2.power.PowerState;
+import com.goodoldtimes.ee2.power.PowerState.Mode;
+import com.goodoldtimes.ee2.tool.MatterToolItem;
+
+import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.item.v1.EnchantingContext;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+
 /** In-world checks of the tools of Equivalent Exchange 2. */
 public class Ee2ToolGameTests {
+	private static final BlockPos MIDDLE = new BlockPos(3, 3, 3);
+
+	/** A player of the test with a charged and fuelled tool in the hand; leaves the server when closed. */
+	private static final class Wielder implements AutoCloseable {
+		private final GameTestHelper helper;
+		private final ServerPlayer player;
+		private final ItemStack tool;
+
+		Wielder(GameTestHelper helper, Item tool, int charge, int fuel) {
+			this.helper = helper;
+			this.tool = new ItemStack(tool);
+			this.tool.set(Ee2Components.CHARGE, charge);
+			PowerPayer.setFuel(this.tool, fuel);
+			player = helper.makeMockServerPlayerInLevel();
+			player.setGameMode(GameType.SURVIVAL);
+			at(3.5, 5.0, 3.5);
+			player.setItemInHand(InteractionHand.MAIN_HAND, this.tool);
+		}
+
+		/** Stands the player there, looking south. */
+		Wielder at(double x, double y, double z) {
+			player.snapTo(helper.absoluteVec(new Vec3(x, y, z)), 0.0F, 0.0F);
+			return this;
+		}
+
+		InteractionResult click(BlockPos pos, Direction face) {
+			BlockPos absolute = helper.absolutePos(pos);
+			return player.gameMode.useItemOn(player, helper.getLevel(), tool, InteractionHand.MAIN_HAND,
+					new BlockHitResult(Vec3.atCenterOf(absolute), face, absolute, false));
+		}
+
+		InteractionResult air() {
+			return player.gameMode.useItem(player, helper.getLevel(), tool, InteractionHand.MAIN_HAND);
+		}
+
+		void release() {
+			((MatterToolItem) tool.getItem()).onRelease(tool, helper.getLevel(), player);
+		}
+
+		void extra() {
+			((MatterToolItem) tool.getItem()).onExtra(tool, helper.getLevel(), player);
+		}
+
+		void mine(BlockPos pos) {
+			player.gameMode.destroyBlock(helper.absolutePos(pos));
+		}
+
+		int fuel() {
+			return PowerPayer.fuel(tool);
+		}
+
+		PowerState modes() {
+			return PowerState.of(player.getUUID());
+		}
+
+		@Override
+		public void close() {
+			PowerState.forget(player.getUUID());
+			player.level().getServer().getPlayerList().remove(player);
+		}
+	}
+
+	@GameTest
+	public void aPickaxeTakesTheVeinOfTheOreClickedForFree(GameTestHelper helper) {
+		// Two branches from the clicked ore, a piece apart and an ore of another kind.
+		fill(helper, Blocks.COAL_ORE, MIDDLE, MIDDLE.west(), MIDDLE.east(), MIDDLE.east(3));
+		fill(helper, Blocks.IRON_ORE, MIDDLE.above());
+		try (Wielder wielder = new Wielder(helper, Ee2Tools.DARK_MATTER_PICKAXE, 1, 0)) {
+			wielder.click(MIDDLE, Direction.UP);
+			assertAir(helper, MIDDLE, MIDDLE.west(), MIDDLE.east());
+			assertStands(helper, Blocks.COAL_ORE, MIDDLE.east(3));
+			assertStands(helper, Blocks.IRON_ORE, MIDDLE.above());
+			check(helper, wielder.fuel() == 0, "fuel " + wielder.fuel());
+			// The second branch is a ball of its own, and both lie at the head.
+			List<ItemEntity> balls = balls(helper);
+			check(helper, balls.size() == 2 && count(helper, Items.COAL) == 3, "balls " + contents(helper));
+			check(helper, balls.stream().allMatch(ball -> Math.abs(ball.getY() - helper.absolutePos(new BlockPos(3, 6, 3)).getY()) < 2.0), "not at the head");
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aPickaxeWithoutChargeOrOffAnOreTakesNoVein(GameTestHelper helper) {
+		fill(helper, Blocks.COAL_ORE, MIDDLE);
+		fill(helper, Blocks.STONE, MIDDLE.above());
+		try (Wielder wielder = new Wielder(helper, Ee2Tools.RED_MATTER_PICKAXE, 0, 9)) {
+			check(helper, !wielder.click(MIDDLE, Direction.UP).consumesAction(), "a click without charge");
+			wielder.at(3.5, 3.0, 3.5).air();
+			wielder.release();
+			assertStands(helper, Blocks.COAL_ORE, MIDDLE);
+			wielder.tool.set(Ee2Components.CHARGE, 3);
+			check(helper, wielder.click(MIDDLE.above(), Direction.UP).consumesAction(), "a click on stone goes on to the air");
+			assertStands(helper, Blocks.COAL_ORE, MIDDLE);
+			assertStands(helper, Blocks.STONE, MIDDLE.above());
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aPickaxeInTheAirTakesEveryVeinNearTheHead(GameTestHelper helper) {
+		for (boolean release : new boolean[] {false, true}) {
+			// The head is in (3, 4, 3): one vein begins two cells away and goes on, another is of another ore, the last is too far.
+			BlockPos head = new BlockPos(3, 4, 3);
+			fill(helper, Blocks.COAL_ORE, head.west(2), head.west(3));
+			fill(helper, Blocks.GOLD_ORE, head.offset(2, 2, 2));
+			fill(helper, Blocks.IRON_ORE, head.south(3));
+			try (Wielder wielder = new Wielder(helper, Ee2Tools.RED_MATTER_PICKAXE, 1, 0).at(3.5, 3.0, 3.5)) {
+				if (release) {
+					wielder.release();
+				} else {
+					wielder.air();
+				}
+				assertAir(helper, head.west(2), head.west(3), head.offset(2, 2, 2));
+				assertStands(helper, Blocks.IRON_ORE, head.south(3));
+				check(helper, balls(helper).size() == 2, "balls " + contents(helper));
+				balls(helper).forEach(ItemEntity::discard);
+			}
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theMiningModesFollowTheLook(GameTestHelper helper) {
+		BlockPos[][] taken = {{}, {MIDDLE.above(), MIDDLE.below()}, {MIDDLE.west(), MIDDLE.east()}, {MIDDLE.south(), MIDDLE.south(2)}};
+		for (Item tool : List.of(Ee2Tools.DARK_MATTER_PICKAXE, Ee2Tools.RED_MATTER_SHOVEL)) {
+			Block block = tool == Ee2Tools.DARK_MATTER_PICKAXE ? Blocks.STONE : Blocks.DIRT;
+			try (Wielder wielder = new Wielder(helper, tool, 0, 0)) {
+				for (int mode = 0; mode < taken.length; mode++) {
+					wielder.extra();
+					check(helper, wielder.modes().get(Mode.TOOL) == mode, "mode " + wielder.modes().get(Mode.TOOL) + " after press " + mode);
+					cube(helper, MIDDLE, 2, block);
+					wielder.mine(MIDDLE);
+					assertAir(helper, MIDDLE);
+					assertAir(helper, taken[mode]);
+					check(helper, standing(helper, MIDDLE, 2, block) == 124 - taken[mode].length, "mode " + mode + " leaves " + standing(helper, MIDDLE, 2, block));
+				}
+			}
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aShovelTakesASquareThatAsksForFuelAndSpendsNone(GameTestHelper helper) {
+		cube(helper, MIDDLE, 2, Blocks.DIRT);
+		try (Wielder wielder = new Wielder(helper, Ee2Tools.DARK_MATTER_SHOVEL, 1, 0)) {
+			wielder.click(MIDDLE, Direction.UP);
+			check(helper, standing(helper, MIDDLE, 2, Blocks.DIRT) == 125, "dug without fuel");
+			PowerPayer.setFuel(wielder.tool, 1);
+			wielder.click(MIDDLE, Direction.UP);
+			for (BlockPos pos : BlockPos.betweenClosed(MIDDLE.offset(-1, 0, -1), MIDDLE.offset(1, 0, 1))) {
+				assertAir(helper, pos);
+			}
+			check(helper, standing(helper, MIDDLE, 2, Blocks.DIRT) == 116 && wielder.fuel() == 1, "fuel " + wielder.fuel());
+			check(helper, balls(helper).size() == 1 && count(helper, Items.DIRT) == 9, "balls " + contents(helper));
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aShovelTakesAVeinOfGravelAtAUnitABlock(GameTestHelper helper) {
+		// Held up, so that no gravel falls. The vein goes on from the lowest x first.
+		for (int x = 1; x <= 5; x++) {
+			fill(helper, Blocks.STONE, new BlockPos(x, 2, 3));
+			fill(helper, Blocks.GRAVEL, new BlockPos(x, 3, 3));
+		}
+		try (Wielder wielder = new Wielder(helper, Ee2Tools.RED_MATTER_SHOVEL, 1, 3)) {
+			wielder.click(MIDDLE, Direction.UP);
+			assertAir(helper, MIDDLE, MIDDLE.west(), MIDDLE.west(2));
+			assertStands(helper, Blocks.GRAVEL, MIDDLE.east());
+			assertStands(helper, Blocks.GRAVEL, MIDDLE.east(2));
+			check(helper, wielder.fuel() == 0, "fuel " + wielder.fuel());
+			check(helper, balls(helper).size() == 1, "balls " + contents(helper));
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aHammerTakesABoxInOrderUntilTheFuelEnds(GameTestHelper helper) {
+		cube(helper, MIDDLE, 2, Blocks.STONE);
+		try (Wielder wielder = new Wielder(helper, Ee2Tools.DARK_MATTER_HAMMER, 1, 4)) {
+			wielder.click(MIDDLE, Direction.UP);
+			// x, then y from two below the face, then z.
+			assertAir(helper, MIDDLE.offset(-1, -2, -1), MIDDLE.offset(-1, -2, 0), MIDDLE.offset(-1, -2, 1), MIDDLE.offset(-1, -1, -1));
+			check(helper, standing(helper, MIDDLE, 2, Blocks.STONE) == 121 && wielder.fuel() == 0,
+					"left " + standing(helper, MIDDLE, 2, Blocks.STONE) + ", fuel " + wielder.fuel());
+			PowerPayer.setFuel(wielder.tool, 40);
+			wielder.click(MIDDLE, Direction.UP);
+			check(helper, standing(helper, MIDDLE, 2, Blocks.STONE) == 98 && wielder.fuel() == 17,
+					"left " + standing(helper, MIDDLE, 2, Blocks.STONE) + ", fuel " + wielder.fuel());
+			check(helper, count(helper, Items.COBBLESTONE) == 27, "balls " + contents(helper));
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aHammerInItsModeBreaksThreeByThreeForFree(GameTestHelper helper) {
+		cube(helper, MIDDLE, 2, Blocks.STONE);
+		try (Wielder wielder = new Wielder(helper, Ee2Tools.RED_MATTER_HAMMER, 0, 0)) {
+			wielder.extra();
+			wielder.mine(MIDDLE);
+			check(helper, standing(helper, MIDDLE, 2, Blocks.STONE) == 124, "with the mode off");
+			fill(helper, Blocks.STONE, MIDDLE);
+			wielder.extra();
+			wielder.mine(MIDDLE);
+			for (BlockPos pos : BlockPos.betweenClosed(MIDDLE.offset(-1, -1, 0), MIDDLE.offset(1, 1, 0))) {
+				assertAir(helper, pos);
+			}
+			check(helper, standing(helper, MIDDLE, 2, Blocks.STONE) == 116, "left " + standing(helper, MIDDLE, 2, Blocks.STONE));
+			check(helper, wielder.click(MIDDLE.south(), Direction.NORTH) == InteractionResult.PASS, "a click without charge");
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theDiggingSpeedFollowsTheCharge(GameTestHelper helper) {
+		speed(helper, Ee2Tools.DARK_MATTER_PICKAXE, Blocks.STONE, 12, 24, 36);
+		speed(helper, Ee2Tools.RED_MATTER_PICKAXE, Blocks.STONE, 16, 32, 48, 64);
+		speed(helper, Ee2Tools.RED_MATTER_PICKAXE, Blocks.DIRT, 2, 2, 2, 2);
+		speed(helper, Ee2Tools.DARK_MATTER_PICKAXE, Ee2Materials.DARK_MATTER_BLOCK, 1_200_000);
+		speed(helper, Ee2Tools.DARK_MATTER_PICKAXE, Ee2Materials.RED_MATTER_BLOCK, 12);
+		speed(helper, Ee2Tools.RED_MATTER_PICKAXE, Ee2Materials.RED_MATTER_BLOCK, 1_200_000);
+		speed(helper, Ee2Tools.DARK_MATTER_SHOVEL, Blocks.SAND, 14, 14, 14);
+		speed(helper, Ee2Tools.RED_MATTER_SHOVEL, Blocks.SAND, 18, 18);
+		speed(helper, Ee2Tools.DARK_MATTER_HAMMER, Blocks.STONE, 14, 30, 30);
+		speed(helper, Ee2Tools.RED_MATTER_HAMMER, Blocks.STONE, 14, 30, 30, 30);
+		speed(helper, Ee2Tools.DARK_MATTER_AXE, Blocks.OAK_LOG, 14, 16, 18);
+		speed(helper, Ee2Tools.RED_MATTER_AXE, Blocks.OAK_LOG, 18, 20, 22, 24);
+		speed(helper, Ee2Tools.DARK_MATTER_HOE, Blocks.GRASS_BLOCK, 14, 18, 22);
+		speed(helper, Ee2Tools.RED_MATTER_HOE, Blocks.DIRT, 18, 22, 26, 30);
+		speed(helper, Ee2Tools.RED_MATTER_HOE, Blocks.SAND, 2);
+		speed(helper, Ee2Tools.DARK_MATTER_SWORD, Blocks.COBWEB, 15, 15);
+		speed(helper, Ee2Tools.RED_MATTER_SWORD, Blocks.STONE, 1.5F);
+		speed(helper, Ee2Tools.DARK_MATTER_SHEARS, Blocks.OAK_LEAVES, 15, 15);
+		speed(helper, Ee2Tools.RED_MATTER_SHEARS, Blocks.WOOL.red(), 5);
+		speed(helper, Ee2Tools.RED_KATAR, Blocks.VINE, 15, 15);
+		speed(helper, Ee2Tools.RED_KATAR, Blocks.DIRT, 18, 22, 26, 30, 34);
+		speed(helper, Ee2Tools.RED_KATAR, Blocks.OAK_LOG, 18, 20, 22, 24, 26);
+		speed(helper, Ee2Tools.RED_KATAR, Blocks.STONE, 2);
+		speed(helper, Ee2Tools.RED_MORNING_STAR, Blocks.STONE, 16, 32, 48, 64, 80);
+		speed(helper, Ee2Tools.RED_MORNING_STAR, Blocks.DIRT, 18, 22, 26, 30, 34);
+		speed(helper, Ee2Tools.RED_MORNING_STAR, Blocks.OAK_LOG, 2, 6, 10, 14, 18);
+		helper.succeed();
+	}
+
+	private static void speed(GameTestHelper helper, Item tool, Block block, float... byCharge) {
+		for (int charge = 0; charge < byCharge.length; charge++) {
+			ItemStack stack = new ItemStack(tool);
+			stack.set(Ee2Components.CHARGE, charge);
+			float speed = stack.getDestroySpeed(block.defaultBlockState());
+			check(helper, speed == byCharge[charge], tool + " on " + block + " with charge " + charge + ": " + speed);
+		}
+	}
+
+	@GameTest
+	public void aToolNeverWearsAndTakesNoEnchantment(GameTestHelper helper) {
+		fill(helper, Blocks.STONE, MIDDLE);
+		try (Wielder wielder = new Wielder(helper, Ee2Tools.DARK_MATTER_PICKAXE, 0, 0)) {
+			wielder.mine(MIDDLE);
+			check(helper, !wielder.tool.isDamageableItem() && !wielder.tool.isEnchantable(), "it wears or the table takes it");
+			var efficiency = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.EFFICIENCY);
+			check(helper, !wielder.tool.canBeEnchantedWith(efficiency, EnchantingContext.ACCEPTABLE), "an anvil takes it");
+			check(helper, wielder.tool.isBarVisible() && wielder.tool.getBarWidth() == 0, "the bar without charge");
+			wielder.tool.set(Ee2Components.CHARGE, 2);
+			check(helper, wielder.tool.getBarWidth() == Item.MAX_BAR_WIDTH - 1, "the bar at full charge");
+		}
+		helper.succeed();
+	}
+
+	private static void fill(GameTestHelper helper, Block block, BlockPos... places) {
+		for (BlockPos pos : places) {
+			helper.getLevel().setBlock(helper.absolutePos(pos), block.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+		}
+	}
+
+	private static void cube(GameTestHelper helper, BlockPos middle, int radius, Block block) {
+		for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-radius, -radius, -radius), middle.offset(radius, radius, radius))) {
+			fill(helper, block, pos);
+		}
+	}
+
+	private static int standing(GameTestHelper helper, BlockPos middle, int radius, Block block) {
+		int standing = 0;
+		for (BlockPos pos : BlockPos.betweenClosed(middle.offset(-radius, -radius, -radius), middle.offset(radius, radius, radius))) {
+			standing += helper.getBlockState(pos).is(block) ? 1 : 0;
+		}
+		return standing;
+	}
+
+	private static void assertAir(GameTestHelper helper, BlockPos... places) {
+		for (BlockPos pos : places) {
+			helper.assertBlockPresent(Blocks.AIR, pos);
+		}
+	}
+
+	private static void assertStands(GameTestHelper helper, Block block, BlockPos pos) {
+		helper.assertBlockPresent(block, pos);
+	}
+
+	private static List<ItemEntity> dropped(GameTestHelper helper) {
+		return helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(helper.absolutePos(MIDDLE)).inflate(7.0));
+	}
+
+	/** The loot balls lying in the test. */
+	private static List<ItemEntity> balls(GameTestHelper helper) {
+		return dropped(helper).stream().filter(item -> item.getItem().getItem() instanceof LootBallItem).toList();
+	}
+
+	private static List<ItemStack> contents(GameTestHelper helper) {
+		return balls(helper).stream().flatMap(ball -> LootBallItem.contents(ball.getItem()).stream()).toList();
+	}
+
+	/** How many of {@code item} the loot balls hold. */
+	private static int count(GameTestHelper helper, Item item) {
+		return contents(helper).stream().filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
+	}
+
+	private static void check(GameTestHelper helper, boolean condition, String message) {
+		helper.assertTrue(condition, Component.literal(message));
+	}
 }
