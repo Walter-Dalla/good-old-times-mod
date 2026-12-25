@@ -11,6 +11,7 @@ import com.goodoldtimes.ee2.KleinStarItem;
 import com.goodoldtimes.ee2.LootBallEntity;
 import com.goodoldtimes.ee2.LootBallItem;
 import com.goodoldtimes.ee2.element.ElementComponents;
+import com.goodoldtimes.ee2.element.ElementItem;
 import com.goodoldtimes.ee2.element.EssenceEntity;
 import com.goodoldtimes.ee2.power.PowerPayer;
 
@@ -25,7 +26,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageSources;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.hurtingprojectile.LargeFireball;
@@ -380,8 +383,8 @@ public class Ee2ElementGameTests {
 	/** The whole flight above the clouds in one tick, so that no other test sees the weather. */
 	@GameTest
 	public void theAmuletsDecideTheRain(GameTestHelper helper) {
+		Weather before = new Weather(helper);
 		WeatherData weather = helper.getLevel().getWeatherData();
-		int[] before = {weather.getClearWeatherTime(), weather.isRaining() ? 1 : 0, weather.getRainTime(), weather.isThundering() ? 1 : 0, weather.getThunderTime()};
 		ServerPlayer player = join(helper);
 		player.setNoGravity(true);
 		Vec3 ground = helper.absoluteVec(new Vec3(3.5, 0.0, 3.5));
@@ -402,11 +405,7 @@ public class Ee2ElementGameTests {
 		press(player, charged(Ee2Elements.VOLCANITE_AMULET, 0), Ee2Power.KEY_RELEASE);
 		fly(helper, player);
 		boolean unpaid = weather.isRaining();
-		weather.setClearWeatherTime(before[0]);
-		weather.setRaining(before[1] == 1);
-		weather.setRainTime(before[2]);
-		weather.setThundering(before[3] == 1);
-		weather.setThunderTime(before[4]);
+		before.restore();
 		leave(player);
 		check(helper, began && longer, "rain began " + began + ", longer " + longer);
 		check(helper, ended && unpaid, "rain ended " + ended + ", unpaid " + unpaid);
@@ -481,6 +480,204 @@ public class Ee2ElementGameTests {
 			check(helper, left != null && ItemStack.matches(left.create(), new ItemStack(amulet)), "left " + left);
 		}
 		helper.succeed();
+	}
+
+	/** Off the ground the ring switches itself on and pays; back on the ground, off. */
+	@GameTest(maxTicks = 60)
+	public void theGaleIsPaidInTheAir(GameTestHelper helper) {
+		ServerPlayer player = flyer(helper);
+		ItemStack gale = new ItemStack(Ee2Elements.SWIFTWOLFS_RENDING_GALE);
+		player.getInventory().setItem(4, gale);
+		player.getInventory().setItem(9, new ItemStack(Items.REDSTONE, 2));
+		helper.runAfterDelay(3, () -> {
+			check(helper, player.getAbilities().mayfly && !player.getAbilities().flying && !ElementItem.isOn(gale), "not ready to fly");
+			player.getAbilities().flying = true;
+		});
+		helper.runAfterDelay(6, () -> {
+			check(helper, player.getAbilities().flying && ElementItem.isOn(gale), "it does not fly");
+			check(helper, player.getInventory().getItem(9).getCount() == 1, "the price is another");
+			int left = PowerPayer.duration(player, gale.getItem());
+			check(helper, left > 120 && left <= 128, "time left: " + left);
+			player.getAbilities().flying = false;
+		});
+		helper.runAfterDelay(9, () -> {
+			boolean on = ElementItem.isOn(gale);
+			player.getInventory().setItem(4, ItemStack.EMPTY);
+			check(helper, !on, "it is on on the ground");
+		});
+		helper.runAfterDelay(12, () -> {
+			boolean may = player.getAbilities().mayfly;
+			leave(player);
+			check(helper, !may, "it flies without the ring");
+			helper.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 40)
+	public void theGaleDoesNotFlyUnpaid(GameTestHelper helper) {
+		ServerPlayer player = flyer(helper);
+		ItemStack gale = new ItemStack(Ee2Elements.SWIFTWOLFS_RENDING_GALE);
+		player.getInventory().setItem(4, gale);
+		player.getAbilities().flying = true;
+		helper.runAfterDelay(4, () -> {
+			boolean flying = player.getAbilities().flying;
+			leave(player);
+			check(helper, !flying && !ElementItem.isOn(gale), "it flies for free");
+			helper.succeed();
+		});
+	}
+
+	@GameTest
+	public void noFallHurtsWithTheGale(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		player.getInventory().setItem(4, new ItemStack(Ee2Elements.SWIFTWOLFS_RENDING_GALE));
+		DamageSources sources = helper.getLevel().damageSources();
+		boolean fall = allows(player, sources.fall());
+		boolean pearl = allows(player, sources.enderPearl());
+		boolean fire = allows(player, sources.lava());
+		leave(player);
+		check(helper, !fall && pearl && fire, "fall " + fall + ", pearl " + pearl + ", fire " + fire);
+		helper.succeed();
+	}
+
+	/** Paid, a turn pushes the zombie away and not the cow; unpaid, the mode ends and the flight does not change. */
+	@GameTest(maxTicks = 40)
+	public void theSecondModePushesMonstersAway(GameTestHelper helper) {
+		ServerPlayer player = flyer(helper);
+		Mob zombie = spawnStill(helper, EntityTypes.ZOMBIE, new Vec3(5.5, 2.0, 3.5));
+		Mob cow = spawnStill(helper, EntityTypes.COW, new Vec3(1.5, 2.0, 3.5));
+		ItemStack gale = new ItemStack(Ee2Elements.SWIFTWOLFS_RENDING_GALE);
+		player.getInventory().setItem(0, gale);
+		player.getInventory().setSelectedSlot(0);
+		Ee2Power.handle(player, Ee2Power.KEY_EXTRA);
+		boolean on = Ee2Elements.SWIFTWOLFS_RENDING_GALE.secondMode(gale);
+		Ee2Elements.SWIFTWOLFS_RENDING_GALE.active(gale, helper.getLevel(), player);
+		double away = zombie.getDeltaMovement().x;
+		double cowSpeed = cow.getDeltaMovement().horizontalDistance();
+		zombie.discard();
+		cow.discard();
+		check(helper, on && Math.abs(away - 0.12) < 1.0E-6 && cowSpeed == 0.0, "on " + on + ", zombie " + away + ", cow " + cowSpeed);
+		helper.runAfterDelay(3, () -> {
+			boolean still = Ee2Elements.SWIFTWOLFS_RENDING_GALE.secondMode(gale);
+			leave(player);
+			check(helper, !still && !ElementItem.isOn(gale), "the mode goes on unpaid");
+			helper.succeed();
+		});
+	}
+
+	@GameTest
+	public void theWindThrowsACreatureInGoodWeather(GameTestHelper helper) {
+		Weather weather = new Weather(helper);
+		ServerPlayer player = shooter(helper);
+		player.getInventory().setItem(9, new ItemStack(Items.CHARCOAL, 2));
+		Mob golem = spawnStill(helper, EntityTypes.IRON_GOLEM, new Vec3(5.5, 1.0, 3.5));
+		weather.set(false, 0, false, 0);
+		press(player, new ItemStack(Ee2Elements.SWIFTWOLFS_RENDING_GALE), Ee2Power.KEY_RELEASE);
+		fly(helper, player);
+		weather.restore();
+		Vec3 speed = golem.getDeltaMovement();
+		golem.discard();
+		leave(player);
+		check(helper, speed.distanceTo(new Vec3(3.982, 1.267, 0.0)) < 1.0E-3, "thrown at " + speed);
+		check(helper, player.getInventory().getItem(9).isEmpty(), "not paid");
+		helper.succeed();
+	}
+
+	/** On a creature the rain strikes twice, each time for two dust; on a block once. */
+	@GameTest(skyAccess = true)
+	public void theWindCallsLightningInTheRain(GameTestHelper helper) {
+		Weather weather = new Weather(helper);
+		ServerPlayer player = shooter(helper);
+		player.getInventory().setItem(9, new ItemStack(Items.GLOWSTONE_DUST, 7));
+		Mob golem = spawnStill(helper, EntityTypes.IRON_GOLEM, new Vec3(5.5, 1.0, 3.5));
+		weather.set(true, 1000, false, 1000);
+		press(player, new ItemStack(Ee2Elements.SWIFTWOLFS_RENDING_GALE), Ee2Power.KEY_RELEASE);
+		fly(helper, player);
+		golem.discard();
+		int onCreature = bolts(helper);
+		press(player, new ItemStack(Ee2Elements.SWIFTWOLFS_RENDING_GALE), Ee2Power.KEY_RELEASE);
+		fly(helper, player);
+		weather.restore();
+		int onBlock = bolts(helper);
+		leave(player);
+		check(helper, onCreature == 2 && onBlock == 1, "bolts " + onCreature + " and " + onBlock);
+		check(helper, player.getInventory().getItem(9).getCount() == 1, "left " + player.getInventory().getItem(9));
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theWindMakesAStormOfTheRain(GameTestHelper helper) {
+		Weather weather = new Weather(helper);
+		ServerPlayer player = join(helper);
+		player.setNoGravity(true);
+		Vec3 ground = helper.absoluteVec(new Vec3(3.5, 0.0, 3.5));
+		player.snapTo(new Vec3(ground.x, 126.0, ground.z), 0.0F, -90.0F);
+		player.getInventory().setItem(9, star(64));
+		List<Integer> storms = new ArrayList<>();
+		for (boolean raining : new boolean[] {false, true, true}) {
+			weather.set(raining, 1000, false, 0);
+			press(player, new ItemStack(Ee2Elements.SWIFTWOLFS_RENDING_GALE), Ee2Power.KEY_RELEASE);
+			fly(helper, player);
+			storms.add(helper.getLevel().getWeatherData().isThundering() ? helper.getLevel().getWeatherData().getThunderTime() : 0);
+		}
+		weather.restore();
+		leave(player);
+		check(helper, storms.equals(List.of(0, 300, 0)), "storms " + storms);
+		helper.succeed();
+	}
+
+	/** The lightning just called, taken out before it strikes. */
+	private static int bolts(GameTestHelper helper) {
+		List<LightningBolt> bolts = helper.getLevel().getEntitiesOfClass(LightningBolt.class, AABB.ofSize(helper.absoluteVec(new Vec3(3.5, 3.0, 3.5)), 14, 14, 14));
+		bolts.forEach(LightningBolt::discard);
+		return bolts.size();
+	}
+
+	/** In survival, still in the air. */
+	private static ServerPlayer flyer(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		player.setGameMode(GameType.SURVIVAL);
+		player.setNoGravity(true);
+		player.snapTo(helper.absoluteVec(new Vec3(3.5, 2.0, 3.5)));
+		return player;
+	}
+
+	private static Mob spawnStill(GameTestHelper helper, EntityType<? extends Mob> type, Vec3 pos) {
+		Mob mob = helper.spawn(type, pos);
+		mob.setNoAi(true);
+		mob.setDeltaMovement(Vec3.ZERO);
+		return mob;
+	}
+
+	/** The one weather of the world, changed and put back in the same tick. */
+	private static final class Weather {
+		private final WeatherData data;
+		private final int clear;
+		private final boolean rain;
+		private final int rainTime;
+		private final boolean thunder;
+		private final int thunderTime;
+
+		private Weather(GameTestHelper helper) {
+			data = helper.getLevel().getWeatherData();
+			clear = data.getClearWeatherTime();
+			rain = data.isRaining();
+			rainTime = data.getRainTime();
+			thunder = data.isThundering();
+			thunderTime = data.getThunderTime();
+		}
+
+		private void set(boolean raining, int rains, boolean thundering, int thunders) {
+			data.setRaining(raining);
+			data.setRainTime(rains);
+			data.setThundering(thundering);
+			data.setThunderTime(thunders);
+		}
+
+		private void restore() {
+			data.setClearWeatherTime(clear);
+			set(rain, rainTime, thunder, thunderTime);
+		}
 	}
 
 	private static boolean allows(ServerPlayer player, DamageSource source) {

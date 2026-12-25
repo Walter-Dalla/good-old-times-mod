@@ -40,7 +40,8 @@ class Ee2ElementsDataTest {
 				Arguments.of("item.good-old-times.zero_ring", "Zero Ring", "Anel Zero"),
 				Arguments.of("entity.good-old-times.hyperkinesis", "Hyperkinesis", "Hipercinese"),
 				Arguments.of("entity.good-old-times.water_essence", "Water Essence", "Essência da Água"),
-				Arguments.of("entity.good-old-times.lava_essence", "Lava Essence", "Essência da Lava"));
+				Arguments.of("entity.good-old-times.lava_essence", "Lava Essence", "Essência da Lava"),
+				Arguments.of("entity.good-old-times.wind_essence", "Wind Essence", "Essência do Vento"));
 	}
 
 	@ParameterizedTest

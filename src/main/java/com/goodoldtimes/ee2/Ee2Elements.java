@@ -12,8 +12,10 @@ import com.goodoldtimes.ee2.element.HotbarGift;
 import com.goodoldtimes.ee2.element.HyperkinesisEntity;
 import com.goodoldtimes.ee2.element.HyperkineticLensItem;
 import com.goodoldtimes.ee2.element.LavaEssenceEntity;
+import com.goodoldtimes.ee2.element.SwiftwolfItem;
 import com.goodoldtimes.ee2.element.VolcaniteItem;
 import com.goodoldtimes.ee2.element.WaterEssenceEntity;
+import com.goodoldtimes.ee2.element.WindEssenceEntity;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -35,7 +37,7 @@ public final class Ee2Elements {
 			.stacksTo(1));
 	public static final VolcaniteItem VOLCANITE_AMULET = CoreItems.register("volcanite_amulet", VolcaniteItem::new, new Item.Properties()
 			.stacksTo(1));
-	public static final Item SWIFTWOLFS_RENDING_GALE = CoreItems.register("swiftwolfs_rending_gale", Item::new, new Item.Properties()
+	public static final SwiftwolfItem SWIFTWOLFS_RENDING_GALE = CoreItems.register("swiftwolfs_rending_gale", SwiftwolfItem::new, new Item.Properties()
 			.stacksTo(1));
 	public static final Item RING_OF_IGNITION = CoreItems.register("ring_of_ignition", Item::new, new Item.Properties()
 			.stacksTo(1));
@@ -48,6 +50,8 @@ public final class Ee2Elements {
 	public static final EntityType<WaterEssenceEntity> WATER_ESSENCE = essence("water_essence", WaterEssenceEntity::new);
 	/** The shot of the Volcanite Amulet, id {@code good-old-times:lava_essence}. */
 	public static final EntityType<LavaEssenceEntity> LAVA_ESSENCE = essence("lava_essence", LavaEssenceEntity::new);
+	/** The shot of the Swiftwolf's Rending Gale, id {@code good-old-times:wind_essence}. */
+	public static final EntityType<WindEssenceEntity> WIND_ESSENCE = essence("wind_essence", WindEssenceEntity::new);
 
 	private Ee2Elements() {
 	}

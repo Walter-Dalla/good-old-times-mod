@@ -17,6 +17,7 @@ public final class Ee2ElementsClient {
 		draw(Ee2Elements.HYPERKINESIS);
 		draw(Ee2Elements.WATER_ESSENCE);
 		draw(Ee2Elements.LAVA_ESSENCE);
+		draw(Ee2Elements.WIND_ESSENCE);
 	}
 
 	/** With the picture named after the entity. */

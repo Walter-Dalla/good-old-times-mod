@@ -74,6 +74,18 @@ O preço de um bloco de lava é 64 de uma estrela de Klein, senão 1 redstone, s
 
 **Receitas** (`EEMaps.java:1264-1267,1074-1075`): matéria escura na linha do meio e baldes de água ou de lava nas outras. Como ingrediente o amuleto fica na bancada, novo e sem carga (`EEItem.java:173-174`): com um balde vazio enche-o de água, com balde e redstone enche-o de lava, e o vulcanita vale pelo balde de lava no Iron Band.
 
+## Vendaval
+
+Swiftwolf's Rending Gale (`ItemSwiftWolfRing.java`). Não carrega. Tem dois modos, que ligam e desligam separados: voo (tecla alternar) e empurrão (função extra). O ícone muda com cada um e com os dois juntos (`:20-28`).
+
+- **Queda**: na barra rápida, ligado ou não, nenhuma queda fere (`:103-107`); a pérola do ender ainda fere. Com uma maça na mão a distância da queda não é zerada, para o golpe dela valer.
+- **Voo**: § Voo. Voando, custa 1 tick de tempo pago por tick (16 ticks por ponto de combustível: `equivalent-exchange-2-poder.md`). Parar de voar o desliga, e desligá-lo derruba o jogador, a não ser que um amuleto o esteja levantando num líquido (`:144-149`). Som `heal` ao ligar, `break` ao desligar.
+- **Empurrão**: mais 2 ticks por tick (`mod_EE.java:483-497`). Afasta monstros, flechas e bolas de fogo num cubo de 5 para cada lado dos olhos (`:37-95`, `PushRule`): 0,12 para o lado em que estão, em x e em z, contado de meio bloco além dos olhos; para cima, 0,02 × 216 × altura ÷ distância⁴, que vira 0,12 acima de 0,2 e também abaixo de −0,1. Além de 6 blocos, nada. Com os dois modos ligados o empurrão acontece **duas vezes** por tick.
+- O som da função extra segue o modo de voo, e não o empurrão que ela liga: `break` com o voo ligado, `heal` com ele desligado.
+- Sem combustível o empurrão só desliga (decisão do dono, EC2). O original ligava e desligava o voo a cada tick, repetindo o som.
+- **Uso no ar e tecla liberar**: som `gust` (0,6; tom 1) e o projétil de vento. Num bloco vale o uso no ar.
+- **Receita** (`EEMaps.java:1299`): matéria escura nos cantos, penas nas bordas, Iron Band no meio.
+
 ## Proteções
 
 O que um item faz só por estar entre os nove da barra rápida, ligado ou não (`HotbarGift`).
@@ -86,6 +98,7 @@ O que um item faz só por estar entre os nove da barra rápida, ligado ou não (
 `mod_EE.java:364-448`, uma vez por tick, antes da vez da barra rápida. Só para quem está em sobrevivência ou aventura.
 
 - Evertide com água em volta, ou vulcanita com lava: o jogador **está** voando, queira ou não. "Em volta" é a caixa do jogador com 0,2 a mais para baixo.
+- Vendaval: o jogador pode voar. No ar, o primeiro da barra rápida se liga sozinho; no chão, todos se desligam. Com um amuleto levantando o jogador, o vendaval não se liga; se já estava ligado, continua pago, e desliga quando o tempo acaba.
 - O voo é o do modo criativo. Só se tira a permissão que foi dada aqui: a de outro item ou mod fica. O original tirava qualquer uma.
 - Quem saiu do jogo no ar volta voando.
 
@@ -104,6 +117,7 @@ O que um item faz só por estar entre os nove da barra rápida, ligado ou não (
 | `hyperkinesis` | 1,991 | ninguém | não | sim |
 | `water_essence` | 1,991 | quem disparou | sim | sim |
 | `lava_essence` | 0,991 | quem disparou | sim | não: seca a água antes de tocá-la |
+| `wind_essence` | 1,991 | ninguém | sim | sim |
 
 **Água** (`EntityWaterEssence.java`), de graça:
 
@@ -117,5 +131,12 @@ O que um item faz só por estar entre os nove da barra rápida, ligado ou não (
 - subindo acima de y = 256 acaba, e por 1 ponto de uma estrela ou 1 redstone encerra a chuva e a tempestade (`:134-161`);
 - numa criatura: por 2 pontos de uma estrela ou 2 redstones, 12 de dano e 600 segundos de fogo; sem pagar, 1 e 10 segundos. A que não queima não sofre nada, mas o preço sai (`:234-258`);
 - num bloco, põe lava onde está, se ali houver ar; o preço sai mesmo sem ar (`:264-280`). Paga com 64 de uma estrela, senão 1 redstone, senão 2 de carvão, e aqui há um **defeito do original, mantido**: o `x` do bloco é passado no lugar do tipo do carvão (`:274`, `EEBase.java:391-393`). Em x = 0 só o mineral paga, em x = 1 só o vegetal, em x = −1 os dois, até misturados, e em qualquer outro x nenhum (`LavaPriceRule`).
+
+**Vento** (`EntityWindEssence.java`):
+
+- subindo, acaba a partir de y = 127 (`:151-177`). Com chuva, por 64 de uma estrela ou 1 redstone, começa 300 ticks de trovoada, ou soma 300 à que já há. Hoje há montanhas acima dessa altura: lá um tiro para cima acaba no primeiro tick;
+- numa criatura, com tempo bom ou sem céu aberto, joga-a: o dobro da velocidade do projétil para os lados e 1,267 para cima, por 64 de uma estrela, 1 redstone ou 2 carvões vegetais (`:213-241`);
+- com chuva e céu aberto, um raio; com trovoada, de 2 a 4. Cada chamada custa 768 de uma estrela, 2 pós de pedra luminosa, 4 pólvoras, 12 carvões, 24 redstones ou 48 carvões vegetais (`:271-285`);
+- depois da criatura, o original segue para o que faria num bloco, e com mau tempo **cobra e chama os raios duas vezes** (`:244-255`): mantido.
 
 Desenho: um quadrado de meio bloco virado para a câmera, com a figura inteira, na luz do lugar (`RenderHyperkinesis.java`).

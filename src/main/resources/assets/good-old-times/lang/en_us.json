@@ -1708,5 +1708,6 @@
 	"item.good-old-times.zero_ring": "Zero Ring",
 	"entity.good-old-times.hyperkinesis": "Hyperkinesis",
 	"entity.good-old-times.water_essence": "Water Essence",
-	"entity.good-old-times.lava_essence": "Lava Essence"
+	"entity.good-old-times.lava_essence": "Lava Essence",
+	"entity.good-old-times.wind_essence": "Wind Essence"
 }
