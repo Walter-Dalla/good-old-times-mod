@@ -1604,7 +1604,7 @@ Conquistas (avanços) não são um tipo desta tabela. A aba "RedPower 2" (redpow
 
 Componentes de dados dos itens, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:ee2_klein_points` (o EMC guardado numa estrela de Klein; `Ee2Components.KLEIN_POINTS`), `good-old-times:ee2_stored_emc` (o que a Gem of Eternal Density e o Void Ring guardam entre condensações; `Ee2Components.STORED_EMC`), `good-old-times:ee2_charge` (o nível de carga de um item carregável, de 0 ao máximo dele; `Ee2Components.CHARGE`), `good-old-times:ee2_mode` (o modo de forma da pedra filosofal, 0 a 2; `Ee2Components.MODE`), `good-old-times:ee2_active` (se um item passivo está ligado; `Ee2Components.ACTIVE`), `good-old-times:ee2_charge_goal` (o nível até onde o item vai carregar; `Ee2Components.CHARGE_GOAL`) e `good-old-times:ee2_charge_ticks` (os ticks contados para o próximo nível; `Ee2Components.CHARGE_TICKS`); pacote `ee2`, execução ee2-transmutation.
 
-Payload da área: `good-old-times:ee2_key` (uma das quatro teclas do Equivalent Exchange 2, do cliente para o servidor, um VarInt: 0 função extra, 1 carregar, 2 alternar, 3 liberar; `Ee2Power.KeyPayload`), pacote `ee2`, execução ee2-transmutation.
+Payloads da área: `good-old-times:ee2_key` (uma tecla do Equivalent Exchange 2 apertada, do cliente para o servidor, um VarInt: 0 função extra, 1 carregar, 2 alternar, 3 liberar, 4 botão de ataque; `Ee2Power.KeyPayload`), pacote `ee2`, execuções ee2-transmutation e ee2-finish; e `good-old-times:ee2_held` (as teclas de pulo e de agachar seguradas, do cliente para o servidor quando mudam, um byte: 1 pulo, 2 agachar; `Ee2Power.HeldPayload`), pacote `ee2`, execução ee2-finish.
 
 ### Equivalent Exchange 2: materiais
 

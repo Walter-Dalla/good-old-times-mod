@@ -6,11 +6,14 @@ import java.util.List;
 import com.goodoldtimes.ee2.CovalenceRepairRecipe;
 import com.goodoldtimes.ee2.Ee2Components;
 import com.goodoldtimes.ee2.Ee2KeyItem;
+import com.goodoldtimes.ee2.Ee2Klein;
 import com.goodoldtimes.ee2.Ee2Materials;
 import com.goodoldtimes.ee2.Ee2Power;
 import com.goodoldtimes.ee2.charge.ChargeRule;
+import com.goodoldtimes.ee2.power.ArmorKeys;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -62,13 +65,43 @@ public class Ee2PowerGameTests {
 		public void onExtra(ItemStack stack, ServerLevel level, ServerPlayer player) {
 			record("extra", stack);
 		}
+
+		@Override
+		public void onLeftClick(ItemStack stack, ServerLevel level, ServerPlayer player) {
+			record("left click", stack);
+		}
+	}
+
+	/** Writes down the keys the armour is given. */
+	private static final class RecordingArmor implements ArmorKeys {
+		private final List<String> calls = new ArrayList<>();
+
+		@Override
+		public void extra(ServerPlayer player) {
+			calls.add("extra");
+		}
+
+		@Override
+		public void charge(ServerPlayer player) {
+			calls.add("charge");
+		}
+
+		@Override
+		public void toggle(ServerPlayer player) {
+			calls.add("toggle");
+		}
+
+		@Override
+		public void release(ServerPlayer player) {
+			calls.add("release");
+		}
 	}
 
 	@GameTest
 	public void anItemThatIsNotOfTheModIgnoresTheKeys(GameTestHelper helper) {
 		ServerPlayer player = join(helper);
 		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
-		for (int key = -1; key <= 4; key++) {
+		for (int key = -1; key <= 7; key++) {
 			Ee2Power.handle(player, key);
 		}
 		ItemStack held = player.getMainHandItem();
@@ -79,14 +112,14 @@ public class Ee2PowerGameTests {
 
 	@GameTest
 	public void eachKeyReachesItsHook(GameTestHelper helper) {
-		List<String> hooks = hooksOf(helper, 0, 2, 3);
-		check(helper, hooks.equals(List.of("extra", "toggle", "release")), "hooks called: " + hooks);
+		List<String> hooks = hooksOf(helper, 0, 2, 3, 4);
+		check(helper, hooks.equals(List.of("extra", "toggle", "release", "left click")), "hooks called: " + hooks);
 		helper.succeed();
 	}
 
 	@GameTest
 	public void anUnknownKeyIsIgnored(GameTestHelper helper) {
-		List<String> hooks = hooksOf(helper, -1, 4, Integer.MAX_VALUE);
+		List<String> hooks = hooksOf(helper, -1, 5, 6, 7, Integer.MAX_VALUE);
 		check(helper, hooks.isEmpty(), "hooks called: " + hooks);
 		helper.succeed();
 	}
@@ -97,12 +130,55 @@ public class Ee2PowerGameTests {
 		ItemStack stack = new ItemStack(Items.STICK);
 		RecordingItem item = new RecordingItem(stack);
 		player.setHealth(0.0F);
-		for (int key = 0; key <= 3; key++) {
+		for (int key = 0; key <= 4; key++) {
 			Ee2Power.dispatch(item, stack, helper.getLevel(), player, key, false);
 		}
 		leave(player);
 		check(helper, item.calls.isEmpty(), "hooks called: " + item.calls);
 		check(helper, ChargeRule.state(stack).equals(ChargeRule.State.EMPTY), "charge " + ChargeRule.state(stack));
+		helper.succeed();
+	}
+
+	/** The attack button never reaches the armour. */
+	@GameTest
+	public void theArmourAnswersWhenTheHandDoesNot(GameTestHelper helper) {
+		List<String> all = List.of("extra", "charge", "toggle", "release");
+		List<String> empty = armorCalls(helper, ItemStack.EMPTY, 20.0F);
+		List<String> stick = armorCalls(helper, new ItemStack(Items.STICK), 20.0F);
+		check(helper, empty.equals(all), "with an empty hand: " + empty);
+		check(helper, stick.equals(all), "with a stick: " + stick);
+		helper.succeed();
+	}
+
+	/** The star has no use for most keys and cannot be charged, and still keeps them from the armour. */
+	@GameTest
+	public void anItemOfTheModKeepsTheKeysFromTheArmour(GameTestHelper helper) {
+		List<String> calls = armorCalls(helper, new ItemStack(Ee2Klein.KLEIN_STAR_EIN), 20.0F);
+		check(helper, calls.isEmpty(), "the armour got " + calls);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aDeadPlayersArmourAnswersNothing(GameTestHelper helper) {
+		List<String> calls = armorCalls(helper, ItemStack.EMPTY, 0.0F);
+		check(helper, calls.isEmpty(), "the armour got " + calls);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theHeldKeysAreWhatTheClientLastSaid(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		List<Boolean> held = new ArrayList<>();
+		for (int flags = 0; flags <= 3; flags++) {
+			Ee2Power.hold(player, (byte) flags);
+			held.add(Ee2Power.isHeld(player, Ee2Power.KEY_JUMP));
+			held.add(Ee2Power.isHeld(player, Ee2Power.KEY_SNEAK));
+		}
+		ServerPlayConnectionEvents.DISCONNECT.invoker().onPlayDisconnect(player.connection, helper.getLevel().getServer());
+		held.add(Ee2Power.isHeld(player, Ee2Power.KEY_JUMP));
+		held.add(Ee2Power.isHeld(player, Ee2Power.KEY_SNEAK));
+		leave(player);
+		check(helper, held.equals(List.of(false, false, true, false, false, true, true, true, false, false)), "jump and sneak in turn: " + held);
 		helper.succeed();
 	}
 
@@ -162,6 +238,19 @@ public class Ee2PowerGameTests {
 				.filter(id -> !BuiltInRegistries.ITEM.containsKey(Identifier.parse(id))).toList();
 		check(helper, unknown.isEmpty(), "not registered: " + unknown);
 		helper.succeed();
+	}
+
+	/** What the armour is given of all the numbers around the keys, with {@code held} in the hand. */
+	private static List<String> armorCalls(GameTestHelper helper, ItemStack held, float health) {
+		ServerPlayer player = join(helper);
+		player.setItemInHand(InteractionHand.MAIN_HAND, held);
+		player.setHealth(health);
+		RecordingArmor armor = new RecordingArmor();
+		for (int key = -1; key <= 7; key++) {
+			Ee2Power.handle(player, key, armor);
+		}
+		leave(player);
+		return armor.calls;
 	}
 
 	private static ItemStack dust() {
