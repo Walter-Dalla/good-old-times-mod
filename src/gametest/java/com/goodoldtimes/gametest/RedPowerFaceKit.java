@@ -6,12 +6,17 @@ import com.goodoldtimes.redpower.MicroHostBlock;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.MicroHostSwap;
 import com.goodoldtimes.redpower.logic.FaceFrame;
+import com.goodoldtimes.redpower.wiring.SignalEngine;
 import com.goodoldtimes.redpower.wiring.SignalNode;
 import com.goodoldtimes.redpower.wiring.SignalWorld;
+import com.goodoldtimes.redpower.wiring.WireClass;
+import com.goodoldtimes.redpower.wiring.WireKind;
+import com.goodoldtimes.redpower.wiring.WireMask;
 
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -179,6 +184,104 @@ final class RedPowerFaceKit {
 		@Override
 		protected Object view() {
 			return lit;
+		}
+	}
+
+	/** A red alloy wire alone in its world, lying on a block of the level that a neighbour may power strongly. */
+	static final class WireOnABlock implements SignalWorld, SignalNode.Wire {
+		private static final Cell CELL = new Cell(0, 0, 0);
+		private final Level level;
+		private final BlockPos source;
+		private final Direction toSource;
+		private int strength;
+		private boolean askedInTheFlood;
+
+		/** @param toSource from the block the wire lies on to what may power it */
+		WireOnABlock(GameTestHelper helper, BlockPos block, Direction toSource) {
+			this.level = helper.getLevel();
+			this.source = helper.absolutePos(block.relative(toSource));
+			this.toSource = toSource;
+		}
+
+		/** The strength the engine gives it. */
+		int measure() {
+			SignalEngine.changed(this, CELL);
+			return strength;
+		}
+
+		boolean askedInTheFlood() {
+			return askedInTheFlood;
+		}
+
+		@Override
+		public SignalNode node(Cell cell) {
+			return cell.equals(CELL) ? this : null;
+		}
+
+		@Override
+		public int outside(Cell cell, int place) {
+			if (place != WireMask.CENTRES) {
+				return 0;
+			}
+			askedInTheFlood |= SignalEngine.searching();
+			return level.getDirectSignal(source, toSource) > 0 ? SignalEngine.FULL : 0;
+		}
+
+		@Override
+		public boolean cornerOpen(Cell cell, int face, int towards) {
+			return true;
+		}
+
+		@Override
+		public void changed(Cell cell) {
+		}
+
+		@Override
+		public void settleDust(Cell cell) {
+		}
+
+		@Override
+		public WireKind kind() {
+			return WireKind.RED_ALLOY;
+		}
+
+		@Override
+		public int[] nets() {
+			return new int[] {offered()};
+		}
+
+		@Override
+		public int strength(int net, int channel) {
+			return channel == 0 ? strength : -1;
+		}
+
+		@Override
+		public void strength(int net, int channel, int value) {
+			strength = value;
+		}
+
+		@Override
+		public int offered() {
+			return WireMask.edgesOn(0) | 1 << WireMask.CENTRES;
+		}
+
+		@Override
+		public int connectClass(int face) {
+			return WireClass.of(WireKind.RED_ALLOY, -1);
+		}
+
+		@Override
+		public int cornerMode() {
+			return 1;
+		}
+
+		@Override
+		public int powering(int channel) {
+			return 0;
+		}
+
+		@Override
+		public void inputChanged() {
 		}
 	}
 

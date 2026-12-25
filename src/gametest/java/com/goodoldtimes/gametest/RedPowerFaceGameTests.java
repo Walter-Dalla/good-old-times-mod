@@ -30,10 +30,14 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.RedstoneLampBlock;
+import net.minecraft.world.level.block.RedstoneWireBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.AABB;
@@ -193,6 +197,149 @@ public class RedPowerFaceGameTests {
 			helper.setBlock(POS, Blocks.AIR);
 		}
 		helper.assertTrue(dropped(helper).stream().allMatch(stack -> stack.is(Items.STICK)), "something else than the part fell");
+		helper.succeed();
+	}
+
+	/** A part on the floor of {@link #POS} whose front points east. */
+	private static Part eastward(GameTestHelper helper) {
+		Part part = held(helper, 0, 0);
+		helper.assertValueEqual(FaceFrame.worldFace(0, 0, FaceFrame.FRONT), Direction.EAST.get3DDataValue(), "front of rotation 0");
+		return part;
+	}
+
+	private static void leverOn(GameTestHelper helper, BlockPos block) {
+		helper.setBlock(block, Blocks.STONE);
+		helper.setBlock(block.above(), Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR));
+		helper.pullLever(block.above());
+	}
+
+	@GameTest
+	public void aFacePartReadsALeverAndAPoweredBlock(GameTestHelper helper) {
+		Part part = eastward(helper);
+		helper.assertValueEqual(part.read(), 0, "read with nothing around");
+		leverOn(helper, POS.west().below());
+		helper.assertValueEqual(part.read(), FaceFrame.BACK, "read beside a lever that is on");
+		helper.assertValueEqual(part.readNow(FaceFrame.ALL, 1), 0, "a colour read from a lever");
+		helper.assertValueEqual(part.readNow(FaceFrame.FRONT | FaceFrame.LEFT, 0), 0, "sides nobody asked for");
+		helper.pullLever(POS.west());
+		helper.assertValueEqual(part.read(), 0, "read beside a lever that is off");
+		helper.setBlock(POS.west(), Blocks.AIR);
+
+		leverOn(helper, POS.north());
+		helper.assertValueEqual(part.read(), FaceFrame.LEFT, "read beside a block under a lever");
+		helper.pullLever(POS.north().above());
+		helper.assertValueEqual(part.read(), 0, "read beside the block when the lever is off");
+		helper.setBlock(POS.north(), Blocks.REDSTONE_BLOCK);
+		helper.assertValueEqual(part.read(), FaceFrame.LEFT, "read beside a block of redstone");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aFacePartPowersTheBlockAheadStrongly(GameTestHelper helper) {
+		BlockPos ahead = POS.east();
+		BlockPos lamp = ahead.east();
+		helper.setBlock(ahead, Blocks.STONE);
+		helper.setBlock(lamp, Blocks.REDSTONE_LAMP);
+		Part part = eastward(helper);
+		helper.assertBlockProperty(lamp, RedstoneLampBlock.LIT, false);
+		part.light(FaceFrame.FRONT);
+		BlockPos at = helper.absolutePos(POS);
+		for (Direction side : Direction.values()) {
+			// The game asks with the way from who asks to the part.
+			int expected = side == Direction.EAST ? 15 : 0;
+			helper.assertValueEqual(helper.getLevel().getSignal(at, side.getOpposite()), expected, "weak power to " + side);
+			helper.assertValueEqual(helper.getLevel().getDirectSignal(at, side.getOpposite()), expected, "strong power to " + side);
+		}
+		helper.assertBlockProperty(lamp, RedstoneLampBlock.LIT, true);
+		part.light(0);
+		helper.assertValueEqual(helper.getLevel().getDirectSignal(at, Direction.WEST), 0, "strong power of a dark part");
+		helper.succeed();
+	}
+
+	/** Dust running north to south, lit at its south end, with the middle beside the east side of {@link #POS}. */
+	private static BlockPos dustToTheEast(GameTestHelper helper) {
+		for (int z = 2; z <= 4; z++) {
+			helper.setBlock(new BlockPos(4, 2, z), Blocks.STONE);
+			helper.setBlock(new BlockPos(4, 3, z), Blocks.REDSTONE_WIRE);
+		}
+		helper.setBlock(new BlockPos(4, 3, 5), Blocks.REDSTONE_BLOCK);
+		return POS.east();
+	}
+
+	private static boolean pointsWest(GameTestHelper helper, BlockPos dust) {
+		return helper.getBlockState(dust).getValue(RedstoneWireBlock.WEST).isConnected();
+	}
+
+	@GameTest
+	public void dustBesideAPartPowersItWithoutPointing(GameTestHelper helper) {
+		BlockPos dust = dustToTheEast(helper);
+		Part onTheWall = held(helper, Direction.NORTH.get3DDataValue(), 0);
+		int east = 0;
+		for (int local = FaceFrame.RIGHT; local <= FaceFrame.FRONT; local <<= 1) {
+			if (FaceFrame.worldFace(onTheWall.face(), onTheWall.rotation(), local) == Direction.EAST.get3DDataValue()) {
+				east = local;
+			}
+		}
+		helper.assertFalse(pointsWest(helper, dust), "the dust turned to a part on a wall");
+		helper.assertValueEqual(helper.getLevel().getSignal(helper.absolutePos(dust), Direction.EAST), 0, "what the dust itself gives");
+		helper.assertValueEqual(onTheWall.readNow(FaceFrame.ALL, 0), east, "read beside the dust");
+
+		helper.setBlock(POS, Blocks.AIR);
+		Part onTheFloor = eastward(helper);
+		helper.assertTrue(pointsWest(helper, dust), "the dust did not turn to a part on the floor");
+		helper.assertValueEqual(onTheFloor.readNow(FaceFrame.ALL, 0), FaceFrame.FRONT, "read on the floor beside the dust");
+		helper.setBlock(POS, Blocks.AIR);
+		put(helper, POS, new Part(0, 0).close(FaceFrame.FRONT));
+		helper.assertFalse(pointsWest(helper, dust), "the dust turned to a side that nothing joins");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aFloorPartIgnoresALitPartOnTheWallBesideIt(GameTestHelper helper) {
+		Part reads = eastward(helper);
+		BlockPos beside = POS.east();
+		for (Direction wall : new Direction[] {Direction.NORTH, Direction.SOUTH, Direction.UP}) {
+			helper.setBlock(beside.relative(wall), Blocks.STONE);
+			Part lit = put(helper, beside, new Part(wall.get3DDataValue(), 0));
+			lit.light(FaceFrame.ALL);
+			helper.assertValueEqual(helper.getLevel().getSignal(helper.absolutePos(beside), Direction.EAST), 15, "what the game says of the part on " + wall);
+			helper.assertValueEqual(reads.read(), 0, "read beside a lit part on " + wall);
+			helper.setBlock(beside, Blocks.AIR);
+		}
+		helper.setBlock(beside.below(), Blocks.STONE);
+		Part lit = put(helper, beside, new Part(0, 0));
+		int before = reads.told();
+		lit.light(FaceFrame.BACK);
+		helper.assertTrue(reads.told() > before, "the part was not told of the one beside it");
+		helper.assertValueEqual(reads.read(), FaceFrame.FRONT, "read beside a lit part on the same floor");
+		helper.assertValueEqual(lit.read(), 0, "read by the lit part");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aPartDoesNotReadItsOwnOutputBackThroughStone(GameTestHelper helper) {
+		helper.setBlock(POS.east(), Blocks.STONE);
+		Part part = eastward(helper);
+		part.light(FaceFrame.FRONT);
+		helper.assertValueEqual(part.read(), 0, "read from the stone that only the part lights");
+		leverOn(helper, POS.east());
+		helper.assertValueEqual(part.read(), FaceFrame.FRONT, "read from the stone when a lever lights it too");
+		helper.succeed();
+	}
+
+	/** The engine asks the game in the middle of a flood what comes through the block a wire lies on. */
+	@GameTest
+	public void aPlainPartStillPowersABlockWhileTheEngineSearches(GameTestHelper helper) {
+		BlockPos stone = POS.east();
+		helper.setBlock(stone, Blocks.STONE);
+		Part part = eastward(helper);
+		RedPowerFaceKit.WireOnABlock wire = new RedPowerFaceKit.WireOnABlock(helper, stone, Direction.WEST);
+		helper.assertValueEqual(wire.measure(), 0, "the wire on the stone of a dark part");
+		part.light(FaceFrame.FRONT);
+		helper.assertValueEqual(wire.measure(), 255, "the wire on the stone that the part powers");
+		helper.assertTrue(wire.askedInTheFlood(), "the game was not asked during the flood");
+		part.light(0);
+		helper.assertValueEqual(wire.measure(), 0, "the wire when the part goes dark");
 		helper.succeed();
 	}
 }
