@@ -51,6 +51,7 @@ import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.RedstoneWireBlock;
 import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
 
@@ -463,12 +464,19 @@ public class RedPowerGateGameTests {
 				.thenExecuteAfter(SETTLE, () -> {
 					drawn[0] = host(helper, POS).getRenderData();
 					pending[0] = gate(helper, POS).state().tickAt();
-					helper.getLevel().getChunkAt(helper.absolutePos(POS)).tryMarkSaved();
 				})
 				.thenExecuteAfter(4, () -> {
 					helper.assertTrue(gate(helper, POS).state().tickAt() > pending[0], "the latch asked for no other tick");
 					helper.assertTrue(host(helper, POS).getRenderData() == drawn[0], "the gate was drawn again");
-					helper.assertTrue(helper.getLevel().getChunkAt(helper.absolutePos(POS)).isUnsaved(), "the chunk is not to be saved");
+					// All in this tick: other tests change the same chunk in the next.
+					LevelChunk chunk = helper.getLevel().getChunkAt(helper.absolutePos(POS));
+					chunk.tryMarkSaved();
+					long before = gate(helper, POS).state().tickAt();
+					jump(helper, 1000, () -> {
+						helper.assertTrue(gate(helper, POS).state().tickAt() != before, "the pending tick did not run");
+						helper.assertTrue(host(helper, POS).getRenderData() == drawn[0], "the gate was drawn again after the jump");
+						helper.assertTrue(chunk.isUnsaved(), "the chunk is not to be saved");
+					});
 				})
 				.thenSucceed();
 	}
