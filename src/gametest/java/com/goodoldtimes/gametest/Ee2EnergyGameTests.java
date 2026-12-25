@@ -296,6 +296,20 @@ public class Ee2EnergyGameTests {
 		helper.succeed();
 	}
 
+	/** With the output full, the finished stacks of the grid and the output leave whole, on an equal stack or a free slot. */
+	@GameTest
+	public void fullStacksGoToTheChest(GameTestHelper helper) {
+		CollectorBlockEntity collector = fullOfMobiusFuel(helper);
+		helper.setBlock(MACHINE.above(), Blocks.CHEST);
+		tick(helper, collector);
+		Container chest = helper.getBlockEntity(MACHINE.above(), ChestBlockEntity.class);
+		checkItem(helper, chest, 0, Ee2Materials.MOBIUS_FUEL, 64);
+		checkItem(helper, chest, 1, Ee2Materials.MOBIUS_FUEL, 64);
+		check(helper, collector.countItem(Ee2Materials.MOBIUS_FUEL) == 0, "the collector kept " + collector.countItem(Ee2Materials.MOBIUS_FUEL));
+		checkItem(helper, collector, 0, Items.GLOWSTONE, 1);
+		helper.succeed();
+	}
+
 	/** Two buckets piled in a slot go as one pile, and a third one does not fit on them. */
 	@GameTest
 	public void aPileOverTheLimitOfItsItemReachesTheChestWhole(GameTestHelper helper) {
