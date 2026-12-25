@@ -88,21 +88,21 @@ Todo tick, com o pedestal ligado:
 
 | O que | Puxão por eixo, no máximo | Medido de |
 |---|---|---|
-| criaturas, mansas ou não, menos jogadores (`:461-508`) | 0,14 na horizontal, 0,12 na vertical | os pés |
-| itens (`:414-459`) | 0,12 | o meio |
+| criaturas, mansas ou não, menos jogadores (`:482-524`) | 0,14 na horizontal, 0,12 na vertical | os pés |
+| itens (`:441-480`) | 0,12 | o meio |
 | loot balls | 0,12, duas vezes | o meio |
 
 - Puxa para o meio do bloco, a até 6 blocos dele. A conta é a do baú alquímico (`AttractRule`), com outros multiplicadores.
 - O que toca a caixa de −0,5 a +1,25 em volta do canto vai para um **baú encostado**, comum ou alquímico. Só o primeiro nesta ordem é tentado, cheio ou não: em cima, embaixo, leste, oeste, sul, norte (`TileEE.java:117-143`). De um baú duplo, só a metade encostada.
-- **Item no chão:** entra de um em um, até onde couber, e o resto fica no mundo (`:384-409`). Uma loot ball **em forma de item** entra fechada, como qualquer item; ela se abre no inventário de quem a tirar do baú.
-- **Loot ball solta:** cada pilha entra inteira ou não entra, e a bola some quando esvazia (`:411-438`).
+- **Item no chão:** entra de um em um, até onde couber, e o resto fica no mundo (`:386-409`). Uma loot ball **em forma de item** entra fechada, como qualquer item; ela se abre no inventário de quem a tirar do baú.
+- **Loot ball solta:** cada pilha entra inteira ou não entra, e a bola some quando esvazia (`:411-439`).
 - Sem baú, só puxa. O pedestal nunca guarda nada em si.
 - **Diferença:** suportes de armadura não são puxados; não existiam.
 
 ### Talisman of Repair: conserto (`:768-820`)
 
 - Tira 1 de desgaste de cada item gasto nos 36 espaços do inventário dos jogadores a até 10 blocos. A armadura vestida não conta, nem os itens do mod que se carregam (o desgaste deles era a barra de carga).
-- A cada 2 ticks. O contador é um só para todos os jogadores (`:789-818`): com dois por perto, um é servido em todo tick e o outro nunca. Mantido.
+- A cada 2 ticks. O contador é um só para todos os jogadores (`:788-820`): com dois por perto, um é servido em todo tick e o outro nunca. Mantido.
 
 ### Soul Stone: cura (`:647-684`)
 
@@ -132,8 +132,8 @@ O original tem o código do congelamento, mas o tick nunca o chama (`:283-325`).
 ### Swiftwolf's Rending Gale: raios (`:573-645`)
 
 - Cada monstro a até 10 blocos tem 1 chance em 60 por tick de levar raio. A céu aberto: 1 com tempo bom, 2 ou 3 com chuva, 2 a 4 com trovoada. Coberto: sempre 1.
-- **Raio solto:** 1 chance em 1000 por tick, o dobro com chuva e o dobro de novo com trovoada (`:586`). O alvo é o bloco mais alto da primeira coluna que tenha algum, de −5 a +5 em x e depois em z (`:592-615`): sobre o chão, sempre a coluna (−5, −5).
-- **Correção** (decisão do dono, EC8): o original soma o deslocamento de x ao **z** do pedestal (`:613`) e o raio cai longe. Aqui cai a −5, −5 do pedestal. A altura é a do mundo de hoje, e não 127. Sem bloco em nenhuma das 121 colunas não há raio; o original atingia o ponto 0, 0, 0.
+- **Raio solto:** 1 chance em 1000 por tick, o dobro com chuva e o dobro de novo com trovoada (`:584`). O alvo é o bloco mais alto da primeira coluna que tenha algum, de −5 a +5 em x e depois em z (`:590-610`): sobre o chão, sempre a coluna (−5, −5).
+- **Correção** (decisão do dono, EC8): o original soma o deslocamento de x ao **z** do pedestal (`:607`) e o raio cai longe. Aqui cai a −5, −5 do pedestal. A altura é a do mundo de hoje, e não 127. Sem bloco em nenhuma das 121 colunas não há raio; o original atingia o ponto 0, 0, 0.
 
 ### Harvest Goddess Band: colheita (`:822-983`)
 
