@@ -1,0 +1,4 @@
+src/main/java/com/goodoldtimes/redpower/logic/GateTable.java
+src/main/java/com/goodoldtimes/redpower/logic/GateKind.java
+src/main/java/com/goodoldtimes/redpower/logic/FaceFrame.java
+src/main/java/com/goodoldtimes/redpower/logic/GateSchedule.java
