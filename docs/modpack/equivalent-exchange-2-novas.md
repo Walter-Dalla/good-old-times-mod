@@ -67,10 +67,27 @@ A posição de um jogador, no original, era a dos olhos: pés + 1,62. A exposiç
 - Tudo vai numa bola de saque só, no canto do bloco onde estão os olhos do dono, ou no centro da explosão quando não há dono (N:224-237, C:211-224; `EEBase.java:458-468`): `BlastRule.ballAt`. Vale para as duas explosões.
 - Na nova, o bloco é avisado de que explodiu e só depois é retirado (N:219-220). Na combustão, é retirado antes (C:206-207).
 
+## No mundo
+
+`BlastBinding.explode` é o único código que aplica a regra. A ordem é a do original:
+
+1. os raios (N:46-94);
+2. as entidades (N:96-124), com os blocos ainda no lugar: eles ainda protegem quem está atrás, e o que os blocos soltam não é ferido nem empurrado;
+3. o som e a partícula do centro (N:149-158);
+4. os blocos, um a um, cada um com a sua fumaça antes (N:163-222);
+5. a bola de saque (N:224-237).
+
+- O bloco sai pela remoção normal do jogo. O conteúdo de um baú cai uma vez, no lugar dele, fora da bola. A caixa de shulker leva o seu dentro do item.
+- A TNT e os explosivos do IndustrialCraft 2 não soltam nada: acendem, como na explosão do jogo (`TntBlock.java:43-53`, na 1.2.5).
+- Um bloco `BlastBinding.Ignitable`, como as novas, não solta nada e é avisado **antes** de sair, com a entidade de bloco ainda lá. É dela que sai o nome do dono (`TileNovaCatalyst.java:239-250`).
+- Ninguém leva a culpa pelo dano, nem o dono (C:106).
+- A posição de itens, bolas de saque, orbes, TNT acesa, blocos caindo, cristais, barcos e carrinhos é o meio da caixa; a de um jogador, os olhos; a do resto, os pés.
+
 ## Som e partículas
 
 - Som `nova` ou `kinesis`, volume 4, altura (1 + (sorteio − sorteio) × 0,2) × 0,7, e uma partícula `hugeexplosion` no centro (N:149-158, C:137-146).
 - Para cada posição, ar incluído, um ponto sorteado dentro dela. Uma vez em 8, sai uma partícula `explode` a meio caminho entre o ponto e o centro; uma vez em 8, uma `smoke` no ponto (N:168-193). As duas se afastam do centro com velocidade 0,5 / (distância / tamanho + 0,1) × (sorteio × sorteio + 0,3).
+- As duas só aparecem a até 16 blocos do jogador, como no original (`WorldRenderer.java:1477-1478`). A do centro aparece de longe.
 - Nenhuma das duas põe fogo: ninguém liga essa opção (`isFlaming`).
 
 ## Diferenças do original
@@ -79,3 +96,6 @@ A posição de um jogador, no original, era a dos olhos: pés + 1,62. A exposiç
 |---|---|
 | o que passava das 64 pilhas se perdia | cai no chão, no centro da explosão (decisão do dono) |
 | uma entidade exatamente no centro ficava com velocidade inválida (divisão por zero) | não é empurrada; o dano é o mesmo |
+| um bloco de nova pego por uma combustão sumia, sem acender e sem cair, porque era retirado antes do aviso (C:206-207, `BlockEEStone.java:93-106`) | acende, como numa nova |
+| uma explosão que não solta nada deixava uma bola de saque vazia | não deixa bola |
+| o dano de uma explosão sem autor não mudava com a dificuldade | muda, como todo dano de explosão do jogo de hoje |
