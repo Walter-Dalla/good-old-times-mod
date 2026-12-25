@@ -39,7 +39,8 @@ public final class WirelessParts {
 		return Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id(path), FabricBlockEntityTypeBuilder.create(factory, block).build());
 	}
 
-	/** Loads this class, which registers the blocks. */
+	/** Loads this class, which registers the blocks, and registers their items. */
 	static void register() {
+		WirelessPartItems.register();
 	}
 }

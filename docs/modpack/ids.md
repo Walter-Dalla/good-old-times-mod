@@ -1981,12 +1981,15 @@ Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `go
 | `good-old-times:wireless_receiver` | entidade de bloco | `wirelessredstone` | redpower-signals |
 | `good-old-times:wireless_jammer` | bloco | `wirelessredstone` | redpower-signals |
 | `good-old-times:wireless_jammer` | entidade de bloco | `wirelessredstone` | redpower-signals |
+| `good-old-times:wireless_transmitter` | item | `wirelessredstone` | redpower-signals |
+| `good-old-times:wireless_receiver` | item | `wirelessredstone` | redpower-signals |
+| `good-old-times:wireless_jammer` | item | `wirelessredstone` | redpower-signals |
 
 Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:wireless_frequency` (a frequência guardada no item), pacote `wirelessredstone`, execução redpower-microblocks.
 
 Componente de dados da área, fora da tabela pelo mesmo motivo: `good-old-times:wireless_remote_on` (o controle remoto ligado, uma marca sem conteúdo; salvo com a pilha e enviado ao cliente; `RemoteItem.LIT`), pacote `wirelessredstone`, execução redpower-microblocks.
 
-Payloads da área: do servidor para o cliente, `good-old-times:wireless_frequency_open` (abrir a tela da frequência, a mão) e `good-old-times:wireless_names` (a tabela de nomes e cores); do cliente para o servidor, `good-old-times:wireless_frequency_set` (mão e frequência), `good-old-times:wireless_name_set` (frequência e nome), `good-old-times:wireless_name_remove` (frequência) e `good-old-times:wireless_colour_set` (frequência e lugar do lumar no inventário). Classe `FrequencyPayloads`, pacote `wirelessredstone`, execução redpower-microblocks.
+Payloads da área: do servidor para o cliente, `good-old-times:wireless_frequency_open` (abrir a tela da frequência, a mão) e `good-old-times:wireless_names` (a tabela de nomes e cores); do cliente para o servidor, `good-old-times:wireless_frequency_set` (mão e frequência), `good-old-times:wireless_name_set` (frequência e nome), `good-old-times:wireless_name_remove` (frequência) e `good-old-times:wireless_colour_set` (frequência e lugar do lumar no inventário). Classe `FrequencyPayloads`, pacote `wirelessredstone`, execução redpower-microblocks. Os da peça sem fio colocada, na mesma classe, execução redpower-signals: do servidor para o cliente, `good-old-times:wireless_part_open` (abrir a tela da frequência do bloco: posição e frequência); do cliente para o servidor, `good-old-times:wireless_part_set` (posição e frequência). Id só do cliente: o tipo de modelo de item `good-old-times:wireless_part` (a peça desenhada em código; `WirelessPartItemModel`).
 
 Payloads dos farejadores: do servidor para o cliente, `good-old-times:wireless_sniffer_open` (abrir a tela, e se é a do Farejador Privado), `good-old-times:wireless_sniffer_state` (o estado de todas as frequências, um bit para cada), `good-old-times:wireless_sniffer_change` (uma frequência que ligou ou desligou) e `good-old-times:wireless_sniffer_jammed` (o jogador está bloqueado); do cliente para o servidor, `good-old-times:wireless_sniffer_closed` (a tela fechou). Classe `SnifferPayloads`, pacote `wirelessredstone`, execução redpower-microblocks.
 

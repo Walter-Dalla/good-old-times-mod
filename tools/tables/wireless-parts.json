@@ -1,0 +1,12 @@
+{
+  "class": "WirelessPartItems",
+  "package": "wirelessredstone",
+  "label": "Wireless Redstone parts",
+  "section": "### Wireless Redstone",
+  "run": "redpower-signals",
+  "rows": [
+    {"id": "wireless_transmitter", "kind": "item", "en": "Wireless Transmitter", "pt": "Transmissor Sem Fio", "tab": "WIRELESS_REDSTONE", "class": "WirelessPartItem", "args": ["com.goodoldtimes.wirelessredstone.ether.PartRule.TRANSMITTER"], "model": "none"},
+    {"id": "wireless_receiver", "kind": "item", "en": "Wireless Receiver", "pt": "Receptor Sem Fio", "tab": "WIRELESS_REDSTONE", "class": "WirelessPartItem", "args": ["com.goodoldtimes.wirelessredstone.ether.PartRule.RECEIVER"], "model": "none"},
+    {"id": "wireless_jammer", "kind": "item", "en": "Wireless Jammer", "pt": "Bloqueador Sem Fio", "tab": "WIRELESS_REDSTONE", "class": "WirelessPartItem", "args": ["com.goodoldtimes.wirelessredstone.ether.PartRule.JAMMER"], "model": "none"}
+  ]
+}

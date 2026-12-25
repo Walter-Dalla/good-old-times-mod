@@ -1864,5 +1864,8 @@
 	"item.good-old-times.bus_transceiver": "Transceptor de Barramento",
 	"block.good-old-times.wireless_transmitter": "Transmissor Sem Fio",
 	"block.good-old-times.wireless_receiver": "Receptor Sem Fio",
-	"block.good-old-times.wireless_jammer": "Bloqueador Sem Fio"
+	"block.good-old-times.wireless_jammer": "Bloqueador Sem Fio",
+	"item.good-old-times.wireless_transmitter": "Transmissor Sem Fio",
+	"item.good-old-times.wireless_receiver": "Receptor Sem Fio",
+	"item.good-old-times.wireless_jammer": "Bloqueador Sem Fio"
 }
