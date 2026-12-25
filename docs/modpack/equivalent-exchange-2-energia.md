@@ -45,7 +45,7 @@ Os espaços: 0 é o de trabalho; do 1 ao antepenúltimo, a grade; o penúltimo �
 
 - *Encher o espaço 0* (`:268-292`): vazio, ele recebe a última pilha da grade que seja combustível, não seja Aeternalis Fuel nem o item da trava; sem nenhuma, recebe a saída, também a que é o item da trava.
 - *Estrela de Klein cheia* (`:298-316`): passa à saída; se a saída está ocupada, o que há nela vai antes para o primeiro espaço livre da grade. Sem espaço livre a estrela fica.
-- *Lugar do produto* (`:541-641`): serve a saída vazia, ou com o mesmo item e menos de 64. Com outro item, a saída é passada para a grade. Cheia, primeiro as pilhas de 64 de Mobius Fuel ou do item da trava vão para o baú, e depois a saída vai para a grade.
+- *Lugar do produto* (`:541-641`): serve a saída vazia, ou com o mesmo item e menos que a pilha máxima dele. Com outro item, a saída é passada para a grade. Cheia, primeiro as pilhas completas de Mobius Fuel ou do item da trava vão para o baú, e depois a saída vai para a grade.
 
 **Com trabalho** o coletor não envia nada e aceita qualquer pacote, sem limite (`:322-332`, `:415-434`). A produção entra no estoque, e então:
 
@@ -58,22 +58,31 @@ Os espaços: 0 é o de trabalho; do 1 ao antepenúltimo, a grade; o penúltimo �
 - Alguém aceita: a produção é dividida por quantos aceitaram, sem a parte quebrada, e cada um dos **seis** lados recebe a parte mais o seu bônus se a aceitar. Quem recusou a produção inteira pode aceitar a parte, e então sai mais do que se produziu: 16 entre vizinhos com espaço enorme, 10 e enorme dá 8, 8 e 8. O resto da divisão se perde, e tudo se perde quando a parte é menor que 1.
 - O estoque nunca é enviado. Só o trabalho o gasta.
 
-**Cadeia de combustíveis sem trava** (`:485-539`): carvão vegetal, redstone, carvão mineral, pólvora, pó de pedra luminosa, Alchemical Coal, pó de blaze, pedra luminosa, Mobius Fuel, Aeternalis Fuel. A vara de blaze é combustível, mas não tem próximo. Com um combustível na trava, tudo o que vale menos que ele vira diretamente o item da trava. Uma trava que não é combustível é jogada para fora na primeira vez em que o próximo é procurado.
+**Combustíveis** (`:485-541`, `EEMaps.java:839-851`). São os 15 itens da tag `good-old-times:ee2/fuels`, que quem usa a regra consulta:
+
+- *Os da cadeia.* Sem trava, cada um vira o seguinte: carvão vegetal, redstone, carvão mineral, pólvora, pó de pedra luminosa, Alchemical Coal, pó de blaze, pedra luminosa, Mobius Fuel, Aeternalis Fuel.
+- *Os que só têm próximo com trava.* A vara de blaze e os quatro que vêm dos outros mods: célula de lava e Uranium Drop (`EEAddonIC2.java:96-102`), nikolite (`EEAddonRP2.java:64`) e balde de óleo (`EEAddonBC.java:14`).
+- *Com um combustível na trava*, qualquer um dos 15, tudo o que vale menos que ele vira diretamente o item da trava. Uma trava que não é combustível é jogada para fora na primeira vez em que o próximo é procurado.
+- *O balde de óleo* não empilha e, usado, deixa o balde vazio no espaço 0 (`:693-697`). O balde vazio não é combustível e fica ali até o jogador tirá-lo. Se o estoque ainda pagar a diferença naquele mesmo tick, porém, ele também vira o item da trava, porque vale 768 e só o começo do tick pergunta se é combustível.
 
 **Baú** (`TileEE.java:70-148`). O Aeternalis Fuel e o item da trava, prontos, vão um a um para o primeiro baú (comum ou alquímico) na ordem cima, baixo, +x, −x, +z, −z, que não é a dos pacotes. Só esse baú é tentado; se ele não tem lugar para a pilha inteira, o produto fica na saída.
 
 **Peculiaridades mantidas:**
 
-- *O produto entope a entrada.* Trava em carvão e 2 redstones: acabada a redstone, os 2 carvões voltam da saída para o espaço 0 e ficam, e a redstone posta depois nunca é trabalhada. A vara de blaze sem trava entope do mesmo jeito. Nada se perde.
+- *O produto entope a entrada.* Trava em carvão e 2 redstones: acabada a redstone, os 2 carvões voltam da saída para o espaço 0 e ficam, e a redstone posta depois nunca é trabalhada. Um combustível sem próximo entope do mesmo jeito. Nada se perde.
 - *Trabalho pago sem produto.* Se a saída enche no meio de um tick e não há para onde passá-la, cada passo seguinte daquele tick é cobrado sem gastar o combustível nem dar produto (`:430-434`, `:643-644`).
 - *Estrelas empilhadas.* Ao passar a saída para a grade, duas estrelas iguais e com a mesma marca de carga formam uma pilha de 2, embora não empilhem (`:566-590`). A pilha fica com os pontos da que já estava na grade.
 - *Progresso de uma estrela com trava.* O indicador, que sem trava fica cheio (24), pode mostrar menos: uma estrela com carga vale 0 na comparação com a trava (`:256-266`, `:528-532`).
 
-**Diferença nossa.** O original juntava pilhas olhando só o item e o desgaste, e a que entrava perdia o nome e os encantamentos. Aqui só se juntam pilhas iguais em tudo.
+**Diferenças nossas**, todas porque o original perdia itens:
+
+- O original juntava pilhas olhando só o item e o desgaste, e a que entrava perdia o nome e os encantamentos. Aqui só se juntam pilhas iguais em tudo.
+- Uma saída cheia ia para o baú sem o subtipo (`:612`), e 64 nikolites da trava chegavam como 64 rubis, o subtipo 0 do mesmo item do RedPower (`RedPowerBase.java:78-84`). Aqui chegam como nikolite.
+- Dois baldes de óleo podem formar uma pilha de 2 na grade, porque ali a junção só para em 64. O original trocava a pilha inteira por um balde vazio. Aqui sai um balde de óleo da pilha, os outros ficam, e o vazio é jogado para fora como a trava que não serve.
 
 **O que se salva** (`:216-254`): os espaços, o estoque (`sunTime`), o que chegou e ainda não foi somado (`accumulate`), a última luz lida (`sunStatus`) e o fator de tempo (`timeFactor`). Os dois últimos são recalculados em cada tick antes de serem usados.
 
-**Quem confere:** `tools/oracle/run.sh ee2-collector` põe a regra ao lado do original em redes sorteadas de coletores, baús e vizinhos que recebem, e compara estoque, espaços, pontos das estrelas e cada entrega.
+**Quem confere:** `tools/oracle/run.sh ee2-collector` põe a regra ao lado do original em redes sorteadas de coletores, baús e vizinhos que recebem, e compara estoque, espaços, pontos das estrelas e cada entrega. As duas últimas diferenças são montadas de propósito e conferidas dos dois lados.
 
 ## Relé
 

@@ -199,7 +199,7 @@ class RelayRuleTest {
 	@Test
 	void aCollectorBesideFeedsTheRelayWithTheBonus() {
 		RelayRule rule = mk1(0);
-		new CollectorRule(CollectorLevel.MK1, new Slots(11), around(rule), MachineBench::emc, null).tick(15, false, 1.0F);
+		new CollectorRule(CollectorLevel.MK1, new Slots(11), around(rule), MachineBench.ITEMS, null).tick(15, false, 1.0F);
 		assertEquals(20, rule.accumulated());
 	}
 }

@@ -16,6 +16,10 @@ class Faults {
 			{"the product is not pulled back into slot 0", "made == null || !isUpgradable(made)", "made == null || made.matches(slots.get(lock)) || !isUpgradable(made)"},
 			{"the limit is never reached", "store <= level.limit() - production", "store < level.limit() - production"},
 			{"a star fills at the speed of the first level", "(long) production * star.starLevel()", "(long) production"},
+			{"the fuels of the other mods are no fuel", "return items.isFuel(stack)", "return LADDER.contains(stack.id())"},
+			{"a lock from another mod is thrown out", "if (!items.isFuel(goal))", "if (!LADDER.contains(goal.id()))"},
+			{"the empty bucket is lost", "remainder != null ? remainder : used.less()", "used.less()"},
+			{"every item stacks to 64", "Math.min(EnergyStack.MAX, items.maxCount(stack))", "EnergyStack.MAX"},
 			{"the progress is measured without touching the slots", "progress = measureProgress();", "progress = slots.get(0) == null ? 0 : measureProgress();"},
 	};
 

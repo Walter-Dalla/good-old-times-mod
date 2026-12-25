@@ -41,33 +41,54 @@ class Net {
 	static final Item TOOL = new Item(257, 1, 250);
 	/** Worth nothing. */
 	static final Item BEDROCK = new Item(7);
-	static final Item[] FUELS = {Item.COAL, Item.REDSTONE, Item.GUNPOWDER, Item.GLOWSTONE_DUST, EEItem.alchemicalCoal, Item.BLAZE_POWDER, Item.BLAZE_ROD,
-			null, EEItem.mobiusFuel, EEItem.aeternalisFuel};
+	static final Item BUCKET = new Item(325);
+	/** The fuels the other mods add, as those mods have them: only the oil bucket does not stack, and leaves its bucket. */
+	static final Item LAVA_CELL = new Item(1021);
+	static final Item URANIUM_DROP = new Item(1022);
+	static final Item OIL_BUCKET = new Item(1023, 1, 0).leaves(BUCKET);
+	/** Metadata 0 is the ruby and 6 the nikolite. */
+	private static final Item RED_POWER_RESOURCE = new Item(1257);
+	private static final int NIKOLITE = 6;
+	private static final ItemStack[] FUELS = {new ItemStack(Item.COAL), new ItemStack(Item.REDSTONE), new ItemStack(Item.GUNPOWDER),
+			new ItemStack(Item.GLOWSTONE_DUST), new ItemStack(EEItem.alchemicalCoal), new ItemStack(Item.BLAZE_POWDER), new ItemStack(Item.BLAZE_ROD),
+			new ItemStack(Block.GLOWSTONE.id, 1, 0), new ItemStack(EEItem.mobiusFuel), new ItemStack(EEItem.aeternalisFuel),
+			new ItemStack(LAVA_CELL), new ItemStack(URANIUM_DROP), nikolite(1), new ItemStack(OIL_BUCKET)};
 	static final Item[] STARS = {EEItem.kleinStar1, EEItem.kleinStar2, EEItem.kleinStar3, EEItem.kleinStar4, EEItem.kleinStar5, EEItem.kleinStar6};
 	private static final String[] STAR_NAMES = {"ein", "zwei", "drei", "vier", "sphere", "omega"};
-	private static final Map<Integer, String> NAMES = new HashMap<>();
-	private static final Map<String, Integer> IDS = new HashMap<>();
+	private static final Map<List<Integer>, String> NAMES = new HashMap<>();
+	/** Id and metadata. */
+	private static final Map<String, List<Integer>> KINDS = new HashMap<>();
 
 	static {
-		name(263, "minecraft:coal", 128);
-		name(331, "minecraft:redstone", 64);
-		name(289, "minecraft:gunpowder", 192);
-		name(348, "minecraft:glowstone_dust", 384);
-		name(1001, "good-old-times:alchemical_coal", 512);
-		name(377, "minecraft:blaze_powder", 768);
-		name(369, "minecraft:blaze_rod", 1536);
-		name(Block.GLOWSTONE.id, "minecraft:glowstone", 1536);
-		name(1002, "good-old-times:mobius_fuel", 2048);
-		name(1003, "good-old-times:aeternalis_fuel", 8192);
-		name(1004, "good-old-times:dark_matter", 139264);
-		name(4, "minecraft:cobblestone", 1);
-		name(257, "minecraft:iron_pickaxe", 776);
-		name(7, "minecraft:bedrock", 0);
+		name(263, 0, "minecraft:coal", 128);
+		name(331, 0, "minecraft:redstone", 64);
+		name(289, 0, "minecraft:gunpowder", 192);
+		name(348, 0, "minecraft:glowstone_dust", 384);
+		name(1001, 0, "good-old-times:alchemical_coal", 512);
+		name(377, 0, "minecraft:blaze_powder", 768);
+		name(369, 0, "minecraft:blaze_rod", 1536);
+		name(Block.GLOWSTONE.id, 0, "minecraft:glowstone", 1536);
+		name(1002, 0, "good-old-times:mobius_fuel", 2048);
+		name(1003, 0, "good-old-times:aeternalis_fuel", 8192);
+		name(1004, 0, "good-old-times:dark_matter", 139264);
+		name(4, 0, "minecraft:cobblestone", 1);
+		name(257, 0, "minecraft:iron_pickaxe", 776);
+		name(7, 0, "minecraft:bedrock", 0);
 		for (int i = 0; i < STARS.length; i++) {
-			name(STARS[i].id, "good-old-times:klein_star_" + STAR_NAMES[i], 24576 << 2 * i);
+			name(STARS[i].id, 0, "good-old-times:klein_star_" + STAR_NAMES[i], 24576 << 2 * i);
 		}
-		values(263).put(1, 32);
+		name(263, 1, "minecraft:charcoal", 32);
+		name(BUCKET.id, 0, "minecraft:bucket", 768);
+		name(LAVA_CELL.id, 0, "good-old-times:lava_cell", 128);
+		name(URANIUM_DROP.id, 0, "good-old-times:uranium_drop", 4096);
+		name(OIL_BUCKET.id, 0, "good-old-times:oil_bucket", 2816);
+		name(RED_POWER_RESOURCE.id, 0, "good-old-times:ruby", 1024);
+		name(RED_POWER_RESOURCE.id, NIKOLITE, "good-old-times:nikolite", 128);
 		EEMaps.InitFuelItems();
+		EEMaps.addFuelItem(LAVA_CELL.id);
+		EEMaps.addFuelItem(URANIUM_DROP.id);
+		EEMaps.addFuelItem(OIL_BUCKET.id);
+		EEMaps.addFuelItem(RED_POWER_RESOURCE.id, NIKOLITE);
 	}
 
 	/** A machine in both nets. */
@@ -86,14 +107,16 @@ class Net {
 	private final StringBuilder originalLog = new StringBuilder();
 	private final StringBuilder oursLog = new StringBuilder();
 	private final List<String> drops = new ArrayList<>();
+	/** Ours did what the original does wrong on purpose, losing items; from there on the two are not the same net. */
+	boolean fixed;
 	private final Map<List<Integer>, EmcNode> nodes = new HashMap<>();
 	private final Map<List<Integer>, EnergyStack[]> chests = new HashMap<>();
 
-	private static void name(int id, String name, int emc) {
-		NAMES.put(id, name);
-		IDS.put(name, id);
+	private static void name(int id, int metadata, String name, int emc) {
+		NAMES.put(List.of(id, metadata), name);
+		KINDS.put(name, List.of(id, metadata));
 		if (emc > 0) {
-			values(id).put(0, emc);
+			values(id).put(metadata, emc);
 		}
 	}
 
@@ -115,7 +138,18 @@ class Net {
 	}
 
 	static ItemStack stack(Item item, int size) {
-		return item == null ? new ItemStack(Block.GLOWSTONE.id, size, 0) : new ItemStack(item, size);
+		return new ItemStack(item, size);
+	}
+
+	static ItemStack nikolite(int size) {
+		return new ItemStack(RED_POWER_RESOURCE.id, size, NIKOLITE);
+	}
+
+	/** At most what one stack holds. */
+	static ItemStack fuel(Random random, int size) {
+		ItemStack fuel = FUELS[random.nextInt(FUELS.length)].copy();
+		fuel.size = Math.min(size, fuel.getMaxSize());
+		return fuel;
 	}
 
 	/** Often full or almost, and often a fuel. */
@@ -127,7 +161,7 @@ class Net {
 			case 2 -> new ItemStack(TOOL.id, 1, random.nextInt(250));
 			case 3 -> new ItemStack(Item.COAL.id, size, 1);
 			case 4, 5 -> randomStar(random);
-			default -> stack(FUELS[random.nextInt(FUELS.length)], size);
+			default -> fuel(random, size);
 		};
 	}
 
@@ -147,26 +181,49 @@ class Net {
 		if (stack == null) {
 			return null;
 		}
-		if (stack.id == Item.COAL.id && stack.metadata == 1) {
-			return EnergyStack.of("minecraft:charcoal", stack.size);
-		}
 		boolean worn = stack.id == TOOL.id && stack.metadata > 0;
-		return new EnergyStack(NAMES.get(stack.id), stack.size, stack.points, worn ? stack.metadata : null);
+		String name = NAMES.get(List.of(stack.id, stack.isDamageable() ? 0 : stack.metadata));
+		return new EnergyStack(name, stack.size, stack.points, worn ? stack.metadata : null);
 	}
 
-	/** The value the caller of the rules gives, from the original's own tables. */
-	static int emc(EnergyStack stack) {
-		if (stack.id().equals("minecraft:charcoal")) {
-			return EEMaps.getEMC(Item.COAL.id, 1);
-		}
-		int id = IDS.get(stack.id());
+	/** One item, as the original has it. */
+	private static ItemStack original(EnergyStack stack) {
+		List<Integer> kind = KINDS.get(stack.id());
 		for (int i = 0; i < STARS.length; i++) {
-			if (STARS[i].id == id) {
-				return EEMaps.getEMC(star(i + 1, (int) stack.points()));
+			if (STARS[i].id == kind.get(0)) {
+				return star(i + 1, (int) stack.points());
 			}
 		}
-		return EEMaps.getEMC(new ItemStack(id, 1, stack.data() == null ? 0 : (Integer) stack.data()));
+		return new ItemStack(kind.get(0), 1, stack.data() == null ? kind.get(1) : (Integer) stack.data());
 	}
+
+	/** The value the caller of the rules gives, from the original's own tables; so are the rest of {@link #ITEMS}. */
+	static int emc(EnergyStack stack) {
+		return EEMaps.getEMC(original(stack));
+	}
+
+	private static final CollectorRule.Items ITEMS = new CollectorRule.Items() {
+		@Override
+		public int emc(EnergyStack stack) {
+			return Net.emc(stack);
+		}
+
+		@Override
+		public boolean isFuel(EnergyStack stack) {
+			return EEMaps.isFuel(original(stack));
+		}
+
+		@Override
+		public int maxCount(EnergyStack stack) {
+			return original(stack).getMaxSize();
+		}
+
+		@Override
+		public EnergyStack remainder(EnergyStack stack) {
+			Item item = original(stack).getItem();
+			return item.hasRecipeRemainder() ? ours(new ItemStack(item.getRecipeRemainder())) : null;
+		}
+	};
 
 	/** Our slots, starting with what the original's hold. */
 	static EnergyStack[] ours(ItemStack[] items) {
@@ -246,7 +303,7 @@ class Net {
 			}
 		}
 		if (random.nextBoolean()) {
-			items[size - 1] = random.nextInt(4) == 0 ? randomStack(random) : stack(FUELS[random.nextInt(FUELS.length)], 1);
+			items[size - 1] = random.nextInt(4) == 0 ? randomStack(random) : fuel(random, 1);
 		}
 		int store = switch (random.nextInt(5)) {
 			case 0 -> limit - random.nextInt(300);
@@ -320,7 +377,7 @@ class Net {
 			original.items = items;
 			original.collectorSunTime = store;
 			original.accumulate = accumulated;
-			rule = new CollectorRule(CollectorLevel.values()[level - 1], slots(this.items), around(at[0], at[1], at[2]), Net::emc, this);
+			rule = new CollectorRule(CollectorLevel.values()[level - 1], slots(this.items), around(at[0], at[1], at[2]), ITEMS, this);
 			rule.load(store, accumulated);
 			put(at[0], at[1], at[2], original, rule, this);
 		}
@@ -348,7 +405,10 @@ class Net {
 			for (int[] side : CHEST_SIDES) {
 				EnergyStack[] chest = chests.get(List.of(at[0] + side[0], at[1] + side[1], at[2] + side[2]));
 				if (chest != null) {
-					return storeIn(chest, stack);
+					boolean stored = storeIn(chest, stack);
+					// The original makes rubies of a full stack of nikolite: the metadata is lost.
+					fixed |= stored && stack.count() > 1 && stack.id().endsWith(":nikolite");
+					return stored;
 				}
 			}
 			return false;
@@ -356,7 +416,7 @@ class Net {
 
 		private static boolean storeIn(EnergyStack[] chest, EnergyStack stack) {
 			for (int i = 0; i < chest.length; i++) {
-				if (chest[i] != null && chest[i].withCount(1).equals(stack.withCount(1)) && chest[i].count() + stack.count() <= 64) {
+				if (chest[i] != null && chest[i].withCount(1).equals(stack.withCount(1)) && chest[i].count() + stack.count() <= ITEMS.maxCount(stack)) {
 					chest[i] = chest[i].withCount(chest[i].count() + stack.count());
 					return true;
 				}
@@ -369,8 +429,10 @@ class Net {
 		}
 
 		@Override
-		public void drop(EnergyStack lock) {
-			drops.add(" drop" + text(new EnergyStack[] {lock}));
+		public void drop(EnergyStack stack) {
+			// The original puts one bucket in place of a stack of oil buckets. No lock here is a bucket.
+			fixed |= stack.id().equals("minecraft:bucket");
+			drops.add(" drop" + text(new EnergyStack[] {stack}));
 		}
 	}
 

@@ -1,4 +1,5 @@
 import ee.EEBase;
+import ee.EEItem;
 import java.util.Random;
 import net.minecraft.item.Item;
 import net.minecraft.item.ItemStack;
@@ -13,6 +14,7 @@ public class Compare {
 
 	private static int differences;
 	private static int cases;
+	private static int fixedNets;
 
 	public static void main(String[] args) {
 		boolean sample = args.length == 1 && args[0].equals("--sample");
@@ -22,6 +24,7 @@ public class Compare {
 			EEBase.factor = new float[] {1.0F, 0.9F, 0.729F, 0.1F}[random.nextInt(4)];
 			run("net " + n, randomNet(random), TICKS);
 		}
+		System.out.println("nets left where ours keeps items the original loses: " + fixedNets);
 		System.out.println("cases=" + cases + " differences=" + differences);
 		System.exit(differences == 0 ? 0 : 1);
 	}
@@ -31,6 +34,10 @@ public class Compare {
 		cases++;
 		for (int tick = 1; tick <= ticks; tick++) {
 			String difference = net.tick();
+			if (net.fixed) {
+				fixedNets++;
+				return;
+			}
 			if (difference != null) {
 				if (differences++ < 3) {
 					System.out.println("  DIFF " + what + ", tick " + tick + difference);
@@ -96,6 +103,53 @@ public class Compare {
 			star[1] = new ItemStack(Item.REDSTONE, 3);
 			run("a star that fills up", one(level, star, 5000), 2000);
 		}
+		otherFuels();
+		itemsTheOriginalLoses();
+	}
+
+	/** Each of the four alone, then on the way to a lock, then as the lock. */
+	private static void otherFuels() {
+		for (ItemStack fuel : new ItemStack[] {Net.stack(Net.LAVA_CELL, 3), Net.stack(Net.URANIUM_DROP, 3), Net.nikolite(3), Net.stack(Net.OIL_BUCKET, 1)}) {
+			ItemStack[] alone = items(1);
+			alone[3] = fuel.copy();
+			run("a fuel with no next step", one(1, alone, 700_000), 100);
+			ItemStack[] towards = items(1);
+			towards[3] = fuel.copy();
+			towards[10] = new ItemStack(EEItem.aeternalisFuel, 1);
+			run("a fuel towards a lock", one(1, towards, 4_000_000), 100);
+			ItemStack[] lock = items(1);
+			lock[3] = new ItemStack(Item.REDSTONE, 5);
+			lock[10] = fuel.copy();
+			lock[10].size = 1;
+			run("a fuel as the lock", one(1, lock, 4_000_000), 100);
+		}
+	}
+
+	private static void itemsTheOriginalLoses() {
+		ItemStack[] full = items(1);
+		full[0] = new ItemStack(Item.REDSTONE, 1);
+		full[9] = Net.nikolite(64);
+		full[10] = Net.nikolite(1);
+		Net chest = one(1, full, 0);
+		chest.chest(Net.side(0), 1, false, null);
+		loses("a full stack of nikolite to the chest", chest, 1, "chest rubyx64", "chest nikolitex64");
+		ItemStack[] buckets = items(1);
+		buckets[0] = Net.stack(Net.OIL_BUCKET, 2);
+		buckets[10] = Net.stack(Net.URANIUM_DROP, 1);
+		loses("a stack of oil buckets", one(1, buckets, (4096 - 2816) * 80), 0, " bucketx1 -", " oil_bucketx1 -");
+	}
+
+	/** One tick after which each side has its own text, and ours says that it is on purpose. */
+	private static void loses(String what, Net net, int machine, String original, String ours) {
+		cases++;
+		net.tick();
+		Net.Machine seen = net.machines.get(machine);
+		if (net.fixed && seen.original().contains(original) && seen.ours().contains(ours)) {
+			fixedNets++;
+			return;
+		}
+		differences++;
+		System.out.println("  NOT AS DECLARED " + what + "\n    original=" + seen.original() + "\n    ours=    " + seen.ours());
 	}
 
 	private static ItemStack[] items(int level) {

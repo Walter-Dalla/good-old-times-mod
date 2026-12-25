@@ -1,6 +1,7 @@
 package com.goodoldtimes.ee2.energy;
 
 import static com.goodoldtimes.ee2.energy.MachineBench.HUGE;
+import static com.goodoldtimes.ee2.energy.MachineBench.OIL_BUCKET;
 import static com.goodoldtimes.ee2.energy.MachineBench.around;
 import static com.goodoldtimes.ee2.energy.MachineBench.ein;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -17,6 +18,7 @@ import com.goodoldtimes.ee2.energy.MachineBench.Taker;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.junit.jupiter.params.provider.ValueSource;
 
 /** Single cases of the collector; tools/oracle/cases/ee2-collector compares it with the original at large. */
 class CollectorRuleTest {
@@ -50,7 +52,7 @@ class CollectorRuleTest {
 	private final Slots slots = new Slots(CollectorLevel.MK1.slots());
 
 	private CollectorRule mk1(EmcNode... neighbours) {
-		return new CollectorRule(CollectorLevel.MK1, slots, around(neighbours), MachineBench::emc, chest);
+		return new CollectorRule(CollectorLevel.MK1, slots, around(neighbours), MachineBench.ITEMS, chest);
 	}
 
 	private static void run(CollectorRule rule, int ticks) {
@@ -70,7 +72,7 @@ class CollectorRuleTest {
 	@ParameterizedTest
 	@CsvSource({"MK1,15,16", "MK2,15,48", "MK3,15,160", "MK1,6,7", "MK2,10,33", "MK3,14,150", "MK1,0,1"})
 	void productionFollowsTheLightAbove(CollectorLevel level, int light, int production) {
-		CollectorRule rule = new CollectorRule(level, new Slots(level.slots()), around(), MachineBench::emc, chest);
+		CollectorRule rule = new CollectorRule(level, new Slots(level.slots()), around(), MachineBench.ITEMS, chest);
 		rule.tick(light, false, 1.0F);
 		assertEquals(production, rule.store());
 		assertEquals(light + 1, rule.sun());
@@ -179,7 +181,7 @@ class CollectorRuleTest {
 	void withNoRoomInTheChestTheProductStaysInTheOutput() {
 		slots.set(0, EnergyStack.of("good-old-times:mobius_fuel", 1));
 		Chest full = new Chest(false);
-		CollectorRule rule = new CollectorRule(CollectorLevel.MK1, slots, around(), MachineBench::emc, full);
+		CollectorRule rule = new CollectorRule(CollectorLevel.MK1, slots, around(), MachineBench.ITEMS, full);
 		rule.load(6144 * 80, 0);
 		run(rule, 1);
 		assertEquals(EnergyStack.of("good-old-times:aeternalis_fuel", 1), slots.get(OUTPUT));
@@ -197,7 +199,7 @@ class CollectorRuleTest {
 	void theProductJamsTheInputAndNothingIsLost() {
 		Chest full = new Chest(false);
 		slots.with(0, EnergyStack.of(REDSTONE, 2)).with(LOCK, EnergyStack.of(COAL, 1));
-		CollectorRule rule = new CollectorRule(CollectorLevel.MK1, slots, around(), MachineBench::emc, full);
+		CollectorRule rule = new CollectorRule(CollectorLevel.MK1, slots, around(), MachineBench.ITEMS, full);
 		run(rule, 5000);
 		assertEquals(EnergyStack.of(COAL, 2), slots.get(0));
 		slots.set(1, EnergyStack.of(REDSTONE, 5));
@@ -262,5 +264,57 @@ class CollectorRuleTest {
 		assertEquals(EnergyStack.of(COAL, 1), slots.get(OUTPUT));
 		// Moved to the grid, and one slot on in the same tick.
 		assertEquals(named, slots.get(2));
+	}
+
+	@ParameterizedTest
+	@ValueSource(strings = {"good-old-times:lava_cell", "good-old-times:uranium_drop", "good-old-times:nikolite", OIL_BUCKET})
+	void theFuelsOfTheOtherModsWorkOnlyTowardsALock(String fuel) {
+		slots.set(3, EnergyStack.of(fuel, 1));
+		CollectorRule rule = mk1();
+		rule.load(700_000, 0);
+		run(rule, 1);
+		assertEquals(EnergyStack.of(fuel, 1), slots.get(0));
+		assertEquals(700_016, rule.store());
+		slots.set(LOCK, EnergyStack.of("good-old-times:aeternalis_fuel", 1));
+		run(rule, 1);
+		assertEquals("good-old-times:aeternalis_fuel", chest.stored.get(0).id());
+	}
+
+	@Test
+	void aFuelOfAnotherModIsALock() {
+		slots.with(0, EnergyStack.of("minecraft:charcoal", 1)).with(LOCK, EnergyStack.of("good-old-times:nikolite", 1));
+		CollectorRule rule = mk1();
+		rule.load(96 * 80, 0);
+		run(rule, 1);
+		assertEquals(List.of(EnergyStack.of("good-old-times:nikolite", 1)), chest.stored);
+		assertEquals(List.of(), chest.dropped);
+	}
+
+	@Test
+	void anOilBucketLeavesItsBucketInSlotZero() {
+		slots.with(0, EnergyStack.of(OIL_BUCKET, 1)).with(LOCK, EnergyStack.of("good-old-times:uranium_drop", 1));
+		CollectorRule rule = mk1();
+		rule.load((4096 - 2816) * 80, 0);
+		run(rule, 1);
+		assertEquals(EnergyStack.of("minecraft:bucket", 1), slots.get(0));
+		assertEquals(1, chest.stored.size());
+	}
+
+	@Test
+	void withMoreOilBucketsInTheStackTheEmptyOneIsThrownOut() {
+		slots.with(0, EnergyStack.of(OIL_BUCKET, 2)).with(LOCK, EnergyStack.of("good-old-times:uranium_drop", 1));
+		CollectorRule rule = mk1();
+		rule.load((4096 - 2816) * 80, 0);
+		run(rule, 1);
+		assertEquals(EnergyStack.of(OIL_BUCKET, 1), slots.get(0));
+		assertEquals(List.of(EnergyStack.of("minecraft:bucket", 1)), chest.dropped);
+	}
+
+	@Test
+	void aFullOutputOfNikoliteGoesToTheChestAsNikolite() {
+		slots.with(0, EnergyStack.of(REDSTONE, 1)).with(OUTPUT, EnergyStack.of("good-old-times:nikolite", 64))
+				.with(LOCK, EnergyStack.of("good-old-times:nikolite", 1));
+		run(mk1(), 1);
+		assertEquals(List.of(EnergyStack.of("good-old-times:nikolite", 64)), chest.stored);
 	}
 }

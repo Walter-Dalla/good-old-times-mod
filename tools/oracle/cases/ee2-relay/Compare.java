@@ -22,6 +22,7 @@ public class Compare {
 
 	private static int differences;
 	private static int cases;
+	private static int fixedNets;
 
 	public static void main(String[] args) {
 		boolean sample = args.length == 1 && args[0].equals("--sample");
@@ -31,6 +32,7 @@ public class Compare {
 			EEBase.factor = new float[] {1.0F, 0.9F, 0.729F, 0.1F}[random.nextInt(4)];
 			run("net " + n, randomNet(random), TICKS);
 		}
+		System.out.println("nets left where ours keeps items the original loses: " + fixedNets);
 		System.out.println("cases=" + cases + " differences=" + differences);
 		System.exit(differences == 0 ? 0 : 1);
 	}
@@ -40,6 +42,10 @@ public class Compare {
 		cases++;
 		for (int tick = 1; tick <= ticks; tick++) {
 			String difference = net.tick();
+			if (net.fixed) {
+				fixedNets++;
+				return;
+			}
 			if (difference != null) {
 				if (differences++ < 3) {
 					System.out.println("  DIFF " + what + ", tick " + tick + difference);

@@ -12,7 +12,7 @@ import com.goodoldtimes.ee2.KleinStarRule;
  *     {@code equals}; null = a plain one
  */
 public record EnergyStack(String id, int count, long points, Object data) {
-	/** The most of any fuel in one slot, and of whatever a rule merges. */
+	/** The most in one slot. */
 	static final int MAX = 64;
 
 	public EnergyStack {

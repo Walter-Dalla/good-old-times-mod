@@ -92,9 +92,10 @@ public class ChestBlockEntity extends BlockEntity { public final ItemStack[] ite
     "net/minecraft/entity/ItemEntity": """import net.minecraft.item.ItemStack;
 public class ItemEntity { public final ItemStack item; public int pickUpDelay;
   public ItemEntity(net.minecraft.world.World world, double x, double y, double z, ItemStack item) { this.item = item; } }""",
-    "net/minecraft/item/Item": """public class Item { static final Item[] BY_ID = new Item[2000]; public final int id, max, maxDamage;
+    "net/minecraft/item/Item": """public class Item { static final Item[] BY_ID = new Item[2000]; public final int id, max, maxDamage; private Item remainder;
+  public Item leaves(Item remainder) { this.remainder = remainder; return this; }
   public Item(int id) { this(id, 64, 0); } public Item(int id, int max, int maxDamage) { this.id = id; this.max = max; this.maxDamage = maxDamage; BY_ID[id] = this; }
-  public boolean hasRecipeRemainder() { return false; } public Item getRecipeRemainder() { return null; }
+  public boolean hasRecipeRemainder() { return remainder != null; } public Item getRecipeRemainder() { return remainder; }
   public static final Item COAL = new Item(263), REDSTONE = new Item(331), GUNPOWDER = new Item(289), GLOWSTONE_DUST = new Item(348),
       BLAZE_POWDER = new Item(377), BLAZE_ROD = new Item(369); }""",
     "net/minecraft/item/ItemStack": """public class ItemStack { public final int id; public int size, metadata, points;

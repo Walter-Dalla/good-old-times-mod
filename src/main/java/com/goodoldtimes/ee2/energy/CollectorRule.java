@@ -1,7 +1,6 @@
 package com.goodoldtimes.ee2.energy;
 
 import java.util.List;
-import java.util.function.ToIntFunction;
 
 /**
  * One energy collector: it makes EMC from light, and either works on what lies in slot 0 (fuel into dearer fuel, or
@@ -14,28 +13,40 @@ public final class CollectorRule implements EmcNode {
 	private static final String MOBIUS_FUEL = "good-old-times:mobius_fuel";
 	private static final String AETERNALIS_FUEL = "good-old-times:aeternalis_fuel";
 	private static final String DARK_MATTER = "good-old-times:dark_matter";
-	/** With no lock, each fuel becomes the one after it. */
+	/** With no lock, each of these becomes the one after it; any other fuel needs a lock to have a next step. */
 	private static final List<String> LADDER = List.of("minecraft:charcoal", "minecraft:redstone", "minecraft:coal",
 			"minecraft:gunpowder", "minecraft:glowstone_dust", "good-old-times:alchemical_coal", "minecraft:blaze_powder",
 			"minecraft:glowstone", MOBIUS_FUEL, AETERNALIS_FUEL);
-	/** A fuel that only a lock gives a next step to. */
-	private static final String BLAZE_ROD = "minecraft:blaze_rod";
 	private static final int BRIGHTEST = 16;
 	private static final int PROGRESS_WIDTH = 24;
+
+	/** What the collector asks about the items. */
+	public interface Items {
+		/** EMC of one item of the stack as it is, wear and charge counted; 0 = none. */
+		int emc(EnergyStack stack);
+
+		boolean isFuel(EnergyStack stack);
+
+		/** The most of the item in a stack. */
+		int maxCount(EnergyStack stack);
+
+		/** What stays when one is used, as the empty bucket; null = nothing. */
+		EnergyStack remainder(EnergyStack stack);
+	}
 
 	/** What leaves the collector's slots for the world. */
 	public interface Outlet {
 		/** Puts all of the stack in the first chest beside the collector, or nothing of it. */
 		boolean store(EnergyStack stack);
 
-		/** Throws out a lock that is no fuel. */
-		void drop(EnergyStack lock);
+		/** Throws out a lock that is no fuel, or the remainder of a fuel that leaves no free slot. */
+		void drop(EnergyStack stack);
 	}
 
 	private final CollectorLevel level;
 	private final EnergySlots slots;
 	private final Neighbours neighbours;
-	private final ToIntFunction<EnergyStack> emc;
+	private final Items items;
 	private final Outlet outlet;
 	private final int output;
 	private final int lock;
@@ -45,12 +56,11 @@ public final class CollectorRule implements EmcNode {
 	private int progress;
 	private boolean working;
 
-	/** @param emc value of one item of a stack as it is, wear and charge counted; 0 = none */
-	public CollectorRule(CollectorLevel level, EnergySlots slots, Neighbours neighbours, ToIntFunction<EnergyStack> emc, Outlet outlet) {
+	public CollectorRule(CollectorLevel level, EnergySlots slots, Neighbours neighbours, Items items, Outlet outlet) {
 		this.level = level;
 		this.slots = slots;
 		this.neighbours = neighbours;
-		this.emc = emc;
+		this.items = items;
 		this.outlet = outlet;
 		this.output = level.slots() - 2;
 		this.lock = level.slots() - 1;
@@ -231,20 +241,20 @@ public final class CollectorRule implements EmcNode {
 		if (!slots.get(output).matches(next)) {
 			return false;
 		}
-		if (slots.get(output).count() < EnergyStack.MAX) {
+		if (hasRoom(slots.get(output))) {
 			return true;
 		}
 		for (int slot = 1; slot <= output; slot++) {
 			EnergyStack stack = slots.get(slot);
 			if (stack != null && (stack.id().equals(MOBIUS_FUEL) || stack.matches(slots.get(lock)))
-					&& stack.count() >= EnergyStack.MAX && outlet.store(stack)) {
+					&& stack.count() >= items.maxCount(stack) && outlet.store(stack)) {
 				slots.set(slot, null);
 			}
 		}
-		return slots.get(output) == null || clearOutput() || slots.get(output).count() < EnergyStack.MAX;
+		return slots.get(output) == null || clearOutput() || hasRoom(slots.get(output));
 	}
 
-	/** Moves the output into the grid, on equal stacks or in the first free slot; whether all of it went. */
+	/** Moves the output into the grid, up to 64 in a slot whatever the item, on equal stacks or in the first free slot; whether all of it went. */
 	private boolean clearOutput() {
 		for (int slot = 1; slot < output; slot++) {
 			EnergyStack made = slots.get(output);
@@ -275,7 +285,13 @@ public final class CollectorRule implements EmcNode {
 			EnergyStack made = slots.get(output);
 			slots.set(output, made == null ? product : made.withCount(made.count() + 1));
 		}
-		slots.set(0, slots.get(0).less());
+		EnergyStack used = slots.get(0);
+		EnergyStack remainder = items.remainder(used);
+		if (used.count() > 1 && remainder != null) {
+			outlet.drop(remainder);
+			remainder = null;
+		}
+		slots.set(0, remainder != null ? remainder : used.less());
 	}
 
 	/** EMC between slot 0 and its next step; without a next step, less than nothing. */
@@ -285,7 +301,7 @@ public final class CollectorRule implements EmcNode {
 			return 0;
 		}
 		EnergyStack next = nextFuel(first);
-		return (next == null ? 0 : emc.applyAsInt(next)) - emc.applyAsInt(first);
+		return (next == null ? 0 : items.emc(next)) - items.emc(first);
 	}
 
 	/** What the fuel becomes, or null. Throws out a lock that is no fuel, and then answers null once. */
@@ -295,14 +311,14 @@ public final class CollectorRule implements EmcNode {
 			int step = LADDER.indexOf(fuel.id());
 			return step < 0 || step == LADDER.size() - 1 ? null : EnergyStack.of(LADDER.get(step + 1), 1);
 		}
-		if (!isFuel(goal)) {
+		if (!items.isFuel(goal)) {
 			slots.set(lock, null);
 			outlet.drop(goal);
 			return null;
 		}
 		// A star with any charge counted as worthless here.
-		int value = fuel.points() > 0 ? 0 : emc.applyAsInt(fuel);
-		return value < emc.applyAsInt(goal) ? goal : null;
+		int value = fuel.points() > 0 ? 0 : items.emc(fuel);
+		return value < items.emc(goal) ? goal : null;
 	}
 
 	private int measureProgress() {
@@ -339,11 +355,11 @@ public final class CollectorRule implements EmcNode {
 		slots.set(from, null);
 	}
 
-	private static boolean isFuel(EnergyStack stack) {
-		return LADDER.contains(stack.id()) || stack.id().equals(BLAZE_ROD);
+	private boolean hasRoom(EnergyStack stack) {
+		return stack.count() < Math.min(EnergyStack.MAX, items.maxCount(stack));
 	}
 
-	private static boolean isUpgradable(EnergyStack stack) {
-		return isFuel(stack) && !stack.id().equals(AETERNALIS_FUEL);
+	private boolean isUpgradable(EnergyStack stack) {
+		return items.isFuel(stack) && !stack.id().equals(AETERNALIS_FUEL);
 	}
 }
