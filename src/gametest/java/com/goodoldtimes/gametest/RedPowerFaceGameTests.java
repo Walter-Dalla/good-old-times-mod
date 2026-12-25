@@ -3,6 +3,7 @@ package com.goodoldtimes.gametest;
 import static com.goodoldtimes.gametest.RedPowerFaceKit.isPart;
 import static com.goodoldtimes.gametest.RedPowerFaceKit.partAt;
 import static com.goodoldtimes.gametest.RedPowerFaceKit.put;
+import static com.goodoldtimes.gametest.RedPowerFaceKit.wireAt;
 import static com.goodoldtimes.gametest.RedPowerMicroKit.dropped;
 import static com.goodoldtimes.gametest.RedPowerMicroKit.host;
 import static com.goodoldtimes.gametest.RedPowerMicroKit.isHost;
@@ -18,6 +19,8 @@ import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.MicroHostSwap;
 import com.goodoldtimes.redpower.RedPowerHandTools;
 import com.goodoldtimes.redpower.logic.FaceFrame;
+import com.goodoldtimes.redpower.wiring.WireClass;
+import com.goodoldtimes.redpower.wiring.WireKind;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -421,6 +424,39 @@ public class RedPowerFaceGameTests {
 			helper.setBlock(POS, Blocks.AIR);
 			helper.setBlock(support(face), Blocks.AIR);
 		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aPartFeedsAWireOnChannelZeroAlone(GameTestHelper helper) {
+		RedPowerFaceKit.Wire redAlloy = wireAt(helper, POS.east(), WireKind.RED_ALLOY);
+		Part part = eastward(helper);
+		part.light(FaceFrame.FRONT);
+		helper.assertValueEqual(redAlloy.strength(0, 0), 255, "the wire beside the lit front");
+		part.light(FaceFrame.BACK);
+		helper.assertValueEqual(redAlloy.strength(0, 0), 0, "the wire beside a dark front");
+		helper.setBlock(POS, Blocks.AIR);
+
+		RedPowerFaceKit.Wire cable = wireAt(helper, POS.east(), WireKind.CABLE);
+		Part onTheCable = put(helper, POS, new Part(0, 0).joins(WireClass.CABLE));
+		onTheCable.light(FaceFrame.FRONT);
+		helper.assertTrue(onTheCable.joined() != 0, "the part is not joined to the cable");
+		for (int channel = 1; channel <= 16; channel++) {
+			helper.assertValueEqual(cable.strength(0, channel), 0, "the cable beside the lit front, channel " + channel);
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aClosedSideReadsNothingFromAWire(GameTestHelper helper) {
+		RedPowerFaceKit.Wire wire = wireAt(helper, POS.east(), WireKind.RED_ALLOY);
+		Part open = eastward(helper);
+		wire.strength(0, 0, 200);
+		helper.assertValueEqual(open.readNow(FaceFrame.ALL, 0), FaceFrame.FRONT, "read from the wire by the open front");
+		helper.setBlock(POS, Blocks.AIR);
+		Part closed = put(helper, POS, new Part(0, 0).close(FaceFrame.FRONT));
+		wire.strength(0, 0, 200);
+		helper.assertValueEqual(closed.readNow(FaceFrame.ALL, 0), 0, "read from the wire by the closed front");
 		helper.succeed();
 	}
 }

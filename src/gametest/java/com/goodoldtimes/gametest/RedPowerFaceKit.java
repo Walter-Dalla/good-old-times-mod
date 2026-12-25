@@ -1,5 +1,8 @@
 package com.goodoldtimes.gametest;
 
+import java.util.HashMap;
+import java.util.Map;
+
 import com.goodoldtimes.redpower.FacePartCore;
 import com.goodoldtimes.redpower.HostCore;
 import com.goodoldtimes.redpower.MicroHostBlock;
@@ -79,12 +82,16 @@ final class RedPowerFaceKit {
 		}
 	}
 
-	/** The network of a level where only parts on faces exist, and no wire. */
+	/** The wires that {@link #wireAt} put. */
+	private static final Map<BlockPos, Wire> WIRES = new HashMap<>();
+
+	/** The network of a level: its parts on faces and the {@link #WIRES}. */
 	private record PartWorld(Level level) implements SignalWorld {
 		@Override
 		public SignalNode node(Cell cell) {
 			BlockPos pos = new BlockPos(cell.x(), cell.y(), cell.z());
-			return level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof MicroHostBlockEntity host
+			Wire wire = WIRES.get(pos);
+			return wire != null ? wire : level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof MicroHostBlockEntity host
 					&& host.core() instanceof SignalNode node ? node : null;
 		}
 
@@ -112,6 +119,7 @@ final class RedPowerFaceKit {
 		private int lit;
 		/** The sides that nothing joins. */
 		private int closed;
+		private int joins = WireClass.REDSTONE;
 		private int read;
 		private int told;
 
@@ -129,6 +137,17 @@ final class RedPowerFaceKit {
 		Part close(int locals) {
 			closed = locals;
 			return this;
+		}
+
+		/** Its open sides join another class than redstone. */
+		Part joins(int wireClass) {
+			joins = wireClass;
+			return this;
+		}
+
+		/** The places on which the signal network joins it to a neighbour. */
+		int joined() {
+			return SignalEngine.joined(world(), cell());
 		}
 
 		/** Closes these sides and opens the others, as a new configuration does, and tells. */
@@ -169,7 +188,7 @@ final class RedPowerFaceKit {
 
 		@Override
 		protected int sideClass(int local) {
-			return (closed & local) != 0 ? -1 : 0;
+			return (closed & local) != 0 ? -1 : joins;
 		}
 
 		@Override
@@ -193,13 +212,67 @@ final class RedPowerFaceKit {
 		}
 	}
 
+	/** A wire on the floor that only remembers its strengths. */
+	static final class Wire implements SignalNode.Wire {
+		private final WireKind kind;
+		private final int[] strengths = new int[17];
+
+		private Wire(WireKind kind) {
+			this.kind = kind;
+		}
+
+		@Override
+		public WireKind kind() {
+			return kind;
+		}
+
+		@Override
+		public int[] nets() {
+			return new int[] {offered()};
+		}
+
+		@Override
+		public int strength(int net, int channel) {
+			return (kind.channels(-1) & 1 << channel) == 0 ? -1 : strengths[channel];
+		}
+
+		@Override
+		public void strength(int net, int channel, int value) {
+			strengths[channel] = value;
+		}
+
+		@Override
+		public int offered() {
+			return WireMask.edgesOn(0) | 1 << WireMask.CENTRES;
+		}
+
+		@Override
+		public int connectClass(int face) {
+			return WireClass.of(kind, -1);
+		}
+
+		@Override
+		public int cornerMode() {
+			return 1;
+		}
+
+		@Override
+		public int powering(int channel) {
+			return 0;
+		}
+
+		@Override
+		public void inputChanged() {
+		}
+	}
+
 	/** A red alloy wire alone in its world, lying on a block of the level that a neighbour may power strongly. */
-	static final class WireOnABlock implements SignalWorld, SignalNode.Wire {
+	static final class WireOnABlock implements SignalWorld {
 		private static final Cell CELL = new Cell(0, 0, 0);
 		private final Level level;
 		private final BlockPos source;
 		private final Direction toSource;
-		private int strength;
+		private final Wire wire = new Wire(WireKind.RED_ALLOY);
 		private boolean askedInTheFlood;
 
 		/** @param toSource from the block the wire lies on to what may power it */
@@ -212,7 +285,7 @@ final class RedPowerFaceKit {
 		/** The strength the engine gives it. */
 		int measure() {
 			SignalEngine.changed(this, CELL);
-			return strength;
+			return wire.strength(0, 0);
 		}
 
 		boolean askedInTheFlood() {
@@ -221,7 +294,7 @@ final class RedPowerFaceKit {
 
 		@Override
 		public SignalNode node(Cell cell) {
-			return cell.equals(CELL) ? this : null;
+			return cell.equals(CELL) ? wire : null;
 		}
 
 		@Override
@@ -245,50 +318,15 @@ final class RedPowerFaceKit {
 		@Override
 		public void settleDust(Cell cell) {
 		}
+	}
 
-		@Override
-		public WireKind kind() {
-			return WireKind.RED_ALLOY;
-		}
-
-		@Override
-		public int[] nets() {
-			return new int[] {offered()};
-		}
-
-		@Override
-		public int strength(int net, int channel) {
-			return channel == 0 ? strength : -1;
-		}
-
-		@Override
-		public void strength(int net, int channel, int value) {
-			strength = value;
-		}
-
-		@Override
-		public int offered() {
-			return WireMask.edgesOn(0) | 1 << WireMask.CENTRES;
-		}
-
-		@Override
-		public int connectClass(int face) {
-			return WireClass.of(WireKind.RED_ALLOY, -1);
-		}
-
-		@Override
-		public int cornerMode() {
-			return 1;
-		}
-
-		@Override
-		public int powering(int channel) {
-			return 0;
-		}
-
-		@Override
-		public void inputChanged() {
-		}
+	/** Puts a wire of the signal network, and of nothing else, on the floor of a place, until the test ends. */
+	static Wire wireAt(GameTestHelper helper, BlockPos pos, WireKind kind) {
+		BlockPos at = helper.absolutePos(pos);
+		Wire wire = new Wire(kind);
+		WIRES.put(at, wire);
+		helper.runBeforeTestEnd(() -> WIRES.remove(at));
+		return wire;
 	}
 
 	/** Puts a part in a place with no question about what holds it. */
