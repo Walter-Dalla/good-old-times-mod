@@ -139,9 +139,10 @@ public abstract class FacePartCore implements HostCore, SignalNode {
 		return false;
 	}
 
+	/** Asks less than {@link FacePlace#place}: whatever holds a wire holds it ({@code TileLogic.java:144-151}). */
 	@Override
 	public boolean stays() {
-		return true;
+		return WireSupport.holds(host.getLevel(), host.getBlockPos(), Direction.from3DDataValue(face));
 	}
 
 	/** The plate, 2/16 high. A higher kind gives its own, by {@link #plate(int, float)}. */
