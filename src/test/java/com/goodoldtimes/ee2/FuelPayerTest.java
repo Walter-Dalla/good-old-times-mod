@@ -138,6 +138,52 @@ class FuelPayerTest {
 				FuelPayer.buyReagent(List.of(item(COAL, 64), item(COAL, 64))));
 	}
 
+	// Time, from the same list.
+
+	/** The original's own numbers of ticks, a separate list there. */
+	@Test
+	void durationIsBoughtFromTheSameSourcesInTheSameOrder() {
+		List<Slot> inventory = List.of(item(CHARCOAL, 1), item(REDSTONE, 1), item(COAL, 1), item(GUNPOWDER, 1), item(DUST, 1),
+				item("good-old-times:alchemical_coal", 1), item("minecraft:glowstone", 1), item("good-old-times:mobius_fuel", 1),
+				item("good-old-times:aeternalis_fuel", 1), star(32));
+		int[] ticks = {64, 128, 256, 384, 768, 1024, 3072, 4096, 16384, 64};
+		for (int at = inventory.size() - 1; at >= 0; at--) {
+			List<Slot> after = new ArrayList<>(inventory);
+			after.set(at, at == inventory.size() - 1 ? star(0) : Slot.EMPTY);
+			Purchase purchase = FuelPayer.buyDuration(inventory).orElseThrow();
+			assertEquals(new Purchase(after, ticks[at]), purchase, "slot " + at);
+			inventory = purchase.slots();
+		}
+		assertEquals(Optional.empty(), FuelPayer.buyDuration(inventory));
+	}
+
+	// A price in one item, or in the points of one star.
+
+	@Test
+	void anItemIsPaidAcrossTheStacksInOrder() {
+		assertEquals(paid(Slot.EMPTY, item(COAL, 9), item("minecraft:dirt", 4), item("minecraft:dirt", 8)),
+				FuelPayer.payItem(List.of(item("minecraft:dirt", 6), item(COAL, 9), item("minecraft:dirt", 12), item("minecraft:dirt", 8)), "minecraft:dirt", 14));
+	}
+
+	@Test
+	void anItemIsPaidWholeOrNotAtAll() {
+		assertEquals(paid(Slot.EMPTY, Slot.EMPTY), FuelPayer.payItem(List.of(item(REDSTONE, 6), item(REDSTONE, 8)), REDSTONE, 14));
+		assertEquals(Optional.empty(), FuelPayer.payItem(List.of(item(REDSTONE, 6), item(REDSTONE, 7)), REDSTONE, 14));
+		assertEquals(Optional.empty(), FuelPayer.payItem(List.of(star(9000)), REDSTONE, 1));
+	}
+
+	@Test
+	void theFirstStarThatHoldsThePointsPaysThem() {
+		assertEquals(paid(star(13), star(0), star(50)), FuelPayer.payStar(List.of(star(13), star(14), star(50)), 14));
+		assertEquals(Optional.empty(), FuelPayer.payStar(List.of(star(40), star(40), item(DUST, 64)), 64));
+	}
+
+	@Test
+	void nothingIsPaidForFree() {
+		assertThrows(IllegalArgumentException.class, () -> FuelPayer.payItem(List.of(item(COAL, 1)), COAL, 0));
+		assertThrows(IllegalArgumentException.class, () -> FuelPayer.payStar(List.of(star(1)), 0));
+	}
+
 	private static Slot star(long points) {
 		return new Slot("good-old-times:klein_star_ein", 1, points);
 	}

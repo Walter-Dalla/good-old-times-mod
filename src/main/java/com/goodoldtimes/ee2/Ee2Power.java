@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ee2.charge.ChargeRule;
 import com.goodoldtimes.ee2.power.ArmorKeys;
+import com.goodoldtimes.ee2.power.PowerState;
 
 import io.netty.buffer.ByteBuf;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -144,9 +145,10 @@ public final class Ee2Power {
 		HELD.put(player.getUUID(), flags);
 	}
 
-	/** A player who leaves holds no key any more. */
+	/** A player who leaves holds no key any more, and loses the modes and the effects. */
 	public static void forget(ServerPlayer player) {
 		HELD.remove(player.getUUID());
+		PowerState.forget(player.getUUID());
 	}
 
 	/** Client side: what {@link #isHeld} answers there. */

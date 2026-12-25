@@ -80,7 +80,7 @@ Os poderes cobram das estrelas e dos combustíveis que o jogador carrega nos 36 
 | 5 | redstone | 12 |
 | 6 | carvão vegetal | 24 |
 
-**Reagente**, o combustível dos itens de poder de uma execução posterior. Cada compra tira uma vez da primeira fonte que houver e soma ao medidor do item, seja qual for a falta:
+**Reagente**, o combustível dos itens de poder (`equivalent-exchange-2-poder.md` § Combustível). Cada compra tira uma vez da primeira fonte que houver e soma ao medidor do item, seja qual for a falta:
 
 | Ordem | Fonte | Combustível |
 |---|---|---|
@@ -95,4 +95,4 @@ Os poderes cobram das estrelas e dos combustíveis que o jogador carrega nos 36 
 | 9 | 1 redstone | 8 |
 | 10 | 1 carvão vegetal | 4 |
 
-O original tem ainda uma variante que paga por duração, na mesma ordem e com outras quantidades; ela não foi recriada.
+As mesmas fontes, na mesma ordem, também vendem **duração**: 16 ticks de efeito onde a tabela dá 1 de combustível (`FuelPayer.buyDuration`). Alguns poderes cobram ainda um preço de uma fonte só: tantos de um item, somando as pilhas em ordem (`payItem`), ou tantos pontos da primeira estrela que os tenha todos (`payStar`); também aí é o preço inteiro ou nada.

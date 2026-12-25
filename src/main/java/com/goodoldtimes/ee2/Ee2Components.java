@@ -53,6 +53,15 @@ public final class Ee2Components {
 			.persistent(Codec.BOOL)
 			.networkSynchronized(ByteBufCodecs.BOOL)
 			.build());
+	/**
+	 * Fuel left on an item of power, of 16 bits, below 0 when it owes; absent = 0. Written only through
+	 * {@link com.goodoldtimes.ee2.power.PowerPayer#setFuel}.
+	 */
+	public static final DataComponentType<Integer> FUEL = register("ee2_fuel", DataComponentType.<Integer>builder()
+			.persistent(Codec.INT)
+			.networkSynchronized(ByteBufCodecs.VAR_INT)
+			.ignoreSwapAnimation()
+			.build());
 
 	private Ee2Components() {
 	}

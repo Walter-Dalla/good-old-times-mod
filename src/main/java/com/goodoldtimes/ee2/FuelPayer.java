@@ -8,7 +8,7 @@ import java.util.Set;
 /**
  * Pays what the powers of Equivalent Exchange 2 cost, from a player's Klein stars and fuel items
  * ({@code docs/modpack/equivalent-exchange-2-materiais.md} § Como um custo é pago). Two price lists, each
- * tried in its order until one source pays the whole price: a price is never split between two sources, nor
+ * tried in its order until one source pays the whole price, and two prices of a single source: a price is never split between two sources, nor
  * between two stars. Pure: no game class.
  */
 public final class FuelPayer {
@@ -40,6 +40,9 @@ public final class FuelPayer {
 			new Reagent(new Price("minecraft:redstone", 1), 8),
 			new Reagent(new Price("minecraft:charcoal", 1), 4));
 
+	/** Ticks of effect that go for one point of fuel when a purchase buys time. */
+	private static final int TICKS_PER_FUEL = 16;
+
 	private FuelPayer() {
 	}
 
@@ -54,10 +57,10 @@ public final class FuelPayer {
 	}
 
 	/**
-	 * What a purchase of a reagent leaves.
+	 * What a purchase leaves.
 	 *
 	 * @param slots the inventory afterwards, slot by slot
-	 * @param fuel  what to add to the item's meter
+	 * @param fuel  what it gave: fuel to add to the item's meter, or the ticks its effect lasts from now on
 	 */
 	public record Purchase(List<Slot> slots, int fuel) {
 	}
@@ -92,6 +95,28 @@ public final class FuelPayer {
 			}
 		}
 		return Optional.empty();
+	}
+
+	/** {@link #buyReagent} from the same sources in the same order, but what it gives is ticks of effect. */
+	public static Optional<Purchase> buyDuration(List<Slot> inventory) {
+		return buyReagent(inventory).map(bought -> new Purchase(bought.slots(), bought.fuel() * TICKS_PER_FUEL));
+	}
+
+	/** Pays {@code count}, 1 or more, of one item across the stacks in order, or empty when together they have fewer. */
+	public static Optional<List<Slot>> payItem(List<Slot> inventory, String id, int count) {
+		return payInItems(inventory, id, atLeastOne(count));
+	}
+
+	/** Pays {@code points}, 1 or more, from the first Klein star that holds them all, or empty when none does. */
+	public static Optional<List<Slot>> payStar(List<Slot> inventory, int points) {
+		return payFromOneStar(inventory, atLeastOne(points));
+	}
+
+	private static int atLeastOne(int amount) {
+		if (amount < 1) {
+			throw new IllegalArgumentException("amount " + amount);
+		}
+		return amount;
 	}
 
 	private static Optional<List<Slot>> pay(List<Slot> inventory, String source, long amount) {
