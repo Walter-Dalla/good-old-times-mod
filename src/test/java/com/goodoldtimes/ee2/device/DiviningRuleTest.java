@@ -30,7 +30,6 @@ class DiviningRuleTest {
 	@Test
 	void nothingOfValueIsNotANumber() {
 		assertReading("NaN", 0, 0, 0);
-		assertReading("NaN", 0, 0, 0, 0, 0);
 	}
 
 	@Test
@@ -45,6 +44,12 @@ class DiviningRuleTest {
 	void theAverageIsRoundedDown() {
 		assertReading("1.0", 2, 1, 0, 1, 1, 2);
 		assertReading("64.0", 64, 0, 0, 64, 64);
+	}
+
+	/** A mushroom block whose second draw came out empty still count as a block. */
+	@Test
+	void aValueOfZeroLowersTheAverage() {
+		assertReading("32.0", 64, 0, 0, 64, 0);
 	}
 
 	private static int[] ranges(int kind, int presses) {

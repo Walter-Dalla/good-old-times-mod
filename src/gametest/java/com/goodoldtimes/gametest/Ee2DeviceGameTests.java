@@ -2,6 +2,7 @@ package com.goodoldtimes.gametest;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import java.util.function.BiConsumer;
 import java.util.function.Consumer;
@@ -17,6 +18,10 @@ import com.goodoldtimes.ee2.Ee2Power;
 import com.goodoldtimes.ee2.Ee2Stone;
 import com.goodoldtimes.ee2.Ee2Tablet;
 import com.goodoldtimes.ee2.KleinStarItem;
+import com.goodoldtimes.ee2.area.AreaBinding;
+import com.goodoldtimes.ee2.area.Shape;
+import com.goodoldtimes.ee2.device.DivinedDropRule;
+import com.goodoldtimes.ee2.device.DiviningRodItem;
 import com.goodoldtimes.ee2.device.MercurialMenu;
 import com.goodoldtimes.ee2.device.MercurialRule;
 import com.goodoldtimes.ee2.device.MercurialState;
@@ -28,18 +33,22 @@ import com.goodoldtimes.ee2.power.Ee2HotbarItem;
 import com.goodoldtimes.ee2.power.HotbarTicker;
 import com.goodoldtimes.ee2.power.PowerPayer;
 import com.goodoldtimes.ee2.power.PowerState;
+import com.goodoldtimes.redpower.RedPowerOres;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.util.datafix.fixes.BlockStateData;
 import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -61,6 +70,10 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.Property;
+import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -483,6 +496,52 @@ public class Ee2DeviceGameTests {
 		helper.succeed();
 	}
 
+	/** Each block alone in the column over bedrock, which has no value. */
+	@GameTest
+	public void theRodReadsADropByTheOriginalsNumbers(GameTestHelper helper) {
+		helper.setBlock(MIDDLE.below(), Blocks.BEDROCK);
+		assertAverage(helper, Blocks.LAPIS_ORE.defaultBlockState(), 32, 64);
+		assertAverage(helper, Blocks.REDSTONE_ORE.defaultBlockState(), 256, 320);
+		assertAverage(helper, Blocks.DIAMOND_ORE.defaultBlockState(), 8192, 8192);
+		assertAverage(helper, Blocks.SANDSTONE_SLAB.defaultBlockState(), 2, 2);
+		assertAverage(helper, Blocks.SANDSTONE_SLAB.defaultBlockState().setValue(BlockStateProperties.SLAB_TYPE, SlabType.DOUBLE), 4, 4);
+		assertAverage(helper, Blocks.REDSTONE_WIRE.defaultBlockState(), 64, 64);
+		assertAverage(helper, Blocks.FARMLAND.defaultBlockState(), 1, 1);
+		assertAverage(helper, Blocks.BREWING_STAND.defaultBlockState(), 1539, 1539);
+		assertAverage(helper, RedPowerOres.SILVER_ORE.defaultBlockState(), 512, 512);
+		// Every state of a block with a value of its own has it.
+		assertAverage(helper, Blocks.TORCH.defaultBlockState(), 9, 9);
+		assertAverage(helper, Blocks.OAK_STAIRS.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST), 12, 12);
+		for (BlockState worthless : List.of(Blocks.WHEAT.defaultBlockState().setValue(BlockStateProperties.AGE_7, 7), redBed(),
+				Blocks.FARMLAND.defaultBlockState().setValue(BlockStateProperties.MOISTURE, 7), RedPowerOres.RUBY_ORE.defaultBlockState(),
+				RedPowerOres.SAPPHIRE_ORE.defaultBlockState(), RedPowerOres.NIKOLITE_ORE.defaultBlockState())) {
+			check(helper, "NaN".equals(average(helper, worthless)), worthless + " reads " + average(helper, worthless));
+		}
+		helper.succeed();
+	}
+
+	/** The state the rule takes for metadata 0 is the one the game itself turns that metadata into. */
+	@GameTest
+	public void theRulesStatesAreThoseOfMetadataZero(GameTestHelper helper) {
+		Map<String, Map<String, String>> named = DivinedDropRule.named();
+		named.forEach((id, state) -> {
+			Block block = BuiltInRegistries.BLOCK.getOptional(Identifier.parse(id)).orElse(null);
+			check(helper, block != null, "no block " + id);
+			state.forEach((name, value) -> {
+				Property<?> property = block.getStateDefinition().getProperty(name);
+				check(helper, property != null && property.getValue(value).isPresent(), id + " has no " + name + "=" + value);
+			});
+		});
+		Map<String, Integer> numbers = Map.of("farmland", 60, "redstone_wire", 55, "repeater", 93, "oak_door", 64, "iron_door", 71, "oak_sign", 63,
+				"sugar_cane", 83, "brown_mushroom_block", 99, "red_mushroom_block", 100);
+		numbers.forEach((name, number) -> {
+			String tag = String.valueOf(BlockStateData.getTag(number << 4).getValue());
+			named.get("minecraft:" + name).forEach((property, value) -> check(helper, tag.contains(property + ":\"" + value + "\""),
+					name + " wants " + property + "=" + value + ", metadata 0 is " + tag));
+		});
+		helper.succeed();
+	}
+
 	@GameTest
 	public void theRodReadsWithoutFuelAndWithoutAnythingToTell(GameTestHelper helper) {
 		helper.setBlock(MIDDLE, Blocks.BEDROCK);
@@ -542,6 +601,21 @@ public class Ee2DeviceGameTests {
 		check(helper, best >= 64, "mid: " + player.heard);
 		Ee2Power.forget(player);
 		helper.succeed();
+	}
+
+	private static BlockState redBed() {
+		return BuiltInRegistries.BLOCK.getValue(Identifier.parse("minecraft:red_bed")).defaultBlockState();
+	}
+
+	private static void assertAverage(GameTestHelper helper, BlockState state, double least, double most) {
+		String average = average(helper, state);
+		double value = Double.parseDouble(average);
+		check(helper, value >= least && value <= most && (state.getBlock() != Blocks.LAPIS_ORE || value % 8 == 0), state + " reads " + average);
+	}
+
+	private static String average(GameTestHelper helper, BlockState state) {
+		helper.getLevel().setBlock(helper.absolutePos(MIDDLE), state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE | Block.UPDATE_SUPPRESS_DROPS);
+		return DiviningRodItem.read(helper.getLevel(), Shape.rod(AreaBinding.cell(helper.absolutePos(MIDDLE)), Shape.Face.UP, 3)).average();
 	}
 
 	private static void assertDivined(GameTestHelper helper, Item item, int fuel, int left, List<String> heard) {

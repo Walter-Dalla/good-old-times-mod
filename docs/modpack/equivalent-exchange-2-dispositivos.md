@@ -111,10 +111,21 @@ Diferenças:
 - **Preço:** 2, 4 ou 8 unidades de combustível, conforme o alcance e não a vara. Compra no máximo duas vezes, e lê mesmo sem pagar: o combustível fica negativo (`:27-32,57`).
 - **Espera:** 60, 30 ou 20 ticks (`60 / (t + 1)`), guardada no item. Durante ela a vara não responde (`:26,36`).
 - **Valor de cada bloco** (`:74-133`): o EMC dele; se não tiver, o do que ele solta agora; se não tiver, o do resultado dele na fornalha. Bloco sem nenhum dos três não entra na conta.
+- **O que o bloco solta** é perguntado de um jeito torto, reproduzido em `DivinedDropRule`: o item, com o número do bloco no lugar do metadado; o valor desse item, com o metadado do bloco (`:92,95`; `EEMaps.java:328-334`, sem recuar para o metadado 0). Só importa para os blocos sem valor próprio da tabela abaixo. O que ele solta é sorteado duas vezes, uma para ver se vale algo e outra para o valor (`:91-96`); por isso um bloco de cogumelo pode entrar na conta valendo zero.
 - **Resposta** (`:138-147`): a média, arredondada para baixo e com o ".0" do original. É a única linha da vara baixa; a vara média acrescenta o maior valor, e a alta, o maior, o segundo e o terceiro.
 - **Sem nada de valor** na coluna, a conta divide zero por zero e a resposta é "NaN", como no original (`:138`).
 - **Segundo e terceiro** são os maiores que foram superados durante a leitura, na ordem x, y, z (`:75-87`). Um valor alto lido depois do maior de todos não aparece: diamante, ferro e carvão, nesta ordem, dão segundo e terceiro zero.
 - **Alcance** (tecla de alternar, `:151-175`): a vara média roda curto e médio; a alta, curto, médio e longo; a baixa só tem o curto. As três anunciam o alcance no chat.
+
+| Bloco | O que a vara lê | Original |
+|---|---|---|
+| minério de lápis-lazúli | 4 a 8 bolsas de tinta (8 cada), e não lápis (864) | `OreBlock.java`; `EEMaps.java:537-547` |
+| minérios de rubi, safira e nikolita | nada: com o número 141 o minério responde que solta a si mesmo | `BlockCustomOre.java:25-27` do RedPower |
+| trigo, caules, verruga do Nether, linho, cama, bolo | nada | `WheatBlock`, `StemBlock`, `NetherWartBlock`, `BedBlock`, `CakeBlock`; `BlockCustomCrops.java:52-54` |
+| fio de redstone, terra arada, cana, repetidor, placa, portas | o item, só no estado que era o metadado 0 (sem sinal, seca, idade 0, virado para o sul com atraso 1, rotação 0, metade de baixo para o leste e fechada); placa de parede, nada | `EEMaps.java:328-334` |
+| bloco de cogumelo | 0 a 2 cogumelos, só com os poros em todas as faces | `MushroomBlock.java` |
+| laje dupla | as duas lajes que solta | `StoneSlabBlock.java` |
+| suporte de poções | 1539: o valor era do bloco, e o item não tem | `EEMaps.java:640` |
 
 | Mensagem do original | Linha | Chave (`message.good-old-times.ee2.divining.`) |
 |---|---|---|
@@ -125,6 +136,4 @@ Diferenças:
 
 Diferenças:
 
-- O original procurava o EMC do que o bloco solta com o metadado do bloco (`:92,95`). Por isso o minério de lápis-lazúli saía com o valor do corante de número 0, que é 8, e não com os 864 do lápis (`EEMaps.java:538-547`). É um defeito, e aqui vale o item que cai de verdade.
-- O que o bloco solta é sorteado uma vez, e não duas.
 - Blocos em partes do mundo não carregadas não são lidos.

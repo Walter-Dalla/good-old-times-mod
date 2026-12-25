@@ -16,6 +16,7 @@ import com.goodoldtimes.ee2.power.FuelMeter;
 import com.goodoldtimes.ee2.power.PowerPayer;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -24,11 +25,15 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.item.crafting.SingleRecipeInput;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.Property;
 
 /**
  * A divining rod ({@code docs/modpack/equivalent-exchange-2-dispositivos.md}, Varas de adivinhação): tells the average
@@ -88,7 +93,7 @@ public class DiviningRodItem extends Item implements Ee2KeyItem {
 		shape.walk((cell, first) -> {
 			BlockPos pos = AreaBinding.pos(cell);
 			if (level.hasChunkAt(pos)) {
-				reading.add(value(level, pos, smelted));
+				add(reading, level, pos, smelted);
 			}
 			return true;
 		});
@@ -104,27 +109,68 @@ public class DiviningRodItem extends Item implements Ee2KeyItem {
 		}
 	}
 
-	/** The block's own value; without one, that of what it drops now; without one, that of what it is smelted into. */
-	private static int value(ServerLevel level, BlockPos pos, Map<Block, Integer> smelted) {
+	/**
+	 * Adds the block's own value; without one, that of what it drops ({@link DivinedDropRule} first); without one, that
+	 * of what it is smelted into. The drop is drawn once to see whether it has a value and again for the value, as in
+	 * the original, so the value may be 0.
+	 */
+	private static void add(DiviningRule.Reading reading, ServerLevel level, BlockPos pos, Map<Block, Integer> smelted) {
 		BlockState state = level.getBlockState(pos);
 		if (state.isAir()) {
-			return 0;
+			return;
+		}
+		int known = known(level, state);
+		if (known != DivinedDropRule.ASK_THE_GAME) {
+			if (known > 0) {
+				reading.add(known(level, state));
+			}
+			return;
 		}
 		int own = BlockValue.of(state.getBlock());
 		if (own > 0) {
-			return own;
+			reading.add(own);
+		} else if (dropped(level, pos, state) > 0) {
+			reading.add(dropped(level, pos, state));
+		} else {
+			int value = smelted.computeIfAbsent(state.getBlock(), block -> smelted(level, block));
+			if (value > 0) {
+				reading.add(value);
+			}
 		}
-		int dropped = 0;
-		for (ItemStack drop : Block.getDrops(state, level, pos, level.getBlockEntity(pos), null, ItemStack.EMPTY)) {
-			dropped += Ee2Emc.of(drop) * drop.getCount();
-		}
-		return dropped > 0 ? dropped : smelted.computeIfAbsent(state.getBlock(), block -> smeltedValue(level, block));
 	}
 
-	private static int smeltedValue(ServerLevel level, Block block) {
+	private static int known(ServerLevel level, BlockState state) {
+		Block block = state.getBlock();
+		return DivinedDropRule.value(BuiltInRegistries.BLOCK.getKey(block).toString(), name -> property(state, name), emc(block), emc(Items.INK_SAC),
+				emc(block == Blocks.BROWN_MUSHROOM_BLOCK ? Items.BROWN_MUSHROOM : Items.RED_MUSHROOM), level.getRandom()::nextInt);
+	}
+
+	private static int dropped(ServerLevel level, BlockPos pos, BlockState state) {
+		int value = 0;
+		for (ItemStack drop : Block.getDrops(state, level, pos, level.getBlockEntity(pos), null, ItemStack.EMPTY)) {
+			value += Ee2Emc.of(drop) * drop.getCount();
+		}
+		return value;
+	}
+
+	private static int smelted(ServerLevel level, Block block) {
 		SingleRecipeInput input = new SingleRecipeInput(new ItemStack(block));
 		return input.isEmpty() ? 0 : level.recipeAccess().getRecipeFor(RecipeType.SMELTING, input, level)
 				.map(recipe -> Ee2Emc.of(recipe.value().assemble(input))).orElse(0);
+	}
+
+	private static int emc(ItemLike item) {
+		return Ee2Emc.of(new ItemStack(item));
+	}
+
+	/** The name of the value of a property; empty for one the block does not have. */
+	private static String property(BlockState state, String name) {
+		Property<?> property = state.getBlock().getStateDefinition().getProperty(name);
+		return property == null ? "" : valueName(state, property);
+	}
+
+	private static <T extends Comparable<T>> String valueName(BlockState state, Property<T> property) {
+		return property.getName(state.getValue(property));
 	}
 
 	private int range(ItemStack stack) {

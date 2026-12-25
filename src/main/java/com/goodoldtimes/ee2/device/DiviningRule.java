@@ -48,13 +48,10 @@ public final class DiviningRule {
 		private int third;
 
 		/**
-		 * Adds the value of one block. As in the original, second and third are bests that were beaten later on: a value
+		 * Adds the value of one block, also a 0, which lowers the average. As in the original, second and third are bests that were beaten later on: a value
 		 * below the best of its time is never one of them.
 		 */
 		public void add(int value) {
-			if (value <= 0) {
-				return;
-			}
 			if (value > best) {
 				beaten = best;
 				best = value;
