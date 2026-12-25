@@ -21,6 +21,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -39,6 +40,10 @@ final class RedPowerWireKit {
 	/** A block that counts the notices of its neighbours, and may answer the first of them with something. */
 	static final Block COUNTER = Registry.register(BuiltInRegistries.BLOCK, COUNTER_ID,
 			new Counter(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, COUNTER_ID))));
+
+	/** Holds a chunk loaded, and none beside it; nothing in it ticks. */
+	static final TicketType HELD = Registry.register(BuiltInRegistries.TICKET_TYPE,
+			Identifier.fromNamespaceAndPath("good-old-times-gametest", "wire_held"), new TicketType(TicketType.NO_TIMEOUT, TicketType.FLAG_LOADING));
 
 	private static final class Counter extends Block {
 		private Counter(Properties properties) {
@@ -60,7 +65,7 @@ final class RedPowerWireKit {
 	private RedPowerWireKit() {
 	}
 
-	/** Registers the kit's block; called from a static block of each class that uses it. */
+	/** Registers the kit's block and ticket; called from a static block of each class that uses it. */
 	static void register() {
 	}
 

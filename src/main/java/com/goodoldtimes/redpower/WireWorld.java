@@ -19,15 +19,18 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.LevelChunk;
 
 /**
  * A level as {@link SignalEngine} sees it: its nodes are the cores of {@link MicroHostBlockEntity} that are a
  * {@link SignalNode}. Nothing here loads a chunk: a line cut by a chunk that is not loaded is worked out without the far
- * half, and again at the end of the tick in which that chunk loads. On the client there is no node.
+ * half, and again at the end of the tick in which that chunk loads; so is a wire whose source lies beyond the border.
+ * On the client there is no node.
  */
 public final class WireWorld implements SignalWorld {
 	private static final Map<ServerLevel, WireWorld> WORLDS = new HashMap<>();
@@ -39,6 +42,8 @@ public final class WireWorld implements SignalWorld {
 	private final @Nullable ServerLevel level;
 	/** The cells at the border of their chunk that came from disk since the last tick ended. */
 	private final Set<BlockPos> loaded = new LinkedHashSet<>();
+	/** The chunks that arrived and whose surroundings were not looked at yet. */
+	private final Set<ChunkPos> arrived = new LinkedHashSet<>();
 	/** The positions to tell once the engine is done, each with the block that changed near it. */
 	private final Map<BlockPos, Block> untold = new LinkedHashMap<>();
 	/** Always the same object, by which the engine knows it was asked for already. */
@@ -72,6 +77,15 @@ public final class WireWorld implements SignalWorld {
 		}
 	}
 
+	/** A chunk can be read from now on, or in a moment: only noted, as it may still be loading. */
+	void noteArrived(ChunkPos chunk) {
+		arrived.add(chunk);
+	}
+
+	void noteGone(ChunkPos chunk) {
+		arrived.remove(chunk);
+	}
+
 	/** Everything that waits for the end of a tick, in every level. */
 	public static void endOfTick(MinecraftServer server) {
 		// A copy: what is told may be the first wire of another level.
@@ -79,6 +93,12 @@ public final class WireWorld implements SignalWorld {
 	}
 
 	private void healBorders() {
+		for (ChunkPos chunk : List.copyOf(arrived)) {
+			if (chunkNow(chunk.x(), chunk.z()) != null) {
+				arrived.remove(chunk);
+				noteAround(chunk);
+			}
+		}
 		if (loaded.isEmpty()) {
 			return;
 		}
@@ -89,6 +109,34 @@ public final class WireWorld implements SignalWorld {
 				heal(cell(pos));
 			}
 		}
+	}
+
+	/** Takes note of the nodes that touch a chunk from the loaded chunks around it: what they read there may have changed. */
+	private void noteAround(ChunkPos chunk) {
+		for (int x = chunk.x() - 1; x <= chunk.x() + 1; x++) {
+			for (int z = chunk.z() - 1; z <= chunk.z() + 1; z++) {
+				LevelChunk beside = x == chunk.x() && z == chunk.z() ? null : chunkNow(x, z);
+				if (beside == null) {
+					continue;
+				}
+				beside.getBlockEntities().forEach((pos, entity) -> {
+					if (entity instanceof MicroHostBlockEntity host && host.core() instanceof SignalNode && touches(pos, chunk)) {
+						loaded.add(pos);
+					}
+				});
+			}
+		}
+	}
+
+	private static boolean touches(BlockPos pos, ChunkPos chunk) {
+		int x = pos.getX() - chunk.getMinBlockX();
+		int z = pos.getZ() - chunk.getMinBlockZ();
+		return x >= -1 && x <= LAST_IN_CHUNK + 1 && z >= -1 && z <= LAST_IN_CHUNK + 1;
+	}
+
+	/** Null while the chunk is not there; never waits for it, as asking whether it has a ticket would make the next read do. */
+	private @Nullable LevelChunk chunkNow(int x, int z) {
+		return level.getChunkSource().getChunkNow(x, z);
 	}
 
 	/** The wires on both sides of a border see each other again, and then their strengths agree. */

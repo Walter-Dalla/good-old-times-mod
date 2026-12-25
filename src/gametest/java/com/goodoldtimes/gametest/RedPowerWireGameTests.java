@@ -45,8 +45,10 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeverBlock;
@@ -79,6 +81,7 @@ public class RedPowerWireGameTests {
 	private static final int FAR_UNLOADED = 63_000;
 	private static final int FAR_DISK = 64_000;
 	private static final int FAR_NOTICES = 65_000;
+	private static final int FAR_SOURCE = 66_000;
 
 	static {
 		RedPowerMicroKit.register();
@@ -630,11 +633,17 @@ public class RedPowerWireGameTests {
 		BlockPos border = lastOfAChunk(helper, FAR_DISK);
 		WireCore wire = onStone(level, border, WireKind.RED_ALLOY, NO_COLOUR);
 		BlockEntity placed = level.getBlockEntity(border);
-		// With no source, and nobody told.
-		wire.strength(0, 0, 200);
-		placed.setChanged();
 		AtomicReference<WireCore> read = new AtomicReference<>();
+		ServerChunkCache chunks = level.getChunkSource();
+		chunks.addTicketWithRadius(RedPowerWireKit.HELD, ChunkPos.containing(border), 0);
 		helper.startSequence()
+				// Once the chunks that placing it loaded were looked at.
+				.thenExecuteAfter(2, () -> {
+					// With no source, and nobody told.
+					wire.strength(0, 0, 200);
+					placed.setChanged();
+					chunks.removeTicketWithRadius(RedPowerWireKit.HELD, ChunkPos.containing(border), 0);
+				})
 				.thenWaitUntil(() -> helper.assertTrue(placed.isRemoved() && !level.hasChunkAt(border), "the far chunk is still loaded"))
 				.thenExecute(() -> {
 					level.getChunk(border);
@@ -644,6 +653,72 @@ public class RedPowerWireGameTests {
 				})
 				.thenExecuteAfter(1, () -> helper.assertValueEqual(read.get().strength(0, 0), 0, "the strength once the tick ended"))
 				.thenSucceed();
+	}
+
+	/**
+	 * The chunk with the lever leaves and comes back, and the wire beyond the border stays loaded. The game keeps in memory a
+	 * chunk beside a loaded one, so nothing is read from disk here.
+	 */
+	@GameTest(maxTicks = WirelessEtherGameTests.CHUNK_TICKS)
+	public void aSourceThatComesBackLightsTheWireBeyondTheBorder(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos border = lastOfAChunk(helper, FAR_SOURCE);
+		WireCore wire = onStone(level, border, WireKind.RED_ALLOY, NO_COLOUR);
+		level.setBlockAndUpdate(border.east().below(), Blocks.STONE.defaultBlockState());
+		level.setBlockAndUpdate(border.east(), Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR).setValue(LeverBlock.POWERED, true));
+		hold(helper, border);
+		helper.assertValueEqual(wire.strength(0, 0), 255, "the wire beside the lever");
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(isGone(level, border.east()), "the chunk of the lever is still loaded"))
+				.thenExecute(() -> {
+					level.neighborChanged(border, Blocks.STONE, null);
+					helper.assertValueEqual(wire.strength(0, 0), 0, "the wire told while the lever is away");
+					level.getChunk(border.east());
+				})
+				.thenExecuteAfter(1, () -> {
+					helper.assertValueEqual(wire.strength(0, 0), 255, "the wire beside the lever that came back");
+					helper.assertTrue(isGone(level, border.west(16)) && isGone(level, border.north(16)), "another chunk was loaded");
+				})
+				.thenSucceed();
+	}
+
+	/** Both chunks come from disk, the one with the source later than the one with the wire. */
+	@GameTest(maxTicks = WirelessEtherGameTests.CHUNK_TICKS)
+	public void aSourceReadFromDiskLaterLightsTheWireBeyondTheBorder(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos border = lastOfAChunk(helper, FAR_SOURCE + 500);
+		onStone(level, border, WireKind.RED_ALLOY, NO_COLOUR);
+		// Out of reach of the first; it tells when its chunk was let go of.
+		onStone(level, border.east(8), WireKind.RED_ALLOY, NO_COLOUR);
+		level.setBlockAndUpdate(border.east(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+		List<BlockEntity> placed = List.of(level.getBlockEntity(border), level.getBlockEntity(border.east(8)));
+		AtomicReference<WireCore> read = new AtomicReference<>();
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(placed.stream().allMatch(BlockEntity::isRemoved), "the two chunks are still kept"))
+				.thenExecute(() -> {
+					hold(helper, border);
+					level.getChunk(border);
+					read.set((WireCore) ((MicroHostBlockEntity) level.getBlockEntity(border)).core());
+				})
+				.thenExecuteAfter(1, () -> {
+					helper.assertTrue(isGone(level, border.east()), "the chunk of the source came with the other");
+					helper.assertValueEqual(read.get().strength(0, 0), 0, "the wire while its source is away");
+					level.getChunk(border.east());
+				})
+				.thenExecuteAfter(1, () -> helper.assertValueEqual(read.get().strength(0, 0), 255, "the wire once its source is there"))
+				.thenSucceed();
+	}
+
+	/** Keeps the chunk of a position loaded until the test ends. */
+	private static void hold(GameTestHelper helper, BlockPos at) {
+		ServerChunkCache chunks = helper.getLevel().getChunkSource();
+		chunks.addTicketWithRadius(RedPowerWireKit.HELD, ChunkPos.containing(at), 0);
+		helper.runBeforeTestEnd(() -> chunks.removeTicketWithRadius(RedPowerWireKit.HELD, ChunkPos.containing(at), 0));
+	}
+
+	private static boolean isGone(ServerLevel level, BlockPos at) {
+		ChunkPos chunk = ChunkPos.containing(at);
+		return level.getChunkSource().getChunkNow(chunk.x(), chunk.z()) == null;
 	}
 
 	/** One toggle of the source is one piece of work for the whole floor, and not one for each wire told by its neighbours. */
