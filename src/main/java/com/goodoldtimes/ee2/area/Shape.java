@@ -7,7 +7,7 @@ import java.util.List;
 
 /**
  * An area of the power items of Equivalent Exchange 2, as a walk over cells in the original's order
- * ({@code docs/modpack/equivalent-exchange-2-areas.md} § Formas). The order is part of the rule: it decides which cells
+ * ({@code docs/modpack/equivalent-exchange-2-areas.md}, Formas). The order is part of the rule: it decides which cells
  * are reached before the fuel ends. Pure: no game class.
  */
 @FunctionalInterface

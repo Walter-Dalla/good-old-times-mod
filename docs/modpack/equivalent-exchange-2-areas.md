@@ -7,6 +7,8 @@ Os números `arquivo:linha` apontam para `.reference/ftb-retro/decompiled-named/
 | Classe (`com.goodoldtimes.ee2.area`) | Papel |
 |---|---|
 | `Shape` | As formas: um passeio por células, na ordem do original. |
+| `AreaAction` | O registro de um uso: forma, filtro, condição e custo. |
+| `AreaRule` | Os usos do original como registros, e a conta do combustível. |
 
 ## Faces, olhar e célula da cabeça
 
@@ -58,3 +60,58 @@ Agem em volta do bloco que o jogador quebrou, sem custo, e seguem o olhar, não 
 O bloco do começo é tratado primeiro. Depois vêm os 26 vizinhos, x, y e z de -1 a 1, e cada um que ainda servir naquele instante é tratado com os vizinhos dele antes do próximo (`ItemDarkSpade.java:268-330`, `ItemDarkPickaxe.java:276-292`). Não há limite de tamanho. O original chama a si mesmo a cada bloco; aqui a fila de espera é uma pilha, com a mesma ordem, porque um veio longo estouraria a recursão.
 
 A picareta no ar olha as 5 × 5 × 5 células em volta da cabeça, em x, y, z, e começa um veio em cada minério que ainda estiver de pé (`ItemDarkPickaxe.java:169-186`).
+
+## Combustível
+
+O item guarda um saldo de unidades. A cada célula visitada:
+
+1. o bloco é lido naquele instante, depois do que já foi feito nas anteriores;
+2. se o filtro recusa o bloco, nada acontece;
+3. com saldo abaixo de 1, **uma** compra de reagente é tentada, nunca várias até o saldo subir;
+4. se o saldo continua abaixo de 1, a célula é pulada;
+5. senão o bloco cai e o custo dele sai do saldo.
+
+O passeio **nunca para** por falta de combustível (`ItemDarkShears.java:78-107`, `ItemDarkAxe.java:41-61`). A diferença aparece ao pagar uma dívida: cada bloco compra um reagente e fica de pé, até a dívida acabar.
+
+O saldo tem 16 bits, e toda escrita corta para esse tamanho (`ItemModEE.java:71-76`). Uma dívida que passa de -32768 vira +32767 unidades. É um defeito do original, mantido.
+
+## Ações
+
+| Uso | Filtro | Condição | Custo por bloco | Linhas |
+|---|---|---|---|---|
+| Machado, clique e ar; katar num tronco | troncos e folhas | saldo ≥ 1 | tronco 1, folha 0 | `ItemDarkAxe.java:41-61,116-136`, `ItemRedKatar.java:324-344` |
+| Pá, plano; estrela da manhã na terra | o da ferramenta | saldo ≥ 1 | 0: pede uma unidade e não gasta | `ItemDarkSpade.java:226-240`, `ItemRedMace.java:557-571` |
+| Pá, veio de cascalho; estrela no cascalho | o bloco do começo | saldo ≥ 1 | 1 | `ItemDarkSpade.java:192-199,268-330`, `ItemRedMace.java:364-430,522-529` |
+| Martelo; estrela na pedra | o da ferramenta | saldo ≥ 1 | 1 | `ItemDarkHammer.java:175-198`, `ItemRedMace.java:488-508` |
+| Picareta, veio no clique e veios no ar; estrela no minério | o bloco do começo, que é um minério | nenhuma | grátis | `ItemDarkPickaxe.java:169-186,232-247,276-292`, `ItemRedMace.java:344-362` |
+| Tesoura no ar; katar numa folha | folhas, trepadeira, teia, grama, arbusto morto | saldo ≥ 1 | 1 | `ItemDarkShears.java:81-107`, `ItemRedKatar.java:179-216` |
+| Tesoura, clique | os mesmos | saldo **< 1**, sem comprar | 1, que vira dívida | `ItemDarkShears.java:132-166`, `ItemRedShears.java:143-170` |
+| Catalisador de destruição e lente catalítica, clique e ar | dureza de 0 a 10 | saldo ≥ 1 | 1 | `ItemHyperCatalyst.java:180-191,296-306`, `ItemCatalystStone.java:42-53,158-168` |
+| Modos de mineração | o da ferramenta | nenhuma | grátis | § Modos de mineração |
+
+- **Tesoura num bloco.** Com saldo de 1 ou mais, o clique não faz nada. É o único uso daqui que deixa o saldo negativo.
+- **Catalisadores.** Eles compram antes de olhar o bloco: com saldo abaixo de 1, cada célula visitada tenta uma compra, também a vazia ou a recusada. Só um bloco de verdade gasta a unidade.
+- **Veio.** Liga só blocos iguais ao do começo, seja qual for o estado. O ferro não corre para o carvão, e um minério não corre para a variante de ardósia. A redstone acesa e a apagada, dois ids na 1.2.5, são um bloco só hoje, como o original já as tratava (`ItemDarkPickaxe.java:276-292`).
+
+A ferramenta filtra assim (`ItemDarkPickaxe.java:206-230`, `ItemDarkHammer.java:85-113`, `ItemDarkSpade.java:68-92`, `ItemRedMace.java:254-285`):
+
+| Ferramenta | Blocos | Recusa |
+|---|---|---|
+| Picareta, martelo | os de picareta | rocha-mãe, bloco com entidade, bloco que não é cubo inteiro |
+| Pá | os de pá | rocha-mãe, bloco com entidade |
+| Estrela da manhã | os de picareta e os de pá | rocha-mãe, bloco com entidade |
+
+Os usos com carga, menos os dos catalisadores e os modos de mineração, pedem carga de 1 ou mais. Quem chama confere.
+
+### Fora do registro
+
+Estes itens usam as formas, mas a conta deles não cabe em `AreaAction` e mora com cada item:
+
+- enxada: tira a planta de cima de graça, com qualquer chão embaixo, e só depois ara; no ar ela não ara sob a planta que acabou de tirar, no clique ara (`ItemDarkHoe.java:56-66,112-122`);
+- vara de adivinhação: até duas compras e um custo por uso, mesmo sem saldo (`ItemDiviningRod.java:27-35,57`);
+- espada, e o katar ao liberar: custo por nível (`ItemRedKatar.java:64-86,104-121`);
+- tosquia de um animal: custo por nível (`ItemDarkShears.java:176-206`);
+- amuletos: o de lava paga cada bloco com o inventário e para quando não consegue (`ItemVolcanite.java:166-176`), o de água não paga;
+- olho mercurial, anéis de colheita, arcano, zero e de ignição.
+
+A comparação com o original é o caso `ee2-area` de `tools/oracle/`.
