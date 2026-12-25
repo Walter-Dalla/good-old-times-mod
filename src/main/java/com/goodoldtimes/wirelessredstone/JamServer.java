@@ -93,6 +93,8 @@ public final class JamServer {
 	 * block is placed, when its input changes, when it turns, and from its loaded notice with the input
 	 * that was saved: this only takes note, and never asks the level for a chunk. One that begins to work
 	 * starts, at the end of the tick, the wait of the wireless blocks in its range ({@code RedstoneEther.java:221-226}).
+	 * So does one that loads again, as in 1.2.5 ({@code TileRPJammer.java:34-36}): that is a call with the
+	 * focus it already had, while a turn moves the focus and starts no wait.
 	 *
 	 * <p>The unload of its chunk is no call. In 1.2.5 it takes the block entity off the world's list and
 	 * nothing more ({@code WorldChunk.java:646-647}, {@code World.java:1338-1345}, {@code :1743-1745}); the
@@ -107,7 +109,8 @@ public final class JamServer {
 			return;
 		}
 		Node jammer = EtherState.node(level, pos);
-		if (JAMMERS.put(jammer, focus) == null) {
+		Vec3 before = JAMMERS.put(jammer, focus);
+		if (before == null || before.equals(focus)) {
 			STARTED.add(jammer);
 		}
 	}

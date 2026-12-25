@@ -353,6 +353,36 @@ public class WirelessJamGameTests {
 		});
 	}
 
+	/** A load is a call with the focus it had. The part has no clock, which is how a cut bolt leaves one. */
+	@GameTest(maxTicks = DRAWN_EVERY * 2)
+	public void aJammerThatLoadsAgainStartsTheWaitsAgain(GameTestHelper helper) {
+		BlockPos jammer = helper.absolutePos(JAMMER);
+		receiver(helper, NEAR, 4125);
+		jammer(helper, JAMMER);
+		jammedInTime(helper, NEAR, () -> {
+			JamServer.freeNode(helper.getLevel(), helper.absolutePos(NEAR));
+			JamServer.setJammer(helper.getLevel(), jammer, Vec3.atCenterOf(jammer), true);
+		}, () -> {
+		});
+	}
+
+	@GameTest(maxTicks = DRAWN_EVERY * 2)
+	public void aJammerThatTurnsStartsNoWait(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos jammer = helper.absolutePos(JAMMER);
+		receiver(helper, NEAR, 4126);
+		jammer(helper, JAMMER);
+		helper.startSequence()
+				.thenIdle(2)
+				.thenWaitUntil(() -> check(helper, isEarly(level.getGameTime() % DRAWN_EVERY), "a draw is near"))
+				.thenExecute(() -> {
+					JamServer.freeNode(level, helper.absolutePos(NEAR));
+					JamServer.setJammer(level, jammer, Vec3.atLowerCornerOf(jammer), true);
+				})
+				.thenExecuteFor(LATEST, () -> check(helper, !JamServer.isJammed(level, helper.absolutePos(NEAR)), "the turn started a wait"))
+				.thenSucceed();
+	}
+
 	/** The load frees the part and erases its clock. The jammer already works, so only the load itself can make the part wait again. */
 	@GameTest(maxTicks = DRAWN_EVERY * 2)
 	public void aPartLoadedNearAJammerIsJammedAgain(GameTestHelper helper) {
