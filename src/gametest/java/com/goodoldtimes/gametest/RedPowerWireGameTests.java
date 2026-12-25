@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
+import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.ic2.CableBlock;
 import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Construction;
@@ -34,6 +35,7 @@ import com.goodoldtimes.ic2.Ic2Explosives;
 import com.goodoldtimes.ic2.Ic2Foam;
 import com.goodoldtimes.ic2.energy.CableType;
 import com.goodoldtimes.portalgun.PortalGunFixtures;
+import com.goodoldtimes.redpower.AlloyRecipe;
 import com.goodoldtimes.redpower.JacketItem;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.MicroHostSwap;
@@ -46,6 +48,7 @@ import com.goodoldtimes.redpower.WireItem;
 import com.goodoldtimes.redpower.WireSupport;
 import com.goodoldtimes.redpower.WireWorld;
 import com.goodoldtimes.redpower.micro.Micro;
+import com.goodoldtimes.redpower.micro.MicroMaterials;
 import com.goodoldtimes.redpower.wiring.SignalEngine;
 import com.goodoldtimes.redpower.wiring.WireKind;
 import com.goodoldtimes.redpower.wiring.WireMask;
@@ -55,12 +58,15 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderGetter;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
@@ -1193,6 +1199,45 @@ public class RedPowerWireGameTests {
 			gives(helper, ItemStack.EMPTY, 3, ring(jacketed, jacketed, ItemStack.EMPTY));
 		}
 		gives(helper, stack("cover_2", "stone", 1), 2, stack("cover_1", "stone", 1), stack("cover_1", "stone", 1));
+		helper.succeed();
+	}
+
+	/** The search has each jacketed item once in every material but glass; the tab itself has none of them. */
+	@GameTest
+	public void theJacketedWiresAreOnlyInTheSearch(GameTestHelper helper) {
+		CreativeModeTab tab = BuiltInRegistries.CREATIVE_MODE_TAB.getValue(CoreCreativeTab.key(CoreCreativeTab.Tab.REDPOWER_WIRING));
+		tab.buildContents(new CreativeModeTab.ItemDisplayParameters(FeatureFlags.VANILLA_SET, false, helper.getLevel().registryAccess()));
+		List<String> materials = MicroMaterials.all().stream().map(MicroMaterials.Material::id).filter(id -> !id.equals("glass")).toList();
+		helper.assertValueEqual(materials.size(), 58, "the materials of a jacket");
+		for (JacketItem item : List.of(RedPowerWires.JACKETED_WIRE, RedPowerWires.JACKETED_CABLE, RedPowerWires.JACKETED_BLUE_ALLOY_WIRE)) {
+			List<ItemStack> found = tab.getSearchTabDisplayItems().stream().filter(stack -> stack.is(item)).toList();
+			helper.assertValueEqual(found.size(), 58, "the stacks of " + item);
+			for (String material : materials) {
+				helper.assertTrue(found.stream().anyMatch(stack -> ItemStack.matches(stack, item.stack(material, 1))), item + " is not there in " + material);
+			}
+			helper.assertTrue(tab.getDisplayItems().stream().noneMatch(stack -> stack.is(item)), item + " is in the tab itself");
+		}
+		helper.succeed();
+	}
+
+	/** The alloy furnace adds up only one material, in any slots, and takes nothing of the others. */
+	@GameTest
+	public void theFurnaceMeltsOneMaterialOfJacketsAtATime(GameTestHelper helper) {
+		for (JacketItem item : List.of(RedPowerWires.JACKETED_WIRE, RedPowerWires.JACKETED_CABLE, RedPowerWires.JACKETED_BLUE_ALLOY_WIRE)) {
+			int half = item == RedPowerWires.JACKETED_CABLE ? 4 : 2;
+			ItemStack stone = item.stack("stone", half);
+			ItemStack planks = item.stack("planks", half);
+			AlloyRecipe.Input mixed = new AlloyRecipe.Input(List.of(stone, planks));
+			helper.assertTrue(AlloyRecipe.find(helper.getLevel(), mixed).isEmpty(), item + " of two materials melted");
+			AlloyRecipe.Input enough = new AlloyRecipe.Input(List.of(stone, planks, ItemStack.EMPTY, planks));
+			AlloyRecipe recipe = AlloyRecipe.find(helper.getLevel(), enough).orElseThrow(() -> helper.assertionException(item + " did not melt")).value();
+			ItemStack ingot = new ItemStack(item == RedPowerWires.JACKETED_BLUE_ALLOY_WIRE ? RedPowerMaterials.BLUE_ALLOY_INGOT
+					: RedPowerMaterials.RED_ALLOY_INGOT, item == RedPowerWires.JACKETED_CABLE ? 5 : 1);
+			helper.assertTrue(ItemStack.matches(recipe.assemble(enough), ingot), item + " gave " + recipe.assemble(enough));
+			List<ItemStack> left = recipe.consume(enough);
+			helper.assertTrue(ItemStack.matches(left.getFirst(), stone), "the stone ones changed: " + left);
+			helper.assertTrue(left.subList(1, 4).stream().allMatch(ItemStack::isEmpty), "the planks ones were not taken: " + left);
+		}
 		helper.succeed();
 	}
 
