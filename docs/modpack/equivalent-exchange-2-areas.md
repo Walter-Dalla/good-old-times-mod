@@ -130,9 +130,14 @@ Os membros são os da 26.4 com o Fabric; outro mod pode acrescentar os seus.
 | Tronco | id 17 | `#minecraft:logs` | tronco, madeira e as formas descascadas de carvalho, carvalho-escuro, carvalho-pálido, abeto, bétula, selva, acácia, mangue, cerejeira e choupo; hastes e hifas carmesim e distorcidas |
 | Folha | id 18 | `#minecraft:leaves` | as folhas das mesmas árvores, com três de choupo, a azaleia e a azaleia florida |
 | Planta de tesoura | folhas e ids 106, 30, 31, 32 | `#minecraft:leaves`, trepadeira, teia, grama baixa, samambaia, arbusto morto | — |
-| Minério, começo de veio | ids 14, 15, 16, 21, 56, 73, 74 | `#c:ores` | carvão, cobre, diamante, esmeralda, ouro, ferro, lápis e redstone, de pedra e de ardósia; ouro e quartzo do Nether; detritos ancestrais; os minérios deste mod |
-| De picareta | lista do item e material pedra | `#minecraft:mineable/pickaxe` | 563 blocos do jogo |
-| De pá | lista do item e materiais terra, grama, areia, neve e argila | `#minecraft:mineable/shovel` | terras, areias, cascalho, argila, lama, neve e os blocos dela, areia e terra das almas, pó de concreto, areia e cascalho suspeitos |
+| Minério, começo de veio | ids 14, 15, 16, 21, 56, 73, 74 | `#c:ores` | carvão, cobre, diamante, esmeralda, ouro, ferro, lápis e redstone, de pedra e de ardósia; ouro e quartzo do Nether; detritos ancestrais; deste mod, `tin_ore`, `uranium_ore`, `ruby_ore`, `sapphire_ore`, `silver_ore`, `tungsten_ore` e `nikolite_ore` (`apatite_ore` fica fora) |
+| De picareta | lista do item e material pedra | `#minecraft:mineable/pickaxe` | ver abaixo |
+| De pá | lista do item e materiais terra, grama, areia, neve e argila | `#minecraft:mineable/shovel` | terras, areias, cascalho, argila, lama, neve e os blocos dela, areia e terra das almas, pó de concreto, areia e cascalho suspeitos; deste mod, `bog_earth` e `humus` |
+
+`#minecraft:mineable/pickaxe` tem 563 blocos do jogo e 128 deste mod. A regra que decide é a do jogo: está nele o bloco que a picareta minera mais depressa. A lista completa fica nos dados (`data/minecraft/tags/block/mineable/pickaxe.json`, no jar do jogo e em `src/main/generated`). Por família:
+
+- **Do jogo:** pedras e rochas (pedra, granito, diorito, andesito, ardósia, tufo, calcita, basalto, pedra-negra, espeleotema, cinábrio, enxofre, obsidiana, netherrack e nílios, pedra do End, arenitos, prismarinho, purpur, quartzo, magma, ametista, blocos infestados) com tijolos, escadas, lajes e muros; terracota e concreto; todos os minérios e os blocos de minério bruto, metal e gema; cobre em todas as formas; gelo, gelo compactado, gelo azul e pingentes de gelo; corais mortos e blocos de coral; bloco de osso; tijolos de lama e de resina; trilhos, portas e alçapões de metal, grades, correntes, lanternas, para-raios, bigornas, caldeirões, botões e placas de pressão de pedra ou metal; pistões e observador; e os que guardam uma entidade ou não quebram pela área de qualquer jeito (fornalhas, ejetor, funil, gerador de monstros, caixas de shulker, baús de cobre).
+- **Deste mod:** os sete minérios da linha de cima e `apatite_ore`; os blocos de estanho, bronze, urânio, rubi, safira, matéria escura e vermelha; `marble`, `basalt` e os tijolos deles; `reinforced_stone`, `reinforced_door`, `iron_fence`, `iron_scaffold`, `construction_foam_wall`; as peças de teste do Portal Gun; e as máquinas, os motores e os baús do IC2, BuildCraft, Forestry, RedPower, Iron Chest, Ender Storage e Equivalent Exchange 2. Uma máquina com entidade é recusada pelas ferramentas.
 
 ### Regras
 
