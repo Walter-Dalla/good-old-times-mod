@@ -27,6 +27,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
@@ -501,21 +502,58 @@ public class RedPowerWireRedstoneGameTests {
 				.thenSucceed();
 	}
 
-	/** An array cell gives the dust beside it full signal, and reads it: the two alone are a loop. */
+	/**
+	 * The source stands at the end of a line of dust, so the dust of the loop is never told that it went: a line on the
+	 * floor of the loop, one that comes down a step, and one that comes up over glass, which takes nothing back.
+	 * A longer one would bring the wire nothing.
+	 */
+	@GameTest(maxTicks = 100)
+	public void aDustLoopFedThroughALineOfDustGoesDark(GameTestHelper helper) {
+		GameTestSequence sequence = helper.startSequence();
+		for (int up : new int[] {0, 1, -1}) {
+			for (int length : new int[] {1, 4, 8, LONGEST_LEAD}) {
+				List<BlockPos> line = LEAD.subList(0, length).stream().map(at -> at.above(up)).toList();
+				BlockPos source = LEAD.get(length).above(up);
+				String which = length + " long, " + up + " higher";
+				sequence.thenExecute(() -> {
+					loop(helper, SHORT_TRAIL);
+					helper.setBlock(SHORT_TRAIL.getFirst().below(), up < 0 ? Blocks.GLASS : Blocks.STONE);
+					line.forEach(at -> helper.setBlock(at.below(), Blocks.STONE));
+					line.forEach(at -> helper.setBlock(at, Blocks.REDSTONE_WIRE));
+					helper.setBlock(source, Blocks.REDSTONE_BLOCK);
+					helper.assertValueEqual(wireAt(helper, MIDDLE).strength(0, 0), 13, "the wire fed by a line " + which);
+				}).thenExecuteAfter(2, () -> helper.setBlock(source, Blocks.AIR)).thenExecuteAfter(2, () -> {
+					helper.assertValueEqual(wireAt(helper, MIDDLE).strength(0, 0), 0, "the wire once the source went, line " + which);
+					trailIs(helper, SHORT_TRAIL, false);
+					line.forEach(at -> helper.assertBlockProperty(at, RedstoneWireBlock.POWER, 0));
+					clear(helper, MIDDLE);
+					clear(helper, SHORT_TRAIL.toArray(BlockPos[]::new));
+					clear(helper, line.toArray(BlockPos[]::new));
+					clear(helper, line.stream().map(BlockPos::below).toArray(BlockPos[]::new));
+				});
+			}
+		}
+		sequence.thenSucceed();
+	}
+
+	/** An array cell gives the dust beside it full signal, and reads it: the two alone are a loop, fed here through 13 more. */
 	@GameTest
 	public void dustBesideAnArrayCellGoesDark(GameTestHelper helper) {
 		GateCore cell = gate(helper, GateKind.NULL_CELL);
-		BlockPos first = MIDDLE.west();
-		dust(helper, first);
+		List<BlockPos> line = new ArrayList<>(List.of(MIDDLE.west(), MIDDLE.west(2), MIDDLE.west(3)));
+		line.addAll(LEAD.subList(1, LEAD.size() - 1));
+		BlockPos source = LEAD.getLast();
 		dust(helper, MIDDLE.east());
-		helper.setBlock(first.west(), Blocks.REDSTONE_BLOCK);
+		line.forEach(at -> dust(helper, at));
+		helper.setBlock(source, Blocks.REDSTONE_BLOCK);
+		helper.assertValueEqual(line.size(), 14, "the dust of the line");
 		helper.assertValueEqual(cell.state().strengths()[0], 14, "the line of the cell beside dust 15");
 		helper.assertBlockProperty(MIDDLE.east(), RedstoneWireBlock.POWER, 15);
 		helper.startSequence()
-				.thenExecuteAfter(2, () -> helper.setBlock(first.west(), Blocks.AIR))
+				.thenExecuteAfter(2, () -> helper.setBlock(source, Blocks.AIR))
 				.thenExecuteAfter(2, () -> {
 					helper.assertValueEqual(cell.state().strengths()[0], 0, "the line of the cell once the source went");
-					helper.assertBlockProperty(first, RedstoneWireBlock.POWER, 0);
+					line.forEach(at -> helper.assertBlockProperty(at, RedstoneWireBlock.POWER, 0));
 					helper.assertBlockProperty(MIDDLE.east(), RedstoneWireBlock.POWER, 0);
 				})
 				.thenSucceed();
@@ -580,6 +618,12 @@ public class RedPowerWireRedstoneGameTests {
 	/** Over the block, down two steps and back under the wire. */
 	private static final List<BlockPos> LONG_TRAIL = List.of(new BlockPos(2, 4, 3), new BlockPos(2, 4, 4), new BlockPos(2, 4, 5), new BlockPos(2, 4, 6),
 			new BlockPos(3, 3, 6), new BlockPos(4, 2, 6), new BlockPos(4, 2, 5), new BlockPos(4, 2, 4), new BlockPos(4, 2, 3), new BlockPos(3, 2, 3));
+
+	private static final int LONGEST_LEAD = 12;
+	/** From the first dust of {@link #SHORT_TRAIL} away; the last place is for a source only. */
+	private static final List<BlockPos> LEAD = List.of(new BlockPos(1, 3, 4), new BlockPos(0, 3, 4), new BlockPos(0, 3, 5), new BlockPos(0, 3, 6),
+			new BlockPos(1, 3, 6), new BlockPos(2, 3, 6), new BlockPos(3, 3, 6), new BlockPos(4, 3, 6), new BlockPos(5, 3, 6), new BlockPos(6, 3, 6),
+			new BlockPos(7, 3, 6), new BlockPos(7, 3, 5), new BlockPos(7, 3, 4));
 
 	/** A wire on the west wall of {@link #MIDDLE}, and dust. */
 	private static void loop(GameTestHelper helper, List<BlockPos> trail) {

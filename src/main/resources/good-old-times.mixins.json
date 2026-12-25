@@ -13,7 +13,8 @@
 		"ItemEntityPickupMixin",
 		"FallBootsCriticalMixin",
 		"SaberWeaknessMixin",
-		"ExperienceDebtMixin"
+		"ExperienceDebtMixin",
+		"DustFallMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

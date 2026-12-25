@@ -69,6 +69,13 @@ public final class WireWorld implements SignalWorld {
 	private final Set<Cell> besideFallen = new LinkedHashSet<>();
 	/** The wires that dust asked since the last tick ended: {@link #noteAsked}. */
 	private final Set<BlockPos> asked = new LinkedHashSet<>();
+	/** The dust that lost level, or was taken away, since the last tick ended: {@link #dustFell}. */
+	private final Set<BlockPos> fallen = new LinkedHashSet<>();
+	/** The chunks where a node was since the level was loaded: only dust near one is followed. */
+	private final Set<ChunkPos> nodeChunks = new HashSet<>();
+	/** The chunk that {@link #isNearNodes} was last asked about, and its answer: dust is told in bursts. */
+	private long askedChunk = ChunkPos.INVALID_CHUNK_POS;
+	private boolean nearNodes;
 	/** The cells whose strength changed since the last tick ended. */
 	private final Set<BlockPos> changedNow = new HashSet<>();
 	private boolean settling;
@@ -98,7 +105,11 @@ public final class WireWorld implements SignalWorld {
 
 	/** What a node calls when it came back from disk. It only takes note, as the chunk may still be loading. */
 	public void noteLoaded(BlockPos pos) {
-		if (level != null && isAtBorder(pos)) {
+		if (level == null) {
+			return;
+		}
+		noteNode(pos);
+		if (isAtBorder(pos)) {
 			loaded.add(pos.immutable());
 		}
 	}
@@ -116,6 +127,7 @@ public final class WireWorld implements SignalWorld {
 	public static void endOfTick(MinecraftServer server) {
 		// A copy: what is told may be the first wire of another level.
 		List.copyOf(WORLDS.values()).forEach(world -> {
+			world.followFallen();
 			world.settleAsked();
 			world.healBorders();
 		});
@@ -130,8 +142,101 @@ public final class WireWorld implements SignalWorld {
 	 */
 	void noteAsked(BlockPos pos) {
 		if (level != null && !settling && !Blocks.REDSTONE_WIRE.defaultBlockState().isSignalSource()) {
+			noteNode(pos);
 			asked.add(pos.immutable());
 		}
+	}
+
+	/**
+	 * What the game's dust calls when it loses level or is taken away. A loop of dust and wire may be fed through a line
+	 * of dust whose far end alone hears that the source went: the dust of the loop does not change, and asks no wire.
+	 */
+	public static void dustFell(Level level, BlockPos pos) {
+		if (level instanceof ServerLevel server) {
+			WireWorld world = WORLDS.get(server);
+			// What falls while the engine tries a network may come back within the call: tellTheGame notes what did not.
+			if (world != null && !world.settling && world.isNearNodes(pos)) {
+				world.fallen.add(pos.immutable());
+			}
+		}
+	}
+
+	private void noteNode(BlockPos pos) {
+		if (nodeChunks.add(ChunkPos.containing(pos))) {
+			askedChunk = ChunkPos.INVALID_CHUNK_POS;
+		}
+	}
+
+	/** Whether a node may be close enough for {@link #followFallen} to reach it, 17 blocks: by chunks, so a little farther too. */
+	private boolean isNearNodes(BlockPos pos) {
+		if (nodeChunks.isEmpty()) {
+			return false;
+		}
+		int x = SectionPos.blockToSectionCoord(pos.getX());
+		int z = SectionPos.blockToSectionCoord(pos.getZ());
+		long chunk = ChunkPos.pack(x, z);
+		if (chunk != askedChunk) {
+			askedChunk = chunk;
+			nearNodes = false;
+			for (int besideX = x - 2; besideX <= x + 2; besideX++) {
+				for (int besideZ = z - 2; besideZ <= z + 2; besideZ++) {
+					nearNodes |= nodeChunks.contains(new ChunkPos(besideX, besideZ));
+				}
+			}
+		}
+		return nearNodes;
+	}
+
+	/**
+	 * From dust that fell, and the dust beside it that is still lit, up to what holds that: from each to those one level
+	 * higher, so 14 steps at most, as far as dust 15. There what gives the signal is asked for it, and a wire asked by
+	 * dust takes note ({@link #noteAsked}). A wire gives dust 15 or nothing, so dust below that with none higher beside it
+	 * has another source.
+	 */
+	private void followFallen() {
+		if (fallen.isEmpty()) {
+			return;
+		}
+		Set<BlockPos> seen = new HashSet<>();
+		Deque<BlockPos> next = new ArrayDeque<>();
+		for (BlockPos pos : fallen) {
+			if (seen.add(pos)) {
+				next.add(pos);
+			}
+			for (BlockPos beside : besideDust(pos)) {
+				if (seen.add(beside)) {
+					next.add(beside);
+				}
+			}
+		}
+		fallen.clear();
+		while (!next.isEmpty()) {
+			BlockPos pos = next.remove();
+			int strength = isDust(pos) ? dustLevel(pos) : 0;
+			if (strength == 0 || !canWorkOut(pos)) {
+				continue;
+			}
+			if (strength == Redstone.SIGNAL_MAX) {
+				levelWithoutDust(pos);
+				continue;
+			}
+			for (BlockPos read : dustRead(pos)) {
+				if (dustLevel(read) > strength && seen.add(read)) {
+					next.add(read);
+				}
+			}
+		}
+	}
+
+	/** The twelve positions where dust that reads this one, or is read by it, may lie. */
+	private static List<BlockPos> besideDust(BlockPos pos) {
+		List<BlockPos> beside = new ArrayList<>(12);
+		for (Direction side : Direction.Plane.HORIZONTAL) {
+			for (int up = -1; up <= 1; up++) {
+				beside.add(pos.relative(side).above(up));
+			}
+		}
+		return beside;
 	}
 
 	/**
@@ -380,6 +485,7 @@ public final class WireWorld implements SignalWorld {
 		if (host == null || !(host.core() instanceof SignalNode.Wire wire)) {
 			return;
 		}
+		noteNode(host.getBlockPos());
 		host.coreChanged();
 		changedNow.add(host.getBlockPos());
 		Block source = host.getBlockState().getBlock();
@@ -398,6 +504,9 @@ public final class WireWorld implements SignalWorld {
 				// As the game does for dust that changes: observers by the shape, and all that is up to two blocks away.
 				state.updateNeighbourShapes(level, pos, Block.UPDATE_CLIENTS);
 				BlockPos.withinManhattan(pos, 2).forEach(near -> untold.putIfAbsent(near.immutable(), Blocks.REDSTONE_WIRE));
+				if (state.getValue(RedstoneWireBlock.POWER) < before) {
+					fallen.add(pos);
+				}
 			}
 		});
 		dustBefore.clear();
@@ -550,12 +659,9 @@ public final class WireWorld implements SignalWorld {
 			} else {
 				levels.put(pos, dustLevel(pos));
 			}
-			for (Direction side : Direction.Plane.HORIZONTAL) {
-				for (int up = -1; up <= 1; up++) {
-					BlockPos beside = pos.relative(side).above(up);
-					if (isDust(beside) && !levels.containsKey(beside)) {
-						next.add(beside);
-					}
+			for (BlockPos beside : besideDust(pos)) {
+				if (isDust(beside) && !levels.containsKey(beside)) {
+					next.add(beside);
 				}
 			}
 		}
