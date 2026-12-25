@@ -459,6 +459,7 @@ public class Ee2FinishFlowGameTests {
 	// The bees.
 
 	private static final int DARKENED_COST = 139264 * EmcNode.SCALE;
+	private static final int REDDENED_COST = 466944 * EmcNode.SCALE;
 
 	/** Every side of the young that mutates takes the cost from the relay of level 2; on another block none does. */
 	@GameTest
@@ -483,17 +484,64 @@ public class Ee2FinishFlowGameTests {
 		helper.succeed();
 	}
 
-	/** Lets a queen of modest and wintry die; how many sides of her young are darkened. */
-	private static int darkened(GameTestHelper helper, ApiaryBlockEntity apiary, RelayBlockEntity relay) {
+	/** A relay on any of the four sides of the apiary pays; one above it or at its corner does not. */
+	@GameTest
+	public void onlyARelayOnASideOfTheApiaryPays(GameTestHelper helper) {
+		ApiaryBlockEntity apiary = ForestryBeeKit.apiary(helper, ForestryBeeKit.MILD);
+		BlockPos at = ForestryBeeKit.APIARY;
+		helper.setBlock(at.below(), Ee2Materials.DARK_MATTER_BLOCK);
+		int stock = 3 * DARKENED_COST;
+		for (BlockPos pos : List.of(at.east(), at.west(), at.south(), at.north())) {
+			int mutated = darkened(helper, apiary, relay(helper, pos, Ee2Energy.ANTIMATTER_RELAY_MK2, stock));
+			int left = stockAt(helper, pos);
+			helper.setBlock(pos, Blocks.AIR);
+			check(helper, mutated > 0 && left == stock - mutated * DARKENED_COST, "relay at " + pos + ": " + mutated + " darkened sides, " + left + " left");
+		}
+		for (BlockPos pos : List.of(at.above(), at.north().east())) {
+			int mutated = darkened(helper, apiary, relay(helper, pos, Ee2Energy.ANTIMATTER_RELAY_MK2, stock));
+			int left = stockAt(helper, pos);
+			helper.setBlock(pos, Blocks.AIR);
+			check(helper, mutated == 0 && left == stock, "relay at " + pos + ": " + mutated + " darkened sides, " + left + " left");
+		}
 		apiary.clearContent();
-		apiary.setItem(ApiaryRule.QUEEN_SLOT, ForestryBeeKit.queen(Genome.template("modest"), Genome.template("wintry"), 0));
+		helper.succeed();
+	}
+
+	/** The reddened bee asks for the red matter block and a relay of level 3. */
+	@GameTest
+	public void aRelayPaysForTheReddenedBeesOnRedMatter(GameTestHelper helper) {
+		ApiaryBlockEntity apiary = ForestryBeeKit.apiary(helper, ForestryBeeKit.MILD);
+		BlockPos relayPos = ForestryBeeKit.APIARY.east();
+		int stock = 3 * REDDENED_COST;
+		relay(helper, relayPos, Ee2Energy.ANTIMATTER_RELAY_MK3, stock);
+
+		helper.setBlock(ForestryBeeKit.APIARY.below(), Ee2Materials.DARK_MATTER_BLOCK);
+		check(helper, sides(helper, apiary, "darkened", "tropical", "reddened") == 0 && stockAt(helper, relayPos) == stock, "reddened on dark matter");
+
+		helper.setBlock(ForestryBeeKit.APIARY.below(), Ee2Materials.RED_MATTER_BLOCK);
+		int mutated = sides(helper, apiary, "darkened", "tropical", "reddened");
+		check(helper, mutated > 0 && stockAt(helper, relayPos) == stock - mutated * REDDENED_COST,
+				mutated + " reddened sides, " + stockAt(helper, relayPos) + " left of " + stock);
+		apiary.clearContent();
+		helper.succeed();
+	}
+
+	/** How many sides of the young of modest and wintry are darkened, with this relay placed. */
+	private static int darkened(GameTestHelper helper, ApiaryBlockEntity apiary, RelayBlockEntity relay) {
+		return sides(helper, apiary, "modest", "wintry", "darkened");
+	}
+
+	/** Lets a queen die; how many sides of her young are of the species {@code child}. */
+	private static int sides(GameTestHelper helper, ApiaryBlockEntity apiary, String queen, String mate, String child) {
+		apiary.clearContent();
+		apiary.setItem(ApiaryRule.QUEEN_SLOT, ForestryBeeKit.queen(Genome.template(queen), Genome.template(mate), 0));
 		ForestryBeeKit.ticks(helper, apiary, 1);
 		int sides = 0;
 		for (int slot = ApiaryRule.PRODUCT_SLOT; slot < ApiaryRule.SLOTS; slot++) {
 			BeeData bee = ForestryBeeKit.beeIn(apiary, slot);
 			if (bee != null) {
 				Genome.Pair species = bee.genome().pair(Gene.SPECIES);
-				sides += (species.primary().equals("darkened") ? 1 : 0) + (species.secondary().equals("darkened") ? 1 : 0);
+				sides += (species.primary().equals(child) ? 1 : 0) + (species.secondary().equals(child) ? 1 : 0);
 			}
 		}
 		return sides;
