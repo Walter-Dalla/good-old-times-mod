@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "D": "good-old-times:dark_matter_block",
+    "F": "minecraft:furnace"
+  },
+  "pattern": [
+    "DDD",
+    "DFD",
+    "DDD"
+  ],
+  "result": {
+    "id": "good-old-times:dark_matter_furnace"
+  }
+}

@@ -19,11 +19,13 @@ class Ee2MachinesDataTest {
 	private static final Path DATA = Path.of("src/main/generated/data");
 	private static final Path ASSETS = Path.of("src/main/generated/assets/good-old-times");
 	private static final Path RESOURCES = Path.of("src/main/resources/assets/good-old-times");
-	private static final List<String> IDS = List.of("energy_condenser");
+	private static final List<String> IDS = List.of("energy_condenser", "dark_matter_furnace", "red_matter_furnace");
 
 	@Test
 	void bothLanguagesHaveTheNames() throws IOException {
 		assertNames("energy_condenser", "Energy Condenser", "Condensador de Energia");
+		assertNames("dark_matter_furnace", "DM Furnace", "Fornalha de Matéria Escura");
+		assertNames("red_matter_furnace", "RM Furnace", "Fornalha de Matéria Vermelha");
 	}
 
 	/** EEMaps.java:1189. */
@@ -31,6 +33,28 @@ class Ee2MachinesDataTest {
 	void theCondenserRecipeIsTheOriginalOne() throws IOException {
 		assertRecipe("energy_condenser", "[\"ODO\", \"DAD\", \"ODO\"]",
 				"{\"O\": \"minecraft:obsidian\", \"D\": \"minecraft:diamond\", \"A\": \"good-old-times:alchemical_chest\"}");
+	}
+
+	/** EEMaps.java:1182-1183. */
+	@Test
+	void theFurnaceRecipesAreTheOriginalOnes() throws IOException {
+		assertRecipe("dark_matter_furnace", "[\"DDD\", \"DFD\", \"DDD\"]",
+				"{\"D\": \"good-old-times:dark_matter_block\", \"F\": \"minecraft:furnace\"}");
+		assertRecipe("red_matter_furnace", "[\" R \", \"RFR\"]",
+				"{\"R\": \"good-old-times:red_matter_block\", \"F\": \"good-old-times:dark_matter_furnace\"}");
+	}
+
+	/** TileDMFurnace.java:554-562 and TileRMFurnace.java:548-556: one front, burning or not, and the matter block around it. */
+	@Test
+	void theFurnacesShowTheMatterBlockAroundTheirFront() throws IOException {
+		for (String matter : List.of("dark_matter", "red_matter")) {
+			JsonObject textures = read(ASSETS.resolve("models/block/" + matter + "_furnace.json")).getAsJsonObject("textures");
+			assertEquals("good-old-times:block/" + matter + "_furnace_front", textures.get("front").getAsString());
+			assertEquals("good-old-times:block/" + matter + "_block", textures.get("side").getAsString());
+			assertEquals("good-old-times:block/" + matter + "_block", textures.get("top").getAsString());
+			assertTrue(Files.isRegularFile(RESOURCES.resolve("textures/block/" + matter + "_furnace_front.png")));
+			assertEquals(4, read(ASSETS.resolve("blockstates/" + matter + "_furnace.json")).getAsJsonObject("variants").size());
+		}
 	}
 
 	@Test

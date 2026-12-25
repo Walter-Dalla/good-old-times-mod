@@ -5,6 +5,7 @@ import java.util.concurrent.CompletableFuture;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ee2.Ee2Chest;
 import com.goodoldtimes.ee2.Ee2Machines;
+import com.goodoldtimes.ee2.Ee2Materials;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
@@ -15,6 +16,7 @@ import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
+import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.model.ModelTemplates;
 import net.minecraft.client.data.models.model.TextureMapping;
 import net.minecraft.client.data.models.model.TextureSlot;
@@ -23,6 +25,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
@@ -56,6 +59,16 @@ final class Ee2MachinesData {
 							.define('D', Items.DIAMOND)
 							.unlockedBy("has_alchemical_chest", has(Ee2Chest.ALCHEMICAL_CHEST_ITEM))
 							.save(output, key("energy_condenser"));
+					shaped(RecipeCategory.DECORATIONS, Ee2Machines.DARK_MATTER_FURNACE).pattern("DDD").pattern("DFD").pattern("DDD")
+							.define('D', Ee2Materials.DARK_MATTER_BLOCK_ITEM)
+							.define('F', Items.FURNACE)
+							.unlockedBy("has_dark_matter_block", has(Ee2Materials.DARK_MATTER_BLOCK_ITEM))
+							.save(output, key("dark_matter_furnace"));
+					shaped(RecipeCategory.DECORATIONS, Ee2Machines.RED_MATTER_FURNACE).pattern(" R ").pattern("RFR")
+							.define('R', Ee2Materials.RED_MATTER_BLOCK_ITEM)
+							.define('F', Ee2Machines.DARK_MATTER_FURNACE_ITEM)
+							.unlockedBy("has_red_matter_block", has(Ee2Materials.RED_MATTER_BLOCK_ITEM))
+							.save(output, key("red_matter_furnace"));
 				}
 			};
 		}
@@ -78,6 +91,8 @@ final class Ee2MachinesData {
 		@Override
 		public void generate() {
 			add(Ee2Machines.ENERGY_CONDENSER, this::createNameableBlockEntityTable);
+			add(Ee2Machines.DARK_MATTER_FURNACE, this::createNameableBlockEntityTable);
+			add(Ee2Machines.RED_MATTER_FURNACE, this::createNameableBlockEntityTable);
 		}
 
 		@Override
@@ -105,6 +120,20 @@ final class Ee2MachinesData {
 					BlockModelGenerators.plainVariant(ModelTemplates.PARTICLE_ONLY.create(condenser, particle, generators.modelOutput))));
 			generators.registerSimpleItemModel(condenser, ModelTemplates.CUBE_ORIENTABLE_TOP_BOTTOM.createWithSuffix(condenser, "_item",
 					cube, generators.modelOutput));
+			furnace(generators, Ee2Machines.DARK_MATTER_FURNACE, Ee2Materials.DARK_MATTER_BLOCK);
+			furnace(generators, Ee2Machines.RED_MATTER_FURNACE, Ee2Materials.RED_MATTER_BLOCK);
+		}
+
+		/** Only the front is its own, the same burning or not; the other faces are those of the matter block. */
+		private static void furnace(BlockModelGenerators generators, Block furnace, Block matter) {
+			TextureMapping faces = new TextureMapping()
+					.put(TextureSlot.FRONT, TextureMapping.getBlockTexture(furnace, "_front"))
+					.put(TextureSlot.SIDE, TextureMapping.getBlockTexture(matter))
+					.put(TextureSlot.TOP, TextureMapping.getBlockTexture(matter));
+			Identifier model = ModelTemplates.CUBE_ORIENTABLE.create(furnace, faces, generators.modelOutput);
+			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(furnace, BlockModelGenerators.plainVariant(model))
+					.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+			generators.registerSimpleItemModel(furnace, model);
 		}
 
 		@Override

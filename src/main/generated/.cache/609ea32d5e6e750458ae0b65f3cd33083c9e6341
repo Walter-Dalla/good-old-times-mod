@@ -1,3 +1,7 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/Equivalent Exchange 2 machines recipes
+f3803b7b188d01352c65df356f6aaa92e064f91c data/good-old-times/advancement/recipes/decorations/dark_matter_furnace.json
 4072e8fd700790d6113907b500312c219d9aa366 data/good-old-times/advancement/recipes/decorations/energy_condenser.json
+6f05142a2e55b47186aba9c4804cd20d0508c738 data/good-old-times/advancement/recipes/decorations/red_matter_furnace.json
+1bb5cef49078e490767699a3a716205f91d06eec data/good-old-times/recipe/dark_matter_furnace.json
 368551fe5def383510e52ed4509b0d4790b145e2 data/good-old-times/recipe/energy_condenser.json
+7c0e3fd3c7fc0990c296c4053112da410165b7e6 data/good-old-times/recipe/red_matter_furnace.json

@@ -1,2 +1,4 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/Equivalent Exchange 2 machines loot
+a5c9cfd2842629d7930763bded07c0242ee2cf44 data/good-old-times/loot_table/blocks/dark_matter_furnace.json
 a6a7723423c20b2e71f14f9657cfb91d5ff8cfd0 data/good-old-times/loot_table/blocks/energy_condenser.json
+2674176ac6e10a9766c9c1f8ba6e39810448c81d data/good-old-times/loot_table/blocks/red_matter_furnace.json

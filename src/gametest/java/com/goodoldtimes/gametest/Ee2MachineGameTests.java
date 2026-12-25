@@ -2,9 +2,12 @@ package com.goodoldtimes.gametest;
 
 import java.util.List;
 
+import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.ee2.AlchemicalChestBlockEntity;
 import com.goodoldtimes.ee2.CondenserBlock;
 import com.goodoldtimes.ee2.CondenserBlockEntity;
 import com.goodoldtimes.ee2.CondenserMenu;
+import com.goodoldtimes.ee2.Ee2Chest;
 import com.goodoldtimes.ee2.Ee2Components;
 import com.goodoldtimes.ee2.Ee2Emc;
 import com.goodoldtimes.ee2.Ee2Klein;
@@ -13,7 +16,11 @@ import com.goodoldtimes.ee2.Ee2Materials;
 import com.goodoldtimes.ee2.Ee2Passive;
 import com.goodoldtimes.ee2.KleinStarItem;
 import com.goodoldtimes.ee2.LootBallItem;
+import com.goodoldtimes.ee2.MatterFurnaceBlock;
+import com.goodoldtimes.ee2.MatterFurnaceBlockEntity;
+import com.goodoldtimes.ee2.MatterFurnaceMenu;
 import com.goodoldtimes.ee2.energy.EmcNode;
+import com.goodoldtimes.ee2.energy.TimeFactor;
 import com.goodoldtimes.ee2.machine.CondenserRule;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -24,18 +31,21 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.Slot;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
@@ -43,6 +53,7 @@ import net.minecraft.world.phys.Vec3;
 /** In-world checks of the machines of Equivalent Exchange 2. */
 public class Ee2MachineGameTests {
 	private static final BlockPos MACHINE = new BlockPos(3, 2, 3);
+	private static final List<MatterFurnaceBlock> FURNACES = List.of(Ee2Machines.DARK_MATTER_FURNACE, Ee2Machines.RED_MATTER_FURNACE);
 	private static final int LAST = CondenserRule.SLOTS - 1;
 
 	@GameTest
@@ -253,6 +264,323 @@ public class Ee2MachineGameTests {
 		check(helper, menu.slots.get(92).getItem().getCount() == 5, "the emeralds did not come back first in the inventory");
 		menu.removed(player);
 		helper.succeed();
+	}
+
+	@GameTest
+	public void theFurnacesTakeNineAndThreeTicksAnItem(GameTestHelper helper) {
+		for (MatterFurnaceBlock block : FURNACES) {
+			MatterFurnaceBlockEntity furnace = furnace(helper, block);
+			// One coal is 400 ticks of fire in the dark matter furnace and 133 in the red one.
+			furnace.setItem(0, new ItemStack(Items.COAL, 2));
+			furnace.setItem(1, new ItemStack(Items.COBBLESTONE, 64));
+			work(furnace, 90, 1);
+			int made = furnace.countItem(Items.STONE);
+			check(helper, made == 90 / block.furnaceLevel().ticks(), block + " made " + made);
+			work(furnace, 45, 1);
+			check(helper, furnace.countItem(Items.STONE) - made == 45 / block.furnaceLevel().ticks(), block + " made " + furnace.countItem(Items.STONE));
+			check(helper, furnace.countItem(Items.COBBLESTONE) + furnace.countItem(Items.STONE) == 64, "items lost");
+		}
+		helper.succeed();
+	}
+
+	/** The light follows the fire, and the fire ends with the input, though most of the coal is left. */
+	@GameTest
+	public void theFireGoesOutWhenTheInputEnds(GameTestHelper helper) {
+		MatterFurnaceBlockEntity furnace = furnace(helper, Ee2Machines.RED_MATTER_FURNACE);
+		furnace.setItem(0, new ItemStack(Items.COAL));
+		furnace.setItem(1, new ItemStack(Items.COBBLESTONE, 2));
+		helper.runAfterDelay(2, () -> {
+			helper.assertBlockProperty(MACHINE, MatterFurnaceBlock.LIT, true);
+			check(helper, helper.getBlockState(MACHINE).getLightEmission() == 15 && furnace.burnTime() > 100, "fire " + furnace.burnTime());
+		});
+		helper.runAfterDelay(12, () -> {
+			check(helper, furnace.burnTime() == 0 && furnace.countItem(Items.STONE) == 2, "fire " + furnace.burnTime() + ", " + furnace.countItem(Items.STONE));
+			helper.assertBlockProperty(MACHINE, MatterFurnaceBlock.LIT, false);
+			check(helper, helper.getBlockState(MACHINE).getLightEmission() == 0, "it still shines");
+			helper.succeed();
+		});
+	}
+
+	/** The time factor belongs to the dimension: it is raised and put back within the tick. */
+	@GameTest
+	public void aWatchHurriesTheFurnace(GameTestHelper helper) {
+		for (MatterFurnaceBlock block : FURNACES) {
+			int[] made = new int[2];
+			for (int watches : new int[] {0, 10}) {
+				MatterFurnaceBlockEntity furnace = furnace(helper, block);
+				furnace.setItem(0, new ItemStack(Items.COAL));
+				furnace.setItem(1, new ItemStack(Items.COBBLESTONE, 64));
+				float pace;
+				TimeFactor.setWatches(helper.getLevel(), watches);
+				try {
+					pace = TimeFactor.of(helper.getLevel());
+				} finally {
+					TimeFactor.setWatches(helper.getLevel(), 0);
+				}
+				check(helper, watches == 0 || pace >= 2, "pace " + pace);
+				work(furnace, 36, pace);
+				made[watches == 0 ? 0 : 1] = furnace.countItem(Items.STONE);
+			}
+			check(helper, made[0] > 0 && made[1] > made[0], block + " made " + made[0] + " and, hurried, " + made[1]);
+		}
+		helper.succeed();
+	}
+
+	/** The oracle ee2-furnace: at 1 unit a tick nothing is made, at 2 or 3 the whole pace. */
+	@GameTest
+	public void aFurnaceWithoutFuelBurnsWhatARelayGives(GameTestHelper helper) {
+		int[][] expected = {{1, 0, 0}, {2, 100, 300}, {3, 100, 300}};
+		for (int[] feed : expected) {
+			for (MatterFurnaceBlock block : FURNACES) {
+				MatterFurnaceBlockEntity furnace = furnace(helper, block);
+				check(helper, !furnace.receive(feed[0], true) && furnace.burnTime() == 0, "it takes energy with nothing to smelt");
+				int made = 0;
+				for (int tick = 0; tick < 900; tick++) {
+					furnace.setItem(1, new ItemStack(Items.COBBLESTONE));
+					check(helper, furnace.receive(feed[0], true), "refused at tick " + tick);
+					furnace.work(1);
+					made += furnace.getItem(1).isEmpty() ? 1 : 0;
+				}
+				int level = block == Ee2Machines.DARK_MATTER_FURNACE ? 1 : 2;
+				check(helper, made == feed[level], block + " fed " + feed[0] + " made " + made);
+			}
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void onlyTheTableOfTheOriginalBurns(GameTestHelper helper) {
+		for (MatterFurnaceBlock block : FURNACES) {
+			for (Item fuel : List.of(Items.COAL, Items.CHARCOAL, Items.STICK, Items.OAK_SAPLING, Items.LAVA_BUCKET, Items.OAK_PLANKS, Items.BIRCH_LOG,
+					Items.OAK_STAIRS, Items.OAK_FENCE, Items.OAK_FENCE_GATE, Items.OAK_TRAPDOOR, Items.OAK_PRESSURE_PLATE, Items.CHEST, Items.BOOKSHELF,
+					Ee2Materials.ALCHEMICAL_COAL, Ee2Materials.MOBIUS_FUEL, Ee2Materials.AETERNALIS_FUEL)) {
+				check(helper, burns(helper, block, new ItemStack(fuel)), fuel + " does not burn in " + block);
+			}
+			for (String wood : List.of("rubber_wood", "scaffold", "auto_workbench", "blueprint_library")) {
+				Item item = BuiltInRegistries.ITEM.getValue(GoodOldTimes.id(wood));
+				check(helper, burns(helper, block, new ItemStack(item)), wood + " does not burn in " + block);
+			}
+			for (Item other : List.of(Items.BLAZE_ROD, Items.COAL_BLOCK, Items.OAK_SLAB, Items.OAK_DOOR, Items.LADDER, Items.WOODEN_PICKAXE,
+					Items.CRIMSON_PLANKS, Items.WARPED_STEM, Items.CRIMSON_STAIRS)) {
+				check(helper, !burns(helper, block, new ItemStack(other)), other + " burns in " + block);
+			}
+		}
+		helper.succeed();
+	}
+
+	private static boolean burns(GameTestHelper helper, MatterFurnaceBlock block, ItemStack fuel) {
+		boolean known = MatterFurnaceBlockEntity.isFuel(block.furnaceLevel(), fuel);
+		MatterFurnaceBlockEntity furnace = furnace(helper, block);
+		furnace.setItem(0, fuel);
+		furnace.setItem(1, new ItemStack(Items.COBBLESTONE));
+		furnace.work(1);
+		check(helper, furnace.burnTime() > 0 == known, "a pipe is told " + known + " for the fuel that left " + furnace.getItem(0));
+		return known;
+	}
+
+	@GameTest
+	public void aKleinStarPaysTheFireAndStays(GameTestHelper helper) {
+		MatterFurnaceBlockEntity furnace = furnace(helper, Ee2Machines.DARK_MATTER_FURNACE);
+		ItemStack star = new ItemStack(Ee2Klein.KLEIN_STAR_EIN);
+		KleinStarItem.setPoints(star, 40);
+		furnace.setItem(0, star);
+		furnace.setItem(1, new ItemStack(Items.COBBLESTONE, 64));
+		furnace.work(1);
+		check(helper, KleinStarItem.points(furnace.getItem(0)) == 8 && furnace.burnTime() == 100, "points " + KleinStarItem.points(furnace.getItem(0)));
+		work(furnace, 200, 1);
+		check(helper, KleinStarItem.points(furnace.getItem(0)) == 8 && furnace.burnTime() == 0, "it lit again with 8 points");
+		helper.succeed();
+	}
+
+	/** Raw ores count as ores: always one more in the red matter furnace, half of the times in the other. */
+	@GameTest
+	public void oresGiveMore(GameTestHelper helper) {
+		for (Item ore : List.of(Items.RAW_IRON, Items.IRON_ORE)) {
+			MatterFurnaceBlockEntity red = furnace(helper, Ee2Machines.RED_MATTER_FURNACE);
+			red.setItem(0, new ItemStack(Items.COAL));
+			red.setItem(1, new ItemStack(ore, 20));
+			work(red, 61, 1);
+			check(helper, red.countItem(Items.IRON_INGOT) == 40, "red: " + red.countItem(Items.IRON_INGOT) + " of " + ore);
+			MatterFurnaceBlockEntity dark = furnace(helper, Ee2Machines.DARK_MATTER_FURNACE);
+			dark.setItem(0, new ItemStack(Ee2Materials.MOBIUS_FUEL));
+			for (int slot = 1; slot <= 3; slot++) {
+				dark.setItem(slot, new ItemStack(ore, 64));
+			}
+			work(dark, 192 * 9 + 9, 1);
+			int made = dark.countItem(Items.IRON_INGOT);
+			// 192 draws of one in two, far beyond any luck on both sides.
+			check(helper, dark.countItem(ore) == 0 && made > 230 && made < 346, "dark: " + made);
+		}
+		helper.succeed();
+	}
+
+	/** The original spent the input for nothing here. */
+	@GameTest
+	public void theInputStaysWhenItsProductHasNoRoom(GameTestHelper helper) {
+		for (MatterFurnaceBlock block : FURNACES) {
+			MatterFurnaceBlockEntity furnace = furnace(helper, block);
+			furnace.setItem(0, new ItemStack(Items.COAL));
+			furnace.setItem(1, new ItemStack(Items.COBBLESTONE));
+			int first = block.furnaceLevel().firstOutput();
+			furnace.setItem(first, new ItemStack(Items.IRON_INGOT, 5));
+			for (int slot = first + 1; slot < furnace.getContainerSize(); slot++) {
+				furnace.setItem(slot, new ItemStack(Items.GOLD_INGOT, 64));
+			}
+			work(furnace, 20, 1);
+			check(helper, furnace.getItem(1).is(Items.COBBLESTONE) && furnace.getItem(first).getCount() == 5, "input " + furnace.getItem(1));
+			check(helper, furnace.getItem(0).is(Items.COAL), "the coal was spent");
+		}
+		helper.succeed();
+	}
+
+	/** The original left one bucket for the whole stack. */
+	@GameTest
+	public void aStackOfLavaBucketsLosesOneAtATime(GameTestHelper helper) {
+		for (MatterFurnaceBlock block : FURNACES) {
+			MatterFurnaceBlockEntity furnace = furnace(helper, block);
+			furnace.setItem(0, new ItemStack(Items.LAVA_BUCKET));
+			furnace.getItem(0).setCount(2);
+			furnace.setItem(1, new ItemStack(Items.COBBLESTONE));
+			furnace.work(1);
+			check(helper, furnace.getItem(0).is(Items.LAVA_BUCKET) && furnace.getItem(0).getCount() == 1, "left " + furnace.getItem(0));
+			work(furnace, 20, 1);
+			furnace.setItem(1, new ItemStack(Items.COBBLESTONE));
+			furnace.work(1);
+			check(helper, furnace.getItem(0).is(Items.BUCKET) && furnace.getItem(0).getCount() == 1, "after the last: " + furnace.getItem(0));
+		}
+		helper.succeed();
+	}
+
+	/** Up, down, east, west, south, north: the first chest takes the stack or nobody does. In the original it arrived as coal. */
+	@GameTest
+	public void aFullOutputGoesToTheFirstChestAsItIs(GameTestHelper helper) {
+		helper.setBlock(MACHINE.above(), Ee2Chest.ALCHEMICAL_CHEST);
+		helper.setBlock(MACHINE.east(), Blocks.CHEST);
+		AlchemicalChestBlockEntity above = helper.getBlockEntity(MACHINE.above(), AlchemicalChestBlockEntity.class);
+		ChestBlockEntity east = helper.getBlockEntity(MACHINE.east(), ChestBlockEntity.class);
+		for (MatterFurnaceBlock block : FURNACES) {
+			above.clearContent();
+			MatterFurnaceBlockEntity furnace = furnace(helper, block);
+			int stored = block.furnaceLevel().firstOutput() + 1;
+			furnace.setItem(stored, new ItemStack(Items.CHARCOAL, 64));
+			furnace.work(1);
+			check(helper, furnace.getItem(stored).isEmpty() && ItemStack.matches(above.getItem(0), new ItemStack(Items.CHARCOAL, 64)),
+					"the chest above holds " + above.getItem(0));
+			for (int slot = 0; slot < above.getContainerSize(); slot++) {
+				above.setItem(slot, new ItemStack(Items.BEDROCK, 64));
+			}
+			furnace.setItem(stored, new ItemStack(Items.CHARCOAL, 64));
+			furnace.work(1);
+			check(helper, furnace.getItem(stored).getCount() == 64 && east.isEmpty(), "it went past the full chest");
+		}
+		above.clearContent();
+		helper.setBlock(MACHINE.above(), Blocks.AIR);
+		furnaceAt(helper).work(1);
+		check(helper, ItemStack.matches(east.getItem(0), new ItemStack(Items.CHARCOAL, 64)), "the chest to the east holds " + east.getItem(0));
+		helper.succeed();
+	}
+
+	/** TileDMFurnace.java:107-217 and TileRMFurnace.java:107-207: the item chooses the slot, not the face. */
+	@GameTest
+	public void pipesPutEachItemInItsPlaceFromEveryFace(GameTestHelper helper) {
+		for (MatterFurnaceBlock block : FURNACES) {
+			MatterFurnaceBlockEntity furnace = furnace(helper, block);
+			int inputs = block.furnaceLevel().lastInput();
+			int first = block.furnaceLevel().firstOutput();
+			for (Direction side : Direction.values()) {
+				Storage<ItemVariant> storage = storage(helper, side);
+				try (Transaction transaction = Transaction.openOuter()) {
+					long coal = storage.insert(ItemVariant.of(Items.COAL), 1000, transaction);
+					long logs = storage.insert(ItemVariant.of(Items.OAK_LOG), 64L * inputs + 1, transaction);
+					long dirt = storage.insert(ItemVariant.of(Items.DIRT), 1, transaction);
+					check(helper, coal == 64 && logs == 64L * inputs && dirt == 0, side + ": coal " + coal + ", logs " + logs + ", dirt " + dirt);
+					check(helper, furnace.getItem(0).is(Items.COAL) && furnace.getItem(first).isEmpty(), "fuel slot " + furnace.getItem(0));
+					check(helper, storage.extract(ItemVariant.of(Items.OAK_LOG), 1, transaction) == 0, "an input leaves by " + side);
+					check(helper, storage.extract(ItemVariant.of(Items.COAL), 1, transaction) == 0, "the fuel leaves by " + side);
+				}
+			}
+			furnace.setItem(first, new ItemStack(Items.STONE, 3));
+			furnace.setItem(furnace.getContainerSize() - 1, new ItemStack(Items.STONE, 4));
+			for (Direction side : Direction.values()) {
+				boolean closed = block == Ee2Machines.DARK_MATTER_FURNACE && side == Direction.UP;
+				check(helper, taken(helper, side, Items.STONE) == (closed ? 0 : 7), block + " gives " + taken(helper, side, Items.STONE) + " by " + side);
+			}
+			furnace.setItem(0, new ItemStack(Items.COAL));
+			check(helper, taken(helper, Direction.UP, Items.STONE) == 7, "with fuel the top gives " + taken(helper, Direction.UP, Items.STONE));
+			furnace.setItem(0, new ItemStack(Ee2Klein.KLEIN_STAR_EIN));
+			for (Direction side : Direction.values()) {
+				boolean star = block == Ee2Machines.DARK_MATTER_FURNACE && side == Direction.UP;
+				check(helper, taken(helper, side, Ee2Klein.KLEIN_STAR_EIN) == (star ? 1 : 0), "the star by " + side + " of " + block);
+			}
+		}
+		helper.succeed();
+	}
+
+	private static long taken(GameTestHelper helper, Direction side, Item item) {
+		try (Transaction transaction = Transaction.openOuter()) {
+			return storage(helper, side).extract(ItemVariant.of(item), 1000, transaction);
+		}
+	}
+
+	@GameTest(maxTicks = 90)
+	public void hoppersFeedAndEmptyTheFurnace(GameTestHelper helper) {
+		MatterFurnaceBlockEntity furnace = furnace(helper, Ee2Machines.RED_MATTER_FURNACE);
+		helper.setBlock(MACHINE.above(), Blocks.HOPPER);
+		helper.setBlock(MACHINE.below(), Blocks.HOPPER);
+		HopperBlockEntity above = helper.getBlockEntity(MACHINE.above(), HopperBlockEntity.class);
+		above.setItem(0, new ItemStack(Items.DIRT));
+		// The red matter furnace is done before the hopper brings the next stone, and the fire goes out: one coal for each.
+		above.setItem(1, new ItemStack(Items.COAL, 2));
+		above.setItem(2, new ItemStack(Items.COBBLESTONE, 2));
+		helper.runAfterDelay(75, () -> {
+			HopperBlockEntity below = helper.getBlockEntity(MACHINE.below(), HopperBlockEntity.class);
+			check(helper, below.countItem(Items.STONE) == 2 && below.countItem(Items.COBBLESTONE) == 0, "below: " + below.getItem(0));
+			check(helper, above.countItem(Items.DIRT) == 1 && above.countItem(Items.COAL) == 0, "above: " + above.getItem(0) + ", " + above.getItem(1));
+			check(helper, furnace.isEmpty(), "the furnace is not empty");
+			helper.succeed();
+		});
+	}
+
+	@GameTest
+	public void aReloadedFurnaceGoesOnWhereItStopped(GameTestHelper helper) {
+		MatterFurnaceBlockEntity furnace = furnace(helper, Ee2Machines.DARK_MATTER_FURNACE);
+		furnace.setItem(0, new ItemStack(Items.COAL));
+		furnace.setItem(1, new ItemStack(Items.COBBLESTONE, 2));
+		work(furnace, 8, 1);
+		int fire = furnace.burnTime();
+		MatterFurnaceMenu before = menu(helper, furnace);
+		MatterFurnaceBlockEntity again = reload(helper, furnace, MatterFurnaceBlockEntity.class);
+		MatterFurnaceMenu after = menu(helper, again);
+		check(helper, again.burnTime() == fire && fire > 0, "fire " + again.burnTime() + " of " + fire);
+		check(helper, after.arrow() == before.arrow() && after.flame() == before.flame() && after.flame() > 0, "the screen changed");
+		again.work(1);
+		check(helper, again.countItem(Items.STONE) == 1, "the ninth tick made nothing");
+		helper.succeed();
+	}
+
+	private static MatterFurnaceMenu menu(GameTestHelper helper, MatterFurnaceBlockEntity furnace) {
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		return (MatterFurnaceMenu) furnace.createMenu(1, player.getInventory(), player);
+	}
+
+	/** A new, empty furnace facing east. */
+	private static MatterFurnaceBlockEntity furnace(GameTestHelper helper, MatterFurnaceBlock block) {
+		if (helper.getLevel().getBlockEntity(helper.absolutePos(MACHINE)) instanceof MatterFurnaceBlockEntity old) {
+			old.clearContent();
+		}
+		helper.setBlock(MACHINE, Blocks.AIR);
+		helper.setBlock(MACHINE, block.defaultBlockState().setValue(MatterFurnaceBlock.FACING, Direction.EAST));
+		return furnaceAt(helper);
+	}
+
+	private static MatterFurnaceBlockEntity furnaceAt(GameTestHelper helper) {
+		return helper.getBlockEntity(MACHINE, MatterFurnaceBlockEntity.class);
+	}
+
+	private static void work(MatterFurnaceBlockEntity furnace, int ticks, float pace) {
+		for (int tick = 0; tick < ticks; tick++) {
+			furnace.work(pace);
+		}
 	}
 
 	private static CondenserBlockEntity condenser(GameTestHelper helper) {

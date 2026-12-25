@@ -8,8 +8,10 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
+import com.goodoldtimes.ee2.machine.FurnaceLevel;
 import com.goodoldtimes.ee2.machine.MachineSlots;
 
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 
 import net.minecraft.core.NonNullList;
@@ -46,11 +48,35 @@ public final class Ee2Machines {
 	public static final MenuType<CondenserMenu> CONDENSER_MENU = Registry.register(BuiltInRegistries.MENU,
 			GoodOldTimes.id("ee2_condenser"), new MenuType<>(CondenserMenu::new, FeatureFlags.VANILLA_SET));
 
+	/** Hardness 3 (BlockEEStone.java:58-85), which is also its resistance (:207-209); light 15 while it burns. */
+	public static final MatterFurnaceBlock DARK_MATTER_FURNACE = furnace("dark_matter_furnace", FurnaceLevel.DARK_MATTER, MapColor.COLOR_BLACK, 3.0F);
+	/** The same with 4.5. */
+	public static final MatterFurnaceBlock RED_MATTER_FURNACE = furnace("red_matter_furnace", FurnaceLevel.RED_MATTER, MapColor.COLOR_RED, 4.5F);
+	public static final BlockItem DARK_MATTER_FURNACE_ITEM = CoreItems.register("dark_matter_furnace",
+			properties -> new BlockItem(DARK_MATTER_FURNACE, properties), new Item.Properties().useBlockDescriptionPrefix());
+	public static final BlockItem RED_MATTER_FURNACE_ITEM = CoreItems.register("red_matter_furnace",
+			properties -> new BlockItem(RED_MATTER_FURNACE, properties), new Item.Properties().useBlockDescriptionPrefix());
+	public static final BlockEntityType<MatterFurnaceBlockEntity> MATTER_FURNACE_BLOCK_ENTITY = Registry.register(
+			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("ee2_matter_furnace"),
+			FabricBlockEntityTypeBuilder.create(MatterFurnaceBlockEntity::new, DARK_MATTER_FURNACE, RED_MATTER_FURNACE).build());
+	public static final ExtendedMenuType<MatterFurnaceMenu, FurnaceLevel> MATTER_FURNACE_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id("ee2_matter_furnace"), new ExtendedMenuType<>(MatterFurnaceMenu::client, MatterFurnaceMenu.LEVEL_CODEC));
+
 	private Ee2Machines() {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(CoreCreativeTab.Tab.EQUIVALENT_EXCHANGE, ENERGY_CONDENSER_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.EQUIVALENT_EXCHANGE, DARK_MATTER_FURNACE_ITEM, RED_MATTER_FURNACE_ITEM, ENERGY_CONDENSER_ITEM);
+	}
+
+	private static MatterFurnaceBlock furnace(String path, FurnaceLevel level, MapColor color, float hardness) {
+		return CoreBlocks.register(path, properties -> new MatterFurnaceBlock(properties, level),
+				BlockBehaviour.Properties.of()
+						.mapColor(color)
+						.requiresCorrectToolForDrops()
+						.strength(hardness, hardness)
+						.lightLevel(state -> state.getValue(MatterFurnaceBlock.LIT) ? 15 : 0),
+				CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
 	}
 
 	/**

@@ -56,6 +56,11 @@ As saídas são completadas até 64 (DM:390, DM:427; RM:380, RM:415), mesmo que 
 
 **O que é minério.** O original lista os minérios do jogo (`EEMaps.java:945-951`), o cobre, o estanho e o urânio do IndustrialCraft 2 (`EEAddonIC2.java:91-93`) e os minérios do RedPower 2 (`EEAddonRP2.java:168`). Aqui valem as tags `#c:ores` e `#c:raw_materials`: hoje o minério solta o material bruto, e o dono decidiu que ele também ganha o item a mais.
 
+O que está nas duas tags hoje:
+
+- `#c:ores`: os minérios de carvão, cobre, diamante, esmeralda, ouro, ferro, lápis-lazúli e redstone, na pedra e na ardósia abissal, o ouro e o quartzo do Nether e os detritos ancestrais; do projeto, `tin_ore`, `uranium_ore`, `ruby_ore`, `sapphire_ore`, `silver_ore`, `tungsten_ore` e `nikolite_ore`. O `apatite_ore` só está em `#c:ores/apatite`, e por isso fica de fora.
+- `#c:raw_materials`: `raw_iron`, `raw_copper`, `raw_gold` e `good-old-times:uranium_drop`.
+
 ### Combustível
 
 `FurnaceRule.fuelTime` (DM:496-523, RM:482-509), antes da divisão da fornalha:
@@ -121,10 +126,23 @@ Três defeitos que perdiam itens não são repetidos. O caso `ee2-furnace` do or
 ### Para o bloco
 
 - **Baú vizinho** (`TileEE.java:117-148`): em cima, embaixo, x+1, x-1, z+1, z-1. Vale o primeiro baú (do jogo ou alquímico) nessa ordem, mesmo cheio. A pilha entra inteira ou não entra: primeiro numa pilha igual com lugar para toda ela, depois num espaço vazio (`TileEE.java:70-115`). Nada é puxado do baú.
-- **Lados:** escura, em cima o combustível e nos outros lados os espaços 1-18 (DM:536-542). Vermelha, embaixo o combustível, em cima 1-13 e nos lados 14-26 (RM:522-536).
-- **Canos do BuildCraft:** põem combustível no 0 e o que tem produto nas entradas (DM:107-178); tiram um item por vez das saídas (DM:180-217, RM:180-207). Na escura, por cima, sai antes a estrela de Klein do combustível.
-- **Salvo:** `Items`, `BurnTime`, `CookTime`, `TimeFactor`, `direction` e `player` (DM:224-261, `TileEE.java:31-44`). Ao carregar, o original recalcula a altura da chama pelo espaço 1, que é a entrada (DM:240, RM:230). `FurnaceRule.load` recebe também o tempo do último combustível, para a chama voltar igual.
+- **Canos e funis:** o item escolhe o espaço, não o lado. O BuildCraft pergunta primeiro ao `ISpecialInventory` e nem chega ao `ISidedInventory` (`StackUtil.java:29,54-59`, `PipeItemsWood.java:97-98`).
+  - Entra (DM:107-178, RM:109-178): combustível que não é tronco, no espaço 0; o que tem produto e não é combustível, ou é tronco, nas entradas, em ordem. O resto é recusado.
+  - Sai (DM:180-217, RM:180-207): as saídas, em ordem, por qualquer lado. Entrada e combustível não saem.
+  - Escura, por cima: com uma estrela de Klein no combustível, só ela sai; com o espaço do combustível vazio, nada sai; com outro combustível, saem as saídas.
+  - Estrela de Klein: a escura aceita qualquer uma do cano, até vazia; a vermelha, só com 32 de EMC ou mais.
+- **Lados do `ISidedInventory`**, que canos e funis não usam. Ficam anotados para os tubos do RedPower. Escura: em cima o espaço 0, nos outros lados 1-18 (DM:536-542). Vermelha: embaixo o 0, em cima 1-13, nos lados 14-26 (RM:522-536).
+- **Salvo:** `Items`, `BurnTime`, `CookTime`, `TimeFactor`, `direction` e `player` (DM:224-261, `TileEE.java:31-44`). Ao carregar, o original recalcula a altura da chama pelo espaço 1, que é a entrada (DM:240, RM:230). `FurnaceRule.load` recebe também o tempo do último combustível, para a chama voltar igual. Aqui são `Items`, `BurnTime`, `CookTime` e `FuelTime` (novo); a direção fica no estado do bloco, `TimeFactor` é perguntado a cada tick e `player` não é lido por nada.
 - **Tela:** a chama é fogo × altura / tempo do último combustível, com 10 no lugar de 0 (DM:267-273). A seta é progresso × largura / 10 na escura, e por isso nunca enche (DM:263-265), e (progresso + 1 enquanto funde) × largura / 3 na vermelha (RM:253-255).
+
+### O bloco das fornalhas
+
+- **Dureza e resistência** 3 na escura e 4,5 na vermelha (`BlockEEStone.java:58-86,207-209`), material pedra, picareta. **Luz** 15 com fogo e 0 sem (DM:565-566, RM:559-560).
+- **Clique** abre a tela; agachado, não. A frente olha para quem pôs o bloco.
+- **Desenho:** só a frente é própria, a mesma com ou sem fogo; as outras faces são as do bloco da matéria (DM:554-562, RM:548-556).
+- **Partículas com fogo** (DM:570-614, RM:564-608): uma fumaça e uma chama na frente, a 0,52 do centro, até 6/16 de altura e até 0,3 para os lados; e quatro de portal, que voam para longe no eixo x, ou no z quando há uma fornalha **escura** em x-1 ou x+1. A vermelha também procura a escura.
+- **Receitas** (`EEMaps.java:1182-1183`): escura, 8 blocos de Dark Matter em volta de uma fornalha; vermelha, fornalha escura com um bloco de Red Matter em cima e um de cada lado.
+- **Ao quebrar**, solta tudo o que tem dentro.
 
 ## Condensador
 
