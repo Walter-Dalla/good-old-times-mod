@@ -102,3 +102,29 @@ Diferenças:
 - Um bloco que não pode ficar onde foi posto cai como item, como a tocha fazia.
 - Cercas e semelhantes já nascem ligadas aos vizinhos.
 - Onde o jogador não pode editar, e fora da altura do mundo, nada é posto nem cobrado.
+
+## Varas de adivinhação
+
+`DiviningRodItem`, `DiviningRule`. Três varas: baixa, média e alta (os danos 0, 1 e 2 do original, chamados `t`).
+
+- **Usar num bloco** lê uma coluna de 3 × 3, de um bloco à frente da face até 3, 16 ou 64 blocos para dentro dela: 5, 18 ou 66 de fundo (`ItemDiviningRod.java:34,69-71`).
+- **Preço:** 2, 4 ou 8 unidades de combustível, conforme o alcance e não a vara. Compra no máximo duas vezes, e lê mesmo sem pagar: o combustível fica negativo (`:27-32,57`).
+- **Espera:** 60, 30 ou 20 ticks (`60 / (t + 1)`), guardada no item. Durante ela a vara não responde (`:26,36`).
+- **Valor de cada bloco** (`:74-133`): o EMC dele; se não tiver, o do que ele solta agora; se não tiver, o do resultado dele na fornalha. Bloco sem nenhum dos três não entra na conta.
+- **Resposta** (`:138-147`): a média, arredondada para baixo e com o ".0" do original. É a única linha da vara baixa; a vara média acrescenta o maior valor, e a alta, o maior, o segundo e o terceiro.
+- **Sem nada de valor** na coluna, a conta divide zero por zero e a resposta é "NaN", como no original (`:138`).
+- **Segundo e terceiro** são os maiores que foram superados durante a leitura, na ordem x, y, z (`:75-87`). Um valor alto lido depois do maior de todos não aparece: diamante, ferro e carvão, nesta ordem, dão segundo e terceiro zero.
+- **Alcance** (tecla de alternar, `:151-175`): a vara média roda curto e médio; a alta, curto, médio e longo; a baixa só tem o curto. As três anunciam o alcance no chat.
+
+| Mensagem do original | Linha | Chave (`message.good-old-times.ee2.divining.`) |
+|---|---|---|
+| "Divining suggests a value around... " | 138 | `average` |
+| " Best found: " | 141 | `best` |
+| " Best found: ", " Second: ", " Third: " | 141 | `best_three` |
+| "Divining rod short range", "mid range", "long range" | 157-159 | `range.short`, `range.mid`, `range.long` |
+
+Diferenças:
+
+- O original procurava o EMC do que o bloco solta com o metadado do bloco (`:92,95`). Por isso o minério de lápis-lazúli saía com o valor do corante de número 0, que é 8, e não com os 864 do lápis (`EEMaps.java:538-547`). É um defeito, e aqui vale o item que cai de verdade.
+- O que o bloco solta é sorteado uma vez, e não duas.
+- Blocos em partes do mundo não carregadas não são lidos.

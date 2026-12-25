@@ -1839,6 +1839,6 @@ Grupo de recarga, fora da tabela pelo mesmo motivo: `good-old-times:rep_throw` (
 | `good-old-times:high_divining_rod` | item | `ee2` | ee2-finish |
 | `good-old-times:mercurial_eye` | menu | `ee2` | ee2-finish |
 
-Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:ee2_stored_experience` (os pontos de experiência guardados na pedra da mente; ausente = 0; `Ee2Devices.STORED_EXPERIENCE`), pacote `ee2`, execução ee2-finish.
+Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:ee2_stored_experience` (os pontos de experiência guardados na pedra da mente; ausente = 0; `Ee2Devices.STORED_EXPERIENCE`), pacote `ee2`, execução ee2-finish. As varas de adivinhação reusam `good-old-times:ee2_mode` (o alcance, 0 a 2) e `good-old-times:ee2_stone_ready` (o fim da espera).
 
 Dados salvos do mundo, fora da tabela: `good-old-times:ee2_mercurial_eye` (a estrela e o bloco alvo dos olhos mercuriais de cada jogador; `MercurialState`), pacote `ee2`, execução ee2-finish.

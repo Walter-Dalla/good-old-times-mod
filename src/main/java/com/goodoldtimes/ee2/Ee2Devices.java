@@ -3,6 +3,8 @@ package com.goodoldtimes.ee2;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
+import com.goodoldtimes.ee2.device.DiviningRodItem;
+import com.goodoldtimes.ee2.device.DiviningRule;
 import com.goodoldtimes.ee2.device.MercurialEyeItem;
 import com.goodoldtimes.ee2.device.MercurialMenu;
 import com.goodoldtimes.ee2.device.MindStoneItem;
@@ -45,12 +47,12 @@ public final class Ee2Devices {
 			.stacksTo(1));
 	public static final MercurialEyeItem MERCURIAL_EYE = CoreItems.register("mercurial_eye", MercurialEyeItem::new, new Item.Properties()
 			.stacksTo(1));
-	public static final Item LOW_DIVINING_ROD = CoreItems.register("low_divining_rod", Item::new, new Item.Properties()
-			.stacksTo(1));
-	public static final Item MEDIUM_DIVINING_ROD = CoreItems.register("medium_divining_rod", Item::new, new Item.Properties()
-			.stacksTo(1));
-	public static final Item HIGH_DIVINING_ROD = CoreItems.register("high_divining_rod", Item::new, new Item.Properties()
-			.stacksTo(1));
+	public static final DiviningRodItem LOW_DIVINING_ROD = CoreItems.register("low_divining_rod",
+			properties -> new DiviningRodItem(properties, DiviningRule.LOW), new Item.Properties().stacksTo(1));
+	public static final DiviningRodItem MEDIUM_DIVINING_ROD = CoreItems.register("medium_divining_rod",
+			properties -> new DiviningRodItem(properties, DiviningRule.MEDIUM), new Item.Properties().stacksTo(1));
+	public static final DiviningRodItem HIGH_DIVINING_ROD = CoreItems.register("high_divining_rod",
+			properties -> new DiviningRodItem(properties, DiviningRule.HIGH), new Item.Properties().stacksTo(1));
 
 	public static final MenuType<MercurialMenu> MERCURIAL_EYE_MENU = Registry.register(BuiltInRegistries.MENU, GoodOldTimes.id("mercurial_eye"),
 			new MenuType<>(MercurialMenu::new, FeatureFlags.VANILLA_SET));

@@ -28,13 +28,13 @@
      "class": "com.goodoldtimes.ee2.device.MercurialEyeItem", "properties": ["stacksTo(1)"],
      "recipe": {"type": "shaped", "count": 1, "pattern": ["OBO", "BRB", "BDB"], "key": {"O": "minecraft:obsidian", "B": "minecraft:bricks", "R": "good-old-times:red_matter", "D": "minecraft:diamond"}}},
     {"id": "low_divining_rod", "kind": "item", "en": "Low Divining Rod", "pt": "Vara de Adivinhação Baixa", "tab": "EQUIVALENT_EXCHANGE",
-     "properties": ["stacksTo(1)"],
+     "class": "com.goodoldtimes.ee2.device.DiviningRodItem", "args": ["0"], "properties": ["stacksTo(1)"],
      "recipe": {"type": "shaped", "count": 1, "pattern": ["LLL", "LSL", "LLL"], "key": {"L": "good-old-times:low_covalence_dust", "S": "minecraft:stick"}}},
     {"id": "medium_divining_rod", "kind": "item", "en": "Medium Divining Rod", "pt": "Vara de Adivinhação Média", "tab": "EQUIVALENT_EXCHANGE",
-     "properties": ["stacksTo(1)"],
+     "class": "com.goodoldtimes.ee2.device.DiviningRodItem", "args": ["1"], "properties": ["stacksTo(1)"],
      "recipe": {"type": "shaped", "count": 1, "pattern": ["LLL", "LSL", "LLL"], "key": {"L": "good-old-times:medium_covalence_dust", "S": "low_divining_rod"}}},
     {"id": "high_divining_rod", "kind": "item", "en": "High Divining Rod", "pt": "Vara de Adivinhação Alta", "tab": "EQUIVALENT_EXCHANGE",
-     "properties": ["stacksTo(1)"],
+     "class": "com.goodoldtimes.ee2.device.DiviningRodItem", "args": ["2"], "properties": ["stacksTo(1)"],
      "recipe": {"type": "shaped", "count": 1, "pattern": ["LLL", "LSL", "LLL"], "key": {"L": "good-old-times:high_covalence_dust", "S": "medium_divining_rod"}}}
   ]
 }

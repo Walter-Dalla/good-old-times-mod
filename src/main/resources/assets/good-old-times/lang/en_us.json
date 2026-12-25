@@ -1709,5 +1709,11 @@
 	"item.good-old-times.high_divining_rod": "High Divining Rod",
 	"container.good-old-times.mercurial_eye": "Mercurial Eye",
 	"gui.good-old-times.ee2.mercurial_eye.star": "Klein",
-	"gui.good-old-times.ee2.mercurial_eye.target": "Target"
+	"gui.good-old-times.ee2.mercurial_eye.target": "Target",
+	"message.good-old-times.ee2.divining.average": "The rod feels about %s EMC per block",
+	"message.good-old-times.ee2.divining.best": "Richest block: %s EMC",
+	"message.good-old-times.ee2.divining.best_three": "Richest blocks: %s, %s and %s EMC",
+	"message.good-old-times.ee2.divining.range.short": "Divining Rod: short range (%s x %s x %s)",
+	"message.good-old-times.ee2.divining.range.mid": "Divining Rod: mid range (%s x %s x %s)",
+	"message.good-old-times.ee2.divining.range.long": "Divining Rod: long range (%s x %s x %s)"
 }

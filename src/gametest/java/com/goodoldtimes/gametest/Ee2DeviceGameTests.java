@@ -8,11 +8,13 @@ import java.util.function.Consumer;
 
 import com.google.common.collect.HashMultimap;
 import com.google.common.collect.Multimap;
+import com.mojang.authlib.GameProfile;
 
 import com.goodoldtimes.ee2.Ee2Components;
 import com.goodoldtimes.ee2.Ee2Devices;
 import com.goodoldtimes.ee2.Ee2Klein;
 import com.goodoldtimes.ee2.Ee2Power;
+import com.goodoldtimes.ee2.Ee2Stone;
 import com.goodoldtimes.ee2.Ee2Tablet;
 import com.goodoldtimes.ee2.KleinStarItem;
 import com.goodoldtimes.ee2.device.MercurialMenu;
@@ -36,7 +38,9 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.contents.TranslatableContents;
 import net.minecraft.resources.RegistryOps;
+import net.minecraft.server.level.ClientInformation;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -63,6 +67,7 @@ import net.minecraft.world.phys.Vec3;
 /** In-world checks of the devices of Equivalent Exchange 2: stones, watch, mercurial eye and divining rods. */
 public class Ee2DeviceGameTests {
 	private static final int FUEL = 100;
+	private static final String DIVINING = "message.good-old-times.ee2.divining.";
 	private static final BlockPos MIDDLE = new BlockPos(3, 4, 3);
 
 	@GameTest
@@ -460,6 +465,115 @@ public class Ee2DeviceGameTests {
 			player.closeContainer();
 		});
 		helper.succeed();
+	}
+
+	/** An own value, a drop, and what an ore without either is smelted into: 1, 64, 128 and 256 in the order they are read. */
+	@GameTest
+	public void theRodsTellTheValuesOfTheColumn(GameTestHelper helper) {
+		helper.setBlock(MIDDLE.offset(-1, 0, -1), Blocks.STONE);
+		helper.setBlock(MIDDLE.below(2), Blocks.OBSIDIAN);
+		helper.setBlock(MIDDLE.below(), Blocks.COAL_ORE);
+		helper.setBlock(MIDDLE, Blocks.IRON_ORE);
+		helper.setBlock(MIDDLE.offset(2, 0, 0), Blocks.DIAMOND_BLOCK);
+		helper.setBlock(MIDDLE.above(2), Blocks.DIAMOND_BLOCK);
+		String average = DIVINING + "average [112.0]";
+		assertDivined(helper, Ee2Devices.LOW_DIVINING_ROD, FUEL, 98, List.of(average));
+		assertDivined(helper, Ee2Devices.MEDIUM_DIVINING_ROD, FUEL, 98, List.of(average, DIVINING + "best [256]"));
+		assertDivined(helper, Ee2Devices.HIGH_DIVINING_ROD, FUEL, 98, List.of(average, DIVINING + "best_three [256, 128, 64]"));
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theRodReadsWithoutFuelAndWithoutAnythingToTell(GameTestHelper helper) {
+		helper.setBlock(MIDDLE, Blocks.BEDROCK);
+		assertDivined(helper, Ee2Devices.MEDIUM_DIVINING_ROD, 0, -2, List.of(DIVINING + "average [NaN]", DIVINING + "best [0]"));
+		helper.succeed();
+	}
+
+	/** The wait is of the stack: nothing is said, read or paid before it is over. */
+	@GameTest
+	public void theRodWaitsBetweenReadings(GameTestHelper helper) {
+		helper.setBlock(MIDDLE, Blocks.STONE);
+		long now = helper.getLevel().getGameTime();
+		int[] waits = {60, 30, 20};
+		Item[] rods = {Ee2Devices.LOW_DIVINING_ROD, Ee2Devices.MEDIUM_DIVINING_ROD, Ee2Devices.HIGH_DIVINING_ROD};
+		for (int kind = 0; kind < rods.length; kind++) {
+			Listener player = new Listener(helper);
+			ItemStack rod = hold(player, rods[kind], FUEL);
+			useOn(helper, player, MIDDLE, Direction.UP);
+			check(helper, rod.getOrDefault(Ee2Stone.READY, 0L) == now + waits[kind], "ready at " + rod.get(Ee2Stone.READY) + ", now " + now);
+			int lines = player.heard.size();
+			useOn(helper, player, MIDDLE, Direction.UP);
+			check(helper, player.heard.size() == lines && PowerPayer.fuel(rod) == 98, "read again: " + player.heard);
+			rod.set(Ee2Stone.READY, now);
+			useOn(helper, player, MIDDLE, Direction.UP);
+			check(helper, player.heard.size() == 2 * lines && PowerPayer.fuel(rod) == 96, "still waiting: " + player.heard);
+			Ee2Power.forget(player);
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theToggleKeyChangesTheRodsRange(GameTestHelper helper) {
+		String low = DIVINING + "range.short [3, 3, 3]";
+		String mid = DIVINING + "range.mid [16, 3, 3]";
+		String far = DIVINING + "range.long [64, 3, 3]";
+		assertRanges(helper, Ee2Devices.LOW_DIVINING_ROD, List.of(low, low, low, low));
+		assertRanges(helper, Ee2Devices.MEDIUM_DIVINING_ROD, List.of(mid, low, mid, low));
+		assertRanges(helper, Ee2Devices.HIGH_DIVINING_ROD, List.of(mid, far, low, mid));
+		helper.succeed();
+	}
+
+	/** The longer range costs more and finds what is five blocks in. */
+	@GameTest
+	public void theMidRangeReadsDeeper(GameTestHelper helper) {
+		BlockPos clicked = new BlockPos(3, 4, 1);
+		helper.setBlock(clicked, Blocks.STONE);
+		helper.setBlock(clicked.south(5), Blocks.OBSIDIAN);
+		Listener player = new Listener(helper);
+		ItemStack rod = hold(player, Ee2Devices.HIGH_DIVINING_ROD, FUEL);
+		useOn(helper, player, clicked, Direction.NORTH);
+		check(helper, player.heard.getLast().equals(DIVINING + "best_three [1, 0, 0]"), "short: " + player.heard);
+		rod.remove(Ee2Stone.READY);
+		Ee2Power.handle(player, Ee2Power.KEY_TOGGLE);
+		useOn(helper, player, clicked, Direction.NORTH);
+		check(helper, PowerPayer.fuel(rod) == FUEL - 2 - 4, "fuel " + PowerPayer.fuel(rod));
+		int best = Integer.parseInt(player.heard.getLast().replaceAll(".*\\[(\\d+),.*", "$1"));
+		check(helper, best >= 64, "mid: " + player.heard);
+		Ee2Power.forget(player);
+		helper.succeed();
+	}
+
+	private static void assertDivined(GameTestHelper helper, Item item, int fuel, int left, List<String> heard) {
+		Listener player = new Listener(helper);
+		ItemStack rod = hold(player, item, fuel);
+		useOn(helper, player, MIDDLE, Direction.UP);
+		check(helper, player.heard.equals(heard), item + " told " + player.heard);
+		check(helper, PowerPayer.fuel(rod) == left, item + " has " + PowerPayer.fuel(rod));
+	}
+
+	private static void assertRanges(GameTestHelper helper, Item item, List<String> heard) {
+		Listener player = new Listener(helper);
+		hold(player, item, 0);
+		for (int press = 0; press < heard.size(); press++) {
+			Ee2Power.handle(player, Ee2Power.KEY_TOGGLE);
+		}
+		check(helper, player.heard.equals(heard), item + " told " + player.heard);
+	}
+
+	/** A player outside the world who writes down what the chat says to them: the key and its values. */
+	private static final class Listener extends ServerPlayer {
+		private final List<String> heard = new ArrayList<>();
+
+		private Listener(GameTestHelper helper) {
+			super(helper.getLevel().getServer(), helper.getLevel(), new GameProfile(UUID.randomUUID(), "listener"), ClientInformation.createDefault());
+		}
+
+		@Override
+		public void sendSystemMessage(Component message) {
+			TranslatableContents text = (TranslatableContents) message.getContents();
+			heard.add(text.getKey() + " " + List.of(text.getArgs()));
+		}
 	}
 
 	/** Runs with a player who looks south and holds an eye in this mode, with a star of these points and this target. */
