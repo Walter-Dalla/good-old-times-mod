@@ -18,6 +18,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent.parent
@@ -32,6 +33,10 @@ CHARM_TABLE = REPO / "src/main/resources/data/good-old-times/ee2/repair_charm.js
 CHARM_SOURCE = "decompiled-named/EE2ClientV1.4.6.7/ee/ItemRepairCharm.java"
 COVERS = REPO / "tools/extract/redpower-covers.py"
 COVERS_BASE = "decompiled-named/RedPowerCore-2.0pr5b2/RedPowerBase.java"
+GATES = REPO / "tools/extract/redpower-gate-index.py"
+GATE_MODELS = REPO / "tools/extract/redpower-gate-models.py"
+GATE_ARCHIVE = "original/mods/RedPowerLogic-2.0pr5b2.zip"
+GATES_SOURCE = "decompiled-named/RedPowerLogic-2.0pr5b2/eloraam/logic/RenderLogicSimple.java"
 FORESTRY = "decompiled-named/forestry-client-A-1.4.4.5-FTB/forestry"
 
 
@@ -241,7 +246,52 @@ def charm(options, folder):
         expect(f"{complaint} fails", failed.returncode != 0 and complaint in failed.stderr, True)
 
 
-CASES = {"bees": bees, "charm": charm, "covers": covers, "crates": crates, "emc": emc}
+def gates(options, folder):
+    printed = run(GATES, "--reference", folder / "absent", "--check")
+    expect("lines without a reference", len(printed.splitlines()), 1)
+    if not options.reference.is_dir():
+        raise Skip(f"no reference at {options.reference}")
+    expect("the tiles", run(GATES, "--reference", options.reference).splitlines()[-1], "446 tiles: 197 of sheet 0, 247 of sheet 1, 2 of sheet 2")
+    expect("the committed pieces", run(GATES, "--reference", options.reference, "--parts", "--check").startswith("redpower gate parts OK"), True)
+
+    # a call the stand-ins do not have is an error, not a silent loss
+    for module in ("RedPowerCore-2.0pr5b2", "RedPowerLogic-2.0pr5b2"):
+        shutil.copytree(options.reference / "decompiled-named" / module, folder / "changed/decompiled-named" / module)
+    source = folder / "changed" / GATES_SOURCE
+    text = source.read_text(encoding="utf-8")
+    for known, change, complaint, arguments in (("this.renderWafer(tx);", "this.renderWafer(tx); this.unknownCall();", "unknownCall", ()),
+                                                ("(0.28, -0.25, 0.0, 0.7)", "(0.28, -0.25, 0.1, 0.7)", "table of GateParts.java differs", ("--parts", "--check"))):
+        expect(f"places with {known}", text.count(known), 1)
+        source.write_text(text.replace(known, change), encoding="utf-8")
+        failed = execute(GATES, "--reference", folder / "changed", *arguments)
+        expect(f"{change} fails", failed.returncode != 0 and complaint in failed.stderr, True)
+
+
+def gate_models(options, folder):
+    printed = run(GATE_MODELS, "--reference", folder / "absent", "--check")
+    expect("lines without a reference", len(printed.splitlines()), 1)
+    if not options.reference.is_dir():
+        raise Skip(f"no reference at {options.reference}")
+    expect("the committed models", run(GATE_MODELS, "--reference", options.reference, "--check"),
+           "redpower gate models OK: arraycells 16 groups, 95 faces, busxcvr 136 groups, 224 faces\n")
+
+    # an unknown line, a shade that is not the face's and a moved corner are errors, not a silent loss
+    names = [f"eloraam/logic/{name}.obj" for name in ("arraycells", "busxcvr")]
+    with zipfile.ZipFile(options.reference / GATE_ARCHIVE) as archive:
+        texts = {name: archive.read(name).decode("ascii") for name in names}
+    first = next(line for line in texts[names[0]].splitlines() if line.startswith("vtc"))
+    changed = folder / "changed" / GATE_ARCHIVE
+    changed.parent.mkdir(parents=True)
+    for known, change, complaint in ((first, "vn 0 0 1", "unknown line"), (first, first[:-8] + "0.300000", "a shade"),
+                                     ("0.187500", "0.187000", "gate_models.json differs")):
+        with zipfile.ZipFile(changed, "w") as archive:
+            for name in names:
+                archive.writestr(name, texts[name].replace(known, change, 1 if known == first else -1) if name == names[0] else texts[name])
+        failed = execute(GATE_MODELS, "--reference", folder / "changed", "--check")
+        expect(f"{change} fails", failed.returncode != 0 and complaint in failed.stderr, True)
+
+
+CASES = {"bees": bees, "charm": charm, "covers": covers, "crates": crates, "emc": emc, "gate-models": gate_models, "gates": gates}
 
 
 def main(argv):
