@@ -28,6 +28,7 @@
   "good-old-times:cyan_lumar": {"emc": 232, "order": [100000, 16], "listed": true},
   "good-old-times:dark_matter": {"emc": 139264, "order": [27541, 0], "listed": true},
   "good-old-times:dark_matter_block": {"emc": 139264, "order": [175, 8], "listed": true},
+  "good-old-times:dark_matter_pedestal": {"emc": 2564096, "order": [176, 0], "listed": true},
   "good-old-times:diamond_chest": {"emc": 34886, "order": [181, 2], "listed": true},
   "good-old-times:diamond_sickle": {"emc": 24580, "order": [1270, 0], "listed": true},
   "good-old-times:flax_seeds": {"emc": 4, "order": [1290, 0], "listed": true},
