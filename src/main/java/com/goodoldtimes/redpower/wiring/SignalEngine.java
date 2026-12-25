@@ -35,7 +35,8 @@ public final class SignalEngine {
 	/** Channel 0 as a mask. */
 	private static final int REDSTONE = 1;
 
-	private record Call(SignalWorld world, Cell cell) {
+	/** @param notice whether only the wire of the cell looks at itself, as in {@link #noticed} */
+	private record Call(SignalWorld world, Cell cell, boolean notice) {
 	}
 
 	private static final class Run {
@@ -61,8 +62,22 @@ public final class SignalEngine {
 	 * queued and run before the outermost call returns, never recursively.
 	 */
 	public static void changed(SignalWorld world, Cell cell) {
+		call(new Call(world, cell, false));
+	}
+
+	/**
+	 * The game told the wire at {@code cell} that something near it changed. As {@link #changed}, but only that wire looks
+	 * at what it holds: the wires and gates beside it hear of it when its strength changes, or at a notice of their own.
+	 * So the neighbour that a fallen face fed stays as it was while another face keeps the cell lit. The original does the
+	 * same. For a cell with no wire it is {@link #changed}.
+	 */
+	public static void noticed(SignalWorld world, Cell cell) {
+		call(new Call(world, cell, true));
+	}
+
+	private static void call(Call asked) {
 		Run run = RUN.get();
-		run.waiting.add(new Call(world, cell));
+		run.waiting.add(asked);
 		if (run.busy) {
 			return;
 		}
@@ -74,7 +89,7 @@ public final class SignalEngine {
 					continue;
 				}
 				Call call = run.waiting.removeFirst();
-				new Flood(call.world, run).run(call.cell);
+				new Flood(call.world, run).run(call.cell, call.notice);
 			}
 		} finally {
 			run.waiting.clear();
@@ -294,20 +309,21 @@ public final class SignalEngine {
 			this.run = run;
 		}
 
-		void run(Cell cell) {
+		void run(Cell cell, boolean notice) {
 			run.searching = true;
+			Spot here = spot(cell);
+			boolean alone = notice && here.wire != null;
 			boolean flooded = false;
-			for (Strand strand : near(cell)) {
+			for (Strand strand : alone ? here.strands() : near(cell)) {
 				if (!strand.collected && !agrees(strand)) {
 					solve(collect(strand));
 					flooded = true;
 				}
 			}
-			Spot here = spot(cell);
 			if (flooded || here.wire == null) {
 				tellJoined(here);
 			}
-			if (here.wire != null) {
+			if (here.wire != null && !alone) {
 				tellGates(cell);
 			}
 			run.searching = false;

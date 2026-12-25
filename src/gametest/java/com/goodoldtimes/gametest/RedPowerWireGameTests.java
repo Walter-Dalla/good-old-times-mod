@@ -208,6 +208,35 @@ public class RedPowerWireGameTests {
 	}
 
 	/** A wall wire, a floor wire and a jacket in one cell: without the floor, the other two stay. */
+	/** The cell stays lit through the wall, so the neighbour that the floor fed hears nothing; breaking the face tells it. */
+	@GameTest
+	public void aNeighbourOfAFallenFaceStaysLitUntilItsNextNotice(GameTestHelper helper) {
+		BlockPos fed = WIRE.south();
+		for (boolean broken : new boolean[] {false, true}) {
+			helper.setBlock(WIRE.below(), Blocks.STONE);
+			helper.setBlock(WIRE.north(), Blocks.STONE);
+			wire(helper, WIRE, WireKind.RED_ALLOY, NO_COLOUR, Direction.DOWN, Direction.NORTH);
+			onStone(helper, fed, WireKind.RED_ALLOY, NO_COLOUR);
+			helper.setBlock(WIRE.above(), Blocks.REDSTONE_BLOCK);
+			strengthIs(helper, fed, 0, 254);
+			if (broken) {
+				wireAt(helper, WIRE).breakPart(Direction.DOWN.get3DDataValue());
+				host(helper, WIRE).notifyAround();
+			} else {
+				helper.setBlock(WIRE.below(), Blocks.AIR);
+			}
+			helper.assertValueEqual(wireAt(helper, WIRE).wires(), mask(Direction.NORTH), "the faces left");
+			strengthIs(helper, WIRE, 0, 255);
+			strengthIs(helper, fed, 0, broken ? 0 : 254);
+			helper.getLevel().neighborChanged(helper.absolutePos(fed), Blocks.STONE, null);
+			strengthIs(helper, fed, 0, 0);
+			for (BlockPos gone : new BlockPos[] {WIRE.above(), WIRE, fed}) {
+				helper.setBlock(gone, Blocks.AIR);
+			}
+		}
+		helper.succeed();
+	}
+
 	@GameTest
 	public void removingTheFloorDropsOnlyTheFloorWire(GameTestHelper helper) {
 		helper.setBlock(WIRE.below(), Blocks.STONE);
