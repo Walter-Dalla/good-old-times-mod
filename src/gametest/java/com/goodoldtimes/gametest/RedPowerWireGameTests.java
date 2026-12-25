@@ -18,6 +18,7 @@ import static com.goodoldtimes.gametest.RedPowerWireKit.wireAt;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicReference;
 
 import com.goodoldtimes.ic2.CableBlock;
 import com.goodoldtimes.ic2.Ic2;
@@ -28,9 +29,12 @@ import com.goodoldtimes.ic2.energy.CableType;
 import com.goodoldtimes.portalgun.PortalGunFixtures;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.MicroHostSwap;
+import com.goodoldtimes.redpower.RedPowerWiring;
 import com.goodoldtimes.redpower.WireCore;
 import com.goodoldtimes.redpower.WireSupport;
+import com.goodoldtimes.redpower.WireWorld;
 import com.goodoldtimes.redpower.micro.Micro;
+import com.goodoldtimes.redpower.wiring.SignalEngine;
 import com.goodoldtimes.redpower.wiring.WireKind;
 import com.goodoldtimes.redpower.wiring.WireMask;
 
@@ -49,6 +53,7 @@ import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
@@ -65,6 +70,10 @@ public class RedPowerWireGameTests {
 	private static final int FAR = 100_000;
 	/** Where the scenes larger than a structure stand, each at its own distance. */
 	private static final int FAR_LINE = 60_000;
+	private static final int FAR_GRID = 61_000;
+	private static final int FAR_BORDER = 62_000;
+	private static final int FAR_UNLOADED = 63_000;
+	private static final int FAR_DISK = 64_000;
 
 	static {
 		RedPowerMicroKit.register();
@@ -524,6 +533,149 @@ public class RedPowerWireGameTests {
 		level.setBlockAndUpdate(start.west(), Blocks.AIR.defaultBlockState());
 		helper.assertTrue(line.stream().allMatch(wire -> wire.strength(0, 0) == 0), "the line stayed lit without its source");
 		helper.succeed();
+	}
+
+	@GameTest
+	public void aLitLineSurvivesSaveAndLoad(GameTestHelper helper) {
+		List<BlockPos> line = List.of(WIRE, WIRE.east(), WIRE.east(2), WIRE.east(2).south(), WIRE.east(2).south(2));
+		BlockPos source = WIRE.west();
+		helper.setBlock(source, Blocks.REDSTONE_BLOCK);
+		line.forEach(pos -> onStone(helper, pos, pos == WIRE ? WireKind.RED_ALLOY : WireKind.INSULATED, pos == WIRE ? NO_COLOUR : 3));
+		List<WireCore.View> before = line.stream().map(pos -> wireAt(helper, pos).renderData()).toList();
+		line.forEach(pos -> RedPowerHostKit.unloadAndLoad(helper, pos));
+		for (int step = 0; step < line.size(); step++) {
+			strengthIs(helper, line.get(step), 0, 255 - step);
+			helper.assertValueEqual(wireAt(helper, line.get(step)).renderData(), before.get(step), "the wire " + step + " after the reload");
+		}
+		helper.setBlock(source, Blocks.AIR);
+		line.forEach(pos -> strengthIs(helper, pos, 0, 0));
+		helper.succeed();
+	}
+
+	/** A wire that a notice reaches at the border asks nothing of the chunk beyond, and keeps what it was joined to there. */
+	@GameTest
+	public void aChunkBorderDoesNotLoadTheNeighbour(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos border = lastOfAChunk(helper, FAR_UNLOADED);
+		BlockPos beyond = border.east();
+		int across = edge(Direction.DOWN, Direction.EAST);
+		// Read as from disk: a placement tells the game's blocks around, and that loads the chunk.
+		CompoundTag saved = host(helper, savedWire(helper, across)).saveCustomOnly(level.registryAccess());
+		int quietly = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+		level.setBlock(border.below(), Blocks.STONE.defaultBlockState(), quietly);
+		level.setBlock(border, RedPowerWiring.WIRE_BLOCK.defaultBlockState(), quietly);
+		MicroHostBlockEntity host = (MicroHostBlockEntity) level.getBlockEntity(border);
+		host.loadCustomOnly(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), saved));
+
+		WireWorld world = WireWorld.of(level);
+		helper.assertFalse(level.hasChunkAt(beyond), "the chunk beyond the border was loaded by the scene");
+		level.neighborChanged(border, Blocks.STONE, null);
+		helper.assertTrue(world.node(WireWorld.cell(border)) == host.core(), "the wire at the border is no node");
+		helper.assertTrue(world.node(WireWorld.cell(beyond)) == null, "a node in a chunk that is not loaded");
+		helper.assertValueEqual(world.outside(WireWorld.cell(border), WireMask.edge(0, 5)), 0, "the signal from beyond");
+		helper.assertFalse(world.cornerOpen(WireWorld.cell(beyond), 0, 5), "a corner in a chunk that is not loaded is open");
+		helper.assertFalse(level.hasChunkAt(beyond), "the chunk beyond the border was loaded");
+		helper.assertValueEqual(((WireCore) host.core()).renderData().connected(), across, "what the wire is joined to");
+		helper.succeed();
+	}
+
+	/** Places a wire in the structure that was joined toward the east by the neighbour it has there. */
+	private static BlockPos savedWire(GameTestHelper helper, int joined) {
+		WireCore wire = onStone(helper, WIRE, WireKind.RED_ALLOY, NO_COLOUR);
+		onStone(helper, WIRE.east(), WireKind.RED_ALLOY, NO_COLOUR);
+		helper.assertValueEqual(wire.renderData().connected(), joined, "the wire of the scene");
+		return WIRE;
+	}
+
+	/** Two halves of a line that do not agree, as when only one of them was loaded: once lit from the source, once left lit. */
+	@GameTest
+	public void aLineAcrossAChunkBorderHealsWhenTheChunkLoads(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		List<WireCore> lines = new ArrayList<>();
+		for (boolean source : new boolean[] {true, false}) {
+			BlockPos border = lastOfAChunk(helper, source ? FAR_BORDER : FAR_BORDER + 64);
+			List<WireCore> line = new ArrayList<>();
+			for (int step = -2; step <= 3; step++) {
+				line.add(onStone(level, border.east(step), WireKind.RED_ALLOY, NO_COLOUR));
+			}
+			if (source) {
+				level.setBlockAndUpdate(border.west(3), Blocks.REDSTONE_BLOCK.defaultBlockState());
+			}
+			// The half beyond the border, written as it was on disk.
+			for (int step = 3; step < line.size(); step++) {
+				line.get(step).strength(0, 0, source ? 0 : 255 - step);
+			}
+			line.get(3).loaded();
+			helper.assertValueEqual(line.get(3).strength(0, 0), source ? 0 : 252, "the wire beyond the border, inside its own load");
+			lines.addAll(line);
+		}
+		helper.startSequence()
+				.thenExecuteAfter(1, () -> {
+					for (int wire = 0; wire < lines.size(); wire++) {
+						helper.assertValueEqual(lines.get(wire).strength(0, 0), wire < 6 ? 255 - wire : 0, "the wire " + wire + " of the two lines");
+					}
+				})
+				.thenSucceed();
+	}
+
+	/** The same with a chunk that really leaves and is read from disk again. */
+	@GameTest(maxTicks = WirelessEtherGameTests.CHUNK_TICKS)
+	public void aChunkReadFromDiskHealsItsBorder(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos border = lastOfAChunk(helper, FAR_DISK);
+		WireCore wire = onStone(level, border, WireKind.RED_ALLOY, NO_COLOUR);
+		BlockEntity placed = level.getBlockEntity(border);
+		// With no source, and nobody told.
+		wire.strength(0, 0, 200);
+		placed.setChanged();
+		AtomicReference<WireCore> read = new AtomicReference<>();
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(placed.isRemoved() && !level.hasChunkAt(border), "the far chunk is still loaded"))
+				.thenExecute(() -> {
+					level.getChunk(border);
+					read.set((WireCore) ((MicroHostBlockEntity) level.getBlockEntity(border)).core());
+					helper.assertTrue(read.get() != wire, "the core did not come from disk");
+					helper.assertValueEqual(read.get().strength(0, 0), 200, "the strength as it was saved");
+				})
+				.thenExecuteAfter(1, () -> helper.assertValueEqual(read.get().strength(0, 0), 0, "the strength once the tick ended"))
+				.thenSucceed();
+	}
+
+	/** One toggle of the source is one piece of work for the whole floor, and not one for each wire told by its neighbours. */
+	@GameTest
+	public void aGridSettlesInOneCall(GameTestHelper helper) {
+		int side = 24;
+		ServerLevel level = helper.getLevel();
+		BlockPos corner = helper.absolutePos(WIRE).offset(0, 0, FAR_GRID);
+		WireCore[][] floor = new WireCore[side][side];
+		for (int x = 0; x < side; x++) {
+			for (int z = 0; z < side; z++) {
+				floor[x][z] = onStone(level, corner.offset(x, 0, z), WireKind.RED_ALLOY, NO_COLOUR);
+			}
+		}
+		BlockPos lamp = corner.offset(side, 0, side - 1);
+		level.setBlockAndUpdate(lamp, Blocks.REDSTONE_LAMP.defaultBlockState());
+		for (boolean lit : new boolean[] {true, false}) {
+			long before = SignalEngine.floods();
+			level.setBlockAndUpdate(corner.west(), (lit ? Blocks.REDSTONE_BLOCK : Blocks.AIR).defaultBlockState());
+			long floods = SignalEngine.floods() - before;
+			helper.assertTrue(floods >= 1 && floods <= 2, "networks worked out for one toggle: " + floods);
+			for (int x = 0; x < side; x++) {
+				for (int z = 0; z < side; z++) {
+					helper.assertValueEqual(floor[x][z].strength(0, 0), lit ? 255 - x - z : 0, "the wire at " + x + ", " + z);
+				}
+			}
+			if (lit) {
+				helper.assertTrue(level.getBlockState(lamp).getValue(RedstoneLampBlock.LIT), "the lamp at the far corner is dark");
+			}
+		}
+		helper.succeed();
+	}
+
+	/** The position of the structure moved away along z, on the last block of its chunk along x. */
+	private static BlockPos lastOfAChunk(GameTestHelper helper, int away) {
+		BlockPos at = helper.absolutePos(WIRE).offset(0, 0, away);
+		return new BlockPos(at.getX() | 15, at.getY(), (at.getZ() & ~15) + 8);
 	}
 
 	/** Puts the block on each side of the wire in turn; it must hold with these sides, seen from it, and with no other. */

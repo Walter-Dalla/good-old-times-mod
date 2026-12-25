@@ -42,6 +42,7 @@ public final class SignalEngine {
 		final LinkedHashSet<Call> waiting = new LinkedHashSet<>();
 		boolean busy;
 		boolean searching;
+		long floods;
 	}
 
 	private static final ThreadLocal<Run> RUN = ThreadLocal.withInitial(Run::new);
@@ -130,6 +131,11 @@ public final class SignalEngine {
 	/** Whether a flood is reading the world: until it ends every wire and array answers "no signal" to the game. */
 	public static boolean searching() {
 		return RUN.get().searching;
+	}
+
+	/** How many networks were worked out on this thread since the game started. It exists to measure the work, for the tests. */
+	public static long floods() {
+		return RUN.get().floods;
 	}
 
 	/**
@@ -466,6 +472,7 @@ public final class SignalEngine {
 		}
 
 		private void solve(List<Strand> network) {
+			run.floods++;
 			spread(network);
 			if (heldOnlyByDust(network)) {
 				letDustFall(network);
