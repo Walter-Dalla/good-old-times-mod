@@ -110,6 +110,8 @@ public final class BlastBinding {
 			}
 			entity.addDeltaMovement(hit.x(), hit.y(), hit.z());
 			entity.needsSync = true;
+			// A player moves on its own client, which has to be told.
+			entity.syncVelocity |= entity instanceof Player;
 		}
 	}
 
