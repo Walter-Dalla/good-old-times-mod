@@ -6,7 +6,9 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.stream.Stream;
 
 import org.junit.jupiter.api.Test;
@@ -15,6 +17,7 @@ import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
 import com.goodoldtimes.redpower.logic.GateKind;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -115,10 +118,22 @@ class RedPowerGatesDataTest {
 		assertEquals(JsonParser.parseString(json), read(DATA.resolve("good-old-times/recipe/" + id + ".json")), id);
 	}
 
-	/** The original has one recipe for each gate, and each makes one. */
+	/** The original has one recipe for each gate, and each makes one: no other file, of whatever type, makes a gate. */
 	@Test
-	void everyKindHasItsRecipe() {
-		assertEquals(Arrays.stream(GateKind.values()).map(GateKind::id).toList(), recipes().map(row -> (String) row.get()[0]).toList());
+	void everyKindHasOneRecipe() throws IOException {
+		List<String> gates = Arrays.stream(GateKind.values()).map(kind -> "good-old-times:" + kind.id()).sorted().toList();
+		List<String> made = new ArrayList<>();
+		try (Stream<Path> files = Files.walk(DATA.resolve("good-old-times/recipe"))) {
+			for (Path file : files.filter(one -> one.toString().endsWith(".json")).toList()) {
+				// The result is an object with an id, or the id alone.
+				JsonElement result = read(file).get("result");
+				JsonElement id = result instanceof JsonObject stack ? stack.get("id") : result;
+				if (id != null && id.isJsonPrimitive() && gates.contains(id.getAsString())) {
+					made.add(id.getAsString());
+				}
+			}
+		}
+		assertEquals(gates, made.stream().sorted().toList());
 	}
 
 	private static JsonObject read(Path file) throws IOException {
