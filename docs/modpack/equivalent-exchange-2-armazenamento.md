@@ -142,7 +142,7 @@ O conteúdo só trabalha enquanto uma bolsa daquela cor está no inventário do 
 
 ## Bola de saque
 
-Uma bola de saque é uma trouxa de itens caídos: em vez de muitos itens no chão, uma entidade só (`LootBallEntity`), ou um item só (`LootBallItem`), com a lista das pilhas dentro. Nada a cria no jogo por enquanto; as ferramentas de uma execução posterior a criam. O item não aparece em nenhuma aba criativa, como no original.
+Uma bola de saque é uma trouxa de itens caídos: em vez de muitos itens no chão, uma entidade só (`LootBallEntity`), ou um item só (`LootBallItem`), com a lista das pilhas dentro. As ferramentas de matéria soltam o item (`equivalent-exchange-2-ferramentas.md`), e as explosões do mod, a entidade. O item não aparece em nenhuma aba criativa, como no original.
 
 **A entidade** (`EntityLootBall.java` do original):
 
@@ -153,7 +153,7 @@ Uma bola de saque é uma trouxa de itens caídos: em vez de muitos itens no chã
 - Um baú ou uma bolsa que atrai a puxa e, quando ela toca a caixa de recolher, guarda pilha por pilha, com a mesma regra dos itens caídos. Se os dois estão ao alcance, o baú esvazia as bolas antes de recolher os itens, e a bolsa faz o contrário, como no original.
 - Ela não se junta a outras nem passa pelas mochilas do Forestry.
 
-**O item** guarda a lista no componente `good-old-times:ee2_loot`. Ao entrar no inventário de um jogador ele se desfaz: cada pilha é oferecida às mochilas do Forestry, depois vai para o inventário, e o que não cabe cai no mundo. O jogo não avisa quando um item é pego, então isso acontece no primeiro tick do item no inventário. Uma mochila que receba a própria bola a guarda fechada; ela se desfaz quando for para o inventário, e nada se perde. Se a bola cai perto de um baú ou de uma bolsa que atrai, a lista entra no armazenamento pilha por pilha.
+**O item** guarda a lista no componente `good-old-times:ee2_loot`. Quando um jogador o toca ele se desfaz, haja ou não lugar no inventário (`core/PickupHandler.java:11-42`): cada pilha é oferecida às mochilas do Forestry, depois vai para o inventário, e o que não cabe cai ao lado do jogador. A própria bola não é oferecida às mochilas. Uma bola que chegue a um inventário por outro caminho, como um comando ou um baú, se desfaz do mesmo modo no primeiro tick ali. Se a bola cai perto de um baú ou de uma bolsa que atrai, a lista entra no armazenamento pilha por pilha.
 
 Três defeitos do original que apagavam ou prendiam itens foram corrigidos:
 

@@ -2,6 +2,7 @@ package com.goodoldtimes.gametest;
 
 import java.util.List;
 
+import com.goodoldtimes.ee2.Ee2Bag;
 import com.goodoldtimes.ee2.Ee2Components;
 import com.goodoldtimes.ee2.Ee2Materials;
 import com.goodoldtimes.ee2.Ee2Tools;
@@ -32,6 +33,7 @@ import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.animal.cow.MushroomCow;
 import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -749,6 +751,37 @@ public class Ee2ToolGameTests {
 			}
 		}
 		helper.succeed();
+	}
+
+	@GameTest
+	public void aLootBallOpensWhenTouchedWithRoomOrWithout(GameTestHelper helper) {
+		// No free slot, one free slot, and all of them.
+		touches(helper, 0, 0, 13);
+		touches(helper, 1, 10, 3);
+		touches(helper, 36, 13, 0);
+		helper.succeed();
+	}
+
+	/** A player with {@code free} slots touches a ball of 10 apples and 3 emeralds: how many of the 13 are kept, and how many fall. */
+	private static void touches(GameTestHelper helper, int free, int kept, int fallen) {
+		try (Wielder wielder = new Wielder(helper, Items.STONE, 0, 0).at(3.5, 3.0, 3.5)) {
+			Inventory inventory = wielder.player.getInventory();
+			for (int slot = 0; slot < 36; slot++) {
+				inventory.setItem(slot, slot < free ? ItemStack.EMPTY : new ItemStack(Items.STONE, 64));
+			}
+			ItemEntity ball = new ItemEntity(helper.getLevel(), wielder.player.getX(), wielder.player.getY(), wielder.player.getZ(),
+					LootBallItem.of(List.of(new ItemStack(Items.APPLE, 10), new ItemStack(Items.EMERALD, 3))));
+			helper.getLevel().addFreshEntity(ball);
+			ball.playerTouch(wielder.player);
+			check(helper, ball.isRemoved() && balls(helper).isEmpty() && inventory.countItem(Ee2Bag.LOOT_BALL) == 0, "the ball is still there");
+			int inside = inventory.countItem(Items.APPLE) + inventory.countItem(Items.EMERALD);
+			int outside = fallen(helper, Items.APPLE) + fallen(helper, Items.EMERALD);
+			check(helper, inside == kept && outside == fallen, free + " free slots: " + inside + " kept, " + outside + " fallen");
+			// Touched again, it has nothing left to give.
+			ball.playerTouch(wielder.player);
+			check(helper, inventory.countItem(Items.APPLE) + inventory.countItem(Items.EMERALD) == kept, "given twice");
+			dropped(helper).forEach(ItemEntity::discard);
+		}
 	}
 
 	private static void fill(GameTestHelper helper, Block block, BlockPos... places) {
