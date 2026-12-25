@@ -13,6 +13,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.redpower.GateBlockEntity;
 import com.goodoldtimes.redpower.GateCore;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
@@ -32,6 +33,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.nbt.CompoundTag;
@@ -340,6 +342,19 @@ public class RedPowerGateGameTests {
 		for (GateKind kind : GateKind.values()) {
 			boolean carries = kind.family() == GateKind.Family.ARRAY || kind.family() == GateKind.Family.BUS;
 			helper.assertValueEqual(GateCore.of(kind, 0, 0) instanceof SignalNode.Wire, carries, kind + " is a wire");
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void everyItemPlacesItsKindAndIsWhatThatDrops(GameTestHelper helper) {
+		for (GateKind kind : GateKind.values()) {
+			Item item = BuiltInRegistries.ITEM.getValue(GoodOldTimes.id(kind.id()));
+			GateCore gate = place(helper, POS, item);
+			helper.assertValueEqual(gate.gateKind(), kind, "the kind that " + item + " places");
+			List<ItemStack> drops = gate.drops();
+			helper.assertTrue(drops.size() == 1 && drops.getFirst().is(item) && drops.getFirst().getCount() == 1, kind + " drops " + drops);
+			helper.setBlock(POS, Blocks.AIR);
 		}
 		helper.succeed();
 	}
