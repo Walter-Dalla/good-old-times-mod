@@ -34,7 +34,6 @@ import net.minecraft.world.item.ItemStack;
  * jacketed one is the jacket open on its six sides, with a dark wire. Without a material a jacket draws nothing.
  */
 final class WireItemModel {
-	private static final int FULL = 255;
 	private static final int NO_COLOUR = -1;
 
 	private WireItemModel() {
@@ -75,8 +74,7 @@ final class WireItemModel {
 			layer.setLocalTransform(transform);
 			layer.setItemTransform(transforms.getTransform(context));
 			layer.setParticleMaterial(jacket == null ? WireDraw.dust(WireGeometry.tile(kind, colour, false, Look.SIDE)) : sprites.of(jacket, 0));
-			int strength = jacket == null && kind == WireKind.RED_ALLOY ? FULL : 0;
-			WireDraw.emit(layer.emitter(), pieces, kind, colour, strength, face -> sprites.of(jacket, face), false);
+			WireDraw.emit(layer.emitter(), pieces, kind, colour, WireGeometry.itemStrength(kind, jacket != null), face -> sprites.of(jacket, face), false);
 		}
 
 		private static Vector3fc[] extents(List<WireGeometry.Piece> pieces) {

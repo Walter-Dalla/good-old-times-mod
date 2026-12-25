@@ -61,7 +61,7 @@ public class GateCore extends FacePartCore {
 	final GateMachine machine;
 	/** What a gate of this kind has when just placed, for what a save lacks. */
 	private final GateState placed;
-	/** {@link View#start} as the server last sent it, for the client, which has no gate clock. */
+	/** {@link View#start} as last sent or saved: the client, which has no gate clock, has only this. */
 	private long gameStart;
 	/** What the players were last sent; null when that is not known. */
 	private @Nullable View sent;
@@ -170,6 +170,7 @@ public class GateCore extends FacePartCore {
 	/** Always saved; sent only when it is drawn otherwise, since a pending tick alone changes the state too. */
 	private void stateChanged() {
 		View view = view();
+		gameStart = view.start();
 		if (view.equals(sent)) {
 			host().setChanged();
 		} else {
@@ -265,9 +266,13 @@ public class GateCore extends FacePartCore {
 		machine.inputChanged();
 	}
 
+	/** A slept night moves the start of a pointer in the time of the game, and no state: the players are told all the same. */
 	@Override
 	public void tick() {
 		machine.tick();
+		if (gameStart() != gameStart) {
+			stateChanged();
+		}
 	}
 
 	// ---- the player ----

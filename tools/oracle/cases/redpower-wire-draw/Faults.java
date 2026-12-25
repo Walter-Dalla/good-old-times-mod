@@ -12,6 +12,8 @@ class Faults {
 			{"the tip is lit as the wire is", "light[end] = 1;", "light[end] = TIP_LIGHT;"},
 			{"the wire does not show opposite the only way out", "Integer.bitCount(open) == 1 ?", "Integer.bitCount(open) == 7 ?"},
 			{"an arm runs into the wire of the wall", "has(inside, arm) ? height :", "has(inside, arm) ? 0 :"},
+			{"the wire at the end of a jacket is tinted", "look != Look.JACKET && look != Look.JACKET_END", "look != Look.JACKET"},
+			{"the item of red alloy is dark", "&& !jacket ? FULL_STRENGTH : 0", "&& !jacket ? 0 : 0"},
 	};
 
 	public static void main(String[] args) {

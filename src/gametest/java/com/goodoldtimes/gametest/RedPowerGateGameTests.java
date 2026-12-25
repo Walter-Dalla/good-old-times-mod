@@ -13,10 +13,12 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.redpower.GateBlockEntity;
 import com.goodoldtimes.redpower.GateCore;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.MicroHostSwap;
+import com.goodoldtimes.redpower.RedPowerClock;
 import com.goodoldtimes.redpower.RedPowerGates;
 import com.goodoldtimes.redpower.RedPowerHandTools;
 import com.goodoldtimes.redpower.RedPowerLogic;
@@ -31,6 +33,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.nbt.CompoundTag;
@@ -48,6 +51,7 @@ import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.RedstoneWireBlock;
 import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
 
@@ -344,6 +348,19 @@ public class RedPowerGateGameTests {
 	}
 
 	@GameTest
+	public void everyItemPlacesItsKindAndIsWhatThatDrops(GameTestHelper helper) {
+		for (GateKind kind : GateKind.values()) {
+			Item item = BuiltInRegistries.ITEM.getValue(GoodOldTimes.id(kind.id()));
+			GateCore gate = place(helper, POS, item);
+			helper.assertValueEqual(gate.gateKind(), kind, "the kind that " + item + " places");
+			List<ItemStack> drops = gate.drops();
+			helper.assertTrue(drops.size() == 1 && drops.getFirst().is(item) && drops.getFirst().getCount() == 1, kind + " drops " + drops);
+			helper.setBlock(POS, Blocks.AIR);
+		}
+		helper.succeed();
+	}
+
+	@GameTest
 	public void sneakingOnTheCoverChangesTheConfiguration(GameTestHelper helper) {
 		place(helper, POS, RedPowerGates.REDPOWER_AND_GATE);
 		ServerPlayer player = player(helper, GameType.SURVIVAL);
@@ -451,7 +468,15 @@ public class RedPowerGateGameTests {
 				.thenExecuteAfter(4, () -> {
 					helper.assertTrue(gate(helper, POS).state().tickAt() > pending[0], "the latch asked for no other tick");
 					helper.assertTrue(host(helper, POS).getRenderData() == drawn[0], "the gate was drawn again");
-					helper.assertTrue(helper.getLevel().getChunkAt(helper.absolutePos(POS)).isUnsaved(), "the chunk is not to be saved");
+					// All in this tick: other tests change the same chunk in the next.
+					LevelChunk chunk = helper.getLevel().getChunkAt(helper.absolutePos(POS));
+					chunk.tryMarkSaved();
+					long before = gate(helper, POS).state().tickAt();
+					jump(helper, 1000, () -> {
+						helper.assertTrue(gate(helper, POS).state().tickAt() != before, "the pending tick did not run");
+						helper.assertTrue(host(helper, POS).getRenderData() == drawn[0], "the gate was drawn again after the jump");
+						helper.assertTrue(chunk.isUnsaved(), "the chunk is not to be saved");
+					});
 				})
 				.thenSucceed();
 	}
@@ -593,6 +618,57 @@ public class RedPowerGateGameTests {
 		helper.succeed();
 	}
 
+	/** The day jumps ahead as in a slept night, in this one tick, and the timer ticks after it. */
+	private static void jump(GameTestHelper helper, int ticks, Runnable then) {
+		ServerLevel level = helper.getLevel();
+		RedPowerGateClockGameTests.withClock(level, clock -> {
+			level.clockManager().addTicks(clock, ticks);
+			RedPowerClock.observe(level.getServer());
+			gate(helper, POS).tick();
+			then.run();
+		});
+	}
+
+	/** What the players were last sent: it is made again only when the gate is sent. */
+	private static GateCore.View sent(GameTestHelper helper) {
+		return (GateCore.View) ((MicroHostBlockEntity.CoreRenderData) host(helper, POS).getRenderData()).core();
+	}
+
+	/**
+	 * A slept night moves no state of a timer that goes on waiting, but the players see its pointer by the time of the
+	 * game: they are sent its start again, also when it came from disk meanwhile.
+	 */
+	@GameTest(maxTicks = 60)
+	public void aTimerSendsItsStartAgainAfterASleptNight(GameTestHelper helper) {
+		place(helper, POS, RedPowerGates.REDPOWER_TIMER);
+		((GateBlockEntity) host(helper, POS)).settings(new int[] {12_000});
+		// It counts from the first tick of the world until something holds it once.
+		helper.startSequence().thenExecuteAfter(SETTLE, () -> {
+			source(helper, POS.west(), true);
+			source(helper, POS.west(), false);
+		}).thenExecuteAfter(1, () -> {
+			long start = gate(helper, POS).state().start() - RedPowerClock.jumps(helper.getLevel());
+			long age = helper.getLevel().getGameTime() - start;
+			helper.assertTrue(age >= 0 && age <= SETTLE, "the count began " + age + " ticks ago, in the time of the game");
+			helper.assertValueEqual(sent(helper).start(), start, "the start sent before the night");
+			helper.assertTrue(sent(helper).running(), "the pointer stands still");
+			GateState waiting = gate(helper, POS).state();
+			jump(helper, 5000, () -> {
+				helper.assertValueEqual(gate(helper, POS).state(), waiting, "the state after the night");
+				helper.assertValueEqual(sent(helper).start(), start - 5000, "the start sent after the night");
+				MicroHostBlockEntity client = (MicroHostBlockEntity) RedPowerLogic.GATE_BLOCK.newBlockEntity(BlockPos.ZERO, helper.getBlockState(POS));
+				read(helper, client, host(helper, POS).getUpdateTag(helper.getLevel().registryAccess()));
+				helper.assertValueEqual(((GateCore.View) client.core().renderData()).start(), start - 5000, "the start read by a client");
+			});
+
+			RedPowerHostKit.unloadAndLoad(helper, POS);
+			helper.assertValueEqual(sent(helper).start(), start, "the start after the reload");
+			jump(helper, 700, () -> helper.assertValueEqual(sent(helper).start(), start - 700, "the start sent after the reload and a night"));
+			source(helper, POS.west(), true);
+			helper.assertFalse(sent(helper).running(), "the pointer of a held timer goes on");
+		}).thenSucceed();
+	}
+
 	/** The client keeps the block entity when a gate takes the place of another in one tick; one of the server may meet a kind unknown to it. */
 	@GameTest
 	public void theKindReadIsTheKindOfTheCore(GameTestHelper helper) {
@@ -611,6 +687,23 @@ public class RedPowerGateGameTests {
 		MicroHostBlockEntity unknown = (MicroHostBlockEntity) RedPowerLogic.GATE_BLOCK.newBlockEntity(BlockPos.ZERO, helper.getBlockState(POS));
 		read(helper, unknown, saved);
 		helper.assertTrue(unknown.core() == null, "a gate was made of an unknown kind");
+		helper.succeed();
+	}
+
+	/** A command writes another kind over a lit cell: the wire that the cell fed goes dark. */
+	@GameTest
+	public void aKindWrittenOverACellPutsItsWireOut(GameTestHelper helper) {
+		place(helper, POS, RedPowerGates.NULL_CELL);
+		redAlloy(helper, POS.east());
+		source(helper, POS.west(), true);
+		strengthIs(helper, POS.east(), 0, 254);
+		CompoundTag saved = host(helper, POS).saveCustomOnly(helper.getLevel().registryAccess());
+		CompoundTag core = saved.getCompoundOrEmpty("core");
+		core.putString("kind", GateKind.BUFFER.id());
+		core.putInt("outputs", 0);
+		read(helper, host(helper, POS), saved);
+		helper.assertValueEqual(gate(helper, POS).gateKind(), GateKind.BUFFER, "the kind written");
+		strengthIs(helper, POS.east(), 0, 0);
 		helper.succeed();
 	}
 
