@@ -58,7 +58,7 @@ Blocos destruídos numa massa sem fim, com o centro no meio de um bloco e todo s
 
 São alcançadas todas as entidades até tamanho × 1,7 (nova, N:96) ou × 2 (combustão, C:83), menos o dono. Com *f* = (1 − distância / alcance) × exposição, cada uma recebe um empurrão de *f* blocos por tick na direção do centro para ela (N:106-122, C:93-112).
 
-A combustão também fere, antes de empurrar: a parte inteira de (*f*² + *f*) / 2 × 8 × alcance + 1 (C:106), do tipo explosão. Mesmo sem exposição, o dano é 1. **A nova não fere ninguém.** A lente não tem dono, e a explosão dela alcança também quem a lançou.
+A combustão também fere, antes de empurrar: a parte inteira de (*f*² + *f*) / 2 × 8 × alcance + 1 (C:106), do tipo `good-old-times:combustion`. Mesmo sem exposição, o dano é 1. **A nova não fere ninguém.** A lente não tem dono, e a explosão dela alcança também quem a lançou.
 
 A posição de um jogador, no original, era a dos olhos: pés + 1,62. A exposição é a parte da caixa da entidade que enxerga o centro, a mesma conta da explosão do jogo.
 
@@ -83,6 +83,7 @@ A posição de um jogador, no original, era a dos olhos: pés + 1,62. A exposiç
 - A TNT e os explosivos do IndustrialCraft 2 não soltam nada: acendem, como na explosão do jogo (`TntBlock.java:43-53`, na 1.2.5).
 - Um bloco `BlastBinding.Ignitable`, como as novas, não solta nada e é avisado **antes** de sair, com a entidade de bloco ainda lá. É dela que sai o nome do dono (`TileNovaCatalyst.java:239-250`).
 - Ninguém leva a culpa pelo dano, nem o dono (C:106).
+- O dano é uma explosão para as proteções (`#minecraft:is_explosion`) e não muda com a dificuldade: na 1.2.5 só mudava o de monstros e flechas (`PlayerEntity.java:624-640`). O dano de explosão do jogo de hoje muda, por isso o tipo é próprio.
 - A posição de itens, bolas de saque, orbes, TNT acesa, blocos caindo, cristais, barcos e carrinhos é o meio da caixa; a de um jogador, os olhos; a do resto, os pés.
 
 ## Som e partículas
@@ -100,4 +101,3 @@ A posição de um jogador, no original, era a dos olhos: pés + 1,62. A exposiç
 | uma entidade exatamente no centro ficava com velocidade inválida (divisão por zero) | não é empurrada; o dano é o mesmo |
 | um bloco de nova pego por uma combustão sumia, sem acender e sem cair, porque era retirado antes do aviso (C:206-207, `BlockEEStone.java:93-106`) | acende, como numa nova |
 | uma explosão que não solta nada deixava uma bola de saque vazia | não deixa bola |
-| o dano de uma explosão sem autor não mudava com a dificuldade | muda, como todo dano de explosão do jogo de hoje |

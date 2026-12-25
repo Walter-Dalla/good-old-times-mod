@@ -9,6 +9,7 @@ import java.util.stream.Collectors;
 
 import org.jspecify.annotations.Nullable;
 
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ee2.Ee2Sounds;
 import com.goodoldtimes.ee2.LootBallEntity;
 import com.goodoldtimes.ee2.nova.BlastRule.Cell;
@@ -22,12 +23,15 @@ import net.minecraft.core.component.DataComponentPatch;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ExperienceOrb;
 import net.minecraft.world.entity.boss.enderdragon.EndCrystal;
@@ -49,6 +53,12 @@ import net.minecraft.world.phys.Vec3;
 
 /** Applies {@link BlastRule} to the world: the only code that does, for the novas, the lens and the armour. */
 public final class BlastBinding {
+	/**
+	 * What a combustion hurts with, id {@code good-old-times:combustion}; data in {@code data/good-old-times/damage_type}. An
+	 * explosion like the game's, but the difficulty does not change it: in the original only monsters and arrows depended on it.
+	 */
+	public static final ResourceKey<DamageType> COMBUSTION_DAMAGE = ResourceKey.create(Registries.DAMAGE_TYPE, GoodOldTimes.id("combustion"));
+
 	private static final float SOUND_VOLUME = 4;
 	/** The y of a player was that of the eyes. */
 	private static final double EYES = 1.62;
@@ -98,7 +108,7 @@ public final class BlastBinding {
 	private static void pushAndHurt(ServerLevel level, BlastKind kind, float size, Vec3 centre, @Nullable ServerPlayer owner) {
 		double side = 2 * (BlastRule.reach(kind, size) + 2);
 		// Nobody is to blame for the damage, as in the original.
-		DamageSource source = level.damageSources().explosion(null, null);
+		DamageSource source = level.damageSources().source(COMBUSTION_DAMAGE);
 		Point middle = new Point(centre.x, centre.y, centre.z);
 		for (Entity entity : level.getEntities(owner, AABB.ofSize(centre, side, side, side))) {
 			Hit hit = BlastRule.hit(kind, size, middle, position(entity), ServerExplosion.getSeenPercent(centre, entity));

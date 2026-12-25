@@ -1674,5 +1674,7 @@
 	"item.good-old-times.wireless_tracker.tuned": "Rastreador Sem Fio %s",
 	"entity.good-old-times.wireless_tracker": "Rastreador Sem Fio",
 	"item.good-old-times.rep": "REP",
-	"entity.good-old-times.rep": "REP"
+	"entity.good-old-times.rep": "REP",
+	"death.attack.combustion": "%1$s foi pego por uma combustão",
+	"death.attack.combustion.player": "%1$s foi pego por uma combustão enquanto lutava contra %2$s"
 }
