@@ -47,9 +47,10 @@ public final class ArrayRule implements GateState.Rule {
 		return EMPTY.withStrengths(new int[NETS.length]);
 	}
 
+	/** The null cell acts on nothing, and keeps no input. */
 	@Override
 	public int inputSides() {
-		return NETS[READ];
+		return kind == GateKind.NULL_CELL ? 0 : NETS[READ];
 	}
 
 	/** A net gives signal on both its sides, whoever feeds it. */
