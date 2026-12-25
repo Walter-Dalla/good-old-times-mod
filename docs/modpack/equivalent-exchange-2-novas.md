@@ -101,7 +101,7 @@ Ele acende, e o bloco some, com:
 |---|---|---|
 | fogo em qualquer dos seis lados | olha a cada tick (T:30-44) | o mesmo; vale também o fogo das almas, que na 1.2.5 era fogo comum |
 | sinal de redstone ao ser colocado | T:202-207 | `onPlace`. Ainda não há dono, porque ele é anotado depois |
-| mudança num vizinho que **é fonte** de redstone, com sinal | T:210-214 | `neighborChanged`. Ao lado de pedra energizada, a mudança de um bloco comum não acende |
+| mudança num vizinho que **é fonte** de redstone, com sinal | T:210-214 | `neighborChanged`. Ao lado de pedra energizada, a mudança de um bloco comum não acende, se nenhum outro lado tem uma fonte de redstone (os dois casos em que difere estão em "Diferenças do original") |
 | clique **esquerdo** com pederneira | T:217-223 | `attack`. Não gasta a pederneira. No criativo o bloco quebra sem acender (`CreativeInteractionManager.java:73-76`) |
 
 O clique direito com a pederneira só põe fogo ao lado, e é o fogo que acende (T:226-228). Não há som ao acender.
@@ -147,3 +147,4 @@ Não desenhado: o brilho próprio do cubo branco. O original o desenha sem luz; 
 | uma explosão que não solta nada deixava uma bola de saque vazia | não deixa bola |
 | uma nova pega pela explosão do jogo sumia, sem acender e sem cair, porque era retirada antes do aviso (`Explosion.java:153-157`) | acende com pavio 0, como numa nova |
 | a nova acesa guardava só o pavio (E:82-88) e esquecia o dono; a do cataclismo não era registrada (`mod_EE.java:93`) e não era guardada | as duas guardam nível, pavio e dono |
+| uma nova com sinal e ainda apagada só acendia quando o bloco **novo** ao lado era fonte de redstone (T:210-214) | o jogo de hoje avisa com o bloco antigo e não diz qual lado mudou. Por isso ela acende também em dois casos raros: muda um bloco comum e há uma fonte em outro lado, mesmo desligada; ou uma fonte ao lado é retirada e o sinal continua por outro caminho |
