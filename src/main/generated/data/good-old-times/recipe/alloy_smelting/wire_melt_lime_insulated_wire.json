@@ -1,0 +1,12 @@
+{
+  "type": "good-old-times:alloy_smelting",
+  "ingredients": [
+    {
+      "count": 4,
+      "ingredient": "good-old-times:lime_insulated_wire"
+    }
+  ],
+  "result": {
+    "id": "good-old-times:red_alloy_ingot"
+  }
+}

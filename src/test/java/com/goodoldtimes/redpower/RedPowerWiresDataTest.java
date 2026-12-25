@@ -6,12 +6,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.List;
 import java.util.stream.Stream;
 
+import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
 
@@ -21,7 +24,12 @@ import com.google.gson.JsonParser;
  */
 class RedPowerWiresDataTest {
 	private static final Path ITEMS = Path.of("src/main/generated/assets/good-old-times/items");
+	private static final Path RECIPES = Path.of("src/main/generated/data/good-old-times/recipe");
 	private static final Path LANG = Path.of("src/main/resources/assets/good-old-times/lang");
+
+	private static final String NS = "good-old-times:";
+	private static final List<String> COLOURS = List.of("white", "orange", "magenta", "light_blue", "yellow", "lime", "pink", "gray",
+			"light_gray", "cyan", "purple", "blue", "brown", "green", "red", "black");
 
 	/** Lang key, English name, Portuguese name. */
 	static Stream<Arguments> names() {
@@ -76,6 +84,100 @@ class RedPowerWiresDataTest {
 	void theItemNamesTheModelOfTheWires(String key, String english, String portuguese) throws IOException {
 		String id = key.substring(key.lastIndexOf('.') + 1);
 		assertEquals(JsonParser.parseString("{\"model\": {\"type\": \"good-old-times:redpower_wire\"}}"), read(ITEMS.resolve(id + ".json")), id);
+	}
+
+	private static JsonObject recipe(String id) throws IOException {
+		return read(RECIPES.resolve(id + ".json"));
+	}
+
+	private static JsonElement json(String text) {
+		return JsonParser.parseString(text.replace('\'', '"'));
+	}
+
+	/** How many of the generated recipes have a file name that matches the whole expression. */
+	private static long files(String folder, String name) throws IOException {
+		try (Stream<Path> files = Files.list(RECIPES.resolve(folder))) {
+			return files.filter(file -> file.getFileName().toString().matches(name + "\\.json")).count();
+		}
+	}
+
+	private static String shaped(String pattern, String key, String result, int count) {
+		return "{'type': 'minecraft:crafting_shaped', 'category': 'redstone', 'pattern': " + pattern + ", 'key': " + key + ", 'result': {'id': '"
+				+ NS + result + "', 'count': " + count + "}}";
+	}
+
+	private static String shapeless(String result, String... ingredients) {
+		return "{'type': 'minecraft:crafting_shapeless', 'category': 'redstone', 'ingredients': ['" + String.join("', '", ingredients)
+				+ "'], 'result': {'id': '" + NS + result + "'}}";
+	}
+
+	@Test
+	void theAlloyWiresAreMadeTwelveAtATime() throws IOException {
+		assertEquals(json(shaped("['R', 'R', 'R']", "{'R': 'good-old-times:red_alloy_ingot'}", "red_alloy_wire", 12)), recipe("red_alloy_wire"));
+		assertEquals(json(shaped("['WBW', 'WBW', 'WBW']", "{'B': 'good-old-times:blue_alloy_ingot', 'W': '#minecraft:wool'}", "blue_alloy_wire", 12)),
+				recipe("blue_alloy_wire"));
+	}
+
+	@Test
+	void eachColourHasItsWireItsCableAndThePlainCable() throws IOException {
+		for (String colour : COLOURS) {
+			assertEquals(json(shaped("['WRW', 'WRW', 'WRW']", "{'R': 'good-old-times:red_alloy_ingot', 'W': 'minecraft:" + colour + "_wool'}",
+					colour + "_insulated_wire", 12)), recipe(colour + "_insulated_wire"), colour);
+			assertEquals(json(shaped("['SWS', 'WWW', 'SWS']", "{'S': 'minecraft:string', 'W': 'good-old-times:" + colour + "_insulated_wire'}",
+					"bundled_cable", 2)), recipe("bundled_cable_from_" + colour), colour);
+			assertEquals(json(shapeless(colour + "_bundled_cable", NS + "bundled_cable", "#c:dyes/" + colour, "minecraft:paper")),
+					recipe(colour + "_bundled_cable"), colour);
+		}
+		String any = "(" + String.join("|", COLOURS) + ")";
+		assertEquals(16, files("", any + "_insulated_wire"), "insulated wires");
+		assertEquals(16, files("", "bundled_cable.*"), "plain cables");
+		assertEquals(16, files("", any + "_bundled_cable"), "coloured cables");
+	}
+
+	/** A wire, or a cable with a colour, takes the dye of any of the 15 others. */
+	@Test
+	void recolourTakesEveryOtherColour() throws IOException {
+		String any = "(" + String.join("|", COLOURS) + ")";
+		for (String wire : List.of("_insulated_wire", "_bundled_cable")) {
+			for (String to : COLOURS) {
+				for (String from : COLOURS) {
+					if (!from.equals(to)) {
+						assertEquals(json(shapeless(to + wire, NS + from + wire, "#c:dyes/" + to)), recipe(to + wire + "_from_" + from), from + " to " + to);
+					}
+				}
+			}
+			assertEquals(240, files("", any + wire + "_from_.*"), wire);
+		}
+	}
+
+	/** The indigo of RedPower dyes as the blue of the game does. */
+	@Test
+	void indigoIsABlueDye() throws IOException {
+		assertTrue(read(Path.of("src/main/generated/data/c/tags/item/dyes/blue.json")).getAsJsonArray("values").contains(json("'good-old-times:indigo_dye'")));
+	}
+
+	/** Item, how many of it, ingot, how many of it: back in the alloy furnace. */
+	static Stream<Arguments> melted() {
+		Stream<Arguments> plain = Stream.of(
+				Arguments.of("red_alloy_wire", 4, "red_alloy_ingot", 1),
+				Arguments.of("bundled_cable", 8, "red_alloy_ingot", 5),
+				Arguments.of("blue_alloy_wire", 4, "blue_alloy_ingot", 1));
+		return Stream.concat(plain, COLOURS.stream().flatMap(colour -> Stream.of(
+				Arguments.of(colour + "_insulated_wire", 4, "red_alloy_ingot", 1),
+				Arguments.of(colour + "_bundled_cable", 8, "red_alloy_ingot", 5))));
+	}
+
+	@ParameterizedTest
+	@MethodSource("melted")
+	void theAlloyFurnaceGivesTheIngotsBack(String wire, int taken, String ingot, int count) throws IOException {
+		String made = count == 1 ? "" : ", 'count': " + count;
+		assertEquals(json("{'type': 'good-old-times:alloy_smelting', 'ingredients': [{'ingredient': '" + NS + wire + "', 'count': " + taken
+				+ "}], 'result': {'id': '" + NS + ingot + "'" + made + "}}"), recipe("alloy_smelting/wire_melt_" + wire), wire);
+	}
+
+	@Test
+	void theAlloyFurnaceHasNoOtherRecipeOfWires() throws IOException {
+		assertEquals(melted().count(), files("alloy_smelting", "wire_melt_.*"));
 	}
 
 	private static JsonObject read(Path file) throws IOException {

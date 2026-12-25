@@ -80,7 +80,7 @@
   "good-old-times:pink_lumar": {"emc": 232, "order": [100000, 28], "listed": true},
   "good-old-times:plantball": {"emc": 8, "order": [100000, 29], "listed": true},
   "good-old-times:purple_lumar": {"emc": 232, "order": [100000, 30], "listed": true},
-  "good-old-times:red_alloy_ingot": {"emc": 341, "order": [100000, 31], "listed": true},
+  "good-old-times:red_alloy_ingot": {"emc": 340, "order": [100000, 31], "listed": true},
   "good-old-times:red_lumar": {"emc": 232, "order": [100000, 32], "listed": true},
   "good-old-times:red_matter": {"emc": 466944, "order": [27563, 0], "listed": true},
   "good-old-times:red_matter_block": {"emc": 466944, "order": [175, 9], "listed": true},
