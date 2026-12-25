@@ -13,6 +13,7 @@ import static com.goodoldtimes.gametest.RedPowerWireKit.wireAt;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import com.goodoldtimes.redpower.GateBlockEntity;
 import com.goodoldtimes.redpower.GateCore;
@@ -23,9 +24,12 @@ import com.goodoldtimes.redpower.RedPowerWires;
 import com.goodoldtimes.redpower.WireCore;
 import com.goodoldtimes.redpower.logic.FaceFrame;
 import com.goodoldtimes.redpower.logic.GateKind;
+import com.goodoldtimes.redpower.logic.GateState;
 import com.goodoldtimes.redpower.wiring.SignalEngine;
 import com.goodoldtimes.redpower.wiring.WireKind;
 import com.goodoldtimes.wirelessredstone.FrequencyPayloads;
+import com.goodoldtimes.wirelessredstone.JamServer;
+import com.goodoldtimes.wirelessredstone.WirelessPartCore;
 import com.goodoldtimes.wirelessredstone.WirelessPartItems;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -42,8 +46,11 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DiodeBlock;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
+import net.minecraft.world.level.block.RedstoneWireBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.phys.Vec3;
 
@@ -378,5 +385,181 @@ public class RedPowerSignalFlowGameTests {
 			}
 		}
 		helper.succeed();
+	}
+
+	// ---- save and load in the middle ----
+
+	private static final List<BlockPos> LINE_WIRES = List.of(UP_THE_SIDE, OVER_THE_EDGE, AFTER_NOT, WHITE_IN, CABLE, RED_ASIDE, WHITE_OUT);
+	private static final List<BlockPos> LINE_PARTS = List.of(NOT, AND, TRANSMITTER, RECEIVER, REPEATER);
+	private static final int RELOAD_AT = 30;
+	private static final int LONG_JAM = 1000;
+
+	/** The strength of every wire of the line, on every channel it may have. */
+	private static List<Integer> strengths(GameTestHelper helper) {
+		return LINE_WIRES.stream().flatMap(pos -> IntStream.rangeClosed(0, 16).mapToObj(channel -> wireAt(helper, pos).strength(0, channel))).toList();
+	}
+
+	/** Pulls the lever twice: the second time all is saved and loaded while the repeater waits. */
+	@GameTest(maxTicks = 400)
+	public void theWholeLineSurvivesSaveAndLoadInTheMiddle(GameTestHelper helper) {
+		int frequency = 3901;
+		int choice = 6;
+		int delay = line(helper, frequency, choice);
+		helper.assertValueEqual(delay, 66, "the ticks of the AND gate and of the repeater");
+		BlockPos receiver = helper.absolutePos(RECEIVER);
+		int[] rose = {-1, -1};
+		GameTestSequence sequence = helper.startSequence().thenIdle(SETTLE);
+		for (int run = 0; run < rose.length; run++) {
+			int now = run;
+			sequence.thenExecute(() -> {
+				lampIs(helper, false, "before the lever went on, run " + now);
+				helper.pullLever(LEVER);
+			});
+			for (int tick = 1; tick <= delay + SETTLE; tick++) {
+				int passed = tick;
+				sequence.thenExecuteAfter(1, () -> {
+					if (rose[now] < 0 && helper.getBlockState(LAMP).getValue(RedstoneLampBlock.LIT)) {
+						rose[now] = passed;
+					}
+					if (now == 1 && passed == RELOAD_AT) {
+						JamServer.jamNode(helper.getLevel(), receiver, LONG_JAM);
+						litIs(helper, REPEATER, 0, "while it waits");
+						helper.assertValueEqual(receiverView(helper).jammed(), true, "the receiver is jammed");
+						List<Integer> before = strengths(helper);
+						Stream.concat(LINE_WIRES.stream(), LINE_PARTS.stream()).forEach(pos -> RedPowerHostKit.unloadAndLoad(helper, pos));
+						helper.assertValueEqual(strengths(helper), before, "the strengths right after the load");
+						WirelessTestKit.frequencyIs(helper, frequency, true);
+					}
+					if (now == 1 && passed == RELOAD_AT + 2) {
+						wiresAre(helper, true, true, "after the load");
+						strengthIs(helper, AFTER_NOT, 0, FULL);
+						WirelessTestKit.frequencyIs(helper, frequency, true);
+						helper.assertFalse(JamServer.isJammed(helper.getLevel(), receiver), "the jam outlived the load");
+						helper.assertFalse(receiverView(helper).jammed(), "the receiver is jammed after the load");
+						helper.assertTrue(receiverView(helper).on(), "the receiver is dark after the load");
+					}
+				});
+			}
+			sequence.thenExecute(() -> helper.pullLever(LEVER)).thenIdle(delay + LAMP_DELAY + SETTLE);
+		}
+		sequence.thenExecute(() -> {
+			helper.assertValueEqual(rose[0], delay, "the tick at which the lamp rose with no load");
+			helper.assertValueEqual(rose[1], rose[0], "the tick at which the lamp rose with a load in the middle");
+			wiresAre(helper, false, false, "after the lever went off");
+			lampIs(helper, false, "after the lever went off");
+		}).thenSucceed();
+	}
+
+	private static WirelessPartCore.View receiverView(GameTestHelper helper) {
+		return (WirelessPartCore.View) host(helper, RECEIVER).core().renderData();
+	}
+
+	/** It lights LEFT for its interval and then FRONT for two ticks, each with a wire; loaded once in each step. */
+	@GameTest(maxTicks = 100)
+	public void aStateCellMidRunSurvivesSaveAndLoad(GameTestHelper helper) {
+		BlockPos cell = new BlockPos(3, 3, 3);
+		int interval = 40;
+		int pulse = 2;
+		ServerPlayer player = player(helper, GameType.SURVIVAL);
+		onFloor(helper, player, RedPowerGates.STATE_CELL, cell, EAST);
+		onFloor(helper, player, RedPowerWires.RED_ALLOY_WIRE, cell.north(), EAST);
+		onFloor(helper, player, RedPowerWires.RED_ALLOY_WIRE, cell.east(), EAST);
+		((GateBlockEntity) host(helper, cell)).settings(new int[] {interval});
+		GameTestSequence sequence = helper.startSequence().thenIdle(SETTLE).thenExecute(() -> source(helper, cell.west(), true));
+		for (int tick = 1; tick <= pulse + interval + pulse + SETTLE; tick++) {
+			int now = tick;
+			sequence.thenExecuteAfter(1, () -> {
+				if (now == 1) {
+					source(helper, cell.west(), false);
+				}
+				int side = now < pulse || now >= pulse + interval + pulse ? 0 : now < pulse + interval ? FaceFrame.LEFT : FaceFrame.FRONT;
+				if (now == 1 || now == RELOAD_AT || now == pulse + interval) {
+					GateState before = gate(helper, cell).state();
+					List.of(cell, cell.north(), cell.east()).forEach(pos -> RedPowerHostKit.unloadAndLoad(helper, pos));
+					helper.assertValueEqual(gate(helper, cell).state(), before, "the state after the load");
+				}
+				litIs(helper, cell, side, now + " ticks after the start");
+				strengthIs(helper, cell.north(), 0, side == FaceFrame.LEFT ? FULL : 0);
+				strengthIs(helper, cell.east(), 0, side == FaceFrame.FRONT ? FULL : 0);
+			});
+		}
+		sequence.thenSucceed();
+	}
+
+	// ---- loops ----
+
+	/** A ring on the floor: dust, a place, two of dust, a place, and a wire of ours. */
+	private static final BlockPos NEAR_DUST = new BlockPos(2, 3, 3);
+	private static final BlockPos THERE = NEAR_DUST.east();
+	private static final BlockPos FAR_DUST = THERE.east();
+	private static final BlockPos TURN_DUST = FAR_DUST.south();
+	private static final BlockPos BACK = TURN_DUST.west();
+	private static final BlockPos RING_WIRE = BACK.west();
+
+	private static void ring(GameTestHelper helper, BlockState there, BlockState back) {
+		List<BlockPos> all = List.of(NEAR_DUST, THERE, FAR_DUST, TURN_DUST, BACK, RING_WIRE);
+		all.forEach(pos -> helper.setBlock(pos, Blocks.AIR));
+		all.forEach(pos -> helper.setBlock(pos.below(), Blocks.STONE));
+		RedPowerGateGameTests.redAlloy(helper, RING_WIRE);
+		for (BlockPos pos : List.of(THERE, BACK)) {
+			BlockState state = pos.equals(THERE) ? there : back;
+			if (state.isAir()) {
+				RedPowerGateGameTests.redAlloy(helper, pos);
+			} else {
+				helper.setBlock(pos, state);
+			}
+		}
+		for (BlockPos pos : List.of(NEAR_DUST, FAR_DUST, TURN_DUST)) {
+			helper.setBlock(pos, Blocks.REDSTONE_WIRE);
+			// Dust turns to what is beside it when a block above it changes, not when it is set.
+			helper.setBlock(pos.above(), Blocks.GLASS);
+			helper.setBlock(pos.above(), Blocks.AIR);
+		}
+	}
+
+	private static void ringIs(GameTestHelper helper, boolean lit, String when) {
+		for (BlockPos pos : List.of(NEAR_DUST, FAR_DUST, TURN_DUST)) {
+			helper.assertValueEqual(helper.getBlockState(pos).getValue(RedstoneWireBlock.POWER) > 0, lit, "the dust at " + pos + " is lit " + when);
+		}
+		helper.assertValueEqual(wireAt(helper, RING_WIRE).strength(0, 0), lit ? FULL : 0, "the wire " + when);
+	}
+
+	/** Two repeaters of the game that feed each other, one of the ways through our wire: the pulse stays, as with dust alone. */
+	@GameTest(maxTicks = 100)
+	public void aLatchOfRepeatersWithAWireStaysLit(GameTestHelper helper) {
+		BlockState repeater = Blocks.REPEATER.defaultBlockState();
+		// It faces what it reads.
+		ring(helper, repeater.setValue(DiodeBlock.FACING, Direction.WEST), repeater.setValue(DiodeBlock.FACING, Direction.EAST));
+		helper.startSequence()
+				.thenExecuteAfter(SETTLE, () -> {
+					ringIs(helper, false, "before the pulse");
+					source(helper, FAR_DUST.east(), true);
+				})
+				.thenExecuteAfter(SETTLE, () -> source(helper, FAR_DUST.east(), false))
+				.thenExecuteFor(50, () -> ringIs(helper, true, "after the pulse"))
+				.thenExecute(() -> helper.setBlock(BACK, Blocks.AIR))
+				.thenExecuteAfter(SETTLE, () -> ringIs(helper, false, "once a repeater is gone"))
+				.thenSucceed();
+	}
+
+	/** The same ring with wires for repeaters, lit through its dust and then through a wire. */
+	@GameTest(maxTicks = 60)
+	public void aLoopOfWiresAndDustGoesDark(GameTestHelper helper) {
+		BlockState wire = Blocks.AIR.defaultBlockState();
+		GameTestSequence sequence = helper.startSequence();
+		for (BlockPos source : List.of(FAR_DUST.east(), THERE.north())) {
+			sequence.thenExecute(() -> {
+				ring(helper, wire, wire);
+				source(helper, source, true);
+			}).thenExecuteAfter(SETTLE, () -> {
+				helper.assertTrue(wireAt(helper, THERE).strength(0, 0) > 0, "the wire beside the source is dark, " + source);
+				source(helper, source, false);
+			}).thenExecuteAfter(SETTLE, () -> {
+				ringIs(helper, false, "once the source at " + source + " is gone");
+				strengthIs(helper, THERE, 0, 0);
+				strengthIs(helper, BACK, 0, 0);
+			});
+		}
+		sequence.thenSucceed();
 	}
 }
