@@ -1890,6 +1890,31 @@ Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `go
 | `good-old-times:stone_bundle` | item | `redpower` | redpower-signals |
 | `good-old-times:redpower_gate` | bloco | `redpower` | redpower-signals |
 | `good-old-times:redpower_gate` | entidade de bloco | `redpower` | redpower-signals |
+| `good-old-times:redpower_timer` | item | `redpower` | redpower-signals |
+| `good-old-times:sequencer` | item | `redpower` | redpower-signals |
+| `good-old-times:state_cell` | item | `redpower` | redpower-signals |
+| `good-old-times:rs_latch` | item | `redpower` | redpower-signals |
+| `good-old-times:nor_gate` | item | `redpower` | redpower-signals |
+| `good-old-times:redpower_or_gate` | item | `redpower` | redpower-signals |
+| `good-old-times:nand_gate` | item | `redpower` | redpower-signals |
+| `good-old-times:redpower_and_gate` | item | `redpower` | redpower-signals |
+| `good-old-times:xnor_gate` | item | `redpower` | redpower-signals |
+| `good-old-times:xor_gate` | item | `redpower` | redpower-signals |
+| `good-old-times:pulse_former` | item | `redpower` | redpower-signals |
+| `good-old-times:toggle_latch` | item | `redpower` | redpower-signals |
+| `good-old-times:not_gate` | item | `redpower` | redpower-signals |
+| `good-old-times:buffer_gate` | item | `redpower` | redpower-signals |
+| `good-old-times:multiplexer` | item | `redpower` | redpower-signals |
+| `good-old-times:redpower_repeater` | item | `redpower` | redpower-signals |
+| `good-old-times:synchronizer` | item | `redpower` | redpower-signals |
+| `good-old-times:randomizer` | item | `redpower` | redpower-signals |
+| `good-old-times:transparent_latch` | item | `redpower` | redpower-signals |
+| `good-old-times:light_sensor` | item | `redpower` | redpower-signals |
+| `good-old-times:null_cell` | item | `redpower` | redpower-signals |
+| `good-old-times:invert_cell` | item | `redpower` | redpower-signals |
+| `good-old-times:non_invert_cell` | item | `redpower` | redpower-signals |
+| `good-old-times:redpower_counter` | item | `redpower` | redpower-signals |
+| `good-old-times:bus_transceiver` | item | `redpower` | redpower-signals |
 
 ### Wireless Redstone
 

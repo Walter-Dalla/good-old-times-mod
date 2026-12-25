@@ -1,2 +1,27 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/RedPower gate models
 d7a52599a889a997f28e69214759277e0010f3c5 assets/good-old-times/blockstates/redpower_gate.json
+260865dcde5795a25fc4b93093e5a476dfd7d837 assets/good-old-times/items/buffer_gate.json
+260865dcde5795a25fc4b93093e5a476dfd7d837 assets/good-old-times/items/bus_transceiver.json
+260865dcde5795a25fc4b93093e5a476dfd7d837 assets/good-old-times/items/invert_cell.json
+260865dcde5795a25fc4b93093e5a476dfd7d837 assets/good-old-times/items/light_sensor.json
+260865dcde5795a25fc4b93093e5a476dfd7d837 assets/good-old-times/items/multiplexer.json
+260865dcde5795a25fc4b93093e5a476dfd7d837 assets/good-old-times/items/nand_gate.json
+260865dcde5795a25fc4b93093e5a476dfd7d837 assets/good-old-times/items/non_invert_cell.json
+260865dcde5795a25fc4b93093e5a476dfd7d837 assets/good-old-times/items/nor_gate.json
+260865dcde5795a25fc4b93093e5a476dfd7d837 assets/good-old-times/items/not_gate.json
+260865dcde5795a25fc4b93093e5a476dfd7d837 assets/good-old-times/items/null_cell.json
+260865dcde5795a25fc4b93093e5a476dfd7d837 assets/good-old-times/items/pulse_former.json
+260865dcde5795a25fc4b93093e5a476dfd7d837 assets/good-old-times/items/randomizer.json
+260865dcde5795a25fc4b93093e5a476dfd7d837 assets/good-old-times/items/redpower_and_gate.json
+260865dcde5795a25fc4b93093e5a476dfd7d837 assets/good-old-times/items/redpower_counter.json
+260865dcde5795a25fc4b93093e5a476dfd7d837 assets/good-old-times/items/redpower_or_gate.json
+260865dcde5795a25fc4b93093e5a476dfd7d837 assets/good-old-times/items/redpower_repeater.json
+260865dcde5795a25fc4b93093e5a476dfd7d837 assets/good-old-times/items/redpower_timer.json
+260865dcde5795a25fc4b93093e5a476dfd7d837 assets/good-old-times/items/rs_latch.json
+260865dcde5795a25fc4b93093e5a476dfd7d837 assets/good-old-times/items/sequencer.json
+260865dcde5795a25fc4b93093e5a476dfd7d837 assets/good-old-times/items/state_cell.json
+260865dcde5795a25fc4b93093e5a476dfd7d837 assets/good-old-times/items/synchronizer.json
+260865dcde5795a25fc4b93093e5a476dfd7d837 assets/good-old-times/items/toggle_latch.json
+260865dcde5795a25fc4b93093e5a476dfd7d837 assets/good-old-times/items/transparent_latch.json
+260865dcde5795a25fc4b93093e5a476dfd7d837 assets/good-old-times/items/xnor_gate.json
+260865dcde5795a25fc4b93093e5a476dfd7d837 assets/good-old-times/items/xor_gate.json
