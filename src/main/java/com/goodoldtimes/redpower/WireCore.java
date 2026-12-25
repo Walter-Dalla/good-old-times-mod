@@ -448,14 +448,24 @@ public final class WireCore implements HostCore, SignalNode.Wire {
 
 	// ---- the signal, as the game sees it ----
 
+	/** Full to every side on which a place is offered, joined or not: a lamp is never joined. */
 	@Override
 	public int weakPower(Direction side, int edge) {
-		return 0;
+		return isLit() && WireMask.weakTo(kind, faces, offered(edge), side.get3DDataValue()) ? REDSTONE_SIGNAL : 0;
 	}
 
 	@Override
 	public int strongPower(Direction side, int edge) {
-		return 0;
+		return isLit() && WireMask.strongTo(kind, faces, offered(edge), side.get3DDataValue()) ? REDSTONE_SIGNAL : 0;
+	}
+
+	/** While the engine reads the world a wire is no source: it would hold itself up. */
+	private boolean isLit() {
+		return !SignalEngine.searching() && strength(0, 0) > 0;
+	}
+
+	private int offered(int edge) {
+		return edge == ANY_EDGE ? offered() : offered() & WireMask.edgesOn(edge);
 	}
 
 	@Override

@@ -15,6 +15,7 @@ import static com.goodoldtimes.gametest.RedPowerWireKit.strengthIs;
 import static com.goodoldtimes.gametest.RedPowerWireKit.wire;
 import static com.goodoldtimes.gametest.RedPowerWireKit.wireAt;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
@@ -40,13 +41,17 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.HolderGetter;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.SlabBlock;
 import net.minecraft.world.level.block.StairBlock;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.Half;
 import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.block.state.properties.StairsShape;
@@ -58,6 +63,8 @@ public class RedPowerWireGameTests {
 	private static final BlockPos WIRE = new BlockPos(3, 3, 3);
 	/** Farther than any chunk the tests load. */
 	private static final int FAR = 100_000;
+	/** Where the scenes larger than a structure stand, each at its own distance. */
+	private static final int FAR_LINE = 60_000;
 
 	static {
 		RedPowerMicroKit.register();
@@ -351,6 +358,174 @@ public class RedPowerWireGameTests {
 		helper.succeed();
 	}
 
+	/** Twenty wires that fold over the floor; the lamp follows the lever both ways. */
+	@GameTest(maxTicks = 40)
+	public void aLeverLightsALampThroughRedAlloy(GameTestHelper helper) {
+		List<BlockPos> line = new ArrayList<>();
+		for (int x = 1; x <= 6; x++) {
+			line.add(new BlockPos(x, 2, 1));
+		}
+		line.add(new BlockPos(6, 2, 2));
+		for (int x = 6; x >= 1; x--) {
+			line.add(new BlockPos(x, 2, 3));
+		}
+		line.add(new BlockPos(1, 2, 4));
+		for (int x = 1; x <= 6; x++) {
+			line.add(new BlockPos(x, 2, 5));
+		}
+		helper.assertValueEqual(line.size(), 20, "the wires of the line");
+		line.forEach(pos -> onStone(helper, pos, WireKind.RED_ALLOY, NO_COLOUR));
+		BlockPos last = line.getLast();
+		BlockPos lamp = last.south();
+		helper.setBlock(lamp, Blocks.REDSTONE_LAMP);
+		BlockPos lever = line.getFirst().north();
+		helper.setBlock(lever.below(), Blocks.STONE);
+		helper.setBlock(lever, Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR));
+		isLit(helper, lamp, false);
+		helper.startSequence()
+				.thenExecute(() -> {
+					helper.pullLever(lever);
+					strengthIs(helper, last, 0, 255 - 19);
+					isLit(helper, lamp, true);
+				})
+				.thenExecuteAfter(5, () -> {
+					isLit(helper, lamp, true);
+					helper.pullLever(lever);
+					strengthIs(helper, last, 0, 0);
+				})
+				.thenWaitUntil(() -> isLit(helper, lamp, false))
+				.thenSucceed();
+	}
+
+	/** A lamp is never joined, but the wire that points at it lights it; a cable gives the game nothing. */
+	@GameTest
+	public void aLampBesideAnUnjoinedWireLights(GameTestHelper helper) {
+		BlockPos lamp = WIRE.east();
+		helper.setBlock(lamp, Blocks.REDSTONE_LAMP);
+		helper.setBlock(WIRE.west(2), Blocks.REDSTONE_BLOCK);
+		onStone(helper, WIRE.west(), WireKind.INSULATED, 14);
+
+		WireCore cable = onStone(helper, WIRE, WireKind.CABLE, NO_COLOUR);
+		helper.assertValueEqual(cable.strength(0, 15), 254, "the cable that lights no lamp");
+		isLit(helper, lamp, false);
+		helper.setBlock(WIRE, Blocks.AIR);
+
+		for (int colour : new int[] {NO_COLOUR, 14}) {
+			WireKind kind = colour == NO_COLOUR ? WireKind.RED_ALLOY : WireKind.INSULATED;
+			helper.setBlock(lamp, Blocks.REDSTONE_LAMP);
+			WireCore wire = onStone(helper, WIRE, kind, colour);
+			helper.assertValueEqual(wire.renderData().connected(), edge(Direction.DOWN, Direction.WEST), "what the wire is joined to, " + kind);
+			isLit(helper, lamp, true);
+			helper.setBlock(WIRE, Blocks.AIR);
+			helper.setBlock(lamp, Blocks.AIR);
+		}
+		helper.succeed();
+	}
+
+	/** Red alloy powers the block it lies on, and through it what is beyond; insulated wire does not. */
+	@GameTest
+	public void aLampUnderRedAlloyLights(GameTestHelper helper) {
+		BlockPos beyond = WIRE.below(2);
+		for (int colour : new int[] {NO_COLOUR, 14}) {
+			boolean red = colour == NO_COLOUR;
+			helper.setBlock(WIRE.west(), Blocks.REDSTONE_BLOCK);
+			helper.setBlock(WIRE.below(), Blocks.REDSTONE_LAMP);
+			WireCore wire = wire(helper, WIRE, red ? WireKind.RED_ALLOY : WireKind.INSULATED, colour, Direction.DOWN);
+			helper.assertValueEqual(wire.strength(0, 0), 255, "the wire on the lamp");
+			isLit(helper, WIRE.below(), red);
+
+			helper.setBlock(beyond, Blocks.REDSTONE_LAMP);
+			helper.setBlock(WIRE, Blocks.AIR);
+			helper.setBlock(WIRE.below(), Blocks.STONE);
+			wire(helper, WIRE, red ? WireKind.RED_ALLOY : WireKind.INSULATED, colour, Direction.DOWN);
+			isLit(helper, beyond, red);
+			helper.setBlock(WIRE, Blocks.AIR);
+			helper.setBlock(beyond, Blocks.AIR);
+		}
+		helper.succeed();
+	}
+
+	/** Two colours side by side stay apart, and a red alloy wire that touches both passes the signal from one to the other. */
+	@GameTest
+	public void insulatedColoursDoNotMix(GameTestHelper helper) {
+		BlockPos other = WIRE.south();
+		helper.setBlock(WIRE.west(), Blocks.REDSTONE_BLOCK);
+		WireCore white = onStone(helper, WIRE, WireKind.INSULATED, 0);
+		WireCore red = onStone(helper, other, WireKind.INSULATED, 14);
+		helper.assertValueEqual(white.strength(0, 0), 255, "the lit colour");
+		helper.assertValueEqual(red.strength(0, 0), 0, "the colour beside it");
+		helper.assertValueEqual(red.renderData().connected(), 0, "what the colour beside it is joined to");
+		onStone(helper, WIRE.east(), WireKind.RED_ALLOY, NO_COLOUR);
+		onStone(helper, other.east(), WireKind.RED_ALLOY, NO_COLOUR);
+		helper.assertValueEqual(red.strength(0, 0), 252, "the other colour through two wires of red alloy");
+		helper.succeed();
+	}
+
+	/** Red alloy, insulated wire, cable, insulated wire, lamp; two colours in one cable, each with its own lever. */
+	@GameTest(maxTicks = 60)
+	public void aCableCarriesSixteenChannels(GameTestHelper helper) {
+		int[] colours = {14, 0};
+		for (int z = 1; z <= 5; z++) {
+			onStone(helper, new BlockPos(4, 2, z), WireKind.CABLE, NO_COLOUR);
+		}
+		for (int row = 0; row < 2; row++) {
+			int z = 1 + 4 * row;
+			onStone(helper, new BlockPos(2, 2, z), WireKind.RED_ALLOY, NO_COLOUR);
+			onStone(helper, new BlockPos(3, 2, z), WireKind.INSULATED, colours[row]);
+			// Each lamp at the far end of the cable from its lever.
+			onStone(helper, new BlockPos(5, 2, 6 - z), WireKind.INSULATED, colours[row]);
+			helper.setBlock(new BlockPos(6, 2, 6 - z), Blocks.REDSTONE_LAMP);
+			helper.setBlock(new BlockPos(1, 1, z), Blocks.STONE);
+			helper.setBlock(new BlockPos(1, 2, z), Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR));
+		}
+		BlockPos firstLever = new BlockPos(1, 2, 1);
+		BlockPos secondLever = new BlockPos(1, 2, 5);
+		BlockPos firstLamp = new BlockPos(6, 2, 5);
+		BlockPos secondLamp = new BlockPos(6, 2, 1);
+		BlockPos middle = new BlockPos(4, 2, 3);
+		helper.startSequence()
+				.thenExecute(() -> {
+					helper.pullLever(firstLever);
+					isLit(helper, firstLamp, true);
+					isLit(helper, secondLamp, false);
+					for (int channel = 1; channel <= 16; channel++) {
+						strengthIs(helper, middle, channel, channel == 1 + 14 ? 251 : 0);
+					}
+					helper.assertValueEqual(wireAt(helper, middle).strength(0, 0), -1, "redstone in a cable");
+					helper.pullLever(secondLever);
+					isLit(helper, secondLamp, true);
+					helper.pullLever(firstLever);
+					strengthIs(helper, middle, 1 + 14, 0);
+					strengthIs(helper, middle, 1, 251);
+				})
+				.thenWaitUntil(() -> isLit(helper, firstLamp, false))
+				.thenExecute(() -> isLit(helper, secondLamp, true))
+				.thenSucceed();
+	}
+
+	/** The first wire holds 255 and the 255th 1; the next one is dark. */
+	@GameTest
+	public void aLineLongerThan255GoesDark(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos start = helper.absolutePos(WIRE).offset(0, 0, FAR_LINE);
+		List<WireCore> line = new ArrayList<>();
+		for (int step = 0; step < 257; step++) {
+			line.add(onStone(level, start.east(step), WireKind.RED_ALLOY, NO_COLOUR));
+		}
+		BlockPos lastLit = start.east(254);
+		level.setBlockAndUpdate(lastLit.north(), Blocks.REDSTONE_LAMP.defaultBlockState());
+		level.setBlockAndUpdate(lastLit.east().south(), Blocks.REDSTONE_LAMP.defaultBlockState());
+		level.setBlockAndUpdate(start.west(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+		for (int step = 0; step < line.size(); step++) {
+			helper.assertValueEqual(line.get(step).strength(0, 0), Math.max(0, 255 - step), "the strength after " + step + " wires");
+		}
+		helper.assertTrue(level.getBlockState(lastLit.north()).getValue(RedstoneLampBlock.LIT), "the 255th wire lit no lamp");
+		helper.assertFalse(level.getBlockState(lastLit.east().south()).getValue(RedstoneLampBlock.LIT), "the 256th wire lit a lamp");
+		level.setBlockAndUpdate(start.west(), Blocks.AIR.defaultBlockState());
+		helper.assertTrue(line.stream().allMatch(wire -> wire.strength(0, 0) == 0), "the line stayed lit without its source");
+		helper.succeed();
+	}
+
 	/** Puts the block on each side of the wire in turn; it must hold with these sides, seen from it, and with no other. */
 	private static void holdsOn(GameTestHelper helper, BlockState state, Direction... expected) {
 		for (Direction side : Direction.values()) {
@@ -360,6 +535,10 @@ public class RedPowerWireGameTests {
 			helper.setBlock(pos, Blocks.AIR);
 			helper.assertValueEqual(held, List.of(expected).contains(side), "whether the side " + side + " of " + state + " holds");
 		}
+	}
+
+	private static void isLit(GameTestHelper helper, BlockPos lamp, boolean lit) {
+		helper.assertBlockProperty(lamp, RedstoneLampBlock.LIT, lit);
 	}
 
 	private static boolean holds(GameTestHelper helper, Direction face) {
