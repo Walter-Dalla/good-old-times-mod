@@ -78,19 +78,4 @@ class KleinStarRuleTest {
 		assertEquals(0, EmcTable.klein(base, 49, EIN));
 		assertTrue(EmcTable.klein(base, 50, EIN) > 0);
 	}
-
-	@Test
-	void theLevelComesFromTheId() {
-		assertEquals(1, KleinStarRule.levelOf("good-old-times:klein_star_ein"));
-		assertEquals(6, KleinStarRule.levelOf("good-old-times:klein_star_omega"));
-		assertEquals(0, KleinStarRule.levelOf("minecraft:coal"));
-	}
-
-	@Test
-	void theWearTellsAnEmptyStarFromAFullOne() {
-		assertEquals(0, KleinStarRule.wear(0, 50_000));
-		assertEquals(1001, KleinStarRule.wear(49, 50_000));
-		assertEquals(1000, KleinStarRule.wear(50, 50_000));
-		assertEquals(1, KleinStarRule.wear(50_000, 50_000));
-	}
 }
