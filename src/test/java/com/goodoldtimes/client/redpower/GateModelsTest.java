@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.io.InputStreamReader;
@@ -61,7 +62,6 @@ class GateModelsTest {
 	}
 
 	/** Every group that a cell or the transceiver may ask for, but the one with no end to draw, which the file has empty or not at all. */
-
 	@Test
 	void theCommittedFileHasEveryGroupTheGatesName() throws IOException {
 		Models models = committed();
@@ -93,7 +93,6 @@ class GateModelsTest {
 	}
 
 	/** The wire that is raised comes down at an end with nothing beside it; on the ceiling the two ends trade, as in the original. */
-
 	@Test
 	void theEndsOfTheRaisedWireTradeOnTheCeiling() throws IOException {
 		Models models = committed();
@@ -108,7 +107,6 @@ class GateModelsTest {
 	}
 
 	/** Where the faces that only the first drawing has stand along z, of those that lie across it. */
-
 	private static List<Double> endsAcrossZ(List<Quad> quads, List<Quad> without) {
 		return quads.stream().filter(quad -> !without.contains(quad)).filter(quad -> quad.points().stream().mapToDouble(Point::z).distinct().count() == 1)
 				.map(quad -> quad.points().get(0).z()).sorted().toList();
@@ -180,4 +178,19 @@ class GateModelsTest {
 	}
 
 	/** The OR item shows no output, though a dark OR just placed has another tile. */
+	@Test
+	void theItemOfAGateShowsItsOwnTileAndTorches() throws IOException {
+		Models models = committed();
+		assertEquals(384, GateParts.item(GateKind.OR).tile());
+		List<Quad> or = GateGeometry.item(GateKind.OR, models);
+		Quad top = or.stream().filter(quad -> quad.points().stream().allMatch(point -> Math.abs(point.y() - 0.125) < NEAR)).findFirst().orElseThrow();
+		assertEquals(Picture.LOGIC_2, top.picture());
+		// Tile 384 is the first of row 8 of the second sheet.
+		assertTrue(top.points().stream().allMatch(point -> point.u() < 1 / 16.0 && point.v() > 8 / 16.0 && point.v() < 9 / 16.0));
+		assertEquals(5, or.stream().filter(quad -> quad.picture() == Picture.TORCH_LIT).count());
+		assertEquals(5, or.stream().filter(quad -> quad.picture() == Picture.TORCH_DARK).count());
+		for (GateKind kind : GateKind.values()) {
+			assertFalse(GateGeometry.item(kind, models).isEmpty(), kind.id());
+		}
+	}
 }

@@ -20,6 +20,7 @@ public final class RedPowerLogicClient {
 		GateDraw.register();
 		MicroModels.registerCore(RedPowerLogic.GATE_BLOCK, new GateDraw());
 		BlockEntityRenderers.register(ClientRegistries.blockEntityRenderers(), RedPowerLogic.GATE_ENTITY, GatePointerRenderer::new);
+		GateItemModel.register();
 	}
 
 	/** Opens the screen of a gate; does nothing when the client sees no gate there or the values are of no screen. */
