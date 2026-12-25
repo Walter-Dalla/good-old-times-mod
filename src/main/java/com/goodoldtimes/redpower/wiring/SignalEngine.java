@@ -1,0 +1,569 @@
+package com.goodoldtimes.redpower.wiring;
+
+import com.goodoldtimes.redpower.wiring.SignalWorld.Cell;
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * The signal of the RedPower 2 wires: 255 at a source, 1 less per wire crossed, all in the tick of the change. No
+ * network is kept: only the strength of every wire. No Minecraft class; {@code tools/oracle/run.sh redpower-wire} runs
+ * it beside the original.
+ *
+ * <p>The unit of the flood is a network of a cell on one lane ({@link WireKind#lanes}). Dust counts by its level, so
+ * the wire beside dust 15 holds 14; any other source of the game is worth 255. {@link SignalWorld#outside} is asked for
+ * channel 0 and for the places no node of ours joins: an edge only when there is no node at all in that direction, a
+ * centre also when there is one, because red alloy reads the block it lies on without being joined to it.
+ *
+ * <p>Pieces may close a corner from one end only; then one wire reads the other and is not read by it. A cable tells
+ * nobody but the wires it reads, so a wire that reads a cable that way keeps its old strength until something else tells
+ * it. The original does the same.
+ *
+ * <p>Two calls of one level should bring equal {@link SignalWorld}s: that is how a cell already waiting is known.
+ */
+public final class SignalEngine {
+	/** The strength at a source. */
+	public static final int FULL = 255;
+	/** The strongest dust; anything above it that comes from the game is a source. */
+	private static final int DUST = 15;
+
+	/** Channel 0 as a mask. */
+	private static final int REDSTONE = 1;
+
+	private record Call(SignalWorld world, Cell cell) {
+	}
+
+	private static final class Run {
+		final LinkedHashSet<Call> waiting = new LinkedHashSet<>();
+		boolean busy;
+		boolean searching;
+	}
+
+	private static final ThreadLocal<Run> RUN = ThreadLocal.withInitial(Run::new);
+
+	private SignalEngine() {
+	}
+
+	/**
+	 * Something at {@code cell} changed (a source, a connection, a node placed or removed). The one guard, first: when
+	 * the cell holds a wire, or held one, and that cell and every wire cell beside it already hold what their sources and
+	 * joined neighbours give (own sources, else the strongest neighbour minus 1), it returns without a flood: a wire told
+	 * again by the game costs one local check, as in the original. Otherwise it recomputes every network that touches the
+	 * cell and does not agree, before it returns; then {@link SignalWorld#changed} per changed wire cell and
+	 * {@link SignalNode#inputChanged}. Re-entrant: a call made from inside {@code inputChanged} or {@code changed} is
+	 * queued and run before the outermost call returns, never recursively.
+	 */
+	public static void changed(SignalWorld world, Cell cell) {
+		Run run = RUN.get();
+		run.waiting.add(new Call(world, cell));
+		if (run.busy) {
+			return;
+		}
+		run.busy = true;
+		try {
+			while (!run.waiting.isEmpty()) {
+				Call call = run.waiting.removeFirst();
+				new Flood(call.world, run).run(call.cell);
+			}
+		} finally {
+			run.waiting.clear();
+			run.searching = false;
+			run.busy = false;
+		}
+	}
+
+	/**
+	 * Strength 0-255 arriving at the node of {@code cell} through the places of {@code mask} on {@code channel}: the
+	 * strongest of the wires joined there, the nodes powering there (255) and {@link SignalWorld#outside}. Only places the
+	 * node offers count. 0 during a flood.
+	 */
+	public static int powered(SignalWorld world, Cell cell, int mask, int channel) {
+		Run run = RUN.get();
+		if (run.searching) {
+			return 0;
+		}
+		Flood flood = new Flood(world, run);
+		Spot here = flood.spot(cell);
+		int strongest = 0;
+		for (int places = mask & here.offered; places != 0; places &= places - 1) {
+			int place = Integer.numberOfTrailingZeros(places);
+			Meeting meeting = flood.meet(here, place);
+			if (meeting.outside && channel == 0) {
+				strongest = Math.max(strongest, world.outside(cell, place));
+			}
+			if (meeting.reads) {
+				strongest = Math.max(strongest, meeting.spot.gives(meeting.place, channel));
+			}
+		}
+		return strongest;
+	}
+
+	/** The places on which the node of a cell is joined to the node beside it, of the same face or centre. */
+	public static int joined(SignalWorld world, Cell cell) {
+		return joined(world, cell, false);
+	}
+
+	/** The edges on which the node of a cell is joined, around an outer corner, to a wire on another side of a block. */
+	public static int joinedAround(SignalWorld world, Cell cell) {
+		return joined(world, cell, true);
+	}
+
+	private static int joined(SignalWorld world, Cell cell, boolean around) {
+		Flood flood = new Flood(world, RUN.get());
+		Spot here = flood.spot(cell);
+		int joined = 0;
+		for (int places = here.offered; places != 0; places &= places - 1) {
+			int place = Integer.numberOfTrailingZeros(places);
+			Meeting meeting = flood.meet(here, place);
+			if (meeting.reads && meeting.around() == around) {
+				joined |= 1 << place;
+			}
+		}
+		return joined;
+	}
+
+	/** Whether a flood is reading the world: until it ends every wire and array answers "no signal" to the game. */
+	public static boolean searching() {
+		return RUN.get().searching;
+	}
+
+	/**
+	 * What a place of a cell meets.
+	 *
+	 * @param spot the cell of the node joined there; null when none is
+	 * @param place the place of that node
+	 * @param reads whether this cell reads that node
+	 * @param feeds whether that node reads this cell; differs from {@code reads} only around a corner that pieces close
+	 *     from one end
+	 * @param outside whether the game may give signal there
+	 */
+	private record Meeting(Spot spot, int place, boolean reads, boolean feeds, boolean outside) {
+		static final Meeting GAME = new Meeting(null, 0, false, false, true);
+		static final Meeting NOTHING = new Meeting(null, 0, false, false, false);
+
+		/** The cell between the two is empty, so the game is asked there too. */
+		boolean around() {
+			return spot != null && outside;
+		}
+	}
+
+	/** A cell as one engine call sees it. */
+	private static final class Spot {
+		final Cell cell;
+		final SignalNode node;
+		final SignalNode.Wire wire;
+		final int offered;
+		final Meeting[] meetings = new Meeting[WireMask.PLACES];
+		int[] nets = {};
+		int[] lanes = {};
+		Strand[][] strands = {};
+
+		Spot(Cell cell, SignalNode node) {
+			this.cell = cell;
+			this.node = node;
+			this.wire = node instanceof SignalNode.Wire w ? w : null;
+			this.offered = node == null ? 0 : node.offered();
+			if (wire != null) {
+				WireKind kind = wire.kind();
+				nets = wire.nets();
+				lanes = kind.lanes(kind == WireKind.INSULATED ? wire.connectClass(0) - WireClass.INSULATED : -1);
+				strands = new Strand[nets.length][lanes.length];
+			}
+		}
+
+		Strand strand(int net, int lane) {
+			Strand strand = strands[net][lane];
+			if (strand == null) {
+				strand = new Strand(this, net, lanes[lane], nets[net] & offered);
+				strands[net][lane] = strand;
+			}
+			return strand;
+		}
+
+		/** Every strand, also of a wire that covers left with no way out. */
+		List<Strand> strands() {
+			List<Strand> all = new ArrayList<>(nets.length * lanes.length);
+			for (int net = 0; net < nets.length; net++) {
+				for (int lane = 0; lane < lanes.length; lane++) {
+					all.add(strand(net, lane));
+				}
+			}
+			return all;
+		}
+
+		/** The strands with one of these places, on one of these channels. */
+		List<Strand> strands(int places, int channels) {
+			List<Strand> found = new ArrayList<>(1);
+			for (int net = 0; net < nets.length; net++) {
+				if ((nets[net] & offered & places) == 0) {
+					continue;
+				}
+				for (int lane = 0; lane < lanes.length; lane++) {
+					if ((lanes[lane] & channels) != 0) {
+						found.add(strand(net, lane));
+					}
+				}
+			}
+			return found;
+		}
+
+		int gives(int place, int channel) {
+			if ((node.powering(channel) & 1 << place) != 0) {
+				return FULL;
+			}
+			for (int net = 0; net < nets.length; net++) {
+				if ((nets[net] & 1 << place) != 0) {
+					return Math.max(0, wire.strength(net, channel));
+				}
+			}
+			return 0;
+		}
+	}
+
+	/** A network of a cell on one lane: what has a strength. */
+	private static final class Strand {
+		final Spot spot;
+		final int net;
+		final int channels;
+		final int places;
+		final int before;
+		final List<Strand> readers = new ArrayList<>(4);
+		int value;
+		/** What it takes by itself, before any other wire. */
+		int own;
+		boolean fed;
+		boolean readsDust;
+		boolean hasSource;
+		boolean collected;
+
+		Strand(Spot spot, int net, int channels, int places) {
+			this.spot = spot;
+			this.net = net;
+			this.channels = channels;
+			this.places = places;
+			this.before = Math.max(0, spot.wire.strength(net, channel()));
+		}
+
+		int channel() {
+			return Integer.numberOfTrailingZeros(channels);
+		}
+
+		void write(int strength) {
+			spot.wire.strength(net, channel(), strength);
+		}
+	}
+
+	/** One engine call. */
+	private static final class Flood {
+		private final SignalWorld world;
+		private final Run run;
+		private final Map<Cell, Spot> spots = new HashMap<>();
+		private final Set<Cell> changed = new LinkedHashSet<>();
+		private final Set<Cell> told = new LinkedHashSet<>();
+
+		Flood(SignalWorld world, Run run) {
+			this.world = world;
+			this.run = run;
+		}
+
+		void run(Cell cell) {
+			run.searching = true;
+			boolean flooded = false;
+			for (Strand strand : near(cell)) {
+				if (!strand.collected && !agrees(strand)) {
+					solve(collect(strand));
+					flooded = true;
+				}
+			}
+			Spot here = spot(cell);
+			if (flooded || here.wire == null) {
+				tellJoined(here);
+			}
+			run.searching = false;
+			for (Cell wire : changed) {
+				world.changed(wire);
+			}
+			for (Cell listener : told) {
+				SignalNode node = world.node(listener);
+				if (node != null) {
+					node.inputChanged();
+				}
+			}
+		}
+
+		Spot spot(Cell cell) {
+			Spot spot = spots.get(cell);
+			if (spot == null) {
+				spot = new Spot(cell, world.node(cell));
+				spots.put(cell, spot);
+			}
+			return spot;
+		}
+
+		/** The strands of a cell and those beside it that are, or could have been, joined to it. */
+		private List<Strand> near(Cell cell) {
+			Spot here = spot(cell);
+			List<Strand> near = here.strands();
+			for (int side = 0; side < 6; side++) {
+				Spot beside = spot(cell.at(side));
+				near.addAll(beside.strands(WireMask.toward(side ^ 1), -1));
+				if (beside.node == null) {
+					for (int face : WireMask.TOWARDS[side]) {
+						int edge = WireMask.edge(face, side);
+						if (here.wire != null && (here.offered & 1 << edge) != 0 && unheard(here, meet(here, edge))) {
+							continue;
+						}
+						int met = WireMask.around(edge);
+						near.addAll(spot(beside.cell.at(face)).strands(1 << met, -1));
+					}
+				}
+			}
+			return near;
+		}
+
+		/** Whether the node a place meets reads this wire without being told of its changes. */
+		private static boolean unheard(Spot spot, Meeting meeting) {
+			return meeting.feeds && !meeting.reads && !spot.wire.kind().tellsAround();
+		}
+
+		private boolean agrees(Strand strand) {
+			feed(strand);
+			int right = strand.own;
+			for (int places = strand.places; places != 0; places &= places - 1) {
+				Meeting meeting = meet(strand.spot, Integer.numberOfTrailingZeros(places));
+				if (meeting.reads) {
+					for (Strand other : meeting.spot.strands(1 << meeting.place, strand.channels)) {
+						right = Math.max(right, other.before - 1);
+					}
+				}
+			}
+			return right == strand.before;
+		}
+
+		Meeting meet(Spot spot, int place) {
+			Meeting meeting = spot.meetings[place];
+			if (meeting == null) {
+				meeting = find(spot, place);
+				spot.meetings[place] = meeting;
+			}
+			return meeting;
+		}
+
+		private Meeting find(Spot spot, int place) {
+			int towards = WireMask.towards(place);
+			Spot beside = spot(spot.cell.at(towards));
+			if (beside.node != null) {
+				int met = WireMask.straight(place);
+				if (joins(spot, towards, beside, towards ^ 1, met)) {
+					return new Meeting(beside, met, true, true, false);
+				}
+				return place < WireMask.CENTRES ? Meeting.NOTHING : Meeting.GAME;
+			}
+			if (place >= WireMask.CENTRES || spot.node.cornerMode() == 0) {
+				return Meeting.GAME;
+			}
+			int face = place / 4;
+			int met = WireMask.around(place);
+			Spot behind = spot(beside.cell.at(face));
+			if (behind.node == null || behind.node.cornerMode() == 0 || !joins(spot, towards, behind, face ^ 1, met)) {
+				return Meeting.GAME;
+			}
+			boolean reads = world.cornerOpen(beside.cell, face, towards);
+			boolean feeds = world.cornerOpen(beside.cell, met / 4, WireMask.towards(met));
+			return reads || feeds ? new Meeting(behind, met, reads, feeds, true) : Meeting.GAME;
+		}
+
+		private static boolean joins(Spot spot, int side, Spot other, int otherSide, int met) {
+			return (other.offered & 1 << met) != 0 && WireClass.joins(spot.node.connectClass(side), other.node.connectClass(otherSide));
+		}
+
+		/** Reads what feeds a strand besides other wires. */
+		private void feed(Strand strand) {
+			if (strand.fed) {
+				return;
+			}
+			strand.fed = true;
+			strand.own = 0;
+			boolean readsSources = strand.spot.wire.kind().readsSources();
+			if (powers(strand.spot.node, strand.places, strand.channels)) {
+				source(strand, FULL);
+			}
+			for (int places = strand.places; places != 0; places &= places - 1) {
+				int place = Integer.numberOfTrailingZeros(places);
+				Meeting meeting = meet(strand.spot, place);
+				if (meeting.outside && readsSources) {
+					int level = world.outside(strand.spot.cell, place);
+					if (level > DUST) {
+						source(strand, FULL);
+					} else if (level > 0) {
+						strand.readsDust = true;
+						strand.own = Math.max(strand.own, level - 1);
+					}
+				}
+				if (meeting.reads && meeting.spot.wire == null) {
+					int there = 1 << meeting.place;
+					if (readsSources && powers(meeting.spot.node, there, strand.channels & REDSTONE)) {
+						source(strand, FULL);
+					} else if (powers(meeting.spot.node, there, strand.channels)) {
+						// A colour is no source of redstone: to the wire the machine is one more step of cable.
+						source(strand, FULL - 1);
+					}
+				}
+			}
+		}
+
+		private static void source(Strand strand, int strength) {
+			strand.hasSource = true;
+			strand.own = Math.max(strand.own, strength);
+		}
+
+		private static boolean powers(SignalNode node, int places, int channels) {
+			for (int left = channels; left != 0; left &= left - 1) {
+				if ((node.powering(Integer.numberOfTrailingZeros(left)) & places) != 0) {
+					return true;
+				}
+			}
+			return false;
+		}
+
+		/** Every strand that hears of this one, and those they read, however far; each knows from then on who reads it. */
+		private List<Strand> collect(Strand start) {
+			List<Strand> network = new ArrayList<>();
+			Deque<Strand> next = new ArrayDeque<>();
+			start.collected = true;
+			next.add(start);
+			while (!next.isEmpty()) {
+				Strand strand = next.remove();
+				network.add(strand);
+				feed(strand);
+				for (int places = strand.places; places != 0; places &= places - 1) {
+					Meeting meeting = meet(strand.spot, Integer.numberOfTrailingZeros(places));
+					if (meeting.spot == null || meeting.spot.wire == null || unheard(strand.spot, meeting)) {
+						continue;
+					}
+					for (Strand other : meeting.spot.strands(1 << meeting.place, strand.channels)) {
+						if (meeting.reads) {
+							other.readers.add(strand);
+						}
+						if (!other.collected) {
+							other.collected = true;
+							next.add(other);
+						}
+					}
+				}
+			}
+			return network;
+		}
+
+		private void solve(List<Strand> network) {
+			spread(network);
+			if (heldOnlyByDust(network)) {
+				letDustFall(network);
+				spread(network);
+			}
+			for (Strand strand : network) {
+				strand.write(strand.value);
+				if (strand.value != strand.before) {
+					changed.add(strand.spot.cell);
+					told.add(strand.spot.cell);
+					for (int places = strand.places; places != 0; places &= places - 1) {
+						Meeting meeting = meet(strand.spot, Integer.numberOfTrailingZeros(places));
+						if (meeting.feeds && !unheard(strand.spot, meeting)) {
+							told.add(meeting.spot.cell);
+						}
+					}
+				}
+			}
+		}
+
+		/** From the strongest strand down, each gives its readers 1 less. */
+		private static void spread(List<Strand> network) {
+			List<List<Strand>> byStrength = new ArrayList<>(FULL + 1);
+			for (int strength = 0; strength <= FULL; strength++) {
+				byStrength.add(new ArrayList<>());
+			}
+			for (Strand strand : network) {
+				strand.value = strand.own;
+				byStrength.get(strand.value).add(strand);
+			}
+			for (int strength = FULL; strength > 1; strength--) {
+				for (Strand strand : byStrength.get(strength)) {
+					if (strand.value != strength) {
+						continue;
+					}
+					for (Strand reader : strand.readers) {
+						if (reader.value < strength - 1) {
+							reader.value = strength - 1;
+							byStrength.get(strength - 1).add(reader);
+						}
+					}
+				}
+			}
+		}
+
+		/** Whether a network loses strength and only dust feeds it: that dust may be lit by the network itself. */
+		private static boolean heldOnlyByDust(List<Strand> network) {
+			boolean dust = false;
+			boolean weaker = false;
+			for (Strand strand : network) {
+				if (strand.hasSource) {
+					return false;
+				}
+				dust |= strand.readsDust;
+				weaker |= strand.value < strand.before;
+			}
+			return dust && weaker;
+		}
+
+		/**
+		 * With the network at 0, and nobody told, the dust near it computes its level: what only the network lit goes out,
+		 * what has a source of its own stays. So a loop of wire and dust always goes dark, wherever it stands.
+		 */
+		private void letDustFall(List<Strand> network) {
+			Set<Cell> cells = new LinkedHashSet<>();
+			for (Strand strand : network) {
+				strand.write(0);
+				WireKind kind = strand.spot.wire.kind();
+				if (strand.readsDust || kind.powersSides() || kind.touchesSupport()) {
+					cells.add(strand.spot.cell);
+				}
+			}
+			run.searching = false;
+			for (Cell cell : cells) {
+				world.settleDust(cell);
+			}
+			run.searching = true;
+			for (Strand strand : network) {
+				if (strand.readsDust) {
+					strand.fed = false;
+					strand.readsDust = false;
+					feed(strand);
+				}
+			}
+		}
+
+		/** The nodes joined to a cell; for one with no node, those beside it that offer a place toward it. */
+		private void tellJoined(Spot here) {
+			if (here.node == null) {
+				for (int side = 0; side < 6; side++) {
+					Spot beside = spot(here.cell.at(side));
+					if ((beside.offered & WireMask.toward(side ^ 1)) != 0) {
+						told.add(beside.cell);
+					}
+				}
+				return;
+			}
+			for (int places = here.offered; places != 0; places &= places - 1) {
+				Meeting meeting = meet(here, Integer.numberOfTrailingZeros(places));
+				if (meeting.spot != null) {
+					told.add(meeting.spot.cell);
+				}
+			}
+		}
+	}
+}
