@@ -183,3 +183,46 @@ O bloco do original responde aos canos do BuildCraft por `addItem` e `extractIte
 **Baú do coletor.** O combustível pronto vai para o primeiro baú encontrado em cima, baixo, +x, −x, +z, −z, e só um baú comum ou alquímico serve (`TileEE.java:70-148`). Vai a pilha inteira ou nada, e o baú seguinte não é tentado. Um baú duplo recebe pelas duas metades.
 
 **Estoque do relé para outras máquinas.** `RelayBlockEntity.scaledEnergy()` diz o estoque e `takeScaled(quantidade)` tira dele tudo o que se pede ou nada, na mesma unidade escalada. O que chegou depois do último tick ainda não está no estoque.
+
+## As telas
+
+Todos os espaços das máquinas aceitam qualquer item. Posições em pixels, a partir do canto da tela.
+
+**Coletores** (`ContainerCollector.java`, `ContainerCollector2.java`, `ContainerCollector3.java`; `GuiCollector.java`, `GuiCollector2.java`, `GuiCollector3.java`). A tela não tem título.
+
+| | Mk1 | Mk2 | Mk3 |
+|---|---|---|---|
+| Tamanho | 176 × 166 | 200 × 165 | 218 × 165 |
+| Espaço 0 | 124, 58 | 140, 58 | 158, 58 |
+| Grade, de 18 em 18 | 2 × 4 em 20, 8, numerada por linhas | 3 × 4 em 18, 8, por colunas | 4 × 4 em 18, 8, por colunas |
+| Saída | 124, 13 | 140, 13 | 158, 13 |
+| Trava | 153, 36 | 169, 36 | 187, 36 |
+| Inventário | 8, 84 | 20, 84 | 30, 84 |
+
+- **Sol.** Cresce para cima com a luz, de 1 a 16. A figura tem 13 linhas, e acima delas a imagem é vazia: de 13 em diante o sol está inteiro.
+- **Medidores.** Progresso até 24, estoque e estrela até 48 (`TileCollector.java:390-405`). O do estoque é o do começo do tick.
+- **Números.** O estoque em EMC; os pontos da estrela só enquanto ela está no espaço 0 e a máquina trabalha.
+
+**Relés** (`ContainerRelay.java`, `ContainerRelay2.java`, `ContainerRelay3.java`; `GuiRelay.java`, `GuiRelay2.java`, `GuiRelay3.java`)
+
+| | Mk1 | Mk2 | Mk3 |
+|---|---|---|---|
+| Tamanho | 175 × 176 | 193 × 182 | 212 × 194 |
+| Espaço 0 | 67, 43 | 84, 44 | 104, 58 |
+| Grade, por colunas | 2 × 3 em 27, 17 | 3 × 4 em 26, 18 | 4 × 5 em 28, 18 |
+| Último espaço | 127, 43 | 144, 44 | 164, 58 |
+| Inventário | 8, 95 | 16, 101 | 26, 113 |
+
+- **Medidores** (`TileRelay.java:484-489`, `531-557`), todos do começo do tick: chama 12 ou 0, seta 24 com uma estrela no último espaço e 0 sem ela, as duas estrelas até 30 e o estoque até 102.
+
+**Shift-clique** (`ContainerCollector.java:146-206`, `ContainerRelay.java:161-229`):
+
+- *Coletor:* da máquina para o jogador, do fim para o começo. Combustível vai para a grade e o espaço 0, menos o último espaço da grade. Outro item vai do inventário para a barra, e da barra não sai.
+- *Relé:* um item com EMC vai para qualquer espaço menos o último. Os outros vão do inventário para a barra e da barra para o inventário.
+
+**Peculiaridades mantidas:**
+
+- O medidor da estrela no coletor só é refeito com uma estrela no espaço 0: ele fica desenhado depois que ela sai.
+- A conta desse medidor é de 32 bits. Acima de 44 739 242 pontos, numa estrela Omega, ela estoura e o medidor some.
+- A chama do relé fica apagada para um item gasto e para uma estrela com carga, embora os dois sejam consumidos: o original procura o valor também pelo desgaste.
+- Nenhum shift-clique alcança o último espaço da barra. Do último espaço de um relé Mk2, os dois anteriores também não.

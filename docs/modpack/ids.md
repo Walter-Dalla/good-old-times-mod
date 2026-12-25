@@ -1730,6 +1730,8 @@ Tipo de entidade: `good-old-times:loot_ball` (`Ee2Bag.LOOT_BALL_ENTITY`). Compon
 | `good-old-times:antimatter_relay_mk3` | item | `ee2` | ee2-finish |
 | `good-old-times:energy_collector` | entidade de bloco | `ee2` | ee2-finish |
 | `good-old-times:antimatter_relay` | entidade de bloco | `ee2` | ee2-finish |
+| `good-old-times:ee2_collector` | menu | `ee2` | ee2-finish |
+| `good-old-times:ee2_relay` | menu | `ee2` | ee2-finish |
 
 ### Equivalent Exchange 2: máquinas
 

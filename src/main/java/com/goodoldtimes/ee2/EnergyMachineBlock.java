@@ -6,6 +6,9 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -19,6 +22,7 @@ import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.phys.BlockHitResult;
 
 /** What the energy collectors and the antimatter relays share as blocks: the front faces the player who placed it. */
 public abstract class EnergyMachineBlock extends BaseEntityBlock {
@@ -36,6 +40,21 @@ public abstract class EnergyMachineBlock extends BaseEntityBlock {
 				energy.serverTick(server);
 			}
 		};
+	}
+
+	/** A sneaking player never opens it. */
+	@Override
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hit) {
+		if (player.isSecondaryUseActive()) {
+			return InteractionResult.PASS;
+		}
+		if (!level.isClientSide()) {
+			MenuProvider menu = getMenuProvider(state, level, pos);
+			if (menu != null) {
+				player.openMenu(menu);
+			}
+		}
+		return InteractionResult.SUCCESS;
 	}
 
 	@Override

@@ -7,6 +7,7 @@ import java.util.function.Consumer;
 import com.goodoldtimes.buildcraft.BuildCraftFluids;
 import com.goodoldtimes.ee2.CollectorBlock;
 import com.goodoldtimes.ee2.CollectorBlockEntity;
+import com.goodoldtimes.ee2.CollectorMenu;
 import com.goodoldtimes.ee2.Ee2Chest;
 import com.goodoldtimes.ee2.Ee2Emc;
 import com.goodoldtimes.ee2.Ee2Energy;
@@ -17,6 +18,8 @@ import com.goodoldtimes.ee2.EnergyMachineBlockEntity;
 import com.goodoldtimes.ee2.KleinStarItem;
 import com.goodoldtimes.ee2.RelayBlock;
 import com.goodoldtimes.ee2.RelayBlockEntity;
+import com.goodoldtimes.ee2.RelayMenu;
+import com.goodoldtimes.ee2.energy.CollectorLevel;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
@@ -34,6 +37,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.Container;
 import net.minecraft.world.clock.ClockTimeMarker;
@@ -41,7 +45,10 @@ import net.minecraft.world.clock.ClockTimeMarkers;
 import net.minecraft.world.clock.WorldClock;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -54,6 +61,7 @@ import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.HopperBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of the energy collectors and relays of Equivalent Exchange 2. */
 public class Ee2EnergyGameTests {
@@ -542,6 +550,173 @@ public class Ee2EnergyGameTests {
 
 	private static Storage<ItemVariant> storage(GameTestHelper helper, Direction side) {
 		return Objects.requireNonNull(ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(MACHINE), side));
+	}
+
+	// Screens.
+
+	/** In the Nether the light is known at once: 16. */
+	@GameTest(dimension = "minecraft:the_nether")
+	public void theCollectorScreenReadsWhatTheServerSends(GameTestHelper helper) {
+		CollectorBlockEntity collector = collector(helper, 700_000);
+		collector.setItem(0, star(Ee2Klein.KLEIN_STAR_ZWEI, 150_000));
+		tick(helper, collector);
+		CollectorMenu menu = clientMenu(helper, collector);
+		check(helper, menu.sun() == 16 && menu.progress() == 24, "sun " + menu.sun() + ", progress " + menu.progress());
+		check(helper, menu.storeGauge() == 42 && menu.kleinGauge() == 36, "gauges " + menu.storeGauge() + ", " + menu.kleinGauge());
+		check(helper, menu.kleinPoints() == 150_000, "star " + menu.kleinPoints());
+		check(helper, menu.store() == collector.store() && menu.store() > 0xFFFF, "store " + menu.store() + " of " + collector.store());
+		check(helper, menu.showsKleinPoints(), "the points of a star at work are not written");
+
+		// The gauge of the star stays after it leaves; the number does not.
+		collector.setItem(0, ItemStack.EMPTY);
+		tick(helper, collector);
+		menu = clientMenu(helper, collector);
+		check(helper, menu.kleinGauge() == 36 && !menu.showsKleinPoints() && menu.progress() == 0, "without the star " + menu.kleinGauge());
+
+		collector = collector(helper, REDSTONE_TO_COAL / 2);
+		collector.setItem(0, new ItemStack(Items.REDSTONE));
+		collector.setItem(10, new ItemStack(Items.COAL));
+		tick(helper, collector);
+		check(helper, clientMenu(helper, collector).progress() == 12, "half way " + clientMenu(helper, collector).progress());
+
+		// 48 times this charge does not fit in 32 bits.
+		collector.setItem(0, star(Ee2Klein.KLEIN_STAR_OMEGA, 50_000_000));
+		tick(helper, collector);
+		menu = clientMenu(helper, collector);
+		check(helper, menu.kleinGauge() < 0 && menu.kleinPoints() == 50_000_000, "a big charge " + menu.kleinGauge());
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theRelayScreenReadsWhatTheServerSends(GameTestHelper helper) {
+		RelayBlockEntity relay = relay(helper, Ee2Energy.ANTIMATTER_RELAY, 1_000_000);
+		relay.setItem(0, star(Ee2Klein.KLEIN_STAR_ZWEI, 150_000));
+		relay.setItem(7, star(Ee2Klein.KLEIN_STAR_ZWEI, 100_000));
+		tick(helper, relay);
+		RelayMenu menu = clientMenu(helper, relay);
+		check(helper, menu.burnGauge() == 0 && menu.chargeArrow() == 24, "flame " + menu.burnGauge() + ", arrow " + menu.chargeArrow());
+		check(helper, menu.drainGauge() == 22 && menu.chargeGauge() == 15 && menu.stockGauge() == 12,
+				"gauges " + menu.drainGauge() + ", " + menu.chargeGauge() + ", " + menu.stockGauge());
+		check(helper, menu.drainPoints() == 150_000 && menu.chargePoints() == 100_000, "stars " + menu.drainPoints() + ", " + menu.chargePoints());
+		check(helper, menu.stock() == relay.scaledEnergy() && menu.stock() > 0xFFFF, "stock " + menu.stock() + " of " + relay.scaledEnergy());
+
+		ItemStack worn = new ItemStack(Items.IRON_PICKAXE);
+		worn.setDamageValue(1);
+		for (ItemStack unlit : List.of(new ItemStack(Items.BEDROCK), worn)) {
+			checkFlame(helper, unlit, 0);
+		}
+		for (ItemStack lit : List.of(new ItemStack(Items.COAL), new ItemStack(Items.IRON_PICKAXE), star(Ee2Klein.KLEIN_STAR_EIN, 0))) {
+			checkFlame(helper, lit, 12);
+		}
+		helper.succeed();
+	}
+
+	private static void checkFlame(GameTestHelper helper, ItemStack stack, int height) {
+		RelayBlockEntity relay = relay(helper, Ee2Energy.ANTIMATTER_RELAY, 0);
+		relay.setItem(0, stack.copy());
+		tick(helper, relay);
+		RelayMenu menu = clientMenu(helper, relay);
+		check(helper, menu.burnGauge() == height && menu.chargeArrow() == 0, stack + " gives a flame of " + menu.burnGauge());
+	}
+
+	@GameTest
+	public void onlyAStandingPlayerOpensThem(GameTestHelper helper) {
+		ServerPlayer player = helper.makeMockServerPlayerInLevel();
+		helper.runBeforeTestEnd(() -> helper.getLevel().getServer().getPlayerList().remove(player));
+		player.snapTo(Vec3.atCenterOf(helper.absolutePos(MACHINE.above())));
+		for (Block block : List.of(Ee2Energy.ENERGY_COLLECTOR, Ee2Energy.ENERGY_COLLECTOR_MK2, Ee2Energy.ENERGY_COLLECTOR_MK3,
+				Ee2Energy.ANTIMATTER_RELAY, Ee2Energy.ANTIMATTER_RELAY_MK2, Ee2Energy.ANTIMATTER_RELAY_MK3)) {
+			helper.setBlock(MACHINE, block);
+			player.setShiftKeyDown(true);
+			helper.useBlock(MACHINE, player);
+			check(helper, player.containerMenu == player.inventoryMenu, "a sneaking player opened " + block);
+			player.setShiftKeyDown(false);
+			helper.useBlock(MACHINE, player);
+			boolean right = block instanceof CollectorBlock collector
+					? player.containerMenu instanceof CollectorMenu menu && menu.collectorLevel() == collector.collectorLevel()
+					: player.containerMenu instanceof RelayMenu relay && relay.relayLevel() == ((RelayBlock) block).relayLevel();
+			check(helper, right, block + " opened " + player.containerMenu);
+			player.closeContainer();
+		}
+		helper.succeed();
+	}
+
+	/** Shift-click: fuel goes to the grid from its end, but its last slot; no way leads to the last slot of the hotbar. */
+	@GameTest
+	public void quickMovesOfACollector(GameTestHelper helper) {
+		CollectorBlockEntity collector = collector(helper, 0);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		Inventory inventory = player.getInventory();
+		AbstractContainerMenu menu = Objects.requireNonNull(collector.createMenu(1, inventory, player));
+		inventory.setItem(9, new ItemStack(Items.COAL, 3));
+		inventory.setItem(10, new ItemStack(Items.DIRT, 4));
+		menu.quickMoveStack(player, 11);
+		checkItem(helper, collector, 6, Items.COAL, 3);
+		menu.quickMoveStack(player, 12);
+		checkItem(helper, inventory, 0, Items.DIRT, 4);
+		check(helper, menu.quickMoveStack(player, 38).isEmpty(), "dirt left the hotbar");
+		checkItem(helper, inventory, 0, Items.DIRT, 4);
+		collector.setItem(10, new ItemStack(Items.REDSTONE, 5));
+		menu.quickMoveStack(player, 10);
+		checkItem(helper, inventory, 7, Items.REDSTONE, 5);
+		menu.quickMoveStack(player, 38 + 7);
+		checkItem(helper, collector, 4, Items.REDSTONE, 5);
+		helper.succeed();
+	}
+
+	/** Shift-click: an item with a value goes to the grid from its end; the last slot of a level 2 stops at the sixth of the hotbar. */
+	@GameTest
+	public void quickMovesOfARelay(GameTestHelper helper) {
+		RelayBlockEntity relay = relay(helper, Ee2Energy.ANTIMATTER_RELAY_MK2, 0);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		Inventory inventory = player.getInventory();
+		AbstractContainerMenu menu = Objects.requireNonNull(relay.createMenu(1, inventory, player));
+		inventory.setItem(9, new ItemStack(Items.COAL, 3));
+		inventory.setItem(10, new ItemStack(Items.BEDROCK, 4));
+		menu.quickMoveStack(player, 14);
+		checkItem(helper, relay, 12, Items.COAL, 3);
+		menu.quickMoveStack(player, 15);
+		checkItem(helper, inventory, 0, Items.BEDROCK, 4);
+		menu.quickMoveStack(player, 41);
+		checkItem(helper, inventory, 9, Items.BEDROCK, 4);
+		relay.setItem(13, star(Ee2Klein.KLEIN_STAR_EIN, 9));
+		menu.quickMoveStack(player, 13);
+		check(helper, isStar(inventory.getItem(5)), "the star of the last slot is not in the sixth of the hotbar");
+		menu.quickMoveStack(player, 12);
+		checkItem(helper, inventory, 10, Items.COAL, 3);
+		helper.succeed();
+	}
+
+	/** Two stars in a slot reach the screen as two. */
+	@GameTest
+	public void aSlotOverTheLimitOfItsItemReachesTheScreen(GameTestHelper helper) {
+		ItemStack stars = star(Ee2Klein.KLEIN_STAR_EIN, 0);
+		stars.setCount(2);
+		Inventory inventory = helper.makeMockPlayer(GameType.SURVIVAL).getInventory();
+		CollectorMenu menu = CollectorMenu.client(1, inventory, CollectorLevel.MK1);
+		menu.getSlot(3).set(stars.copy());
+		check(helper, menu.getSlot(3).getItem().getCount() == 2, "the screen shows " + menu.getSlot(3).getItem());
+		helper.succeed();
+	}
+
+	private static CollectorMenu clientMenu(GameTestHelper helper, CollectorBlockEntity collector) {
+		CollectorMenu menu = CollectorMenu.client(1, helper.makeMockPlayer(GameType.SURVIVAL).getInventory(), collector.collectorLevel());
+		send(CollectorMenu.data(collector), menu);
+		menu.getSlot(0).set(collector.getItem(0).copy());
+		return menu;
+	}
+
+	private static RelayMenu clientMenu(GameTestHelper helper, RelayBlockEntity relay) {
+		RelayMenu menu = RelayMenu.client(1, helper.makeMockPlayer(GameType.SURVIVAL).getInventory(), relay.relayLevel());
+		send(RelayMenu.data(relay), menu);
+		return menu;
+	}
+
+	/** The packet of a data slot carries 16 bits with their sign. */
+	private static void send(ContainerData data, AbstractContainerMenu menu) {
+		for (int i = 0; i < data.getCount(); i++) {
+			menu.setData(i, (short) data.get(i));
+		}
 	}
 
 	// Kit.

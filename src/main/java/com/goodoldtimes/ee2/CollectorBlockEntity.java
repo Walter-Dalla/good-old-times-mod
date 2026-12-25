@@ -7,6 +7,7 @@ import com.goodoldtimes.ee2.energy.CollectorRule;
 import com.goodoldtimes.ee2.energy.EnergyStack;
 import com.goodoldtimes.ee2.energy.TimeFactor;
 
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
@@ -15,6 +16,7 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.attribute.EnvironmentAttributes;
 import net.minecraft.world.entity.item.ItemEntity;
@@ -34,8 +36,9 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 /** An energy collector in the world: {@link CollectorRule} over its slots, the light above it and its neighbours. */
-public class CollectorBlockEntity extends EnergyMachineBlockEntity {
+public class CollectorBlockEntity extends EnergyMachineBlockEntity implements ExtendedMenuProvider<CollectorLevel> {
 	private static final int DROP_PICKUP_DELAY = 10;
+	private static final int GAUGE_WIDTH = 48;
 	private static final String STORE_TAG = "sunTime";
 	private static final String ACCUMULATED_TAG = "accumulate";
 	/** The first chest in this order is the only one tried. */
@@ -67,6 +70,11 @@ public class CollectorBlockEntity extends EnergyMachineBlockEntity {
 
 	private final CollectorLevel collectorLevel;
 	private final CollectorRule rule;
+	/** As they were at the start of the last tick, for the screen. */
+	private int storeGauge;
+	/** Those of the last star slot 0 held: they stay when it leaves. */
+	private int kleinGauge;
+	private int kleinPoints;
 
 	public CollectorBlockEntity(BlockPos pos, BlockState state) {
 		this(pos, state, ((CollectorBlock) state.getBlock()).collectorLevel());
@@ -97,9 +105,39 @@ public class CollectorBlockEntity extends EnergyMachineBlockEntity {
 		return rule.store();
 	}
 
+	/** Light of the last tick, 1 to 16. */
+	int sun() {
+		return rule.sun();
+	}
+
+	int progress() {
+		return rule.progress();
+	}
+
+	boolean working() {
+		return rule.working();
+	}
+
+	int storeGauge() {
+		return storeGauge;
+	}
+
+	int kleinGauge() {
+		return kleinGauge;
+	}
+
+	int kleinPoints() {
+		return kleinPoints;
+	}
+
 	@Override
 	void serverTick(ServerLevel level) {
+		if (isStar(getItem(0))) {
+			kleinGauge = starGauge(0, GAUGE_WIDTH);
+			kleinPoints = starPoints(0);
+		}
 		int store = rule.store();
+		storeGauge = store * GAUGE_WIDTH / collectorLevel.limit();
 		int accumulated = rule.accumulated();
 		boolean waterEvaporates = level.environmentAttributes().getValue(EnvironmentAttributes.WATER_EVAPORATES, worldPosition);
 		rule.tick(lightAbove(level), waterEvaporates, TimeFactor.of(level));
@@ -195,7 +233,12 @@ public class CollectorBlockEntity extends EnergyMachineBlockEntity {
 
 	@Override
 	protected AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
-		throw new UnsupportedOperationException("the collector has no screen yet");
+		return CollectorMenu.server(containerId, inventory, this);
+	}
+
+	@Override
+	public CollectorLevel getScreenOpeningData(ServerPlayer player) {
+		return collectorLevel;
 	}
 
 	@Override

@@ -119,6 +119,16 @@ public abstract class EnergyMachineBlockEntity extends BaseContainerBlockEntity 
 		return stack.getItem() instanceof KleinStarItem;
 	}
 
+	/** Points of the star in the slot, in the original's 32 bits; 0 = no star. */
+	protected final int starPoints(int slot) {
+		return isStar(items.get(slot)) ? (int) KleinStarItem.points(items.get(slot)) : 0;
+	}
+
+	/** How much of {@code width} the charge of the star in the slot fills, in the original's 32 bits, which a big charge overflows. */
+	protected final int starGauge(int slot, int width) {
+		return items.get(slot).getItem() instanceof KleinStarItem star ? starPoints(slot) * width / (int) star.capacity() : 0;
+	}
+
 	/** Every slot: {@link #canPlaceItemThroughFace} and {@link #canTakeItemThroughFace} say which take and give what. */
 	@Override
 	public int[] getSlotsForFace(Direction side) {

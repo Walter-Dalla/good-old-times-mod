@@ -1703,5 +1703,6 @@
 	"block.good-old-times.energy_collector_mk3": "Coletor MK3",
 	"block.good-old-times.antimatter_relay": "Relé de Antimatéria",
 	"block.good-old-times.antimatter_relay_mk2": "Relé MK2",
-	"block.good-old-times.antimatter_relay_mk3": "Relé MK3"
+	"block.good-old-times.antimatter_relay_mk3": "Relé MK3",
+	"container.good-old-times.antimatter_relay": "Relé"
 }

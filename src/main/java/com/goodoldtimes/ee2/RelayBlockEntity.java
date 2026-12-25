@@ -2,13 +2,19 @@ package com.goodoldtimes.ee2;
 
 import org.jspecify.annotations.Nullable;
 
+import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.ee2.energy.EmcNode;
 import com.goodoldtimes.ee2.energy.RelayLevel;
 import com.goodoldtimes.ee2.energy.RelayRule;
 import com.goodoldtimes.ee2.energy.TimeFactor;
 
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
@@ -17,14 +23,26 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 /** An antimatter relay in the world: {@link RelayRule} over its slots and its neighbours. */
-public class RelayBlockEntity extends EnergyMachineBlockEntity {
+public class RelayBlockEntity extends EnergyMachineBlockEntity implements ExtendedMenuProvider<RelayLevel> {
 	private static final String STOCK_TAG = "scaledEnergy";
 	private static final String COUNTER_TAG = "arrayCounter";
+	private static final int FLAME_HEIGHT = 12;
+	private static final int ARROW_WIDTH = 24;
+	private static final int STAR_GAUGE_WIDTH = 30;
+	private static final int STOCK_GAUGE_WIDTH = 102;
 
 	private final RelayLevel relayLevel;
 	private final RelayRule rule;
 	/** The slot of the Klein star to charge. */
 	private final int last;
+	/** These are for the screen, as they were at the start of the last tick. */
+	private int burnGauge;
+	private int chargeArrow;
+	private int drainGauge;
+	private int drainPoints;
+	private int chargeGauge;
+	private int chargePoints;
+	private int stockGauge;
 
 	public RelayBlockEntity(BlockPos pos, BlockState state) {
 		this(pos, state, ((RelayBlock) state.getBlock()).relayLevel());
@@ -56,8 +74,50 @@ public class RelayBlockEntity extends EnergyMachineBlockEntity {
 		return true;
 	}
 
+	int burnGauge() {
+		return burnGauge;
+	}
+
+	int chargeArrow() {
+		return chargeArrow;
+	}
+
+	int drainGauge() {
+		return drainGauge;
+	}
+
+	int drainPoints() {
+		return drainPoints;
+	}
+
+	int chargeGauge() {
+		return chargeGauge;
+	}
+
+	int chargePoints() {
+		return chargePoints;
+	}
+
+	int stockGauge() {
+		return stockGauge;
+	}
+
+	private void measureGauges() {
+		ItemStack fuel = getItem(0);
+		// The original looks the value up by the wear too, and only an unworn item, or an empty star, has one there.
+		boolean unworn = !fuel.isDamaged() && starPoints(0) == 0;
+		burnGauge = unworn && Ee2Emc.of(fuel) > 0 ? FLAME_HEIGHT : 0;
+		chargeArrow = isStar(getItem(last)) ? ARROW_WIDTH : 0;
+		drainGauge = starGauge(0, STAR_GAUGE_WIDTH);
+		drainPoints = starPoints(0);
+		chargeGauge = starGauge(last, STAR_GAUGE_WIDTH);
+		chargePoints = starPoints(last);
+		stockGauge = rule.stock() / EmcNode.SCALE * STOCK_GAUGE_WIDTH / relayLevel.maximum();
+	}
+
 	@Override
 	void serverTick(ServerLevel level) {
+		measureGauges();
 		int stock = rule.stock();
 		int counter = rule.counter();
 		rule.tick(TimeFactor.of(level));
@@ -113,7 +173,18 @@ public class RelayBlockEntity extends EnergyMachineBlockEntity {
 
 	@Override
 	protected AbstractContainerMenu createMenu(int containerId, Inventory inventory) {
-		throw new UnsupportedOperationException("the relay has no screen yet");
+		return RelayMenu.server(containerId, inventory, this);
+	}
+
+	@Override
+	public RelayLevel getScreenOpeningData(ServerPlayer player) {
+		return relayLevel;
+	}
+
+	/** The screen of level 1 has a shorter name than its block. */
+	@Override
+	protected Component getDefaultName() {
+		return relayLevel == RelayLevel.MK1 ? Component.translatable("container." + GoodOldTimes.MOD_ID + ".antimatter_relay") : super.getDefaultName();
 	}
 
 	@Override

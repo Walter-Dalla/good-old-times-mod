@@ -7,10 +7,12 @@ import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.ee2.energy.CollectorLevel;
 import com.goodoldtimes.ee2.energy.RelayLevel;
 
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.Block;
@@ -40,6 +42,14 @@ public final class Ee2Energy {
 	public static final BlockEntityType<RelayBlockEntity> RELAY_BLOCK_ENTITY = Registry.register(
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("antimatter_relay"),
 			FabricBlockEntityTypeBuilder.create(RelayBlockEntity::new, ANTIMATTER_RELAY, ANTIMATTER_RELAY_MK2, ANTIMATTER_RELAY_MK3).build());
+
+	/** One type per family: the level comes with the opening. */
+	public static final ExtendedMenuType<CollectorMenu, CollectorLevel> COLLECTOR_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id("ee2_collector"), new ExtendedMenuType<>(CollectorMenu::client,
+					ByteBufCodecs.VAR_INT.map(id -> CollectorLevel.values()[id], CollectorLevel::ordinal)));
+	public static final ExtendedMenuType<RelayMenu, RelayLevel> RELAY_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id("ee2_relay"), new ExtendedMenuType<>(RelayMenu::client,
+					ByteBufCodecs.VAR_INT.map(id -> RelayLevel.values()[id], RelayLevel::ordinal)));
 
 	private Ee2Energy() {
 	}
