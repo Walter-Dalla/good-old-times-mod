@@ -6,6 +6,7 @@ import static com.goodoldtimes.gametest.WirelessTestKit.emits;
 import static com.goodoldtimes.gametest.WirelessTestKit.frequencyIs;
 import static com.goodoldtimes.gametest.WirelessTestKit.jammer;
 import static com.goodoldtimes.gametest.WirelessTestKit.jammerAt;
+import static com.goodoldtimes.gametest.WirelessTestKit.player;
 import static com.goodoldtimes.gametest.WirelessTestKit.power;
 import static com.goodoldtimes.gametest.WirelessTestKit.receiver;
 import static com.goodoldtimes.gametest.WirelessTestKit.stopJammer;
@@ -19,6 +20,8 @@ import java.util.List;
 import com.goodoldtimes.wirelessredstone.BoltServer.BoltPayload;
 import com.goodoldtimes.wirelessredstone.JamServer;
 import com.goodoldtimes.wirelessredstone.JamServer.InRange;
+import com.goodoldtimes.wirelessredstone.WirelessDevices;
+import com.goodoldtimes.wirelessredstone.WirelessFrequency;
 
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -30,11 +33,14 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.TicketType;
+import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -52,6 +58,8 @@ public class WirelessJamGameTests {
 	/** Where the tests with a jammer have it, and a part two blocks from it. */
 	private static final BlockPos JAMMER = new BlockPos(4, 100, 4);
 	private static final BlockPos NEAR = JAMMER.offset(0, 2, 0);
+	/** Where a bolt hits a cow for sure: it ends at the feet, and one from below would touch the soles only. */
+	private static final BlockPos BELOW = JAMMER.offset(0, -4, 0);
 	/** A term long enough to look inside it. */
 	private static final int TERM = 8;
 	/** The ticks of the world at which the waits in range start over. */
@@ -59,6 +67,13 @@ public class WirelessJamGameTests {
 	/** The wait of a part from its draw to its jam: 201 to 400 ticks, and the flight of a bolt two blocks long. */
 	private static final int SOONEST = 201;
 	private static final int LATEST = 400 + 20;
+	/** The ticks of the world at which the creatures in range are drawn again. */
+	private static final int DRAWN_AGAIN = 10;
+	/**
+	 * Enough for a creature to be hit twice. Drawn again every 10 ticks, it is hit in each of those by one
+	 * chance in 10: the wait has no end that is certain, and 2000 ticks miss it once in a hundred million.
+	 */
+	private static final int CREATURE_TICKS = 2000;
 	/** A jammed creature in range is hit at each multiple of this. */
 	private static final int HIT_AGAIN = 200;
 	/** Runs from when the far chunk is let go: enough for it to be saved and gone. */
@@ -500,8 +515,8 @@ public class WirelessJamGameTests {
 	@GameTest(maxTicks = 100)
 	public void aBoltAtACreatureHasNoTargetNode(GameTestHelper helper) {
 		int frequency = 4116;
-		transmitter(helper, NEAR, frequency);
-		Mob cow = stillCow(helper, Vec3.atCenterOf(NEAR));
+		transmitter(helper, BELOW, frequency);
+		Mob cow = stillCow(helper, Vec3.atCenterOf(BELOW));
 		EmbeddedChannel sent = new EmbeddedChannel();
 		watcher(helper, Vec3.atCenterOf(JAMMER.offset(2, 0, 0)), sent);
 		helper.startSequence().thenIdle(20).thenExecute(() -> {
@@ -510,7 +525,68 @@ public class WirelessJamGameTests {
 			JamServer.jamEntity(cow, HIT_AGAIN + 1);
 		}).thenWaitUntil(() -> check(helper, cow.getHealth() < cow.getMaxHealth(), "the bolt did not hurt the cow")).thenIdle(20).thenExecute(() -> {
 			check(helper, !boltsTo(sent, cow.position()).isEmpty(), "no bolt was fired at the feet of the cow");
-			check(helper, !JamServer.isJammed(helper.getLevel(), helper.absolutePos(NEAR)), "the bolt at the cow jammed the block it stands in");
+			check(helper, !JamServer.isJammed(helper.getLevel(), helper.absolutePos(BELOW)), "the bolt at the cow jammed the block it stands in");
+		}).thenSucceed();
+	}
+
+	/** The bolt hurts, and the jam stops the remote in the player's hand. */
+	@GameTest(maxTicks = CREATURE_TICKS)
+	public void aPlayerNearAJammerIsHitAndJammed(GameTestHelper helper) {
+		int frequency = 4124;
+		ServerPlayer player = player(helper, GameType.SURVIVAL, Vec3.atCenterOf(NEAR));
+		ItemStack remote = new ItemStack(WirelessDevices.REMOTE);
+		WirelessFrequency.set(remote, frequency);
+		player.setItemInHand(InteractionHand.MAIN_HAND, remote);
+		player.gameMode.useItem(player, player.level(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
+		frequencyIs(helper, frequency, true);
+		jammer(helper, JAMMER);
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, JamServer.isJammed(player), "the player is not jammed"))
+				.thenExecute(() -> check(helper, player.getHealth() < player.getMaxHealth(), "the player was jammed and not hurt"))
+				.thenExecuteAfter(2, () -> frequencyIs(helper, frequency, false))
+				.thenExecuteFor(DRAWN_AGAIN * 3, () -> check(helper, JamServer.isJammed(player), "a jammed player was drawn again"))
+				.thenSucceed();
+	}
+
+	/** A creature that is no player is drawn again though jammed, which ends its jam and brings the next bolt soon. */
+	@GameTest(maxTicks = CREATURE_TICKS)
+	public void aMobNearAJammerIsHurt(GameTestHelper helper) {
+		Mob cow = stillCow(helper, Vec3.atCenterOf(BELOW));
+		jammer(helper, JAMMER);
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, cow.getHealth() < cow.getMaxHealth(), "no bolt hurt the cow"))
+				.thenWaitUntil(() -> check(helper, cow.isDeadOrDying(), "no other bolt hurt the cow"))
+				.thenSucceed();
+	}
+
+	/** Nine blocks away on each axis it is in the box, and 15 blocks from the jammer. Losing a long jam shows it is drawn. */
+	@GameTest(maxTicks = CREATURE_TICKS)
+	public void aCreatureInTheCornerOfTheBoxIsNeverHit(GameTestHelper helper) {
+		// Lower than the jammers of the other tests: this corner is over the structure beside.
+		BlockPos jammer = JAMMER.below(45);
+		Mob corner = stillCow(helper, Vec3.atCenterOf(jammer.offset(9, 9, 9)));
+		Mob outside = stillCow(helper, Vec3.atCenterOf(jammer.offset(0, 11, 0)));
+		JamServer.jamEntity(corner, TERM * 1000);
+		JamServer.jamEntity(outside, TERM * 1000);
+		jammer(helper, jammer);
+		helper.startSequence().thenIdle(DRAWN_AGAIN + 1).thenExecuteFor(300, () -> {
+			check(helper, !JamServer.isJammed(corner), "the cow in the corner was not drawn again, or was jammed");
+			check(helper, JamServer.isJammed(outside), "a cow out of the box was drawn");
+			check(helper, corner.getHealth() == corner.getMaxHealth(), "a bolt hit the cow in the corner");
+		}).thenSucceed();
+	}
+
+	/** The stopped jammer draws nobody, so a jam stays, and fires at nobody. */
+	@GameTest(maxTicks = CREATURE_TICKS)
+	public void nothingHappensToCreaturesNearAStoppedJammer(GameTestHelper helper) {
+		Mob jammed = stillCow(helper, Vec3.atCenterOf(NEAR));
+		Mob free = stillCow(helper, Vec3.atCenterOf(BELOW));
+		JamServer.jamEntity(jammed, TERM * 1000);
+		jammer(helper, JAMMER);
+		stopJammer(helper, JAMMER);
+		helper.startSequence().thenExecuteFor(300, () -> {
+			check(helper, JamServer.isJammed(jammed) && !JamServer.isJammed(free), "a stopped jammer changed a jam");
+			check(helper, jammed.getHealth() == jammed.getMaxHealth() && free.getHealth() == free.getMaxHealth(), "a stopped jammer fired");
 		}).thenSucceed();
 	}
 

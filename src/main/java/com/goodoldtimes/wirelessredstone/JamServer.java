@@ -64,6 +64,10 @@ public final class JamServer {
 	private record NodeClock(int clock, boolean isOut) {
 	}
 
+	/** The box in which a jammer draws creatures, from its corner: 10 blocks around the middle of it ({@code RedstoneEther.java:377-379}). */
+	private static final double BOX_BELOW = JamRule.RANGE - 0.5;
+	private static final double BOX_ABOVE = JamRule.RANGE + 0.5;
+
 	/** What {@link #inRange} finds. Jammed blocks are among the nodes. */
 	public record InRange(List<BlockPos> nodes, List<LivingEntity> creatures) {
 	}
@@ -204,8 +208,12 @@ public final class JamServer {
 	 */
 	public static void jamEntity(LivingEntity entity, int ticks) {
 		if (entity.isAlive()) {
-			CREATURES.put(entity.getUUID(), new CreatureClock(entity instanceof Player ? JamRule.PLAYER : JamRule.MOB, ticks));
+			CREATURES.put(entity.getUUID(), new CreatureClock(rule(entity), ticks));
 		}
+	}
+
+	private static JamRule rule(LivingEntity entity) {
+		return entity instanceof Player ? JamRule.PLAYER : JamRule.MOB;
 	}
 
 	/** Whether a living creature is jammed. */
@@ -292,6 +300,7 @@ public final class JamServer {
 				}
 			}
 		}
+		drawCreatures(server);
 	}
 
 	/**
@@ -315,6 +324,30 @@ public final class JamServer {
 		ServerLevel level = EtherState.level(server, node);
 		if (level != null && !isJammed(node)) {
 			waitForBolt(level, node);
+		}
+	}
+
+	/**
+	 * Now and then the creatures in the box around each jammer start their wait over, but for a player who
+	 * is jammed: any other creature loses its jam by it ({@code RedstoneEther.java:372-386}). It comes after
+	 * the clocks of the same tick. A bolt has the round range: one in a corner of the box is drawn and never hit.
+	 */
+	private static void drawCreatures(MinecraftServer server) {
+		for (Node jammer : JAMMERS.keySet()) {
+			ServerLevel level = EtherState.level(server, jammer);
+			// Both rules are drawn at the same times, and any clock that is not jammed answers for the time alone.
+			if (level == null || !JamRule.MOB.isDrawnAgain(level.getGameTime(), 0)) {
+				continue;
+			}
+			AABB box = new AABB(jammer.x() - BOX_BELOW, jammer.y() - BOX_BELOW, jammer.z() - BOX_BELOW,
+					jammer.x() + BOX_ABOVE, jammer.y() + BOX_ABOVE, jammer.z() + BOX_ABOVE);
+			for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, box, entity -> entity.isAlive() && !entity.isSpectator())) {
+				JamRule rule = rule(entity);
+				CreatureClock now = CREATURES.get(entity.getUUID());
+				if (rule.isDrawnAgain(level.getGameTime(), now == null ? 0 : now.clock())) {
+					CREATURES.put(entity.getUUID(), new CreatureClock(rule, rule.start(level.getRandom()::nextInt)));
+				}
+			}
 		}
 	}
 
