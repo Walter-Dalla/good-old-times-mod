@@ -106,10 +106,15 @@ public final class Harvest {
 			}
 		}
 
-		/** The two drops of a plant that is reaped, which then is gone. */
-		private void reap(BlockPos pos, BlockState state, float extra) {
+		/** The first drop of what is reaped, by chance, and the second. */
+		private void dropTwice(BlockPos pos, BlockState state, float extra) {
 			drop(pos, state, extra);
 			drop(pos, state, 1.0F);
+		}
+
+		/** The two drops of a plant that is reaped, which then is gone. */
+		private void reap(BlockPos pos, BlockState state, float extra) {
+			dropTwice(pos, state, extra);
 			set(pos, Blocks.AIR.defaultBlockState());
 		}
 	}
@@ -193,8 +198,12 @@ public final class Harvest {
 			// A cane keeps its lowest block; a cactus is taken from the root.
 			BlockPos cut = pos.below(state.is(Blocks.SUGAR_CANE) ? STALK_HEIGHT - 1 : STALK_HEIGHT);
 			if (garden.allowed.test(cut)) {
-				garden.reap(cut, state, EXTRA_STALK_DROP);
-				fall(garden, cut.above(), state.getBlock());
+				garden.dropTwice(cut, state, EXTRA_STALK_DROP);
+				// Two canes may stand one over the other with something else between them, which the original deleted.
+				if (garden.at(cut).is(state.getBlock())) {
+					garden.set(cut, Blocks.AIR.defaultBlockState());
+					fall(garden, cut.above(), state.getBlock());
+				}
 				garden.smoke(pos.below(STALK_HEIGHT - 1));
 			}
 		}

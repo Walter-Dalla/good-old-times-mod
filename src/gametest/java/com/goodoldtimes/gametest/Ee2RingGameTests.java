@@ -54,6 +54,7 @@ import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.PositionalRandomFactory;
 import net.minecraft.world.phys.AABB;
@@ -265,6 +266,41 @@ public class Ee2RingGameTests {
 			clear(helper);
 		}
 		helper.succeed();
+	}
+
+	/** Two stalks in one column, four blocks apart: the cane drops all the same, and what lies between them stays. */
+	@GameTest
+	public void whatLiesBetweenTwoStalksIsNotCut(GameTestHelper helper) {
+		clear(helper);
+		BlockPos low = new BlockPos(4, 1, 4);
+		for (Block stalk : List.of(Blocks.SUGAR_CANE, Blocks.CACTUS)) {
+			boolean cane = stalk == Blocks.SUGAR_CANE;
+			for (Block between : List.of(Blocks.CHEST, Blocks.AIR)) {
+				put(helper, low, stalk);
+				put(helper, low.above(), between);
+				put(helper, low.above(2), Blocks.STONE);
+				put(helper, low.above(4), stalk);
+				if (between == Blocks.CHEST) {
+					helper.getBlockEntity(low.above(), ChestBlockEntity.class).setItem(3, new ItemStack(Items.DIAMOND, 5));
+				}
+				int fallen = reap(helper, 0.26F, stalk.asItem());
+				String what = stalk + " over " + between;
+				check(helper, fallen == 1, what + " dropped " + fallen);
+				check(helper, helper.getBlockState(low.above()).is(between) && helper.getBlockState(low.above(2)).is(Blocks.STONE), what + ": a block is gone");
+				check(helper, helper.getBlockState(low.above(4)).is(stalk) && helper.getBlockState(low).is(cane ? stalk : Blocks.AIR), what + ": the wrong stalk was cut");
+				if (between == Blocks.CHEST) {
+					ItemStack kept = helper.getBlockEntity(low.above(), ChestBlockEntity.class).getItem(3);
+					check(helper, kept.is(Items.DIAMOND) && kept.getCount() == 5, what + ": the chest holds " + kept);
+					helper.getBlockEntity(low.above(), ChestBlockEntity.class).clearContent();
+				}
+				clear(helper);
+			}
+		}
+		helper.succeed();
+	}
+
+	private static void put(GameTestHelper helper, BlockPos pos, Block block) {
+		helper.setBlock(pos, block.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
 	}
 
 	private static void raise(GameTestHelper helper, Block stalk, int height) {

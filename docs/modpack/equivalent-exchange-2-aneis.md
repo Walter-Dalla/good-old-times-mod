@@ -77,8 +77,10 @@ Um clique no mato vale pelo bloco embaixo dele, e o mato cai (:463-464).
 
 Fora a cana plantada e as hastes adubadas, cada mudança do adubo, da colheita e do plantio solta fumaça 1 vez em 8. No crescimento lento, só hastes e flores soltam.
 
-### Diferenças
+### Diferenças do original
 
+- **O corte de uma haste só tira haste.** O original olha só a haste e a de 4 blocos abaixo, e apaga o que houver 3 blocos abaixo da cana (`ItemHarvestRing.java:376-383`): entre duas canas separadas, uma em cima da outra, sumia o chão ou um baú com tudo dentro. Aqui esse bloco fica. O cacto corta o próprio bloco que foi conferido e nunca teve esse defeito.
+- **Mantido do original:** nesse mesmo caso, com outro bloco ou ar no lugar do corte, a cana cai do mesmo jeito a cada tick, sem que nenhuma seja cortada.
 - O anel respeita a proteção de blocos: nada é sorteado nem cobrado por um bloco que o jogador não pode mudar.
 - O pedestal e o anel Arcane usam as mesmas chances e sempre soltam fumaça. `Harvest` recebe essa chance por parâmetro.
 
