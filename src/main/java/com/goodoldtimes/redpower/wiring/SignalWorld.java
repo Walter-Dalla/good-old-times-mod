@@ -49,6 +49,22 @@ public interface SignalWorld {
 		return 0;
 	}
 
+	/** Whether the engine is to say where the strengths of a cell come from: {@link #fed}. */
+	default boolean remembers(Cell cell) {
+		return false;
+	}
+
+	/**
+	 * What gives a network of a cell the strength it has, told at each look that finds it right and after each that works
+	 * it out: every place that gives as much. None when it feeds itself, has nothing, or has it by {@link #held} alone.
+	 *
+	 * @param channel the lowest of the lane
+	 * @param places those that give it from the cell straight beside
+	 * @param around those that give it around an outer corner
+	 */
+	default void fed(Cell cell, int net, int channel, int strength, int places, int around) {
+	}
+
 	/** After the flood, once per wire cell whose strength changed: tell the game. */
 	void changed(Cell cell);
 

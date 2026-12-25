@@ -371,9 +371,14 @@ public final class WireCore implements HostCore, SignalNode.Wire {
 		return WireWorld.cell(host.getBlockPos());
 	}
 
-	/** The places on which it was joined when it last looked: beside a chunk that is not there, as when that left. */
-	int joinedPlaces() {
-		return connected | connectedOutside;
+	/** The places on which it was joined straight when it last looked: beside a chunk that is not there, as when that left. */
+	int connected() {
+		return connected;
+	}
+
+	/** The same around outer corners. */
+	int connectedOutside() {
+		return connectedOutside;
 	}
 
 	// ---- state ----

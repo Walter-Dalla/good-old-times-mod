@@ -488,7 +488,7 @@ public class RedPowerFaceGameTests {
 				.thenWaitUntil(() -> helper.assertTrue(chunks.getChunkNow(lever.getX() >> 4, lever.getZ() >> 4) == null, "the chunk of the lever is still loaded"))
 				.thenExecute(() -> {
 					part.neighbourChanged();
-					helper.assertValueEqual(part.read(), 0, "the part told while the lever is away");
+					helper.assertValueEqual(part.read(), east, "the part told while the lever is away");
 					level.getChunk(lever);
 				})
 				.thenExecuteAfter(1, () -> {

@@ -92,7 +92,7 @@ public final class MicroPlacement {
 				|| !(level.getBlockEntity(target.pos) instanceof MicroHostBlockEntity host) || !host.add(target.place, part)) {
 			return false;
 		}
-		state.updateNeighbourShapes(level, target.pos, Block.UPDATE_ALL);
+		WireWorld.tellShape(level, target.pos, state, Block.UPDATE_ALL);
 		return true;
 	}
 

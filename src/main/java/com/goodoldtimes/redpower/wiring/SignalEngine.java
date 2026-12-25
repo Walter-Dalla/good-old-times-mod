@@ -347,6 +347,8 @@ public final class SignalEngine {
 		int value;
 		/** What it takes by itself, before any other wire. */
 		int own;
+		/** The places that give as much as {@link #own}; none when the node itself does, or what is held. */
+		int givers;
 		boolean fed;
 		boolean readsDust;
 		/** Read dust when the flood began, whatever became of it. */
@@ -461,6 +463,7 @@ public final class SignalEngine {
 				}
 				strand.value = look == Look.NOTICED ? 0 : strand.before;
 				strand.write(strand.value);
+				tellFeeds(strand, true);
 				if (strand.spot.strands().stream().allMatch(any -> !any.collected || any.value == any.before)) {
 					changed.remove(cell);
 				}
@@ -503,7 +506,11 @@ public final class SignalEngine {
 		}
 
 		private boolean agrees(Strand strand) {
-			return right(strand) == strand.before;
+			boolean agrees = right(strand) == strand.before;
+			if (agrees) {
+				tellFeeds(strand, false);
+			}
+			return agrees;
 		}
 
 		/** What its sources and its neighbours, as they are, give a strand. */
@@ -519,6 +526,33 @@ public final class SignalEngine {
 				}
 			}
 			return right;
+		}
+
+		/** {@link SignalWorld#fed}, from the strengths as they were, or as they were worked out. */
+		private void tellFeeds(Strand strand, boolean workedOut) {
+			if (!world.remembers(strand.spot.cell)) {
+				return;
+			}
+			int strength = workedOut ? strand.value : strand.before;
+			int straight = strength > 0 && strand.own == strength ? strand.givers : 0;
+			int around = 0;
+			for (int places = strength > 0 ? strand.places : 0; places != 0; places &= places - 1) {
+				int place = Integer.numberOfTrailingZeros(places);
+				Meeting meeting = meet(strand.spot, place);
+				if (!meeting.reads) {
+					continue;
+				}
+				for (Strand other : meeting.spot.strands(1 << meeting.place, strand.channels)) {
+					if ((workedOut && other.collected ? other.value : other.before) - 1 == strength) {
+						if (meeting.around()) {
+							around |= 1 << place;
+						} else {
+							straight |= 1 << place;
+						}
+					}
+				}
+			}
+			world.fed(strand.spot.cell, strand.net, strand.channel(), strength, straight, around);
 		}
 
 		Meeting meet(Spot spot, int place) {
@@ -565,13 +599,14 @@ public final class SignalEngine {
 			}
 			strand.fed = true;
 			strand.own = 0;
+			strand.givers = 0;
 			int held = world.held(strand.spot.cell, strand.net, strand.channel());
 			if (held > 0) {
-				source(strand, held);
+				source(strand, held, 0);
 			}
 			boolean readsSources = strand.spot.wire.kind().readsSources();
 			if (powers(strand.spot.node, strand.places, strand.channels)) {
-				source(strand, FULL);
+				source(strand, FULL, 0);
 			}
 			for (int places = strand.places; places != 0; places &= places - 1) {
 				int place = Integer.numberOfTrailingZeros(places);
@@ -579,26 +614,31 @@ public final class SignalEngine {
 				if (meeting.outside && readsSources) {
 					int level = world.outside(strand.spot.cell, place);
 					if (level > DUST) {
-						source(strand, FULL);
+						source(strand, FULL, 1 << place);
 					} else if (level > 0) {
 						strand.readsDust = true;
-						strand.own = Math.max(strand.own, level - 1);
+						own(strand, level - 1, 1 << place);
 					}
 				}
 				if (meeting.reads && meeting.spot.wire == null) {
 					int there = 1 << meeting.place;
 					if (readsSources && powers(meeting.spot.node, there, strand.channels & REDSTONE)) {
-						source(strand, FULL);
+						source(strand, FULL, 1 << place);
 					} else if (powers(meeting.spot.node, there, strand.channels)) {
 						// A colour is no source of redstone: to the wire the machine is one more step of cable.
-						source(strand, FULL - 1);
+						source(strand, FULL - 1, 1 << place);
 					}
 				}
 			}
 		}
 
-		private static void source(Strand strand, int strength) {
+		private static void source(Strand strand, int strength, int place) {
 			strand.hasSource = true;
+			own(strand, strength, place);
+		}
+
+		private static void own(Strand strand, int strength, int place) {
+			strand.givers = strength > strand.own ? place : strength == strand.own ? strand.givers | place : strand.givers;
 			strand.own = Math.max(strand.own, strength);
 		}
 
@@ -664,6 +704,9 @@ public final class SignalEngine {
 						}
 					}
 				}
+			}
+			for (Strand strand : network) {
+				tellFeeds(strand, true);
 			}
 		}
 

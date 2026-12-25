@@ -112,7 +112,8 @@ class EntryPointsTest {
 			"RedPowerMicroGameTests", "RedPowerMicroPlaceGameTests", "RedPowerMicroBreakGameTests", "RedPowerMicroBlastGameTests",
 			"RedPowerSawGameTests", "RedPowerScrewdriverGameTests", "RedPowerBenchGameTests", "RedPowerHostGameTests",
 			"RedPowerHostMoveGameTests", "RedPowerMicroFlowGameTests",
-			"RedPowerWireGameTests", "RedPowerWireRedstoneGameTests", "RedPowerVisitGameTests", "RedPowerFaceGameTests",
+			"RedPowerWireGameTests", "RedPowerWireRedstoneGameTests", "RedPowerVisitGameTests", "RedPowerBorderGameTests",
+			"RedPowerFaceGameTests",
 			"RedPowerGateGameTests", "RedPowerGateClockGameTests", "RedPowerGateNetGameTests", "RedPowerSignalFlowGameTests");
 
 	/** Wireless Redstone's gametests split by area, listed right after {@code WirelessRedstoneGameTests}. */

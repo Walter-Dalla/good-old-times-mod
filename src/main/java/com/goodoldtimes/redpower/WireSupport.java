@@ -40,17 +40,18 @@ public final class WireSupport {
 	 */
 	public static boolean holds(Level level, BlockPos wire, Direction face) {
 		BlockPos pos = wire.relative(face);
-		if (!level.hasChunkAt(pos)) {
+		if (!LoadedLevel.isThere(level, pos)) {
 			return true;
 		}
 		Direction side = face.getOpposite();
-		if (level.getBlockEntity(pos) instanceof MicroHostBlockEntity host) {
+		LoadedLevel view = new LoadedLevel(level);
+		if (view.getBlockEntity(pos) instanceof MicroHostBlockEntity host) {
 			return host.supports(side);
 		}
-		return blockHolds(level, pos, level.getBlockState(pos), side);
+		return blockHolds(view, pos, view.getBlockState(pos), side) || view.missed();
 	}
 
-	private static boolean blockHolds(Level level, BlockPos pos, BlockState state, Direction side) {
+	private static boolean blockHolds(LoadedLevel level, BlockPos pos, BlockState state, Direction side) {
 		Block block = state.getBlock();
 		if (block == Blocks.MOVING_PISTON) {
 			return true;
