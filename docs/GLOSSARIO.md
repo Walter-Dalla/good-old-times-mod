@@ -216,6 +216,20 @@ Termos do projeto e o nome que cada um tem no código. A coluna "Código" usa os
 | chave de fenda, peça que gira | `ScrewdriverItem`, `Rotatable` | |
 | mesa de projeto, grade, estoque | `ProjectTableBlockEntity`, `BenchRefillRule` | A bancada avançada do RedPower 2: a grade se repõe do estoque de baixo |
 
+## RedPower 2: fios e portas lógicas
+
+| Negócio | Código | Evite / nota |
+|---|---|---|
+| fio | `WireCore`, `WireKind` | Do RedPower; "cabo" sozinho é do IndustrialCraft 2 |
+| fio encapado, cabo em feixe | `WireKind` | O fio de uma cor; o cabo que leva as 16 |
+| canal de cor | `WireKind.lanes` | Cada uma das 16 cores de um cabo em feixe |
+| rede | `SignalEngine` | Os fios ligados entre si, que têm o sinal calculado juntos |
+| peça de face | `FacePartCore` | O núcleo que ocupa uma face só: porta lógica ou peça sem fio |
+| porta lógica | `GateCore`, `GateKind` | As 25 do RedPower 2. Não é a porta do BuildCraft (gate) nem a de abrir |
+| lado local | `FaceFrame` | Frente, direita, costas e esquerda, contados na face e no giro da peça |
+| célula de matriz | `ArrayRule` | A porta com um fio que passa por cima e outro por baixo |
+| placa, peças da placa | `GateParts` | O desenho da porta: a pedra, as trilhas e as tochas |
+
 ## Wireless Redstone
 
 | Negócio | Código | Evite / nota |
@@ -225,6 +239,8 @@ Termos do projeto e o nome que cada um tem no código. A coluna "Código" usa os
 | emissor | `WirelessNode.Transmitter` | Quem transmite: bloco, controle remoto ou rastreador |
 | receptor | `WirelessNode.Receiver` | Quem ouve uma frequência |
 | bloqueio | `JamServer`, `JamRule` | O tempo em que um aparelho, bloco ou criatura fica sem funcionar. "interferência" |
+| transmissor, receptor, bloqueador | `WirelessPartCore` | As três peças de face sem fio; o bloqueador bloqueia as outras duas |
+| pérola, foco | `WirelessPartGeometry`, `BoltServer` | A esfera que gira sobre a peça; o ponto de onde sai o raio |
 | raio | `BoltServer`, `BoltRule` | O que fere e bloqueia. Não é o raio da tempestade |
 | controle remoto | `RemoteItem` | |
 | triangulador, agulha | `TriangulatorItem`, `NeedleRule` | Aponta para quem transmite na frequência |
