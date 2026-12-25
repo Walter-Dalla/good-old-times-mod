@@ -6,8 +6,14 @@ import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.ee2.element.CatalyticLensItem;
 import com.goodoldtimes.ee2.element.DestructionCatalystItem;
 import com.goodoldtimes.ee2.element.EssenceEntity;
+import com.goodoldtimes.ee2.element.EvertideItem;
+import com.goodoldtimes.ee2.element.Flight;
+import com.goodoldtimes.ee2.element.HotbarGift;
 import com.goodoldtimes.ee2.element.HyperkinesisEntity;
 import com.goodoldtimes.ee2.element.HyperkineticLensItem;
+import com.goodoldtimes.ee2.element.LavaEssenceEntity;
+import com.goodoldtimes.ee2.element.VolcaniteItem;
+import com.goodoldtimes.ee2.element.WaterEssenceEntity;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -25,9 +31,9 @@ public final class Ee2Elements {
 			.stacksTo(1));
 	public static final CatalyticLensItem CATALYTIC_LENS = CoreItems.register("catalytic_lens", CatalyticLensItem::new, new Item.Properties()
 			.stacksTo(1));
-	public static final Item EVERTIDE_AMULET = CoreItems.register("evertide_amulet", Item::new, new Item.Properties()
+	public static final EvertideItem EVERTIDE_AMULET = CoreItems.register("evertide_amulet", EvertideItem::new, new Item.Properties()
 			.stacksTo(1));
-	public static final Item VOLCANITE_AMULET = CoreItems.register("volcanite_amulet", Item::new, new Item.Properties()
+	public static final VolcaniteItem VOLCANITE_AMULET = CoreItems.register("volcanite_amulet", VolcaniteItem::new, new Item.Properties()
 			.stacksTo(1));
 	public static final Item SWIFTWOLFS_RENDING_GALE = CoreItems.register("swiftwolfs_rending_gale", Item::new, new Item.Properties()
 			.stacksTo(1));
@@ -38,6 +44,10 @@ public final class Ee2Elements {
 
 	/** The shot of the two lenses, id {@code good-old-times:hyperkinesis}. */
 	public static final EntityType<HyperkinesisEntity> HYPERKINESIS = essence("hyperkinesis", HyperkinesisEntity::new);
+	/** The shot of the Evertide Amulet, id {@code good-old-times:water_essence}. */
+	public static final EntityType<WaterEssenceEntity> WATER_ESSENCE = essence("water_essence", WaterEssenceEntity::new);
+	/** The shot of the Volcanite Amulet, id {@code good-old-times:lava_essence}. */
+	public static final EntityType<LavaEssenceEntity> LAVA_ESSENCE = essence("lava_essence", LavaEssenceEntity::new);
 
 	private Ee2Elements() {
 	}
@@ -56,6 +66,8 @@ public final class Ee2Elements {
 	}
 
 	static void register() {
+		HotbarGift.register();
+		Flight.register();
 		CoreCreativeTab.add(CoreCreativeTab.Tab.EQUIVALENT_EXCHANGE, DESTRUCTION_CATALYST, HYPERKINETIC_LENS, CATALYTIC_LENS,
 				EVERTIDE_AMULET, VOLCANITE_AMULET, SWIFTWOLFS_RENDING_GALE, RING_OF_IGNITION, ZERO_RING);
 	}

@@ -14,6 +14,7 @@ import com.goodoldtimes.ee2.element.ElementComponents;
 import com.goodoldtimes.ee2.element.EssenceEntity;
 import com.goodoldtimes.ee2.power.PowerPayer;
 
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
@@ -22,12 +23,23 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageSources;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.hurtingprojectile.LargeFireball;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemStackTemplate;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LiquidBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.saveddata.WeatherData;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -193,6 +205,296 @@ public class Ee2ElementGameTests {
 			leave(near);
 			check(helper, wallHoles(helper) == 0 && KleinStarItem.points(player.getInventory().getItem(9)) == 384, "it exploded");
 		});
+	}
+
+	/** Without a charge one block beside the clicked face; with one, a line along the look, through what is in the way. */
+	@GameTest
+	public void theEvertidePoursOneOrALine(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		player.setYRot(-90.0F);
+		helper.setBlock(new BlockPos(1, 1, 3), Blocks.STONE);
+		useOn(helper, player, charged(Ee2Elements.EVERTIDE_AMULET, 0), new BlockPos(1, 1, 3), Direction.EAST);
+		int one = sources(helper);
+		dry(helper);
+		helper.setBlock(new BlockPos(3, 1, 3), Blocks.OAK_PLANKS);
+		helper.setBlock(new BlockPos(4, 1, 3), Blocks.SNOW);
+		useOn(helper, player, charged(Ee2Elements.EVERTIDE_AMULET, 3), new BlockPos(1, 1, 3), Direction.EAST);
+		int line = sources(helper);
+		boolean kept = helper.getBlockState(new BlockPos(3, 1, 3)).is(Blocks.OAK_PLANKS);
+		dry(helper);
+		leave(player);
+		check(helper, one == 1 && line == 3 && kept, "poured " + one + " and " + line);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theEvertidePoursASquareLookingDown(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		player.setXRot(90.0F);
+		helper.setBlock(new BlockPos(3, 1, 3), Blocks.STONE);
+		useOn(helper, player, charged(Ee2Elements.EVERTIDE_AMULET, 4), new BlockPos(3, 1, 3), Direction.UP);
+		int poured = sources(helper);
+		dry(helper);
+		leave(player);
+		check(helper, poured == 9, "poured " + poured);
+		helper.succeed();
+	}
+
+	/** What is not solid gives way in the air use, but falls as an item. */
+	@GameTest
+	public void theEvertideWashesATorchOff(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		BlockPos floor = new BlockPos(3, 1, 3);
+		helper.setBlock(floor, Blocks.STONE);
+		helper.setBlock(floor.above(), Blocks.TORCH);
+		player.snapTo(helper.absoluteVec(new Vec3(3.1, 3.0, 3.1)), 0.0F, 90.0F);
+		player.setItemInHand(InteractionHand.MAIN_HAND, charged(Ee2Elements.EVERTIDE_AMULET, 0));
+		player.gameMode.useItem(player, helper.getLevel(), player.getMainHandItem(), InteractionHand.MAIN_HAND);
+		int poured = sources(helper);
+		dry(helper);
+		leave(player);
+		check(helper, poured == 1, "poured " + poured);
+		helper.assertItemEntityPresent(Items.TORCH);
+		helper.succeed();
+	}
+
+	/** Two of the five blocks are paid; the charge stays. */
+	@GameTest
+	public void theVolcaniteStopsWhereThePaymentEnds(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		player.setYRot(-90.0F);
+		player.getInventory().setItem(9, new ItemStack(Items.REDSTONE));
+		player.getInventory().setItem(10, new ItemStack(Items.CHARCOAL, 3));
+		helper.setBlock(new BlockPos(0, 1, 3), Blocks.STONE);
+		ItemStack amulet = charged(Ee2Elements.VOLCANITE_AMULET, 4);
+		useOn(helper, player, amulet, new BlockPos(0, 1, 3), Direction.EAST);
+		int poured = count(helper, new BlockPos(1, 1, 3), new BlockPos(2, 1, 3), Blocks.LAVA);
+		int beyond = count(helper, new BlockPos(3, 1, 3), new BlockPos(6, 1, 3), Blocks.LAVA);
+		dry(helper);
+		leave(player);
+		check(helper, poured == 2 && beyond == 0, "poured " + poured + " and " + beyond);
+		check(helper, player.getInventory().getItem(9).isEmpty() && player.getInventory().getItem(10).getCount() == 1, "the price is another");
+		check(helper, amulet.getOrDefault(Ee2Components.CHARGE, 0) == 4, "the charge is lost");
+		helper.succeed();
+	}
+
+	/** Two blocks to each side at charge 1; a slab stays without its water. */
+	@GameTest
+	public void theVolcaniteDriesACube(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		player.snapTo(helper.absoluteVec(new Vec3(3.5, 2.0, 3.5)));
+		still(helper, new BlockPos(1, 3, 3), Blocks.WATER.defaultBlockState());
+		still(helper, new BlockPos(0, 3, 3), Blocks.WATER.defaultBlockState());
+		BlockPos slab = new BlockPos(5, 5, 5);
+		still(helper, slab, Blocks.OAK_SLAB.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true));
+		press(player, charged(Ee2Elements.VOLCANITE_AMULET, 1), Ee2Power.KEY_EXTRA);
+		boolean near = helper.getBlockState(new BlockPos(1, 3, 3)).isAir();
+		boolean far = helper.getBlockState(new BlockPos(0, 3, 3)).getFluidState().isSource();
+		dry(helper);
+		leave(player);
+		check(helper, near && far, "dried near " + near + ", left far " + far);
+		check(helper, !helper.getBlockState(slab).getValue(BlockStateProperties.WATERLOGGED), "the slab is wet");
+		helper.succeed();
+	}
+
+	/** Lava in the way hardens before the wall gets its water. */
+	@GameTest
+	public void theWaterShotHardensLavaAndPours(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		still(helper, new BlockPos(4, 3, 3), Blocks.LAVA.defaultBlockState());
+		still(helper, new BlockPos(4, 3, 4), Blocks.LAVA.defaultBlockState().setValue(LiquidBlock.LEVEL, 4));
+		press(player, charged(Ee2Elements.EVERTIDE_AMULET, 0), Ee2Power.KEY_RELEASE);
+		fly(helper, player);
+		int poured = sources(helper);
+		dry(helper);
+		leave(player);
+		helper.assertBlockPresent(Blocks.OBSIDIAN, new BlockPos(4, 3, 3));
+		helper.assertBlockPresent(Blocks.COBBLESTONE, new BlockPos(4, 3, 4));
+		check(helper, poured == 1, "poured " + poured);
+		helper.succeed();
+	}
+
+	/** It goes through the water it dries, and pays one redstone for the lava. */
+	@GameTest
+	public void theLavaShotDriesWaterAndPours(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		player.getInventory().setItem(9, new ItemStack(Items.REDSTONE, 2));
+		still(helper, new BlockPos(4, 2, 3), Blocks.WATER.defaultBlockState());
+		press(player, charged(Ee2Elements.VOLCANITE_AMULET, 0), Ee2Power.KEY_RELEASE);
+		fly(helper, player);
+		int water = count(helper, BlockPos.ZERO, new BlockPos(7, 7, 7), Blocks.WATER);
+		int lava = sources(helper);
+		dry(helper);
+		leave(player);
+		check(helper, water == 0 && lava == 1, "water " + water + ", lava " + lava);
+		check(helper, player.getInventory().getItem(9).getCount() == 1, "the price is another");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theLavaShotBurnsByWhatIsPaid(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		List<Float> lost = new ArrayList<>();
+		List<Integer> fire = new ArrayList<>();
+		for (int paid = 0; paid < 2; paid++) {
+			player.getInventory().setItem(9, new ItemStack(Items.REDSTONE, 1 + paid));
+			Mob golem = helper.spawn(EntityTypes.IRON_GOLEM, new Vec3(4.5, 1.0, 3.5));
+			golem.setNoAi(true);
+			press(player, charged(Ee2Elements.VOLCANITE_AMULET, 0), Ee2Power.KEY_RELEASE);
+			fly(helper, player);
+			lost.add(golem.getMaxHealth() - golem.getHealth());
+			fire.add(golem.getRemainingFireTicks());
+			golem.discard();
+		}
+		leave(player);
+		check(helper, lost.equals(List.of(1.0F, 12.0F)) && fire.equals(List.of(200, 12000)), "lost " + lost + ", burns " + fire);
+		check(helper, player.getInventory().getItem(9).isEmpty(), "not paid");
+		helper.succeed();
+	}
+
+	/** The whole flight above the clouds in one tick, so that no other test sees the weather. */
+	@GameTest
+	public void theAmuletsDecideTheRain(GameTestHelper helper) {
+		WeatherData weather = helper.getLevel().getWeatherData();
+		int[] before = {weather.getClearWeatherTime(), weather.isRaining() ? 1 : 0, weather.getRainTime(), weather.isThundering() ? 1 : 0, weather.getThunderTime()};
+		ServerPlayer player = join(helper);
+		player.setNoGravity(true);
+		Vec3 ground = helper.absoluteVec(new Vec3(3.5, 0.0, 3.5));
+		player.snapTo(new Vec3(ground.x, 256.0, ground.z), 0.0F, -90.0F);
+		player.getInventory().setItem(9, star(1));
+		weather.setRaining(false);
+		press(player, charged(Ee2Elements.EVERTIDE_AMULET, 0), Ee2Power.KEY_RELEASE);
+		fly(helper, player);
+		boolean began = weather.isRaining() && weather.getRainTime() == 600;
+		press(player, charged(Ee2Elements.EVERTIDE_AMULET, 0), Ee2Power.KEY_RELEASE);
+		fly(helper, player);
+		boolean longer = weather.isRaining() && weather.getRainTime() == 1200;
+		weather.setThundering(true);
+		press(player, charged(Ee2Elements.VOLCANITE_AMULET, 0), Ee2Power.KEY_RELEASE);
+		fly(helper, player);
+		boolean ended = !weather.isRaining() && !weather.isThundering();
+		weather.setRaining(true);
+		press(player, charged(Ee2Elements.VOLCANITE_AMULET, 0), Ee2Power.KEY_RELEASE);
+		fly(helper, player);
+		boolean unpaid = weather.isRaining();
+		weather.setClearWeatherTime(before[0]);
+		weather.setRaining(before[1] == 1);
+		weather.setRainTime(before[2]);
+		weather.setThundering(before[3] == 1);
+		weather.setThunderTime(before[4]);
+		leave(player);
+		check(helper, began && longer, "rain began " + began + ", longer " + longer);
+		check(helper, ended && unpaid, "rain ended " + ended + ", unpaid " + unpaid);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theVolcaniteOnTheHotbarStopsFire(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		player.setGameMode(GameType.SURVIVAL);
+		DamageSources sources = helper.getLevel().damageSources();
+		LargeFireball ball = new LargeFireball(EntityTypes.FIREBALL, helper.getLevel());
+		boolean without = allows(player, sources.lava());
+		player.getInventory().setItem(9, new ItemStack(Ee2Elements.VOLCANITE_AMULET));
+		boolean inTheBag = allows(player, sources.lava());
+		player.getInventory().setItem(8, new ItemStack(Ee2Elements.VOLCANITE_AMULET));
+		boolean lava = allows(player, sources.lava());
+		boolean burning = allows(player, sources.onFire());
+		boolean ghast = allows(player, sources.fireball(ball, null));
+		boolean fall = allows(player, sources.fall());
+		leave(player);
+		check(helper, without && inTheBag, "stopped without the amulet on the hotbar");
+		check(helper, !lava && !burning, "fire hurts");
+		check(helper, ghast && fall, "more than fire is stopped");
+		helper.succeed();
+	}
+
+	/** Flying as long as there is water around, by the ticks of the server itself; the leave to fly goes with the amulet. */
+	@GameTest(maxTicks = 40)
+	public void theEvertideFliesInWater(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		player.setGameMode(GameType.SURVIVAL);
+		player.setNoGravity(true);
+		player.snapTo(helper.absoluteVec(new Vec3(3.5, 2.0, 3.5)));
+		player.setAirSupply(-5);
+		player.getInventory().setItem(3, new ItemStack(Ee2Elements.EVERTIDE_AMULET));
+		still(helper, new BlockPos(3, 2, 3), Blocks.WATER.defaultBlockState());
+		helper.runAfterDelay(3, () -> {
+			check(helper, player.getAbilities().flying && player.getAbilities().mayfly, "it does not fly");
+			check(helper, player.getAirSupply() >= 0, "out of breath: " + player.getAirSupply());
+			player.getInventory().setItem(3, ItemStack.EMPTY);
+		});
+		helper.runAfterDelay(6, () -> {
+			boolean grounded = !player.getAbilities().flying && !player.getAbilities().mayfly;
+			dry(helper);
+			leave(player);
+			check(helper, grounded, "it still flies");
+			helper.succeed();
+		});
+	}
+
+	/** Another source of flight is not taken away with the amulet. */
+	@GameTest(maxTicks = 40)
+	public void theFlightOfAnotherSourceStays(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		player.setGameMode(GameType.SURVIVAL);
+		player.setNoGravity(true);
+		player.getAbilities().mayfly = true;
+		player.getInventory().setItem(3, new ItemStack(Ee2Elements.EVERTIDE_AMULET));
+		helper.runAfterDelay(4, () -> {
+			boolean may = player.getAbilities().mayfly;
+			leave(player);
+			check(helper, may, "it was taken away");
+			helper.succeed();
+		});
+	}
+
+	@GameTest
+	public void anAmuletStaysInTheGridWithoutItsCharge(GameTestHelper helper) {
+		for (Item amulet : List.of(Ee2Elements.EVERTIDE_AMULET, Ee2Elements.VOLCANITE_AMULET)) {
+			ItemStackTemplate left = charged(amulet, 2).getCraftingRemainder();
+			check(helper, left != null && ItemStack.matches(left.create(), new ItemStack(amulet)), "left " + left);
+		}
+		helper.succeed();
+	}
+
+	private static boolean allows(ServerPlayer player, DamageSource source) {
+		return ServerLivingEntityEvents.ALLOW_DAMAGE.invoker().allowDamage(player, source, 1.0F);
+	}
+
+	/** Sources of water or lava in the structure. */
+	private static int sources(GameTestHelper helper) {
+		int count = 0;
+		for (BlockPos pos : BlockPos.betweenClosed(BlockPos.ZERO, new BlockPos(7, 7, 7))) {
+			if (helper.getBlockState(pos).getBlock() instanceof LiquidBlock && helper.getBlockState(pos).getFluidState().isSource()) {
+				count++;
+			}
+		}
+		return count;
+	}
+
+	/** Takes every liquid away, before it runs. */
+	private static void dry(GameTestHelper helper) {
+		for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(-3, 0, -3), new BlockPos(10, 8, 10))) {
+			if (helper.getBlockState(pos).getBlock() instanceof LiquidBlock) {
+				helper.setBlock(pos, Blocks.AIR);
+			}
+		}
+	}
+
+	/** Puts a block down without waking the ones beside, so that a liquid does not run. */
+	private static void still(GameTestHelper helper, BlockPos pos, BlockState state) {
+		helper.getLevel().setBlock(helper.absolutePos(pos), state, Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+	}
+
+	/** The whole flight of the one shot just fired, in this tick. */
+	private static void fly(GameTestHelper helper, ServerPlayer player) {
+		List<EssenceEntity> shots = helper.getLevel().getEntitiesOfClass(EssenceEntity.class, player.getBoundingBox().inflate(1.0));
+		check(helper, shots.size() == 1, shots.size() + " shots");
+		for (int tick = 0; tick < 20 && !shots.getFirst().isRemoved(); tick++) {
+			shots.getFirst().tick();
+		}
+		check(helper, shots.getFirst().isRemoved(), "the shot did not end");
 	}
 
 	/** A player on a floor, looking east at a wall. */

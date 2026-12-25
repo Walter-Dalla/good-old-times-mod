@@ -38,7 +38,9 @@ class Ee2ElementsDataTest {
 				Arguments.of("item.good-old-times.swiftwolfs_rending_gale", "Swiftwolf's Rending Gale", "Vendaval Dilacerante do Lobo Veloz"),
 				Arguments.of("item.good-old-times.ring_of_ignition", "Ring of Ignition", "Anel da Ignição"),
 				Arguments.of("item.good-old-times.zero_ring", "Zero Ring", "Anel Zero"),
-				Arguments.of("entity.good-old-times.hyperkinesis", "Hyperkinesis", "Hipercinese"));
+				Arguments.of("entity.good-old-times.hyperkinesis", "Hyperkinesis", "Hipercinese"),
+				Arguments.of("entity.good-old-times.water_essence", "Water Essence", "Essência da Água"),
+				Arguments.of("entity.good-old-times.lava_essence", "Lava Essence", "Essência da Lava"));
 	}
 
 	@ParameterizedTest
@@ -115,7 +117,10 @@ class Ee2ElementsDataTest {
 				Arguments.of("volcanite_amulet", "{\"result\": {\"id\": \"good-old-times:volcanite_amulet\"}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"LLL\", \"DDD\", \"LLL\"], \"key\": {\"L\": \"minecraft:lava_bucket\", \"D\": \"good-old-times:dark_matter\"}}"),
 				Arguments.of("swiftwolfs_rending_gale", "{\"result\": {\"id\": \"good-old-times:swiftwolfs_rending_gale\"}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"DFD\", \"FBF\", \"DFD\"], \"key\": {\"D\": \"good-old-times:dark_matter\", \"F\": \"minecraft:feather\", \"B\": \"good-old-times:iron_band\"}}"),
 				Arguments.of("ring_of_ignition", "{\"result\": {\"id\": \"good-old-times:ring_of_ignition\"}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"SFS\", \"DBD\", \"SFS\"], \"key\": {\"S\": \"minecraft:flint_and_steel\", \"F\": \"good-old-times:mobius_fuel\", \"D\": \"good-old-times:dark_matter\", \"B\": \"good-old-times:iron_band\"}}"),
-				Arguments.of("zero_ring", "{\"result\": {\"id\": \"good-old-times:zero_ring\"}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"SBS\", \"DRD\", \"SBS\"], \"key\": {\"S\": \"minecraft:snow_block\", \"B\": \"minecraft:snowball\", \"D\": \"good-old-times:dark_matter\", \"R\": \"good-old-times:iron_band\"}}"));
+				Arguments.of("zero_ring", "{\"result\": {\"id\": \"good-old-times:zero_ring\"}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"SBS\", \"DRD\", \"SBS\"], \"key\": {\"S\": \"minecraft:snow_block\", \"B\": \"minecraft:snowball\", \"D\": \"good-old-times:dark_matter\", \"R\": \"good-old-times:iron_band\"}}"),
+				Arguments.of("water_bucket_from_evertide_amulet", "{\"result\": {\"id\": \"minecraft:water_bucket\"}, \"type\": \"minecraft:crafting_shapeless\", \"ingredients\": [\"good-old-times:evertide_amulet\", \"minecraft:bucket\"]}"),
+				Arguments.of("lava_bucket_from_volcanite_amulet", "{\"result\": {\"id\": \"minecraft:lava_bucket\"}, \"type\": \"minecraft:crafting_shapeless\", \"ingredients\": [\"good-old-times:volcanite_amulet\", \"minecraft:bucket\", \"minecraft:redstone\"]}"),
+				Arguments.of("iron_band_from_volcanite_amulet", "{\"result\": {\"id\": \"good-old-times:iron_band\"}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"III\", \"IVI\", \"III\"], \"key\": {\"I\": \"minecraft:iron_ingot\", \"V\": \"good-old-times:volcanite_amulet\"}}"));
 	}
 
 	@ParameterizedTest

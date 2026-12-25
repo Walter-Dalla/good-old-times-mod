@@ -47,6 +47,48 @@ No impacto (`EntityHyperkinesis.java:188-226`):
 2. Sem com que pagar, some.
 3. Pago, explode onde o projétil está, não no alvo: a combustão das novas (`equivalent-exchange-2-novas.md`), de tamanho 1 + 2 × potência / 3 e sem dono; a bola de despojos fica no centro (`:248-259`).
 
+## Amuletos
+
+Evertide Amulet (`ItemEvertide.java`), água de graça, e Volcanite Amulet (`ItemVolcanite.java`), lava paga bloco a bloco. Nenhum usa o medidor de combustível, e **nenhum perde a carga**: um bloco sem pagamento só toca o som `break` (0,5; tom 1) (`ItemEECharged.java:287-307`).
+
+O preço de um bloco de lava é 64 de uma estrela de Klein, senão 1 redstone, senão 2 carvões vegetais (`ItemVolcanite.java:22-28`).
+
+| | Sem carga | Com carga (1 a 4) |
+|---|---|---|
+| Onde | ao lado da face clicada, ou na própria camada de neve clicada | começa no mesmo lugar |
+| Forma | 1 bloco | mirando para baixo, 3 por 3 com qualquer carga; senão uma linha de carga + 1 pela mira |
+| Água entra | no que um bloco posto substitui | no ar e em camadas de neve |
+| Lava entra | só no ar | no ar e em camadas de neve |
+| Som | passo de pedra (1; tom 0,8) | `waterball` ou `transmute` (0,8; tom 1,5) |
+
+- A linha pula o que está no caminho, sem cobrar, e **para** no primeiro bloco sem pagamento (`ItemVolcanite.java:165-233`).
+- Um clique recusado vira o uso no ar: o bloco à vista até 5 de distância, e ao lado dele o líquido entra no lugar do ar ou de qualquer coisa não sólida (`ItemEvertide.java:202-270`). No original o que estava ali, uma tocha ou um trilho, sumia sem cair; aqui cai como item.
+- O original recusava a forma na altura 127, o teto do mundo de então. Aqui ela vale em qualquer altura (decisão do dono, EC5). Os ramos para carga 7 e 8 nunca rodavam, porque a carga máxima é 4, e ficaram de fora.
+- A água entra também no Nether: só o balde evapora lá.
+
+**Função extra do vulcanita** (`ItemVolcanite.java:30-51`): seca, de graça, a água num cubo de 1 + carga para cada lado da cabeça, corrente ou não. Um bloco com água dentro, que não existia na 1.2.5, fica sem ela; uma planta aquática cai. Som `transmute` (0,8; tom 1,5), uma fumaça por bloco e um chiado só.
+
+**Tecla liberar**: braço, som `waterball` ou `transmute` (0,6; tom 1) e o projétil.
+
+**Na barra rápida**: com o evertide o ar nunca fica abaixo de zero, então não há afogamento (`ItemEvertide.java:282-289`); o vulcanita protege do fogo (§ Proteções). Cada um faz voar no seu líquido (§ Voo).
+
+**Receitas** (`EEMaps.java:1264-1267,1074-1075`): matéria escura na linha do meio e baldes de água ou de lava nas outras. Como ingrediente o amuleto fica na bancada, novo e sem carga (`EEItem.java:173-174`): com um balde vazio enche-o de água, com balde e redstone enche-o de lava, e o vulcanita vale pelo balde de lava no Iron Band.
+
+## Proteções
+
+O que um item faz só por estar entre os nove da barra rápida, ligado ou não (`HotbarGift`).
+
+- **Fogo** (`mod_EE.java:602-618`, `EEMaps.java:978-980`): vulcanita e anel da ignição. Nada do que queima fere, também a bola de fogo pequena do blaze; o acerto direto da bola do ghast fere, como na 1.2.5 (`FireballEntity.java:193`). Quem já queimava apaga quatro vezes mais depressa, e na lava não pega fogo.
+- **Queda**: o vendaval (§ Vendaval).
+
+## Voo
+
+`mod_EE.java:364-448`, uma vez por tick, antes da vez da barra rápida. Só para quem está em sobrevivência ou aventura.
+
+- Evertide com água em volta, ou vulcanita com lava: o jogador **está** voando, queira ou não. "Em volta" é a caixa do jogador com 0,2 a mais para baixo.
+- O voo é o do modo criativo. Só se tira a permissão que foi dada aqui: a de outro item ou mod fica. O original tirava qualquer uma.
+- Quem saiu do jogo no ar volta voando.
+
 ## Projéteis
 
 `EssenceEntity` é a base dos cinco. Todos voam reto, sem gravidade, e só acabam no que atingem, na água ou em 64 blocos além da altura do mundo; onde o mundo não está carregado, somem. Não são salvos, nada os fere, e somem quando quem disparou sai do mundo ou muda de dimensão.
@@ -60,5 +102,20 @@ No impacto (`EntityHyperkinesis.java:188-226`):
 | Projétil | Blocos por tick | Atravessa | Fonte de líquido o para | Água o apaga |
 |---|---|---|---|---|
 | `hyperkinesis` | 1,991 | ninguém | não | sim |
+| `water_essence` | 1,991 | quem disparou | sim | sim |
+| `lava_essence` | 0,991 | quem disparou | sim | não: seca a água antes de tocá-la |
+
+**Água** (`EntityWaterEssence.java`), de graça:
+
+- a cada tick, num cubo de 3 em volta, a fonte de lava vira obsidiana e a lava corrente até o nível 4 vira pedregulho, com fumaça (`:166-180`);
+- subindo acima de y = 256 acaba e faz chover por 600 ticks, ou soma 600 à chuva que já cai (`:151-160`);
+- ao atingir, põe água no ar da posição dele, ou da criatura; ali, lava parada vira obsidiana e lava ainda em movimento, pedregulho (`:237-251`).
+
+**Lava** (`EntityLavaEssence.java`):
+
+- a cada tick seca a água num cubo de 5, com uma fumaça e um chiado por bloco (`:168-178`). Por isso as quatro fumaças que o original daria dentro da água nunca saem;
+- subindo acima de y = 256 acaba, e por 1 ponto de uma estrela ou 1 redstone encerra a chuva e a tempestade (`:134-161`);
+- numa criatura: por 2 pontos de uma estrela ou 2 redstones, 12 de dano e 600 segundos de fogo; sem pagar, 1 e 10 segundos. A que não queima não sofre nada, mas o preço sai (`:234-258`);
+- num bloco, põe lava onde está, se ali houver ar; o preço sai mesmo sem ar (`:264-280`). Paga com 64 de uma estrela, senão 1 redstone, senão 2 de carvão, e aqui há um **defeito do original, mantido**: o `x` do bloco é passado no lugar do tipo do carvão (`:274`, `EEBase.java:391-393`). Em x = 0 só o mineral paga, em x = 1 só o vegetal, em x = −1 os dois, até misturados, e em qualquer outro x nenhum (`LavaPriceRule`).
 
 Desenho: um quadrado de meio bloco virado para a câmera, com a figura inteira, na luz do lugar (`RenderHyperkinesis.java`).

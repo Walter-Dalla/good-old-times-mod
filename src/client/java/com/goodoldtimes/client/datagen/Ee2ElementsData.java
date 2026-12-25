@@ -87,6 +87,23 @@ final class Ee2ElementsData {
 							.define('R', modItem("iron_band"))
 							.unlockedBy("has_snow_block", has(Items.SNOW_BLOCK))
 							.save(output, key("zero_ring"));
+					// The amulets stay in the grid.
+					shapeless(RecipeCategory.MISC, Items.WATER_BUCKET, 1)
+							.requires(Ee2Elements.EVERTIDE_AMULET)
+							.requires(Items.BUCKET)
+							.unlockedBy("has_evertide_amulet", has(Ee2Elements.EVERTIDE_AMULET))
+							.save(output, key("water_bucket_from_evertide_amulet"));
+					shapeless(RecipeCategory.MISC, Items.LAVA_BUCKET, 1)
+							.requires(Ee2Elements.VOLCANITE_AMULET)
+							.requires(Items.BUCKET)
+							.requires(Items.REDSTONE)
+							.unlockedBy("has_volcanite_amulet", has(Ee2Elements.VOLCANITE_AMULET))
+							.save(output, key("lava_bucket_from_volcanite_amulet"));
+					shaped(RecipeCategory.MISC, modItem("iron_band"), 1).pattern("III").pattern("IVI").pattern("III")
+							.define('I', Items.IRON_INGOT)
+							.define('V', Ee2Elements.VOLCANITE_AMULET)
+							.unlockedBy("has_volcanite_amulet", has(Ee2Elements.VOLCANITE_AMULET))
+							.save(output, key("iron_band_from_volcanite_amulet"));
 				}
 			};
 		}

@@ -18,6 +18,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
@@ -167,6 +168,11 @@ public abstract class EssenceEntity extends Entity {
 			}
 		}
 		return nearest;
+	}
+
+	/** The block an entity counts as being in: that of the head in a player, whose y was the eyes' in the original. */
+	protected static BlockPos cellOf(Entity entity) {
+		return entity instanceof Player player ? ElementItem.head(player) : entity.blockPosition();
 	}
 
 	/** Whether the one who fired may change the block at {@code pos}. */

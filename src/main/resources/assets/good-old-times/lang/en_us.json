@@ -1706,5 +1706,7 @@
 	"item.good-old-times.swiftwolfs_rending_gale": "Swiftwolf's Rending Gale",
 	"item.good-old-times.ring_of_ignition": "Ring of Ignition",
 	"item.good-old-times.zero_ring": "Zero Ring",
-	"entity.good-old-times.hyperkinesis": "Hyperkinesis"
+	"entity.good-old-times.hyperkinesis": "Hyperkinesis",
+	"entity.good-old-times.water_essence": "Water Essence",
+	"entity.good-old-times.lava_essence": "Lava Essence"
 }
