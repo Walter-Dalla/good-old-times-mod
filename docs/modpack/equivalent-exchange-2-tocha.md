@@ -24,7 +24,7 @@ Três classes da 1.2.5 (`BlockEETorch.java:229-245`), aqui com as de hoje:
 |---|---|---|
 | `MonsterEntity` | `Monster` | zumbi, esqueleto, aranhas, creeper, enderman, verme, blaze e os monstros mais novos da mesma classe |
 | `ArrowEntity` | `AbstractArrow` | toda flecha, também a do jogador; hoje, o tridente |
-| `FireballEntity` | `AbstractHurtingProjectile` | a bola de fogo do ghast e a do blaze, e as mais novas da mesma família |
+| `FireballEntity` | `AbstractHurtingProjectile` | a bola de fogo do ghast e a do blaze; hoje, também a do dragão e a caveira do wither. A carga de vento, da mesma classe, não (ver Diferenças do original) |
 
 Slime, cubo de magma, ghast e dragão **não** são empurrados: na 1.2.5 eles não são `MonsterEntity`. A lista de criaturas hostis do mod (`EEBase.java:1246-1259`), que inclui os três primeiros, não é usada pela tocha. Jogadores, aldeões e animais também não.
 
@@ -70,3 +70,4 @@ Dentro do baú alquímico ela só o faz brilhar: `equivalent-exchange-2-armazena
 | Uma contagem de redstone para todas as tochas | Uma por tocha (decisão do dono) |
 | Uma flecha presa num bloco não se mexe, mas acumula velocidade: quando o bloco dela é quebrado, sai em disparada (`ArrowEntity.java:146-158`, no jogo) | A flecha presa não se mexe nem acumula. Na 26.4 o cliente a soltaria ao receber a velocidade, e ela apareceria voando e voltando |
 | Uma entidade exatamente no canto do bloco divide por zero e fica com a velocidade inválida | Não é empurrada |
+| Toda entidade da classe das bolas de fogo é empurrada | A carga de vento, que não existia, fica de fora: o próprio jogo a faz ignorar empurrões (`AbstractWindCharge.push`), e ela não é uma bola de fogo |
