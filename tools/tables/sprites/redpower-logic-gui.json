@@ -1,0 +1,4 @@
+{
+  "gui/redpower/timer.png": {"from": ["RedPowerLogic-2.0pr5b2.zip", "eloraam/logic/timersgui.png"], "whole": true},
+  "gui/redpower/counter.png": {"from": ["RedPowerLogic-2.0pr5b2.zip", "eloraam/logic/countergui.png"], "whole": true}
+}

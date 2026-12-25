@@ -1779,5 +1779,9 @@
 	"item.good-old-times.infernal_armor": "Infernal Armor",
 	"item.good-old-times.gravity_greaves": "Gravity Greaves",
 	"item.good-old-times.hurricane_boots": "Hurricane Boots",
-	"item.good-old-times.ring_of_arcana": "Ring of Arcana"
+	"item.good-old-times.ring_of_arcana": "Ring of Arcana",
+	"gui.good-old-times.redpower.timer_interval": "Interval: %s s",
+	"gui.good-old-times.redpower.counter_max": "Maximum count: %s",
+	"gui.good-old-times.redpower.counter_up": "Counts up by: %s",
+	"gui.good-old-times.redpower.counter_down": "Counts down by: %s"
 }

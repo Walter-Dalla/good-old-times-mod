@@ -1779,5 +1779,9 @@
 	"item.good-old-times.infernal_armor": "Armadura Infernal",
 	"item.good-old-times.gravity_greaves": "Grevas da Gravidade",
 	"item.good-old-times.hurricane_boots": "Botas do Furacão",
-	"item.good-old-times.ring_of_arcana": "Anel dos Arcanos"
+	"item.good-old-times.ring_of_arcana": "Anel dos Arcanos",
+	"gui.good-old-times.redpower.timer_interval": "Intervalo: %s s",
+	"gui.good-old-times.redpower.counter_max": "Contagem máxima: %s",
+	"gui.good-old-times.redpower.counter_up": "Soma: %s",
+	"gui.good-old-times.redpower.counter_down": "Subtrai: %s"
 }
