@@ -31,7 +31,9 @@ import com.goodoldtimes.redpower.logic.GateState;
 import com.google.gson.JsonParseException;
 
 import org.joml.Matrix3d;
+import org.joml.Matrix4f;
 import org.joml.Vector3d;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 /** The models, the pointers, the items and the red dust of the gates. The whole drawing is compared by {@code tools/oracle}. */
@@ -148,6 +150,30 @@ class GateModelsTest {
 		assertEquals(0.75, GatePointer.counter(5, 10), NEAR);
 		assertEquals(0.92, GatePointer.counter(10, 10), NEAR);
 		assertEquals(0.58, GatePointer.counter(0, 0), NEAR);
+	}
+
+	/** What the game draws in each frame, one shape and a matrix, against the pointer that the oracle compares with the original's. */
+	@Test
+	void pointerIsPutWhereItsGeometrySays() {
+		Matrix4f place = new Matrix4f();
+		for (GateKind kind : List.of(GateKind.TIMER, GateKind.SEQUENCER, GateKind.STATE_CELL)) {
+			for (int i = 0; i < 24 * 2 * 7; i++) {
+				int turn = i % 24;
+				int config = kind == GateKind.TIMER ? 0 : i / 24 % 2;
+				double turns = i / 48 / 7.0 - 0.3;
+				GatePointerPlace.put(place, kind, config, turns, turn / 4, turn % 4);
+				List<Quad> expected = GateGeometry.pointer(kind, config, turns, turn / 4, turn % 4);
+				for (int quad = 0; quad < expected.size(); quad++) {
+					for (int corner = 0; corner < 4; corner++) {
+						Point to = expected.get(quad).points().get(corner);
+						Point from = GatePointerPlace.SHAPE.get(quad).points().get(corner);
+						Vector3f at = place.transformPosition(new Vector3f((float) from.x(), (float) from.y(), (float) from.z()));
+						assertEquals(0, at.distance((float) to.x(), (float) to.y(), (float) to.z()), 1.0E-5, kind + " " + i);
+						assertEquals(List.of(to.u(), to.v()), List.of(from.u(), from.v()));
+					}
+				}
+			}
+		}
 	}
 
 	@Test

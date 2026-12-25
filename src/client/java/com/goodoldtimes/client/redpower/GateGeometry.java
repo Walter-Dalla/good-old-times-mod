@@ -202,6 +202,11 @@ public final class GateGeometry {
 		return quads.stream().map(quad -> quad.placed(0, held.rotation(item.rotation()))).toList();
 	}
 
+	/** A pointer toward FRONT, for a gate on the floor, around the foot of its axis. */
+	static List<Quad> pointer() {
+		return List.copyOf(pointer(new Piece(Shape.POINTER, 1, GateParts.NEVER_LIT, GateParts.NO_TILE, 0, 0, 0, 0), 0));
+	}
+
 	/** The pointer of a gate that moves by itself, in the world; nothing for another kind. */
 	public static List<Quad> pointer(GateKind kind, int config, double turns, int face, int rotation) {
 		if (!GatePointer.moves(kind)) {

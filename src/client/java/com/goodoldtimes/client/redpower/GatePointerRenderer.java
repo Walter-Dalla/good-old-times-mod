@@ -1,7 +1,6 @@
 package com.goodoldtimes.client.redpower;
 
-import java.util.List;
-
+import org.joml.Matrix4f;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.client.redpower.GateGeometry.Picture;
@@ -35,9 +34,10 @@ final class GatePointerRenderer implements BlockEntityRenderer<GateBlockEntity, 
 		sprites = context.sprites();
 	}
 
-	/** The pointer as it is in this frame; empty without one. */
+	/** Where the pointer is in this frame. */
 	static final class State extends BlockEntityRenderState {
-		private List<Quad> pointer = List.of();
+		private final Matrix4f place = new Matrix4f();
+		private boolean hasPointer;
 	}
 
 	@Override
@@ -49,14 +49,14 @@ final class GatePointerRenderer implements BlockEntityRenderer<GateBlockEntity, 
 	public void extractRenderState(GateBlockEntity host, State state, float partialTick, Vec3 camera, @Nullable CrumblingOverlay breaking) {
 		BlockEntityRenderer.super.extractRenderState(host, state, partialTick, camera, breaking);
 		Level level = host.getLevel();
+		state.hasPointer = false;
 		if (level != null && host.getRenderData() instanceof MicroHostBlockEntity.CoreRenderData data && data.core() instanceof GateCore.View gate
 				&& GatePointer.moves(gate.kind())) {
 			float partial = gate.kind() == GateKind.SEQUENCER && isDayStopped(level) ? 0 : partialTick;
 			double turns = GatePointer.turns(gate.kind(), gate.flags(), gate.config(), gate.start(), gate.interval(), gate.running(), level.getGameTime(),
 					level.getOverworldClockTime(), partial);
-			state.pointer = GateGeometry.pointer(gate.kind(), gate.config(), turns, gate.face(), gate.rotation());
-		} else {
-			state.pointer = List.of();
+			GatePointerPlace.put(state.place, gate.kind(), gate.config(), turns, gate.face(), gate.rotation());
+			state.hasPointer = true;
 		}
 	}
 
@@ -67,14 +67,15 @@ final class GatePointerRenderer implements BlockEntityRenderer<GateBlockEntity, 
 
 	@Override
 	public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
-		if (state.pointer.isEmpty()) {
+		if (!state.hasPointer) {
 			return;
 		}
-		List<Quad> pointer = state.pointer;
 		int light = state.lightCoords;
 		TextureAtlasSprite stone = sprites.get(GateDraw.sprite(Picture.SMOOTH_STONE));
+		poseStack.pushPose();
+		poseStack.mulPose(state.place);
 		collector.submitCustomGeometry(poseStack, GateDraw.sprite(Picture.SMOOTH_STONE).renderType(RenderTypes::entitySolid), (pose, out) -> {
-			for (Quad quad : pointer) {
+			for (Quad quad : GatePointerPlace.SHAPE) {
 				for (Point point : quad.points()) {
 					// Its light is its own: every face has the normal of one that looks up.
 					out.addVertex(pose, (float) point.x(), (float) point.y(), (float) point.z()).setColor(GateDraw.argb(quad))
@@ -83,5 +84,6 @@ final class GatePointerRenderer implements BlockEntityRenderer<GateBlockEntity, 
 				}
 			}
 		});
+		poseStack.popPose();
 	}
 }
