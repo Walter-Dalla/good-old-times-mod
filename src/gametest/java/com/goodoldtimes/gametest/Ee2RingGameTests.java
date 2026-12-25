@@ -540,7 +540,7 @@ public class Ee2RingGameTests {
 				near.playerTouch(player);
 				ballItem.playerTouch(player);
 				check(helper, player.getInventory().countItem(Items.STICK) == 1, "the item did not enter");
-				check(helper, player.getInventory().countItem(Ee2Bag.LOOT_BALL) == 1, "the ball did not enter as an item");
+				check(helper, player.getInventory().countItem(Items.APPLE) == 1 && player.getInventory().countItem(Ee2Bag.LOOT_BALL) == 0, "the ball did not open");
 				for (Entity left : List.of(near, ballItem, ball, far, orb)) {
 					left.discard();
 				}
