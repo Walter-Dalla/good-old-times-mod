@@ -4,8 +4,12 @@ import static com.goodoldtimes.redpower.logic.FaceFrame.ALL;
 import static com.goodoldtimes.redpower.logic.FaceFrame.BACK;
 import static com.goodoldtimes.redpower.logic.FaceFrame.FRONT;
 
+import com.goodoldtimes.redpower.wiring.SignalNode;
 import com.goodoldtimes.redpower.wiring.WireClass;
+import com.goodoldtimes.redpower.wiring.WireKind;
+import java.util.Arrays;
 import java.util.function.IntUnaryOperator;
+import org.jspecify.annotations.Nullable;
 
 /**
  * A logic gate of RedPower 2 with no Minecraft class: it keeps the {@link GateState}, reads the inputs through a
@@ -59,6 +63,7 @@ public final class GateMachine {
 			case SEQUENCER -> ClockRules.SEQUENCER;
 			case STATE_CELL -> ClockRules.STATE_CELL;
 			case COUNTER -> new CounterRule();
+			case NULL_CELL, INVERT_CELL, NON_INVERT_CELL -> new ArrayRule(kind);
 			default -> throw new IllegalArgumentException(kind.id());
 		};
 		state = rule.placed();
@@ -70,13 +75,19 @@ public final class GateMachine {
 		return state;
 	}
 
-	/** Goes on from a saved state, or from one with other settings. A configuration out of range is brought into it. */
+	/**
+	 * Goes on from a saved state, or from one with other settings. A configuration out of range is brought into it, and
+	 * the strengths and channel sets take the length the kind has.
+	 */
 	public void state(GateState loaded) {
-		state = loaded.withConfig(clamped(loaded.config()));
+		GateState placed = rule.placed();
+		state = loaded.withConfig(clamped(loaded.config()))
+				.withStrengths(Arrays.copyOf(loaded.strengths(), placed.strengths().length))
+				.withBus(Arrays.copyOf(loaded.bus(), placed.bus().length));
 		saved = state;
 	}
 
-	/** The sides lit now. */
+	/** The sides lit now; of an array cell, those of its networks with any strength. */
 	public int outputs() {
 		return state.outputs();
 	}
@@ -145,14 +156,67 @@ public final class GateMachine {
 		}
 	}
 
+	/** What it is to the signal engine when it carries signal, as {@link SignalNode.Wire#kind}; null for a plain gate. */
+	public @Nullable WireKind wireKind() {
+		return switch (kind.family()) {
+			case ARRAY -> WireKind.ARRAY;
+			default -> null;
+		};
+	}
+
+	/** The local sides of each network, as {@link SignalNode.Wire#nets} with sides for places; none for a plain gate. */
+	public int[] nets() {
+		return switch (kind.family()) {
+			case ARRAY -> ArrayRule.nets();
+			default -> new int[0];
+		};
+	}
+
+	/** 0-255, or -1 for a channel the network does not carry. */
+	public int strength(int net, int channel) {
+		int slot = slot(net, channel);
+		return slot < 0 ? -1 : state.strengths()[slot];
+	}
+
+	/** Written by the signal engine alone, which then calls {@link #inputChanged}: only there is it told and saved. */
+	public void strength(int net, int channel, int value) {
+		int slot = slot(net, channel);
+		int[] strengths = state.strengths();
+		if (slot >= 0 && strengths[slot] != value) {
+			strengths[slot] = value;
+			state = rule.relit(state.withStrengths(strengths));
+		}
+	}
+
+	private int slot(int net, int channel) {
+		return switch (kind.family()) {
+			case ARRAY -> channel == 0 ? net : -1;
+			default -> -1;
+		};
+	}
+
+	/**
+	 * The local sides on which it is a source of a channel now, as {@link SignalNode#powering} with sides for places: the
+	 * lit sides of a plain gate, the network an array cell feeds.
+	 */
+	public int powering(int channel) {
+		return switch (kind.family()) {
+			case ARRAY -> channel == 0 ? ArrayRule.powering(state) : 0;
+			default -> channel == 0 ? state.outputs() : 0;
+		};
+	}
+
 	private int clamped(int config) {
 		int count = kind == GateKind.REPEATER ? EdgeRules.REPEATER_DELAYS.length : Math.max(1, configs());
 		return Math.clamp(config, 0, count - 1);
 	}
 
-	/** The sides of the rule that are lit now. */
+	/** The sides of the rule that are lit now. An array cell reads its own network, not what is around. */
 	private int read() {
 		int sides = rule.inputSides();
+		if (kind.family() == GateKind.Family.ARRAY) {
+			return strength(ArrayRule.READ, 0) > 0 ? sides : 0;
+		}
 		return sides == 0 ? 0 : port.input(sides, 0);
 	}
 
@@ -183,6 +247,7 @@ public final class GateMachine {
 	private boolean givesOther(GateState before, GateState next) {
 		return switch (kind.family()) {
 			case COUNTER -> before.count() != next.count();
+			case ARRAY -> ArrayRule.powering(before) != ArrayRule.powering(next);
 			default -> before.outputs() != next.outputs();
 		};
 	}
