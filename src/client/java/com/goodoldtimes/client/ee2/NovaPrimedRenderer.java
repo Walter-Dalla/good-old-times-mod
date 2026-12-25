@@ -16,8 +16,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 /** Draws a lit nova: its block, swelling in the last ten ticks, with a white flash that grows as the fuse burns. */
 public class NovaPrimedRenderer extends EntityRenderer<NovaPrimedEntity, NovaPrimedRenderer.State> {
 	private static final float SWELL_TICKS = 10;
-	/** The share of white of the game's strongest white overlay. */
-	private static final float FULL_OVERLAY = 0.75F;
 
 	private final BlockModelResolver blockModelResolver;
 
@@ -41,8 +39,8 @@ public class NovaPrimedRenderer extends EntityRenderer<NovaPrimedEntity, NovaPri
 	@Override
 	public void extractRenderState(NovaPrimedEntity entity, State state, float partialTick) {
 		super.extractRenderState(entity, state, partialTick);
-		state.fuseRemainingInTicks = entity.getFuse() - partialTick + 1;
-		state.flash = entity.getFuse() / 5 % 2 == 0 ? Math.clamp((1 - state.fuseRemainingInTicks / 100) * 0.8F, 0, 0.8F) : 0;
+		state.fuseRemainingInTicks = NovaPrimedGeometry.remaining(entity.getFuse(), partialTick);
+		state.flash = NovaPrimedGeometry.flash(entity.getFuse(), partialTick);
 		blockModelResolver.update(state.blockState, Ee2Nova.block(entity.nova()).defaultBlockState(), TntRenderer.BLOCK_DISPLAY_CONTEXT);
 	}
 
@@ -55,7 +53,7 @@ public class NovaPrimedRenderer extends EntityRenderer<NovaPrimedEntity, NovaPri
 			pose.scale(scale, scale, scale);
 		}
 		pose.translate(-0.5F, -0.5F, -0.5F);
-		int overlay = OverlayTexture.pack(Math.min(1, state.flash / FULL_OVERLAY), false);
+		int overlay = OverlayTexture.pack(NovaPrimedGeometry.overlay(state.flash), false);
 		state.blockState.submit(pose, collector, state.lightCoords, overlay, state.outlineColor);
 		pose.popPose();
 		super.submit(state, pose, collector, camera);
