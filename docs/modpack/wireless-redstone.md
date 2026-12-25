@@ -1,6 +1,6 @@
 # Wireless Redstone: o éter e as regras
 
-Especificação do Wireless Redstone Chicken Bones Edition 1.2.2, a versão do FTB Retro SSP, na parte que não é bloco: o éter, a interferência, o raio e as regras dos aparelhos. O original foi lido como especificação em `.reference/ftb-retro/decompiled-named/`; o texto abaixo descreve o comportamento com palavras próprias. As regras daqui estão no pacote `com.goodoldtimes.wirelessredstone.ether`, sem classe do Minecraft.
+Especificação do Wireless Redstone Chicken Bones Edition 1.2.2, a versão do FTB Retro SSP: o éter, a interferência, o raio, as regras dos aparelhos e as três peças: transmissor, receptor e bloqueador. O original foi lido como especificação em `.reference/ftb-retro/decompiled-named/`; o texto abaixo descreve o comportamento com palavras próprias. As regras puras estão no pacote `com.goodoldtimes.wirelessredstone.ether`, sem classe do Minecraft.
 
 Nas citações, `WC/` é `WR-CBE_Core-Client_1.2.2/codechicken/wirelessredstone/core/`, `WA/` é `WR-CBE_Addons-Client_1.2.2/codechicken/wirelessredstone/addons/`, `RP/` é `WR-CBE_RedPower-Client_1.2.2/` e `MC/` é `minecraft-1.2.5-forge/net/minecraft/`. Os valores do pacote (`original/config/WirelessRedstone.cfg`) são iguais aos padrões do código.
 
@@ -184,7 +184,7 @@ O botão 13 do original não aparecia: era o aviso interno da escolha de um nome
 
 ## O éter, a interferência e o raio no mundo
 
-O que liga as regras acima ao jogo, no pacote `com.goodoldtimes.wirelessredstone`. As peças sem fio ainda não existem; os gametests usam substitutos (`WirelessTestKit`) sobre a mesma API que elas vão usar.
+O que liga as regras acima ao jogo, no pacote `com.goodoldtimes.wirelessredstone`. As peças estão em "Transmissor, receptor e bloqueador". Os gametests do éter ainda usam substitutos (`WirelessTestKit`), sobre a mesma API das peças, para testar uma regra sem o bloco inteiro.
 
 **Gravação.** `EtherState` guarda um éter só para o servidor, com os dados do mundo normal, no id `good-old-times:wireless_ether`: emissores com seu estado, nomes e cores. Uma entrada ilegível, fora da faixa ou de uma dimensão que não existe é pulada, com uma linha no log. Um nome já usado por outra frequência é recusado. Os arquivos por setor do original (`WC/SaveManager.java`) não foram recriados: só o formato muda.
 
@@ -194,7 +194,16 @@ O que liga as regras acima ao jogo, no pacote `com.goodoldtimes.wirelessredstone
 
 **Receptor longe (decisão do dono, WA3).** Quando a frequência muda e o receptor está onde nada anda, o jogo pede o chunk por 40 tiques com o ticket `good-old-times:wireless_wake`, de raio 1: o menor em que os tiques agendados do chunk rodam. O receptor é avisado e um repetidor ao lado dele anda. Entidades ali não andam. No original a consulta à peça carregava o chunk do mesmo jeito. Uma frequência que muda sem parar mantém o chunk do receptor carregado enquanto isso.
 
-**Bloqueio.** `JamServer` guarda os relógios de `JamRule`: por posição para as peças, por criatura para os seres vivos. Nada é salvo. A peça bloqueada sai do éter; a mudança de sinal dela não a traz de volta, e no fim do prazo ela entra com o sinal que tiver. Se a peça está longe quando o prazo acaba, o chunk dela é pedido pelo mesmo ticket do receptor longe, e ela volta ao éter: a consulta à peça do original também carregava o chunk (`WC/RedstoneEther.java:297-309`; `MC/world/World.java:1699-1709`). Uma peça bloqueada que volta a esperar um raio (`WC/RedstoneEther.java:448`) continua fora do éter até o próximo raio ou o fim da espera, que a libera (`:305-311`). Aqui um raio cortado também a libera; no original ele só apagava a espera (`:504-512`), e ela ficava muda até recarregar. Recarregar o chunk a libera, como no original (`RP/codechicken/wirelessredstone/redpower/TileRPWireless.java:45`), e quebrá-la apaga o relógio. Quem morre ou sai do jogo também é esquecido (`WC/RedstoneEther.java:345-368`). Sem o bloqueador, que ainda não existe, todo prazo termina sozinho.
+**Bloqueio.** `JamServer` guarda os relógios de `JamRule`: por posição para as peças, por criatura para os seres vivos. Nada é salvo. A peça bloqueada sai do éter; a mudança de sinal dela não a traz de volta, e no fim do prazo ela entra com o sinal que tiver. Se a peça está longe quando o prazo acaba, o chunk dela é pedido pelo mesmo ticket do receptor longe, e ela volta ao éter: a consulta à peça do original também carregava o chunk (`WC/RedstoneEther.java:297-309`; `MC/world/World.java:1699-1709`). Uma peça bloqueada que volta a esperar um raio (`WC/RedstoneEther.java:448`) continua fora do éter até o próximo raio ou o fim da espera, que a libera (`:305-311`). Aqui um raio cortado também a libera; no original ele só apagava a espera (`:504-512`), e ela ficava muda até recarregar. Recarregar o chunk a libera, como no original (`RP/codechicken/wirelessredstone/redpower/TileRPWireless.java:45`), e quebrá-la apaga o relógio. Quem morre ou sai do jogo também é esquecido (`WC/RedstoneEther.java:345-368`). Sem um bloqueador por perto, o prazo termina sozinho.
+
+**O bloqueador.** `JamServer` guarda também os bloqueadores que funcionam, por posição, cada um com o ponto de onde sai o raio. `JamServer.setJammer` registra um que começou a funcionar, girou ou carregou; `removeJammer` o tira quando ele recebe sinal ou é quebrado. O registro não é salvo: cada bloqueador se apresenta de novo ao carregar.
+
+- Ao começar a funcionar ou ao carregar, ele inicia a espera das peças ao alcance, no fim do tique. Girá-lo só muda o ponto do raio.
+- O raio sai do bloqueador mais próximo e vai até a pérola ou a antena da peça. A peça é bloqueada na chegada.
+- Quando o prazo acaba com um bloqueador funcionando ao alcance, sai outro raio e o bloqueio se renova. Sem ele, a peça se libera.
+- As criaturas por perto são sorteadas e atingidas como em "Criaturas". Espectadores e suportes de armadura ficam de fora.
+- **Bloqueador descarregado:** continua no registro e segue bloqueando, como no original, até receber sinal ou sair do mundo. Depois de reabrir o mundo ele só volta a agir quando o seu chunk carrega.
+- **Alvo descarregado (diferença):** nenhum raio carrega um chunk. No original a consulta à peça o carregava, e o raio voava sem ninguém por perto (`WC/RedstoneEther.java:297-316`). Aqui a peça já bloqueada continua bloqueada por mais 1200 tiques, e a que esperava só é atingida depois que o chunk dela carrega.
 
 **Dano.** O tipo é `good-old-times:bolt`, sem variar com a dificuldade: na 1.2.5 só varia o golpe de monstro ou de flecha (`MC/entity/mob/player/PlayerEntity.java:626-637`), e o raio não tem autor (`WR-CBE_Core-Client_1.2.2/WirelessRedstoneCore.java:74`). A armadura protege.
 
@@ -215,6 +224,43 @@ Desenhado:
 Diferente do original: a névoa e o corte pela distância são os do jogo atual.
 
 Não desenhado: nada; a classe não tem outro efeito. O original não toca som.
+
+## Transmissor, receptor e bloqueador
+
+Três peças de face com o mesmo núcleo, `WirelessPartCore`; o bloco diz qual das três é. Colocar, ficar, girar, quebrar, a cobertura fina e a luz são os da peça de face das portas (`redpower-2-portas.md`, § Peça de face). A chave de fenda só as gira. Nesta seção, os arquivos sem caminho são de `RP/codechicken/wirelessredstone/redpower/`.
+
+**Lados.** Só o lado de trás é de redstone: é a entrada do transmissor e do bloqueador e a saída do receptor. Um receptor aceso dá 15, fraco e forte, ao bloco de trás. Os outros três lados do transmissor e do receptor têm a classe de ligação 66, a do cabo de fita do computador. Esse cabo ainda não existe, então nada se liga ali. Os três do bloqueador não ligam com nada.
+
+**Avisos.** Um transmissor só fala com o éter quando a entrada muda. O receptor muda quando o éter avisa. O bloqueador funciona sem sinal e para com ele. Se a fonte está num chunk não carregado, vale a última leitura; ao chegar o chunk, o transmissor lê de novo.
+
+**Frequência.** O clique em pé na placa abre a tela, que pede a mudança pela posição do bloco (`FrequencyPayloads.openAt`, `OpenAt`, `SetAt`; o bloco é um `FrequencyPayloads.Tunable`). O servidor recusa um pedido fora do alcance ou num chunk não carregado. Agachado, a tela não abre; o bloqueador não tem tela. O clique com o controle remoto dá à peça a frequência dele (`RemoteItem.FrequencyHolder`).
+
+**Bloqueada.** A peça bloqueada apaga. Um transmissor bloqueado pode desligar, mas não ligar. Trocar a frequência a mantém bloqueada, com prazo novo. **Mania mantida:** um receptor bloqueado que troca de frequência pega o estado da nova e fica com ele, porque a ouve ao sair do éter (`TileRPReceiver.java:110-124`).
+
+**Ao carregar.** Salvam-se a face, a rotação, a frequência e o sinal. O bloqueio é esquecido, como no original. O transmissor lê a entrada de novo; **diferença**, por decisão do dono: no original ele voltava com o estado salvo, apagado se o bloqueio foi cortado pela recarga (`TileRPTransmitter.java:53-57`). O bloqueador não lê nada até algo mudar ao lado dele, como no original (`TileRPJammer.java:34-36`): um desligado volta desligado.
+
+### Desenho das peças
+
+As contas são de `PartRule` e `WirelessPartGeometry`, sem classe do jogo.
+
+- `WirelessPartDraw` põe no chunk a placa, cujo topo muda com o sinal, e a antena do receptor.
+- `WirelessPartRenderer` desenha a cada quadro a haste (obsidiana no transmissor, vara de blaze no bloqueador), a pérola e o número da frequência, escrito duas vezes na placa. A pérola e o número aparecem até 64 blocos; a haste, até onde o chunk aparece.
+- A pérola gira mais rápido quanto maior a frequência. A do transmissor gira ligada e para desligada; a do receptor gira sempre, menos bloqueada; a do bloqueador gira enquanto ele funciona, numa velocidade sorteada.
+- Quando um bloqueio começa e quando acaba, a pérola pisca, um passo a cada 3 tiques, por até 24.
+- `WirelessPartItemModel` desenha o item, com a peça desligada e a pérola parada, sem número.
+- Não há partículas: o original não solta nenhuma.
+
+### Receitas das peças
+
+| Peça | Fileiras |
+|---|---|
+| Transmissor Sem Fio | transceptor sem fio; bastão de obsidiana; pastilha de pedra e 2 fios de pedra |
+| Receptor Sem Fio | antena receptora; bastão de obsidiana; pastilha de pedra e 2 fios de pedra |
+| Bloqueador Sem Fio | transceptor de blaze; vara de blaze; pastilha de pedra e 2 fios de pedra |
+
+As duas primeiras fileiras têm um item só, na coluna da esquerda. Vale qualquer bastão da etiqueta `c:rods/obsidian`.
+
+O caso `wireless-parts-draw` de `tools/oracle/run.sh` compara o desenho com o original. No jogo: `WirelessPartGameTests` e `WirelessJamGameTests`.
 
 ## Farejadores
 
