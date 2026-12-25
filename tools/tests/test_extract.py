@@ -34,6 +34,7 @@ CHARM_SOURCE = "decompiled-named/EE2ClientV1.4.6.7/ee/ItemRepairCharm.java"
 COVERS = REPO / "tools/extract/redpower-covers.py"
 COVERS_BASE = "decompiled-named/RedPowerCore-2.0pr5b2/RedPowerBase.java"
 GATES = REPO / "tools/extract/redpower-gate-index.py"
+GATE_STATES = REPO / "build/gate-index.tsv"
 GATE_MODELS = REPO / "tools/extract/redpower-gate-models.py"
 GATE_ARCHIVE = "original/mods/RedPowerLogic-2.0pr5b2.zip"
 GATES_SOURCE = "decompiled-named/RedPowerLogic-2.0pr5b2/eloraam/logic/RenderLogicSimple.java"
@@ -265,6 +266,22 @@ def gates(options, folder):
         source.write_text(text.replace(known, change), encoding="utf-8")
         failed = execute(GATES, "--reference", folder / "changed", *arguments)
         expect(f"{change} fails", failed.returncode != 0 and complaint in failed.stderr, True)
+
+    # a wrong tile, a wrong lit piece and a state left out are caught, each named
+    if not GATE_STATES.is_file():
+        raise Skip(f"the planted faults: no {GATE_STATES.relative_to(REPO)}, run GateIndexTest first")
+    rows = GATE_STATES.read_text(encoding="utf-8").splitlines()
+    states = folder / "states.tsv"
+    against = ("--reference", options.reference, "--check", "--states", states)
+    states.write_text("\n".join(rows), encoding="utf-8")
+    expect("the states as written", run(GATES, *against), "redpower gate index OK: 2390 states, 446 tiles\n")
+    at = next(n for n, row in enumerate(rows) if row.startswith("nor_gate\t"))
+    *state, tile, lit = rows[at].split("\t")
+    for planted, complaint in ((["\t".join((*state, str(int(tile) + 1), lit))], ": tile "),
+                               (["\t".join((*state, tile, str(int(lit) ^ 1)))], ": pieces lit "), ([], ": not compared")):
+        states.write_text("\n".join(rows[:at] + planted + rows[at + 1:]), encoding="utf-8")
+        failed = execute(GATES, *against)
+        expect(f"the fault '{complaint}' is caught alone", (failed.returncode, "1 differences" in failed.stderr, complaint in failed.stderr), (1, True, True))
 
 
 def gate_models(options, folder):

@@ -12,6 +12,7 @@ Usage (from any folder):
     python3 -I tools/extract/redpower-gate-index.py [--reference <dir>] --check  compare, state by state, with
                                                        build/gate-index.tsv, which GateIndexTest writes; exit 1 on a
                                                        difference or on a state only one side has
+    ... --check --states <file>  the same with another file of states
     ... --parts          write the generated table of GateParts.java
     ... --parts --check  exit 1 if the table of GateParts.java differs
 <dir> holds decompiled-named/ (default <repo>/.reference/ftb-retro; an agent worktree has none, so pass the main
@@ -377,12 +378,12 @@ def original_state(kind, config, inputs, outputs, flags, count, most):
     return kind, config, inputs, flags, count, most
 
 
-def check(drawn):
-    if not STATES.is_file():
-        fail(f"no {STATES.relative_to(ROOT)}: run GateIndexTest first")
+def check(drawn, file):
+    if not file.is_file():
+        fail(f"no {file}: run GateIndexTest first")
     lit = pieces(drawn)[1]
     seen, tiles, wrong = set(), set(), []
-    for line in STATES.read_text(encoding="utf-8").splitlines():
+    for line in file.read_text(encoding="utf-8").splitlines():
         kind, *numbers = line.split("\t")
         config, inputs, outputs, flags, count, most, sheet, tile, ours = map(int, numbers)
         state = original_state(kind, config, inputs, outputs, flags, count, most)
@@ -408,6 +409,7 @@ def main(argv):
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--reference", type=Path, default=ROOT / ".reference/ftb-retro", help="folder with decompiled-named/")
     parser.add_argument("--check", action="store_true", help="compare, write nothing")
+    parser.add_argument("--states", type=Path, default=STATES, help="what GateIndexTest wrote")
     parser.add_argument("--parts", action="store_true", help="the table of GateParts.java instead of the plate tiles")
     options = parser.parse_args(argv)
     if not options.reference.is_dir():
@@ -418,7 +420,7 @@ def main(argv):
     if options.parts:
         return parts(drawn, options.check)
     if options.check:
-        return check(drawn)
+        return check(drawn, options.states)
     tiles = defaultdict(set)
     for (kind, *_), (tile, *_) in drawn.items():
         if tile >= 0:
