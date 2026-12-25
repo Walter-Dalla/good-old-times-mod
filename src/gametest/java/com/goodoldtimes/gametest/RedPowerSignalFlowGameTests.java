@@ -18,6 +18,7 @@ import java.util.stream.Stream;
 import com.goodoldtimes.redpower.GateBlockEntity;
 import com.goodoldtimes.redpower.GateCore;
 import com.goodoldtimes.redpower.MicroHostSwap;
+import com.goodoldtimes.redpower.RedPowerClock;
 import com.goodoldtimes.redpower.RedPowerGates;
 import com.goodoldtimes.redpower.RedPowerLogic;
 import com.goodoldtimes.redpower.RedPowerWires;
@@ -38,7 +39,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
-import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -257,10 +257,8 @@ public class RedPowerSignalFlowGameTests {
 	private static final int LOWEST_LINE = 10;
 	private static final int BEAT = 4;
 	private static final int CROWD_TICKS = 200;
-	/** The ticks over which the server averages the time of one. */
-	private static final int AVERAGED = 100;
-	/** How many times longer than with the timers held a tick of the server may take. */
-	private static final int MOST_TIMES_HELD = 15;
+	/** The beats whose work is counted. */
+	private static final int COUNTED_BEATS = 10;
 
 	/** From the timer of a line, which looks east, to its lamp: four rows with one free between them. */
 	private static List<BlockPos> winding(int line) {
@@ -282,11 +280,11 @@ public class RedPowerSignalFlowGameTests {
 
 	/**
 	 * Each timer drives a line of its own, that ends in a lamp. The beats are counted on the last wire: the game's lamp waits
-	 * 4 ticks before it goes dark, and by then a timer of 4 has lit it again, so it stays lit.
+	 * 4 ticks before it goes dark, and by then a timer of 4 has lit it again, so it stays lit. A beat works out the network of
+	 * its line twice, when it goes on and when it goes off.
 	 */
 	@GameTest(maxTicks = 500)
 	public void aCrowdOfGatesAndWiresSettles(GameTestHelper helper) {
-		MinecraftServer server = helper.getLevel().getServer();
 		for (int line = 0; line < LINES; line++) {
 			List<BlockPos> path = winding(line);
 			source(helper, holder(line), true);
@@ -304,9 +302,7 @@ public class RedPowerSignalFlowGameTests {
 		});
 		List<List<Integer>> rises = new ArrayList<>();
 		boolean[] wasLit = new boolean[LINES];
-		long[] held = {0};
-		GameTestSequence sequence = helper.startSequence().thenIdle(SETTLE + AVERAGED).thenExecute(() -> {
-			held[0] = server.getAverageTickTimeNanos();
+		GameTestSequence sequence = helper.startSequence().thenIdle(SETTLE).thenExecute(() -> {
 			for (int line = 0; line < LINES; line++) {
 				strengthIs(helper, winding(line).get(WIRES), 0, 0);
 				rises.add(new ArrayList<>());
@@ -327,13 +323,31 @@ public class RedPowerSignalFlowGameTests {
 			});
 		}
 		sequence.thenExecute(() -> {
-			long running = server.getAverageTickTimeNanos();
 			List<Integer> expected = IntStream.rangeClosed(1, CROWD_TICKS).filter(tick -> tick % BEAT == GATE_DELAY).boxed().toList();
 			for (int line = 0; line < LINES; line++) {
 				helper.assertValueEqual(rises.get(line), expected, "the ticks at which line " + line + " rose");
 			}
-			helper.assertTrue(running < held[0] * MOST_TIMES_HELD, "a tick takes " + running + " ns, and " + held[0] + " with the timers held");
+			helper.assertValueEqual(networksOfBeats(helper), 2L * LINES * COUNTED_BEATS, "the networks worked out in " + COUNTED_BEATS + " beats of the lines");
 		}).thenSucceed();
+	}
+
+	/**
+	 * The networks the engine works out while the lines beat, all in this tick of the server: the clock of the gates is moved
+	 * by hand, a tick at a time, and only these timers tick, so nothing of the tests beside is counted.
+	 */
+	private static long networksOfBeats(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		long before = SignalEngine.floods();
+		RedPowerGateClockGameTests.withClock(level, clock -> {
+			for (int tick = 0; tick < COUNTED_BEATS * BEAT; tick++) {
+				level.clockManager().addTicks(clock, 1);
+				RedPowerClock.observe(level.getServer());
+				for (int line = 0; line < LINES; line++) {
+					gate(helper, winding(line).getFirst()).tick();
+				}
+			}
+		});
+		return SignalEngine.floods() - before;
 	}
 
 	private static final int FLOOR = 24;
