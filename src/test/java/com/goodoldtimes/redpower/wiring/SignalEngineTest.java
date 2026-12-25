@@ -34,6 +34,7 @@ class SignalEngineTest {
 		final Map<Cell, SignalNode> nodes = new HashMap<>();
 		final Map<Cell, Integer> levels = new HashMap<>();
 		final List<Dust> dust = new ArrayList<>();
+		final List<Cell> fallen = new ArrayList<>();
 		final Set<Cell> solid = new HashSet<>();
 		/** Corner cells closed only to a wire lying on this face. */
 		final Map<Cell, Integer> closedFrom = new HashMap<>();
@@ -104,7 +105,21 @@ class SignalEngineTest {
 
 		void compute(Dust trail) {
 			boolean lit = trail.ownSource || nodes.get(trail.wire) instanceof SignalNode.Wire wire && wire.strength(0, 0) > 0;
-			levels.put(trail.cell, lit ? 15 : 0);
+			if (levels.put(trail.cell, lit ? 15 : 0) instanceof Integer before && before > 0 && !lit) {
+				fallen.add(trail.cell);
+			}
+		}
+
+		@Override
+		public List<Cell> besideFallenDust() {
+			List<Cell> beside = new ArrayList<>();
+			for (Cell cell : fallen) {
+				for (int side = 0; side < 6; side++) {
+					beside.add(cell.at(side));
+				}
+			}
+			fallen.clear();
+			return beside;
 		}
 
 		Line wire(Cell cell, WireKind kind, int colour) {
@@ -382,6 +397,131 @@ class SignalEngineTest {
 			SignalEngine.changed(world, cell(x, 0));
 		}
 		assertEquals(List.of(), world.changed, "nobody is told when the wire keeps its strength");
+	}
+
+	/** The lever left the dust, which stays at 15 through the block of the wire: no wire has anything to say. */
+	@Test
+	void settleDarkensALoopHeldByItsOwnDust() {
+		World world = loopFedThroughItsDust(false);
+		SignalEngine.changed(world, cell(2, 0));
+		assertEquals(14, world.strength(cell(2, 0), 0), "a notice finds nothing wrong");
+		assertTrue(SignalEngine.settle(world, cell(0, 0)));
+		for (int x = 0; x < 3; x++) {
+			assertEquals(0, world.strength(cell(x, 0), 0));
+		}
+		assertEquals(0, world.levels.get(cell(3, 0)));
+		assertEquals(List.of(0, 0, 0), world.seen, "told once each, of the end only");
+		assertFalse(SignalEngine.settle(world, cell(0, 0)), "a dark network is not tried");
+	}
+
+	@Test
+	void settleLeavesANetworkWithARealSourceAlone() {
+		World fed = dustLoop(false);
+		long floods = SignalEngine.floods();
+		assertFalse(SignalEngine.settle(fed, cell(1, 0)));
+		assertEquals(floods, SignalEngine.floods());
+		assertEquals(0, fed.settled, "no dust was asked");
+		assertEquals(List.of(), fed.changed);
+
+		World own = loopFedThroughItsDust(true);
+		assertTrue(SignalEngine.settle(own, cell(1, 0)));
+		assertEquals(List.of(), own.changed, "nobody is told when the wire keeps its strength");
+		for (int x = 0; x < 3; x++) {
+			assertEquals(12 + x, own.strength(cell(x, 0), 0));
+		}
+		assertEquals(15, own.levels.get(cell(3, 0)));
+	}
+
+	/** The loop of {@link #dustLoop} as a source beside the dust left it, and with another source there or not. */
+	private static World loopFedThroughItsDust(boolean ownSource) {
+		World world = line(3);
+		Dust dust = new Dust(cell(3, 0), cell(0, 0), true);
+		world.dust.add(dust);
+		world.compute(dust);
+		SignalEngine.changed(world, cell(2, 0));
+		assertEquals(12, world.strength(cell(0, 0), 0));
+		dust.ownSource = ownSource;
+		world.compute(dust);
+		assertEquals(15, world.levels.get(dust.cell), "held by the wire");
+		world.changed.clear();
+		world.seen.clear();
+		return world;
+	}
+
+	/** Lines of three that only dust joins in a ring: the first wire of each lights the dust that the last of the next reads. */
+	private static World ring(int lines) {
+		World world = new World();
+		for (int line = 0; line < lines; line++) {
+			for (int x = 0; x < 3; x++) {
+				world.red(cell(x, 10 * line));
+			}
+			world.dust.add(new Dust(cell(3, 10 * line), cell(0, 10 * ((line + lines - 1) % lines)), false));
+		}
+		world.dust.forEach(world::compute);
+		return world;
+	}
+
+	/** What the game does after a change: the dust, and the wires beside it, until nothing moves. */
+	private static void letTheGameTell(World world) {
+		for (int round = 0; round < 2 * world.dust.size(); round++) {
+			world.dust.forEach(world::compute);
+			world.dust.forEach(dust -> SignalEngine.changed(world, dust.cell.at(WEST)));
+		}
+	}
+
+	private static void forget(World world) {
+		world.changed.clear();
+		world.seen.clear();
+		world.fallen.clear();
+	}
+
+	@Test
+	void aDustLoopThroughSeveralNetworksGoesDark() {
+		for (int lines = 2; lines <= 3; lines++) {
+			for (boolean sourceOnTheDust : new boolean[] {false, true}) {
+				World world = ring(lines);
+				if (sourceOnTheDust) {
+					world.dust.getFirst().ownSource = true;
+				} else {
+					world.level(cell(-1, 0), LEVER);
+				}
+				letTheGameTell(world);
+				assertTrue(world.nodes.keySet().stream().allMatch(cell -> world.strength(cell, 0) > 0));
+				forget(world);
+				if (sourceOnTheDust) {
+					world.dust.getFirst().ownSource = false;
+					letTheGameTell(world);
+					assertEquals(List.of(), world.changed, "the ring holds itself");
+					assertTrue(SignalEngine.settle(world, cell(1, 0)));
+				} else {
+					world.level(cell(-1, 0), 0);
+				}
+				assertTrue(world.nodes.keySet().stream().allMatch(cell -> world.strength(cell, 0) == 0), lines + " lines");
+				assertTrue(world.dust.stream().allMatch(dust -> world.levels.get(dust.cell) == 0));
+				assertEquals(3 * lines, world.changed.size(), "each wire told once");
+			}
+		}
+	}
+
+	@Test
+	void aNetworkOfTheLoopWithItsOwnSourceKeepsItAndLightsTheOthers() {
+		for (int lines = 2; lines <= 3; lines++) {
+			World world = ring(lines);
+			Cell own = cell(-1, 10);
+			world.level(cell(-1, 0), LEVER);
+			world.level(own, LEVER);
+			letTheGameTell(world);
+			forget(world);
+			world.level(cell(-1, 0), 0);
+			for (int line = 0; line < lines; line++) {
+				for (int x = 0; x < 3; x++) {
+					assertEquals(line == 1 ? 255 - x : 12 + x, world.strength(cell(x, 10 * line), 0), "wire " + x + " of line " + line + " of " + lines);
+				}
+			}
+			assertEquals(List.of(cell(0, 0), cell(1, 0), cell(2, 0)), world.changed.stream().sorted((a, b) -> a.x() - b.x()).toList(), "only the line that lost its lever");
+			assertFalse(world.seen.contains(0), "seen dark: " + world.seen);
+			assertTrue(world.dust.stream().allMatch(dust -> world.levels.get(dust.cell) == 15));
+		}
 	}
 
 	/** Dust with a source of its own at each end, and dust that only the wire near the first end lights. */

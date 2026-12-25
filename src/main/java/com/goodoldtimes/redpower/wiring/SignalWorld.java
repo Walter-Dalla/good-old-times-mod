@@ -1,5 +1,8 @@
 package com.goodoldtimes.redpower.wiring;
 
+import java.util.Collection;
+import java.util.List;
+
 /** The world as {@link SignalEngine} sees it. No Minecraft class. */
 public interface SignalWorld {
 	/** A block position. */
@@ -46,4 +49,17 @@ public interface SignalWorld {
 	 * written; nothing else is told.
 	 */
 	void settleDust(Cell cell);
+
+	/** {@link #settleDust(Cell)} for the wires of a network, all written: dust near many of them needs only one look. */
+	default void settleDust(Collection<Cell> cells) {
+		cells.forEach(this::settleDust);
+	}
+
+	/**
+	 * The cells beside dust that {@link #settleDust} put to a lower level since this was last asked, whatever is in them:
+	 * by them the engine follows a loop that goes from one wire to another through dust.
+	 */
+	default Collection<Cell> besideFallenDust() {
+		return List.of();
+	}
 }

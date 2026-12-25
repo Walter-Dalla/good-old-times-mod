@@ -958,6 +958,44 @@ public class WirelessPartGameTests {
 				}).thenSucceed();
 	}
 
+	/** Saved off by the jam, which is not saved: it reads its lever, beyond a stone, in a chunk that comes later. */
+	@GameTest(maxTicks = CHUNK_TICKS * 3)
+	public void aTransmitterSavedJammedComesOnWithTheChunkOfItsLever(GameTestHelper helper) {
+		int frequency = 3897;
+		ServerLevel level = helper.getLevel();
+		Direction back = floorBack();
+		BlockPos stone = chunkEdge(far(helper, 17), back);
+		BlockPos lever = stone.relative(back);
+		BlockPos at = stone.relative(back, -1);
+		MicroHostBlockEntity placed = farPart(helper, at, PartRule.TRANSMITTER, frequency);
+		level.setBlockAndUpdate(stone, Blocks.STONE.defaultBlockState());
+		level.setBlockAndUpdate(lever, Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.WALL)
+				.setValue(LeverBlock.FACING, back).setValue(LeverBlock.POWERED, true));
+		level.updateNeighborsAt(stone, Blocks.LEVER);
+		frequencyIs(helper, frequency, true);
+		JamServer.jamNode(level, at, LONG_TERM);
+		frequencyIs(helper, frequency, false);
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					isUnloaded(helper, placed);
+					check(helper, chunkNow(level, lever) == null, "the chunk of the lever is still loaded");
+				})
+				.thenExecuteFor(10, () -> {
+					level.getChunk(at);
+					check(helper, chunkNow(level, lever) == null, "the chunk of the lever came with the other");
+					frequencyIs(helper, frequency, false);
+				})
+				.thenExecute(() -> {
+					check(helper, level.getBlockEntity(at) != placed, "the transmitter was not read again");
+					level.getChunk(lever);
+				})
+				.thenExecuteAfter(2, () -> {
+					level.getChunk(at);
+					frequencyIs(helper, frequency, true);
+					check(helper, view(level.getBlockEntity(at)).on(), "the transmitter is off");
+				}).thenSucceed();
+	}
+
 	/**
 	 * The source is the last block of the loaded area, and there itself: what is missing beyond it holds nothing on. The
 	 * game loads the chunk beyond while it tells of the change, on some sides only after it told the part: so all four.
