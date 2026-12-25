@@ -110,6 +110,7 @@ public class RedPowerWireGameTests {
 
 	static {
 		RedPowerMicroKit.register();
+		RedPowerHostKit.register();
 	}
 
 	/** The sides of each block that hold a wire: those of 1.2.5, and by the same idea those of a later block. */
@@ -337,6 +338,51 @@ public class RedPowerWireGameTests {
 		strengthIs(helper, cable, channel, 253);
 		cover.remove(Direction.WEST.get3DDataValue());
 		strengthIs(helper, cable, channel, 254);
+		helper.succeed();
+	}
+
+	/**
+	 * A cover on a wire gives two notices, put or broken, and one on another part of a face gives one: it decides what a
+	 * cable near it is left with, that a fallen face left lit. Lit, the wire gives no more than those.
+	 */
+	@GameTest
+	public void aCoverOnAWireTellsACableTwiceAndOneOnAPartOnce(GameTestHelper helper) {
+		int white = 0;
+		int channel = 1 + white;
+		BlockPos cable = new BlockPos(4, 2, 3);
+		BlockPos covered = cable.above(2);
+		BlockPos counter = covered.above(2);
+		helper.setBlock(cable.west(3), Blocks.REDSTONE_BLOCK);
+		onStone(helper, cable.west(2), WireKind.INSULATED, white);
+		onStone(helper, cable.west(), WireKind.CABLE, NO_COLOUR);
+		onStone(helper, cable, WireKind.CABLE, NO_COLOUR);
+		helper.setBlock(counter, RedPowerWireKit.COUNTER);
+		int top = Direction.UP.get3DDataValue();
+		for (boolean isWire : new boolean[] {true, false}) {
+			helper.setBlock(covered.below(), Blocks.STONE);
+			if (isWire) {
+				wire(helper, covered, WireKind.RED_ALLOY, NO_COLOUR, Direction.DOWN);
+				helper.setBlock(covered.east(), Blocks.REDSTONE_BLOCK);
+				strengthIs(helper, covered, 0, 255);
+			} else {
+				helper.assertTrue(RedPowerHostKit.place(helper, covered, new RedPowerHostKit.FakeCore("beside a cable").wires(1)), "the part was refused");
+			}
+			MicroHostBlockEntity host = host(helper, covered);
+			for (boolean put : new boolean[] {true, false}) {
+				wireAt(helper, cable).strength(0, channel, 254);
+				RedPowerWireKit.notices(helper.absolutePos(counter));
+				if (put) {
+					helper.assertTrue(host.add(top, part("cover_1", "stone")), "the cover was refused");
+				} else {
+					host.remove(top);
+				}
+				String what = "wire " + isWire + ", put " + put;
+				helper.assertValueEqual(RedPowerWireKit.notices(helper.absolutePos(counter)), isWire ? 2 : 1, "the notices, " + what);
+				helper.assertValueEqual(wireAt(helper, cable).strength(0, channel), isWire ? 253 : 0, "the cable, " + what);
+			}
+			helper.setBlock(covered.east(), Blocks.AIR);
+			helper.setBlock(covered, Blocks.AIR);
+		}
 		helper.succeed();
 	}
 
