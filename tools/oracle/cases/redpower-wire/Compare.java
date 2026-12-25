@@ -425,6 +425,34 @@ public final class Compare {
 			devices.add(cell);
 		}
 
+		/** Puts a cover in an empty block, as its item does: the block tells the 63 positions, and then the item. */
+		void putCover(SignalWorld.Cell cell, int place) {
+			if (!covers(cell).tryAddCover(place, 0)) {
+				throw new IllegalStateException("the cover was refused");
+			}
+			RedPowerLib.updateIndirectNeighbors(world, cell.x(), cell.y(), cell.z(), WIRE);
+			coversTold(cell);
+		}
+
+		/** Breaks a cover of a block with no wire, as a player does. */
+		void breakCover(SignalWorld.Cell cell, int place) {
+			TileCovered tile = (TileCovered) world.getBlockEntity(cell.x(), cell.y(), cell.z());
+			tile.onHarvestPart(null, place);
+			if (tile.CoverSides == 0) {
+				covers.remove(cell);
+				for (int side : TOLD_IN_ORDER) {
+					ours.tell(cell.at(side));
+				}
+			}
+			coversTold(cell);
+		}
+
+		/** What the mod tells when the covers of a block with no core changed: everyone around, twice. */
+		private void coversTold(SignalWorld.Cell cell) {
+			ours.around(cell);
+			ours.around(cell);
+		}
+
 		/** A wire with a stone behind each of its faces. */
 		void held(SignalWorld.Cell cell, TileWiring wire, int faces, int metadata) {
 			for (int face = 0; face < 6; face++) {
@@ -938,6 +966,10 @@ public final class Compare {
 		OWN_FACE_FELL("its own face falls", 0),
 		CORNER_BROKEN("the cable around the corner broken by hand", 0),
 		COVER("a cover on the edge between them", 252),
+		CORNER_COVER("a cover put in the empty corner it turns around", 252),
+		COVER_PUT("the face beside it falls, and then a cover is put in an empty block near it", 252),
+		COVER_TAKEN("the face beside it falls, and then a cover near it, alone in its block, is broken", 252),
+		COVER_OF_TWO("the face beside it falls, and then one of two covers in a block near it is broken", 252),
 		WIRE_DARK("the insulated wire that feeds it goes dark", 252),
 		WIRE_GONE("the insulated wire that feeds it set to air", 0),
 		LINE_DARK("the cable that feeds it goes dark", 252),
@@ -960,7 +992,8 @@ public final class Compare {
 			for (int axis = 2; axis < 6; axis++) {
 				boolean own = loss == Loss.OWN_FACE_BROKEN || loss == Loss.OWN_FACE_FELL;
 				boolean insulated = loss == Loss.WIRE_DARK || loss == Loss.WIRE_GONE;
-				boolean corner = loss == Loss.CORNER_BROKEN;
+				boolean corner = loss == Loss.CORNER_BROKEN || loss == Loss.CORNER_COVER;
+				boolean coverNear = loss == Loss.COVER_PUT || loss == Loss.COVER_TAKEN || loss == Loss.COVER_OF_TWO;
 				int wall = axis < 4 ? 4 : 2;
 				Both both = new Both();
 				both.world.falls = true;
@@ -980,7 +1013,7 @@ public final class Compare {
 				int face = corner ? axis ^ 1 : 0;
 				int on = corner ? 0 : axis;
 				SignalWorld.Cell beside = corner ? cable.at(axis).at(0) : cable.at(axis);
-				boolean stays = loss == Loss.FACE_FELL || loss == Loss.FACE_BROKEN;
+				boolean stays = loss == Loss.FACE_FELL || loss == Loss.FACE_BROKEN || coverNear;
 				both.held(beside, insulated ? new TileInsulatedWire() : new TileCable(), stays ? 1 | 1 << wall : 1 << face, insulated ? COLOURS[0] : 0);
 				SignalWorld.Cell source = insulated ? beside : beside.at(on);
 				if (!insulated) {
@@ -990,6 +1023,14 @@ public final class Compare {
 				both.block(lever, LEVER);
 				if (loss == Loss.WITH_A_LINE) {
 					both.held(cable.at(wall ^ 1), new TileCable(), 1, 0);
+				}
+				// Two blocks over the cable, where a cover parts nothing.
+				SignalWorld.Cell above = cable.at(1).at(1);
+				if (loss == Loss.COVER_TAKEN || loss == Loss.COVER_OF_TWO) {
+					both.covers(above).tryAddCover(0, 0);
+					if (loss == Loss.COVER_OF_TWO) {
+						((TileCovered) both.world.getBlockEntity(above.x(), above.y(), above.z())).tryAddCover(1, 0);
+					}
 				}
 				both.start();
 				both.levers.forEach(each -> both.level(each, 1));
@@ -1017,6 +1058,15 @@ public final class Compare {
 						RedPowerLib.updateIndirectNeighbors(both.world, cable.x(), cable.y(), cable.z(), WIRE);
 						SignalEngine.changed(both.ours, cable);
 						both.ours.around(cable);
+					}
+					case CORNER_COVER -> both.putCover(cable.at(axis), axis ^ 1);
+					case COVER_PUT -> {
+						both.takeStone(beside.at(0));
+						both.putCover(above, 0);
+					}
+					case COVER_TAKEN, COVER_OF_TWO -> {
+						both.takeStone(beside.at(0));
+						both.breakCover(above, 0);
 					}
 					case WIRE_DARK, LINE_DARK -> both.level(lever, 0);
 				}

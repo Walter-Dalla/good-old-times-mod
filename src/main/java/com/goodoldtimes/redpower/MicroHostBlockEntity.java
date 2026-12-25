@@ -295,6 +295,10 @@ public class MicroHostBlockEntity extends BlockEntity implements Rotatable {
 			}
 		}
 		notifyAround();
+		if (core == null) {
+			// Covers alone give a second round, put or broken, as in the original: a cable told once stays dark.
+			notifyAround();
+		}
 	}
 
 	/**
