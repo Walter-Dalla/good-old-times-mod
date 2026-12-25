@@ -1,0 +1,5 @@
+src/main/java/com/goodoldtimes/redpower/wiring/WireGeometry.java
+src/main/java/com/goodoldtimes/redpower/wiring/WireMask.java
+src/main/java/com/goodoldtimes/redpower/wiring/WireKind.java
+src/main/java/com/goodoldtimes/redpower/micro/MicroGeometry.java
+src/main/java/com/goodoldtimes/redpower/micro/Micro.java
