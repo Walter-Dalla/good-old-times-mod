@@ -5,11 +5,14 @@ import com.goodoldtimes.redpower.wiring.WireClass;
 import com.goodoldtimes.redpower.wiring.WireKind;
 import com.goodoldtimes.redpower.wiring.WireMask;
 import eloraam.core.Classes;
+import eloraam.core.ICoverable;
 import eloraam.core.IRedPowerConnectable;
 import eloraam.core.IRedPowerWiring;
 import eloraam.core.RedPowerLib;
 import eloraam.core.TileCovered;
 import eloraam.core.TileExtended;
+import eloraam.core.TileMultipart;
+import eloraam.logic.TileLogicSimple;
 import eloraam.wiring.TileBluewire;
 import eloraam.wiring.TileCable;
 import eloraam.wiring.TileInsulatedWire;
@@ -449,10 +452,16 @@ public final class Compare {
 			coversTold(cell);
 		}
 
-		/** What the mod tells when the covers of a block with no core changed: everyone around, twice. */
+		/** What the mod tells when the covers of a block changed: everyone around, twice unless it has a gate. */
 		private void coversTold(SignalWorld.Cell cell) {
+			boolean wire = ours.nodes.get(cell) instanceof OurWire;
+			if (wire) {
+				SignalEngine.changed(ours, cell);
+			}
 			ours.around(cell);
-			ours.around(cell);
+			if (wire || covers.contains(cell) || world.getBlockEntity(cell.x(), cell.y(), cell.z()) == null) {
+				ours.around(cell);
+			}
 		}
 
 		/** A wire with a stone behind each of its faces. */
@@ -979,6 +988,10 @@ public final class Compare {
 		COVER_PUT("the face beside it falls, and then a cover is put in an empty block near it", 252),
 		COVER_TAKEN("the face beside it falls, and then a cover near it, alone in its block, is broken", 252),
 		COVER_OF_TWO("the face beside it falls, and then one of two covers in a block near it is broken", 252),
+		COVER_PUT_ON_WIRE("the face beside it falls, and then a cover is put on a wire near it", 252),
+		COVER_TAKEN_FROM_WIRE("the face beside it falls, and then a cover is broken off a wire near it", 252),
+		COVER_PUT_ON_GATE("the face beside it falls, and then a cover is put on a gate near it", 0),
+		COVER_TAKEN_FROM_GATE("the face beside it falls, and then a cover is broken off a gate near it", 0),
 		WIRE_DARK("the insulated wire that feeds it goes dark", 252),
 		WIRE_GONE("the insulated wire that feeds it set to air", 0),
 		LINE_DARK("the cable that feeds it goes dark", 252),
@@ -1002,7 +1015,7 @@ public final class Compare {
 				boolean own = loss == Loss.OWN_FACE_BROKEN || loss == Loss.OWN_FACE_FELL;
 				boolean insulated = loss == Loss.WIRE_DARK || loss == Loss.WIRE_GONE;
 				boolean corner = loss == Loss.CORNER_BROKEN || loss == Loss.CORNER_COVER;
-				boolean coverNear = loss == Loss.COVER_PUT || loss == Loss.COVER_TAKEN || loss == Loss.COVER_OF_TWO;
+				boolean coverNear = loss.name().startsWith("COVER_");
 				int wall = axis < 4 ? 4 : 2;
 				Both both = new Both();
 				both.world.falls = true;
@@ -1041,6 +1054,21 @@ public final class Compare {
 						((TileCovered) both.world.getBlockEntity(above.x(), above.y(), above.z())).tryAddCover(1, 0);
 					}
 				}
+				boolean onWire = loss == Loss.COVER_PUT_ON_WIRE || loss == Loss.COVER_TAKEN_FROM_WIRE;
+				boolean onGate = loss == Loss.COVER_PUT_ON_GATE || loss == Loss.COVER_TAKEN_FROM_GATE;
+				if (onWire) {
+					// Lit, so that a notice that went on for ever would show.
+					both.held(above, new TileRedwire(), 1, 0);
+					both.block(above.at(axis), LEVER);
+				} else if (onGate) {
+					both.block(above.at(0), STONE);
+					both.world.put(above.x(), above.y(), above.z(), DEVICE, 0, new TileLogicSimple());
+				}
+				if (loss == Loss.COVER_TAKEN_FROM_WIRE || loss == Loss.COVER_TAKEN_FROM_GATE) {
+					if (!((ICoverable) both.world.getBlockEntity(above.x(), above.y(), above.z())).tryAddCover(1, 0)) {
+						throw new IllegalStateException("the cover was refused");
+					}
+				}
 				both.start();
 				both.levers.forEach(each -> both.level(each, 1));
 				both.start();
@@ -1065,8 +1093,7 @@ public final class Compare {
 						}
 						// The item tells the 63 positions after the block did.
 						RedPowerLib.updateIndirectNeighbors(both.world, cable.x(), cable.y(), cable.z(), WIRE);
-						SignalEngine.changed(both.ours, cable);
-						both.ours.around(cable);
+						both.coversTold(cable);
 					}
 					case CORNER_COVER -> both.putCover(cable.at(axis), axis ^ 1);
 					case COVER_PUT -> {
@@ -1076,6 +1103,19 @@ public final class Compare {
 					case COVER_TAKEN, COVER_OF_TWO -> {
 						both.takeStone(beside.at(0));
 						both.breakCover(above, 0);
+					}
+					case COVER_PUT_ON_WIRE, COVER_PUT_ON_GATE -> {
+						both.takeStone(beside.at(0));
+						if (!((ICoverable) both.world.getBlockEntity(above.x(), above.y(), above.z())).tryAddCover(1, 0)) {
+							throw new IllegalStateException("the cover was refused");
+						}
+						RedPowerLib.updateIndirectNeighbors(both.world, above.x(), above.y(), above.z(), WIRE);
+						both.coversTold(above);
+					}
+					case COVER_TAKEN_FROM_WIRE, COVER_TAKEN_FROM_GATE -> {
+						both.takeStone(beside.at(0));
+						((TileMultipart) both.world.getBlockEntity(above.x(), above.y(), above.z())).onHarvestPart(null, 1);
+						both.coversTold(above);
 					}
 					case WIRE_DARK, LINE_DARK -> both.level(lever, 0);
 				}
