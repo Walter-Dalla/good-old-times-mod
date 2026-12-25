@@ -23,7 +23,8 @@ REPO = Path(__file__).resolve().parent.parent
 TARGET = REPO / "src/main/resources/assets/good-old-times/sounds/ee2"
 
 # Names under ee/sound/ in the jar and under sounds/ee2/.
-NAMES = ("transmute", "chargetick", "flash", "break", "heal")
+NAMES = ("transmute", "chargetick", "flash", "break", "heal", "destruct", "gust", "kinesis", "launch", "nova",
+         "philball", "tock", "wall", "waterball", "wind")
 
 
 def main() -> int:
