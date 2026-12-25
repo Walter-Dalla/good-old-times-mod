@@ -51,9 +51,9 @@ public final class ItemPedestalEffects {
 		PedestalEffects.register(Ee2Passive.TALISMAN_OF_REPAIR, whileOn(ItemPedestalEffects::repair));
 		PedestalEffects.register(Ee2Devices.SOUL_STONE, ItemPedestalEffects::heal);
 		PedestalEffects.register(Ee2Elements.RING_OF_IGNITION, whileOn(ItemPedestalEffects::burn));
-		// The original never calls the frost it has for this ring: it switches on and does nothing.
-		PedestalEffects.register(Ee2Elements.ZERO_RING, whileOn(context -> {
-		}));
+		// The original never calls the frost it has for this ring, nor the wait in it: it switches on and does nothing.
+		PedestalEffects.register(Ee2Elements.ZERO_RING, context -> {
+		});
 		PedestalEffects.register(Ee2Rings.ARCHANGELS_SMITE, new ArchangelEffect());
 		PedestalEffects.register(Ee2Elements.EVERTIDE_AMULET, once(ItemPedestalEffects::bringRain));
 		PedestalEffects.register(Ee2Elements.VOLCANITE_AMULET, once(ItemPedestalEffects::clearSky));

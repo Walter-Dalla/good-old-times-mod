@@ -80,7 +80,7 @@ Nesta ordem (`TilePedestal.java:208-336`):
 
 O que cada item faz ligado. `ItemPedestalEffects` e o pacote `ee2.pedestal.effect`; a tocha de interdição está em `equivalent-exchange-2-tocha.md`. As linhas são de `TilePedestal.java`. "A até 10 blocos" é a caixa de 10 para cada lado do **canto** do bloco, e vale quem a toca.
 
-A espera depois de ligar é de 20 ticks. Só a atração e o relógio esperam 20 também depois de desligar. Os dois amuletos esperam 60 e se desligam sozinhos.
+A espera depois de ligar é de 20 ticks; o Zero Ring não tem nenhuma. Só a atração e o relógio esperam 20 também depois de desligar. Os dois amuletos esperam 60 e se desligam sozinhos.
 
 ### Black Hole Band: atração (`:338-524`)
 
@@ -114,7 +114,7 @@ Cada monstro a até 10 blocos tem 1 chance em 5 por tick de levar 3 de dano de f
 
 ### Zero Ring: nada (`:710-766`)
 
-O original tem o código do congelamento, mas o tick nunca o chama (`:283-325`). O pedestal liga, espera e não faz nada: decisão do dono, EC8.
+O original tem o código do congelamento, mas o tick nunca o chama (`:283-325`). A espera de 20 ticks está nesse mesmo código (`:712`), então também não acontece. O pedestal liga, não faz nada e pode ser desligado na hora: decisão do dono, EC8.
 
 ### Archangel's Smite: flechas (`:985-1038`)
 

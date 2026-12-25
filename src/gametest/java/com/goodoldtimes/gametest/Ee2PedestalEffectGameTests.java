@@ -218,7 +218,7 @@ public class Ee2PedestalEffectGameTests {
 		});
 	}
 
-	/** It switches on, waits before it can be switched again, and does nothing. */
+	/** It switches on, does nothing, and can be switched again at once. */
 	@GameTest(padding = PADDING)
 	public void theZeroRingDoesNothing(GameTestHelper helper) {
 		inWorld(helper, (player, things) -> {
@@ -229,17 +229,18 @@ public class Ee2PedestalEffectGameTests {
 				helper.getLevel().setBlock(helper.absolutePos(new BlockPos(x, 1, 5)), Blocks.WATER.defaultBlockState(), 18);
 			}
 			PedestalBlockEntity pedestal = switchedOn(helper, player, Ee2Elements.ZERO_RING);
-			run(helper, pedestal, 19);
+			run(helper, pedestal, 1);
 			pedestal.activate(player);
-			check(helper, pedestal.isActivated(), "switched off before 20 ticks");
+			check(helper, !pedestal.isActivated(), "it waits after it goes on");
+			run(helper, pedestal, 1);
+			pedestal.activate(player);
+			check(helper, pedestal.isActivated(), "it waits after it goes off");
 			run(helper, pedestal, 60);
 			moves(helper, zombie, new Vec3(0.5, 0.0, 0.5));
 			for (int x = 4; x <= 6; x++) {
 				check(helper, helper.getBlockState(new BlockPos(x, 1, 5)).is(Blocks.WATER), "the water froze");
 				helper.getLevel().setBlock(helper.absolutePos(new BlockPos(x, 1, 5)), Blocks.AIR.defaultBlockState(), 18);
 			}
-			pedestal.activate(player);
-			check(helper, !pedestal.isActivated(), "not switched off after the wait");
 		});
 	}
 
