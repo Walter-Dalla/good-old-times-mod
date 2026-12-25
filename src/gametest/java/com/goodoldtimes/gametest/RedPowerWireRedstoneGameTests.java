@@ -55,6 +55,7 @@ public class RedPowerWireRedstoneGameTests {
 	private static final int FAR_BORDER = 71_000;
 	private static final int FAR_FLOOR = 72_000;
 	private static final int FAR_SAVE = 73_000;
+	private static final int FAR_LOOP = 74_000;
 
 	static {
 		RedPowerWireKit.register();
@@ -613,6 +614,68 @@ public class RedPowerWireRedstoneGameTests {
 				.thenSucceed();
 	}
 
+	/** The wire itself is two blocks from the border. */
+	@GameTest(maxTicks = WirelessEtherGameTests.CHUNK_TICKS)
+	public void aLoopAtTheBorderGoesDarkWithTheChunkBeyond(GameTestHelper helper) {
+		loopAtABorder(helper, FAR_LOOP, 14, SHORT_TRAIL, false);
+	}
+
+	/** Only dust is that near: the wire is four blocks from the border. */
+	@GameTest(maxTicks = WirelessEtherGameTests.CHUNK_TICKS)
+	public void aLoopWhoseDustIsAtTheBorderGoesDarkWithTheChunkBeyond(GameTestHelper helper) {
+		loopAtABorder(helper, FAR_LOOP + 1000, 12, BORDER_TRAIL, false);
+	}
+
+	/** The loop leaves before the chunk beyond comes, and both come back from disk. */
+	@GameTest(maxTicks = WirelessEtherGameTests.CHUNK_TICKS * 2)
+	public void aLoopSavedLitWithoutItsSourceGoesDarkWhenItComesBack(GameTestHelper helper) {
+		loopAtABorder(helper, FAR_LOOP + 2000, 12, BORDER_TRAIL, true);
+	}
+
+	/** The game would load the chunk beyond for dust that near it, so that dust keeps its level, and the loop with it, until the chunk comes. */
+	private static void loopAtABorder(GameTestHelper helper, int far, int wireX, List<BlockPos> trail, boolean saved) {
+		ServerLevel level = helper.getLevel();
+		BlockPos start = helper.absolutePos(MIDDLE).offset(0, 0, far);
+		BlockPos at = new BlockPos(start.getX() & ~15 | wireX, start.getY(), start.getZ() & ~15 | 8);
+		List<BlockPos> dust = trail.stream().map(pos -> at.offset(pos.subtract(MIDDLE))).toList();
+		level.setBlockAndUpdate(at.west(), Blocks.STONE.defaultBlockState());
+		dust.forEach(pos -> level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState()));
+		dust.forEach(pos -> level.setBlockAndUpdate(pos, Blocks.REDSTONE_WIRE.defaultBlockState()));
+		WireCore wire = new WireCore(WireKind.RED_ALLOY, NO_COLOUR, RedPowerWireKit.mask(Direction.WEST), RedPowerWireKit.NO_JACKET);
+		helper.assertTrue(RedPowerWireKit.place(level, at, wire), "the wire was refused");
+		BlockPos source = dust.getFirst().west();
+		level.setBlockAndUpdate(source, Blocks.REDSTONE_BLOCK.defaultBlockState());
+		MicroHostBlockEntity host = (MicroHostBlockEntity) level.getBlockEntity(at);
+		int lit = 15 - dust.size();
+		helper.assertValueEqual(wire.strength(0, 0), lit, "the wire while the source is there");
+		ServerChunkCache chunks = level.getChunkSource();
+		ChunkPos own = ChunkPos.containing(at);
+		chunks.addTicketWithRadius(RedPowerWireKit.HELD, own, 0);
+		helper.runBeforeTestEnd(() -> chunks.removeTicketWithRadius(RedPowerWireKit.HELD, own, 0));
+		GameTestSequence sequence = helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(chunks.getChunkNow(own.x() + 1, own.z()) == null, "the chunk beyond is still loaded"))
+				.thenExecute(() -> level.setBlock(source, Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS))
+				.thenExecute(() -> level.neighborChanged(dust.getFirst(), Blocks.REDSTONE_BLOCK, null))
+				.thenExecuteAfter(4, () -> {
+					helper.assertTrue(chunks.getChunkNow(own.x() + 1, own.z()) == null, "the loop loaded the chunk beyond");
+					helper.assertValueEqual(wire.strength(0, 0), lit, "the wire while the chunk beyond is away");
+				});
+		if (saved) {
+			sequence.thenExecute(() -> chunks.removeTicketWithRadius(RedPowerWireKit.HELD, own, 0))
+					.thenWaitUntil(() -> helper.assertTrue(host.isRemoved() && chunks.getChunkNow(own.x(), own.z()) == null, "the chunk of the loop is still loaded"))
+					.thenExecute(() -> chunks.addTicketWithRadius(RedPowerWireKit.HELD, own, 0))
+					.thenExecuteFor(4, () -> level.getChunk(own.x(), own.z()));
+		}
+		sequence.thenExecuteFor(4, () -> level.getChunk(own.x() + 1, own.z()))
+				.thenExecute(() -> {
+					WireCore now = (WireCore) ((MicroHostBlockEntity) level.getBlockEntity(at)).core();
+					helper.assertValueEqual(now != wire, saved, "whether the wire was read from disk");
+					helper.assertValueEqual(now.strength(0, 0), 0, "the wire once the chunk beyond came");
+					dust.forEach(pos -> helper.assertValueEqual(level.getBlockState(pos).getValue(RedstoneWireBlock.POWER), 0, "the dust at " + pos));
+				})
+				.thenSucceed();
+	}
+
 	/** An array cell gives the dust beside it full signal, and reads it: the two alone are a loop, fed here through 13 more. */
 	@GameTest
 	public void dustBesideAnArrayCellGoesDark(GameTestHelper helper) {
@@ -704,6 +767,10 @@ public class RedPowerWireRedstoneGameTests {
 	private static final List<BlockPos> LEAD = List.of(new BlockPos(1, 3, 4), new BlockPos(0, 3, 4), new BlockPos(0, 3, 5), new BlockPos(0, 3, 6),
 			new BlockPos(1, 3, 6), new BlockPos(2, 3, 6), new BlockPos(3, 3, 6), new BlockPos(4, 3, 6), new BlockPos(5, 3, 6), new BlockPos(6, 3, 6),
 			new BlockPos(7, 3, 6), new BlockPos(7, 3, 5), new BlockPos(7, 3, 4));
+
+	/** From the block of the wire of {@link #loop} round to its other side, two blocks east of it at the farthest. */
+	private static final List<BlockPos> BORDER_TRAIL = List.of(new BlockPos(2, 3, 4), new BlockPos(2, 3, 5), new BlockPos(3, 3, 5), new BlockPos(4, 3, 5),
+			new BlockPos(5, 3, 5), new BlockPos(5, 3, 4), new BlockPos(5, 3, 3), new BlockPos(5, 3, 2), new BlockPos(4, 3, 2), new BlockPos(3, 3, 2));
 
 	/** A wire on the west wall of {@link #MIDDLE}, and dust. */
 	private static void loop(GameTestHelper helper, List<BlockPos> trail) {

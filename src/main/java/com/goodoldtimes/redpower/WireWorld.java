@@ -67,7 +67,7 @@ public final class WireWorld implements SignalWorld {
 	private final Map<BlockPos, Integer> dustBefore = new LinkedHashMap<>();
 	/** {@link #besideFallenDust} */
 	private final Set<Cell> besideFallen = new LinkedHashSet<>();
-	/** The wires that dust asked and that are still to be tried: {@link #noteAsked}. */
+	/** The nodes to try when the tick ends, if they are weak wires: those that dust asked ({@link #noteAsked}) and those that came from disk. */
 	private final Set<BlockPos> asked = new LinkedHashSet<>();
 	/** The dust to follow when the tick ends: {@link #noteDust}. */
 	private final Set<BlockPos> noted = new LinkedHashSet<>();
@@ -78,6 +78,8 @@ public final class WireWorld implements SignalWorld {
 	private boolean nearNodes;
 	/** The cells whose strength changed since the last tick ended. */
 	private final Set<BlockPos> changedNow = new HashSet<>();
+	/** Lit dust that could not be worked out, being too near a chunk that is not there. The game tells it again when one comes. */
+	private final Set<BlockPos> waiting = new LinkedHashSet<>();
 	private boolean settling;
 	/** Always the same object, by which the engine knows it was asked for already. */
 	private final Runnable tellTheGame = this::tellTheGame;
@@ -109,6 +111,8 @@ public final class WireWorld implements SignalWorld {
 			return;
 		}
 		noteNode(pos);
+		// It may have been saved lit by dust that only it was lighting.
+		asked.add(pos.immutable());
 		if (isAtBorder(pos)) {
 			loaded.add(pos.immutable());
 		}
@@ -214,7 +218,11 @@ public final class WireWorld implements SignalWorld {
 		while (!next.isEmpty()) {
 			BlockPos pos = next.remove();
 			int strength = isDust(pos) ? dustLevel(pos) : 0;
-			if (strength == 0 || !canWorkOut(pos)) {
+			if (strength == 0) {
+				continue;
+			}
+			if (!canWorkOut(pos)) {
+				waiting.add(pos);
 				continue;
 			}
 			if (strength == Redstone.SIGNAL_MAX) {
@@ -261,10 +269,23 @@ public final class WireWorld implements SignalWorld {
 			}
 			if (changed.contains(pos) || changedNow.contains(pos)) {
 				asked.add(pos);
-			} else {
+			} else if (isWeak(node(cell(pos)))) {
 				SignalEngine.settle(this, cell(pos));
 			}
 		}
+	}
+
+	/** Whether a wire is lit, and no more than dust may light it. */
+	private static boolean isWeak(@Nullable SignalNode node) {
+		if (node instanceof SignalNode.Wire wire) {
+			for (int net = 0; net < wire.nets().length; net++) {
+				int strength = wire.strength(net, 0);
+				if (strength > 0 && strength < Redstone.SIGNAL_MAX) {
+					return true;
+				}
+			}
+		}
+		return false;
 	}
 
 	private void healBorders() {
@@ -272,6 +293,7 @@ public final class WireWorld implements SignalWorld {
 			if (chunkNow(chunk.x(), chunk.z()) != null) {
 				arrived.remove(chunk);
 				noteAround(chunk);
+				tellWaitingDust();
 			}
 		}
 		if (loaded.isEmpty()) {
@@ -282,6 +304,18 @@ public final class WireWorld implements SignalWorld {
 		for (BlockPos pos : cells) {
 			if (host(pos) != null) {
 				heal(cell(pos));
+			}
+		}
+	}
+
+	/** Its level may be wrong, and what it feeds with it: told, it falls or stays, and is followed either way ({@link #noteDust}). */
+	private void tellWaitingDust() {
+		List<BlockPos> now = waiting.stream().filter(this::canWorkOut).toList();
+		waiting.removeIf(pos -> chunkNow(pos) == null);
+		now.forEach(waiting::remove);
+		for (BlockPos pos : now) {
+			if (isDust(pos)) {
+				level.neighborChanged(pos, Blocks.REDSTONE_WIRE, null);
 			}
 		}
 	}
@@ -335,6 +369,8 @@ public final class WireWorld implements SignalWorld {
 			}
 		}
 		SignalEngine.changed(this, cell);
+		// It agrees with dust that may be lit by nothing but the wire.
+		asked.add(pos(cell));
 		// The engine tells what is joined to the cell, and not the part itself, which has its inputs to read again.
 		if (node(cell) instanceof FacePartCore part) {
 			part.besideArrived();
@@ -581,7 +617,9 @@ public final class WireWorld implements SignalWorld {
 		}
 		settling = true;
 		try {
-			List<BlockPos> wrong = near.stream().filter(pos -> isDust(pos) && canWorkOut(pos) && dustLevel(pos) != rightLevel(pos)).toList();
+			List<BlockPos> dust = near.stream().filter(this::isDust).toList();
+			dust.stream().filter(pos -> !canWorkOut(pos)).forEach(waiting::add);
+			List<BlockPos> wrong = dust.stream().filter(pos -> canWorkOut(pos) && dustLevel(pos) != rightLevel(pos)).toList();
 			if (!wrong.isEmpty()) {
 				workOutTrails(wrong);
 				SignalEngine.whenSettled(tellTheGame);
@@ -665,6 +703,7 @@ public final class WireWorld implements SignalWorld {
 				dustRead(pos).forEach(read -> readers.computeIfAbsent(read, any -> new ArrayList<>()).add(pos));
 			} else {
 				levels.put(pos, dustLevel(pos));
+				waiting.add(pos);
 			}
 			for (BlockPos beside : besideDust(pos)) {
 				if (isDust(beside) && !levels.containsKey(beside)) {
