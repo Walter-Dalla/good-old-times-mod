@@ -29,6 +29,13 @@ public final class BusRule implements GateState.Rule {
 	/** Ticks from a change to its answer. */
 	private static final int DELAY = 2;
 
+	/** The sides of FRONT and BACK whose cable is lit on a channel, whatever the gate itself feeds there. */
+	private final IntUnaryOperator beside;
+
+	BusRule(IntUnaryOperator beside) {
+		this.beside = beside;
+	}
+
 	/** The side of each net. */
 	static int[] nets() {
 		return NETS.clone();
@@ -92,7 +99,7 @@ public final class BusRule implements GateState.Rule {
 		GateState next = state.withTickAt(GateState.NO_TICK).with(POWERED, right).with(ACTIVE, left).withBus(bus);
 		// The original reads the cables once before they follow. A cable that has just lost its signal still has it
 		// then, and that asks for a tick more, which is kept: it sets the beat of the next change.
-		return feedSame(state, next) ? next : copied(next, now);
+		return feedSame(state, next) ? next : copied(next, litBeside(), now);
 	}
 
 	@Override
@@ -100,16 +107,31 @@ public final class BusRule implements GateState.Rule {
 		return copied(inputs == state.inputs() ? state : state.withInputs(inputs).ask(now, DELAY), now);
 	}
 
-	/** Works out what would pass next: to each side what is on the other, fed by the gate itself or by its cable. */
-	private static GateState copied(GateState state, long now) {
-		int[] bus = state.bus();
-		int[] strengths = state.strengths();
-		int[] lit = {bus[NOW], bus[NOW + 1]};
-		for (int slot = 0; slot < strengths.length; slot++) {
-			if (strengths[slot] > 0) {
-				lit[slot / CHANNELS] |= 1 << slot % CHANNELS;
+	/** The channels lit on the cable of each net. */
+	private int[] litBeside() {
+		int[] lit = new int[NETS.length];
+		for (int channel = 1; channel <= CHANNELS; channel++) {
+			int sides = beside.applyAsInt(channel);
+			for (int net = 0; net < NETS.length; net++) {
+				lit[net] |= (sides & NETS[net]) != 0 ? 1 << channel - 1 : 0;
 			}
 		}
+		return lit;
+	}
+
+	private static GateState copied(GateState state, long now) {
+		int[] strengths = state.strengths();
+		int[] lit = new int[NETS.length];
+		for (int slot = 0; slot < strengths.length; slot++) {
+			lit[slot / CHANNELS] |= strengths[slot] > 0 ? 1 << slot % CHANNELS : 0;
+		}
+		return copied(state, lit, now);
+	}
+
+	/** Works out what would pass next: to each side what is on the other, fed by the gate itself or by its cable. */
+	private static GateState copied(GateState state, int[] cables, long now) {
+		int[] bus = state.bus();
+		int[] lit = {bus[NOW] | cables[0], bus[NOW + 1] | cables[1]};
 		GateState next = state;
 		if (bus[NEXT] != lit[1] || bus[NEXT + 1] != lit[0]) {
 			next = state.withBus(new int[] {bus[NOW], bus[NOW + 1], lit[1], lit[0]});

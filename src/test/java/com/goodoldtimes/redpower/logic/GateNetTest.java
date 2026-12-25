@@ -553,6 +553,24 @@ class GateNetTest {
 		assertEquals(List.of(0, 0), line.strengths());
 	}
 
+	/** What it fed is no cable beside it: only a cable that is still lit when it stops feeding asks for one more tick. */
+	@Test
+	void aTransceiverThatFedNothingRestsWhenItStops() {
+		World world = new World();
+		GateMachine machine = world.gate(0, 0, GateKind.BUS_TRANSCEIVER).machine;
+		world.wire(1, 0, WireKind.INSULATED);
+		world.start();
+		world.lever(2, 0, true);
+		world.lever(0, -1, true);
+		world.run(8);
+		assertEquals(BACK, machine.powering(COLOUR + 1));
+		world.lever(2, 0, false);
+		world.lever(0, -1, false);
+		world.run(2);
+		assertEquals(0, machine.powering(COLOUR + 1));
+		assertEquals(GateState.NO_TICK, machine.state().tickAt());
+	}
+
 	@Test
 	void aSelfKeptSignalSurvivesSaveAndLoad() {
 		BusLine line = selfKept();

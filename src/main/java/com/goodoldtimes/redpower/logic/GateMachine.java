@@ -64,7 +64,7 @@ public final class GateMachine {
 			case STATE_CELL -> ClockRules.STATE_CELL;
 			case COUNTER -> new CounterRule();
 			case NULL_CELL, INVERT_CELL, NON_INVERT_CELL -> new ArrayRule(kind);
-			case BUS_TRANSCEIVER -> new BusRule();
+			case BUS_TRANSCEIVER -> new BusRule(channel -> port.input(FRONT | BACK, channel));
 		};
 		state = rule.placed();
 		saved = state;
