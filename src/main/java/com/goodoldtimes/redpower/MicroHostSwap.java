@@ -132,8 +132,20 @@ public final class MicroHostSwap {
 		return level.getBlockState(pos).is(state.getBlock()) && level.getBlockEntity(pos) instanceof MicroHostBlockEntity host ? host : null;
 	}
 
+	/** Takes an empty block out, on the server. */
+	static void remove(Level level, BlockPos pos) {
+		if (WireWorld.of(level).canWorkOut(pos)) {
+			level.removeBlock(pos, false);
+			return;
+		}
+		// The game would tell the blocks in a chunk that is not there, and load it.
+		Block source = level.getBlockState(pos).getBlock();
+		level.setBlock(pos, Blocks.AIR.defaultBlockState(), QUIETLY);
+		tellNeighbours(level, pos, source);
+	}
+
 	private static void tellNeighbours(Level level, BlockPos pos, Block source) {
-		level.getBlockState(pos).updateNeighbourShapes(level, pos, Block.UPDATE_ALL);
+		WireWorld.tellShape(level, pos, level.getBlockState(pos), Block.UPDATE_ALL);
 		MicroHostBlockEntity.notifyAround(level, pos, source);
 	}
 }

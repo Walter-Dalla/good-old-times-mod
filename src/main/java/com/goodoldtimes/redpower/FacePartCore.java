@@ -16,11 +16,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
-import net.minecraft.world.level.block.Blocks;
-import net.minecraft.world.level.block.RedstoneWireBlock;
-import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.redstone.Redstone;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -96,7 +92,8 @@ public abstract class FacePartCore implements HostCore, SignalNode {
 	 * it or away, which the game does for a change of shape alone, and then all that {@link #outputsChanged} tells.
 	 */
 	protected final void sidesChanged() {
-		host.getBlockState().updateNeighbourShapes(host.getLevel(), host.getBlockPos(), Block.UPDATE_ALL);
+		WireWorld.of(host.getLevel()).sidesMoved(host);
+		WireWorld.tellShape(host.getLevel(), host.getBlockPos(), host.getBlockState(), Block.UPDATE_ALL);
 		outputsChanged();
 	}
 
@@ -257,8 +254,8 @@ public abstract class FacePartCore implements HostCore, SignalNode {
 	 * <p>Beside a node of the network only what reaches the places of that side counts
 	 * ({@link SignalEngine#powered}, so nothing on a side whose {@link #sideClass} is -1), and the game is not asked: a
 	 * lit gate on another face of that block gives nothing, though its power to the game reaches this one. Beside any
-	 * other block, the game's signal: see {@link #gameSignal}. A side lit from a chunk that is not loaded stays lit until
-	 * that chunk comes ({@link WireWorld#holds}).
+	 * other block, the game's signal: see {@link WireWorld#givenByTheGame}. A side lit from a chunk that is not loaded stays lit until
+	 * that chunk comes ({@link WireWorld#isLit}).
 	 *
 	 * <p>The original asks each side on its own, in the order down, up, north, south, west, east, and only the sides in
 	 * the set ({@code RedPowerLib.java:263-290}, through {@code getRotPowerState}, 292-296, which turns the set to the
@@ -267,15 +264,20 @@ public abstract class FacePartCore implements HostCore, SignalNode {
 	 */
 	protected final int input(int locals, int channel) {
 		SignalWorld world = world();
+		WireWorld game = WireWorld.of(host.getLevel());
 		int powered = 0;
 		for (int local = FaceFrame.RIGHT; local <= FaceFrame.FRONT; local <<= 1) {
 			if ((locals & local) == 0) {
 				continue;
 			}
 			int side = worldFace(local);
-			boolean on = world.node(cell().at(side)) != null ? SignalEngine.powered(world, cell(), places(local), channel) > 0
-					: channel == 0 && gameSignal(host.getLevel(), host.getBlockPos().relative(Direction.from3DDataValue(side)), Direction.from3DDataValue(side));
-			if (on || channel == 0 && WireWorld.of(host.getLevel()).holds(host.getBlockPos(), side)) {
+			int givers = 0;
+			if (world.node(cell().at(side)) != null) {
+				givers = SignalEngine.powered(world, cell(), places(local), channel) > 0 ? Feeds.ITSELF : 0;
+			} else if (channel == 0) {
+				givers = game.givenByTheGame(host.getBlockPos(), Direction.from3DDataValue(side));
+			}
+			if (channel == 0 ? game.isLit(this, host, local, givers) : givers != 0) {
 				powered |= local;
 			}
 		}
@@ -287,45 +289,9 @@ public abstract class FacePartCore implements HostCore, SignalNode {
 		return 0;
 	}
 
-	/** The sides, as a mask of directions, that were lit at the last reading and that nothing lights now. */
-	final int unexplainedInputs() {
-		int lit = litInputs();
-		int sides = 0;
-		for (int left = lit == 0 ? 0 : lit & ~input(lit, 0); left != 0; left &= left - 1) {
-			sides |= 1 << worldFace(Integer.lowestOneBit(left));
-		}
-		return sides;
-	}
-
-	/**
-	 * Whether a block of the game gives signal to the part: its own weak power; or, for a solid block, strong power from
-	 * one of its other five sides ({@code RedPowerLib.java:169-181}), never from the part's, or the part would read its
-	 * own output back; or, for dust beside the part, any level, pointing at it or not (190).
-	 *
-	 * @param towards from the part to that block
-	 */
-	private static boolean gameSignal(Level level, BlockPos pos, Direction towards) {
-		if (!level.hasChunkAt(pos)) {
-			return false;
-		}
-		BlockState state = level.getBlockState(pos);
-		if (state.getSignal(level, pos, towards) > 0) {
-			return true;
-		}
-		if (state.is(Blocks.REDSTONE_WIRE)) {
-			return towards.getAxis().isHorizontal() && state.getValue(RedstoneWireBlock.POWER) > 0;
-		}
-		// Covers that fill their block still let no signal through: 1.2.5 has them for no solid block.
-		if (!state.isRedstoneConductor(level, pos) || state.getBlock() instanceof MicroHostBlock) {
-			return false;
-		}
-		for (Direction side : Direction.values()) {
-			BlockPos beside = pos.relative(side);
-			if (side != towards.getOpposite() && level.hasChunkAt(beside) && level.getDirectSignal(beside, side) > 0) {
-				return true;
-			}
-		}
-		return false;
+	/** {@link #litInputs} for a direction. */
+	final boolean wasLit(Direction side) {
+		return (litInputs() & localTo(side.get3DDataValue())) != 0;
 	}
 
 	/**

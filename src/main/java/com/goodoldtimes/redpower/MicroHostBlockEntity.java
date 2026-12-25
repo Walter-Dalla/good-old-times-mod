@@ -57,6 +57,8 @@ public class MicroHostBlockEntity extends BlockEntity implements Rotatable {
 
 	private final SortedMap<Integer, MicroPart> parts = new TreeMap<>();
 	private @Nullable HostCore core;
+	/** Where the signal of the core came from; {@link WireWorld} alone fills it. */
+	@Nullable Feeds feeds;
 	/** The whole box of each part, by place, and the ones to aim at of the core. */
 	private SortedMap<Integer, MicroGeometry.Box> boxes = Collections.emptySortedMap();
 	private VoxelShape shape = Shapes.empty();
@@ -286,7 +288,7 @@ public class MicroHostBlockEntity extends BlockEntity implements Rotatable {
 		redraw();
 		if (level != null && !level.isClientSide()) {
 			if (isEmpty()) {
-				level.removeBlock(worldPosition, false);
+				MicroHostSwap.remove(level, worldPosition);
 			} else if (core != null) {
 				core.coverChanged();
 				if (leaveUnlessItStays()) {
@@ -475,9 +477,7 @@ public class MicroHostBlockEntity extends BlockEntity implements Rotatable {
 
 	static void notifyAround(Level level, BlockPos centre, Block source) {
 		for (BlockPos pos : BlockPos.withinManhattan(centre, NOTICE_STEPS)) {
-			if (level.hasChunkAt(pos)) {
-				level.neighborChanged(pos.immutable(), source, null);
-			}
+			WireWorld.of(level).tell(pos, source);
 		}
 	}
 

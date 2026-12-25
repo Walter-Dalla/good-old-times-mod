@@ -87,7 +87,7 @@ public final class MicroBreaking {
 				continue;
 			}
 			waiting.remove();
-			if (resend.player.level() == resend.level && resend.level.hasChunkAt(resend.pos)
+			if (resend.player.level() == resend.level && LoadedLevel.isThere(resend.level, resend.pos)
 					&& resend.level.getBlockEntity(resend.pos) instanceof MicroHostBlockEntity host) {
 				resend.player.connection.send(new ClientboundBlockUpdatePacket(resend.level, resend.pos));
 				resend.player.connection.send(host.getUpdatePacket());

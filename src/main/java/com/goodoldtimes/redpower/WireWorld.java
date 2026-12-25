@@ -14,6 +14,7 @@ import java.util.Set;
 
 import org.jspecify.annotations.Nullable;
 
+import com.goodoldtimes.redpower.Feeds.Feed;
 import com.goodoldtimes.redpower.wiring.SignalEngine;
 import com.goodoldtimes.redpower.wiring.SignalNode;
 import com.goodoldtimes.redpower.wiring.SignalWorld;
@@ -41,9 +42,15 @@ import net.minecraft.world.level.redstone.Redstone;
 
 /**
  * A level as {@link SignalEngine} sees it: its nodes are the cores of {@link MicroHostBlockEntity} that are a
- * {@link SignalNode}. Nothing here loads a chunk: what a line or a part has from a chunk
- * that is not loaded it keeps ({@link Hold}), and that is worked out at the end of the tick in which the chunk loads.
- * On the client there is no node.
+ * {@link SignalNode}. Nothing here loads a chunk: what a line or a part has from a chunk that is not loaded it keeps
+ * ({@link #held}), and that is worked out at the end of the tick in which the chunk loads.
+ *
+ * <p>Two rules keep it so. Inside the event of a chunk that loads or leaves, which the game sends from the middle of its
+ * own loop over the chunks, nothing of the world is read: the event is noted, and a node knows by itself where its signal
+ * came from ({@link Feeds}). And a block of the game is asked only through a {@link LoadedLevel}, or told of a change only
+ * with all that it may look at loaded ({@link #tell}).
+ *
+ * <p>On the client there is no node.
  */
 public final class WireWorld implements SignalWorld {
 	private static final Map<ServerLevel, WireWorld> WORLDS = new HashMap<>();
@@ -57,6 +64,8 @@ public final class WireWorld implements SignalWorld {
 	private static final int NOTICE_STEPS = 3;
 
 	private final @Nullable ServerLevel level;
+	/** What a block of the game is asked with. */
+	private final @Nullable LoadedLevel view;
 	/** The cells near the border of their chunk that came from disk since the last tick ended. */
 	private final Set<BlockPos> loaded = new LinkedHashSet<>();
 	/** The chunks that arrived and whose surroundings were not looked at yet. */
@@ -78,33 +87,23 @@ public final class WireWorld implements SignalWorld {
 	private boolean nearNodes;
 	/** The cells whose strength changed since the last tick ended. */
 	private final Set<BlockPos> changedNow = new HashSet<>();
-	/** Lit dust that could not be worked out, being too near a chunk that is not there. The game tells it again when one comes. */
-	private final Set<BlockPos> waiting = new LinkedHashSet<>();
-	/** What came from chunks that are not there, by the node that has it. */
-	private final Map<BlockPos, Hold> holds = new HashMap<>();
+	/**
+	 * Blocks of the game that heard of no change yet, being in a chunk that is not there or too near one, each with the
+	 * block that changed; and lit dust that could not be worked out. They are told when that chunk comes, also if theirs left
+	 * meanwhile, but not once the server stopped.
+	 */
+	private final Map<BlockPos, Block> waiting = new LinkedHashMap<>();
+	/** Of those, the ones beside which a shape changed. */
+	private final Set<BlockPos> waitingShapes = new LinkedHashSet<>();
 	/** The chunks that left since the last tick ended, though the game may still give them. */
 	private final Set<ChunkPos> leaving = new HashSet<>();
 	private boolean settling;
 	/** Always the same object, by which the engine knows it was asked for already. */
 	private final Runnable tellTheGame = this::tellTheGame;
 
-	/**
-	 * The signal that a node keeps because it came from a chunk that is not there: a strength of a wire, by network and
-	 * channel, or lit sides of a part. It is what the node had, by its save or when the chunk left, that nothing in the loaded
-	 * chunks gives; what they do give is not held. It ends when one of those chunks comes, and then only a true change is told.
-	 *
-	 * @param missing the chunks it may have come from
-	 * @param sides a mask of directions
-	 */
-	private record Hold(SignalNode node, Set<ChunkPos> missing, Map<Lane, Integer> strengths, int sides) {
-		static final Hold NONE = new Hold(null, Set.of(), Map.of(), 0);
-	}
-
-	private record Lane(int net, int channel) {
-	}
-
 	private WireWorld(@Nullable ServerLevel level) {
 		this.level = level;
+		this.view = level == null ? null : new LoadedLevel(level);
 	}
 
 	/** Always the same one for a level: by that the engine knows a cell already waiting. */
@@ -143,12 +142,10 @@ public final class WireWorld implements SignalWorld {
 		arrived.add(chunk);
 	}
 
-	/** What the nodes around have from a chunk that leaves is looked at now, before anything changes near them. */
+	/** Its nodes, and those around, know what they had from the other side: nothing is looked at here. */
 	void noteGone(ChunkPos chunk) {
 		arrived.remove(chunk);
 		leaving.add(chunk);
-		holds.keySet().removeIf(pos -> ChunkPos.containing(pos).equals(chunk));
-		nodesAround(chunk).forEach(this::hold);
 	}
 
 	/** Everything that waits for the end of a tick, in every level. */
@@ -169,10 +166,16 @@ public final class WireWorld implements SignalWorld {
 	 * not change and tells nobody.
 	 */
 	void noteAsked(BlockPos pos) {
-		if (level != null && !settling && !Blocks.REDSTONE_WIRE.defaultBlockState().isSignalSource()) {
-			noteNode(pos);
-			asked.add(pos.immutable());
+		if (level == null || isDustAsked()) {
+			return;
 		}
+		if (settling) {
+			// It holds dust up while the engine tries another network: it may have its strength from that same dust.
+			besideFallen.add(cell(pos));
+			return;
+		}
+		noteNode(pos);
+		asked.add(pos.immutable());
 	}
 
 	/**
@@ -246,7 +249,7 @@ public final class WireWorld implements SignalWorld {
 				continue;
 			}
 			if (!canWorkOut(pos)) {
-				waiting.add(pos);
+				waiting.put(pos, Blocks.AIR);
 				continue;
 			}
 			if (strength == Redstone.SIGNAL_MAX) {
@@ -317,7 +320,7 @@ public final class WireWorld implements SignalWorld {
 			if (chunkNow(chunk.x(), chunk.z()) != null) {
 				arrived.remove(chunk);
 				loaded.addAll(nodesAround(chunk));
-				tellWaitingDust();
+				tellWaiting();
 			}
 		}
 		leaving.clear();
@@ -326,9 +329,8 @@ public final class WireWorld implements SignalWorld {
 		}
 		List<BlockPos> cells = List.copyOf(loaded);
 		// All of them before the first change.
-		cells.forEach(this::hold);
+		cells.forEach(this::learn);
 		loaded.clear();
-		holds.values().removeIf(hold -> hold == Hold.NONE);
 		for (BlockPos pos : cells) {
 			if (host(pos) != null) {
 				heal(cell(pos));
@@ -336,30 +338,129 @@ public final class WireWorld implements SignalWorld {
 		}
 	}
 
-	/** Its level may be wrong, and what it feeds with it: told, it falls or stays, and is followed either way ({@link #noteDust}). */
-	private void tellWaitingDust() {
-		List<BlockPos> now = waiting.stream().filter(this::canWorkOut).toList();
-		waiting.removeIf(pos -> chunkNow(pos) == null);
-		now.forEach(waiting::remove);
-		for (BlockPos pos : now) {
-			if (isDust(pos)) {
-				// Not from dust: with the redstone experiment on, dust does not listen to dust.
-				level.neighborChanged(pos, Blocks.AIR, null);
+	/** The level of dust may be wrong, and what it feeds with it: told, it falls or stays, and is followed either way ({@link #noteDust}). */
+	private void tellWaiting() {
+		List<BlockPos> shapes = waitingShapes.stream().filter(this::mayHear).toList();
+		shapes.forEach(waitingShapes::remove);
+		for (BlockPos pos : shapes) {
+			BlockState state = blockNow(pos);
+			Block.updateOrDestroy(state, Block.updateFromNeighbourShapes(state, level, pos), level, pos, Block.UPDATE_ALL);
+		}
+		for (BlockPos pos : waiting.keySet().stream().filter(this::mayHear).toList()) {
+			// Dust not from dust: with the redstone experiment on, it does not listen to it.
+			Block source = waiting.remove(pos);
+			tell(pos, isDust(pos) ? Blocks.AIR : source);
+		}
+	}
+
+	/**
+	 * Tells a block that one near it changed. A block of the game looks around itself then, and would load what is not
+	 * there: beside such a chunk it hears of it when that comes. Our own look with care.
+	 */
+	void tell(BlockPos pos, Block source) {
+		BlockState state = blockNow(pos);
+		if (state != null && state.isAir()) {
+			return;
+		}
+		if (state != null && state.is(Blocks.REDSTONE_WIRE) && canWorkOut(pos) && isTrailNearMissing(pos)) {
+			tellDustQuietly(pos.immutable());
+		} else if (state != null && mayTell(state, pos)) {
+			level.neighborChanged(pos.immutable(), source, null);
+		} else if (!level.isOutsideBuildHeight(pos)) {
+			waiting.put(pos.immutable(), source);
+		}
+	}
+
+	/**
+	 * Whether all that a block looks at when it is told is there: for dust, whose shape and level go two blocks far, all of
+	 * that; for another of the game, the blocks beside it, and those beside a solid one, which hands on their power.
+	 */
+	private boolean mayTell(BlockState state, BlockPos pos) {
+		if (state.getBlock() instanceof MicroHostBlock || canWorkOut(pos)) {
+			return true;
+		}
+		if (state.is(Blocks.REDSTONE_WIRE)) {
+			return false;
+		}
+		for (Direction side : Direction.Plane.HORIZONTAL) {
+			BlockPos beside = pos.relative(side);
+			if (isMissing(beside)) {
+				return false;
+			}
+			for (Direction further : isConductor(beside) ? Direction.values() : new Direction[0]) {
+				if (isMissing(beside.relative(further))) {
+					return false;
+				}
+			}
+		}
+		return true;
+	}
+
+	private boolean mayHear(BlockPos pos) {
+		BlockState state = blockNow(pos);
+		return state != null && mayTell(state, pos);
+	}
+
+	/** Whether a line of dust from here may reach dust that looks into a chunk that is not there. */
+	private boolean isTrailNearMissing(BlockPos pos) {
+		int far = Redstone.SIGNAL_MAX + REACH;
+		for (int x = -far; x <= far; x += far) {
+			for (int z = -far; z <= far; z += far) {
+				if (isMissing(pos.offset(x, 0, z))) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * What the game does for dust that is told, but its whole trail at once and in silence: the game goes from dust to dust,
+	 * and the last would load the chunk beside it.
+	 */
+	private void tellDustQuietly(BlockPos pos) {
+		if (dustLevel(pos) == rightLevel(pos)) {
+			noteDust(level, pos);
+			return;
+		}
+		workOutTrails(List.of(pos));
+		SignalEngine.whenSettled(tellTheGame);
+		// Outside a call of the engine, nothing else has it end one.
+		SignalEngine.changed(this, cell(pos));
+	}
+
+	/** Shows the shape of a block to its six neighbours, with the same care; on a client as the game does. */
+	static void tellShape(Level level, BlockPos pos, BlockState state, int flags) {
+		if (level instanceof ServerLevel) {
+			of(level).tellShape(pos, state, flags);
+		} else {
+			state.updateNeighbourShapes(level, pos, flags);
+		}
+	}
+
+	private void tellShape(BlockPos pos, BlockState state, int flags) {
+		for (Direction side : Direction.values()) {
+			BlockPos beside = pos.relative(side);
+			BlockState there = blockNow(beside);
+			if (there != null && (there.isAir() || mayTell(there, beside))) {
+				level.neighborShapeChanged(side.getOpposite(), beside, pos, state, flags, Block.UPDATE_LIMIT);
+			} else if (!level.isOutsideBuildHeight(beside)) {
+				waitingShapes.add(beside);
 			}
 		}
 	}
 
-	/** The nodes that read a chunk from the loaded chunks around it. */
+	/** The nodes that read a chunk from the loaded chunks around it, and its own that read those: they may come back from memory. */
 	private List<BlockPos> nodesAround(ChunkPos chunk) {
 		List<BlockPos> nodes = new ArrayList<>();
 		for (int x = chunk.x() - 1; x <= chunk.x() + 1; x++) {
 			for (int z = chunk.z() - 1; z <= chunk.z() + 1; z++) {
-				LevelChunk beside = x == chunk.x() && z == chunk.z() ? null : chunkNow(x, z);
+				LevelChunk beside = chunkNow(x, z);
 				if (beside == null) {
 					continue;
 				}
 				beside.getBlockEntities().forEach((pos, entity) -> {
-					if (entity instanceof MicroHostBlockEntity host && host.core() instanceof SignalNode && reads(pos, chunk)) {
+					if (entity instanceof MicroHostBlockEntity host && host.core() instanceof SignalNode && isAtBorder(pos) && reads(pos, chunk)) {
 						nodes.add(pos);
 					}
 				});
@@ -368,116 +469,208 @@ public final class WireWorld implements SignalWorld {
 		return nodes;
 	}
 
-	/** Looks at what a node has from chunks that are not there, and keeps that. */
-	private void hold(BlockPos pos) {
-		// While it is looked at nothing is held, or it would explain itself.
-		Hold old = holds.put(pos, Hold.NONE);
-		Cell cell = cell(pos);
-		SignalNode node = node(cell);
-		Set<ChunkPos> missing = new HashSet<>();
-		Map<Lane, Integer> strengths = new HashMap<>();
-		int sides = 0;
-		if (node instanceof SignalNode.Wire) {
-			SignalEngine.unexplained(this, cell, (net, places, channel, strength) -> {
-				Set<ChunkPos> beyond = missingBeyond(cell, node, places);
-				if (!beyond.isEmpty()) {
-					missing.addAll(beyond);
-					strengths.put(new Lane(net, channel), strength);
-				}
-			});
-		}
-		if (node instanceof FacePartCore part) {
-			for (int unexplained = part.unexplainedInputs(); unexplained != 0; unexplained &= unexplained - 1) {
-				int side = Integer.numberOfTrailingZeros(unexplained);
-				Set<ChunkPos> beyond = missingBehind(pos.relative(Direction.from3DDataValue(side)));
-				if (!beyond.isEmpty()) {
-					missing.addAll(beyond);
-					sides |= 1 << side;
-				}
-			}
-		}
-		if (old != null && old != Hold.NONE && old.node == node && old.missing.stream().allMatch(this::isMissing)) {
-			// Another chunk left: what was held stays, also where a loaded source gives more for now.
-			missing.addAll(old.missing);
-			old.strengths.forEach((lane, strength) -> strengths.merge(lane, strength, Math::max));
-			sides |= old.sides;
-		}
-		if (!missing.isEmpty()) {
-			holds.put(pos, new Hold(node, missing, strengths, sides));
-		} else if (!loaded.contains(pos)) {
-			holds.remove(pos);
-		}
-	}
+	// ---- what came from a chunk that is not there ----
 
-	/** What is held at a position; looked at first when the node came from disk in this tick. */
-	private Hold holdAt(BlockPos pos) {
-		if (holds.isEmpty() && loaded.isEmpty()) {
-			return Hold.NONE;
-		}
-		Hold hold = holds.get(pos);
-		if (hold == null && loaded.contains(pos)) {
-			hold(pos.immutable());
-			hold = holds.get(pos);
-		}
-		return hold == null ? Hold.NONE : hold;
+	@Override
+	public boolean remembers(Cell cell) {
+		return level != null && isAtBorder(cell.x(), cell.z());
 	}
 
 	@Override
-	public int held(Cell cell, int net, int channel) {
-		Hold hold = holdAt(pos(cell));
-		int strength = hold.strengths.getOrDefault(new Lane(net, channel), 0);
-		// A wire put there since, or one closed on that side, has nothing from beyond.
-		return strength > 0 && node(cell) == hold.node && hold.node instanceof SignalNode.Wire wire
-				&& !missingBeyond(cell, wire, wire.nets()[net] & wire.offered()).isEmpty() ? strength : 0;
-	}
-
-	/** Whether a side of a part, as a direction, stays lit by a chunk that is not there. */
-	boolean holds(BlockPos pos, int side) {
-		Hold hold = level == null ? Hold.NONE : holdAt(pos);
-		return (hold.sides >> side & 1) != 0 && node(cell(pos)) == hold.node;
-	}
-
-	/** Not there, or just come and not looked at yet. */
-	private boolean isMissing(ChunkPos chunk) {
-		return arrived.contains(chunk) || chunkNow(chunk.x(), chunk.z()) == null;
-	}
-
-	/** The missing chunks that a network with these places reads; a wire was joined there, or reads through the block it lies on. */
-	private Set<ChunkPos> missingBeyond(Cell cell, SignalNode node, int places) {
-		Set<ChunkPos> missing = new HashSet<>();
-		int joined = node instanceof WireCore wire ? places & wire.joinedPlaces() : places;
-		for (int left = joined; left != 0; left &= left - 1) {
-			int place = Integer.numberOfTrailingZeros(left);
-			addMissing(pos(cell.at(WireMask.towards(place))), missing);
-			if (place < WireMask.CENTRES) {
-				addMissing(pos(around(cell, place)), missing);
+	public void fed(Cell cell, int net, int channel, int strength, int places, int around) {
+		BlockPos pos = pos(cell);
+		MicroHostBlockEntity host = host(pos);
+		if (host == null || !(host.core() instanceof SignalNode.Wire wire)) {
+			return;
+		}
+		Feeds feeds = feeds(host);
+		feeds.known = true;
+		long behind = 0;
+		for (Direction face : Direction.values()) {
+			if ((places >> WireMask.CENTRES + face.get3DDataValue() & 1) != 0 && liesOn(cell, face)) {
+				behind |= Feed.behind(face.get3DDataValue(), powering(pos.relative(face), face, true, giversBehind(feeds, face)));
 			}
 		}
+		Feed held = isBesideMissing(pos) ? held(cell, wire, feeds, net, channel) : Feed.NONE;
+		feeds.put(net, channel, new Feed(strength, places, around, behind), held);
+	}
+
+	private static Feeds feeds(MicroHostBlockEntity host) {
+		if (host.feeds == null || host.feeds.core != host.core()) {
+			host.feeds = new Feeds(host.core(), host.core() instanceof SignalNode.Wire wire ? wire.nets().length : 0);
+		}
+		return host.feeds;
+	}
+
+	/**
+	 * What a network had from beyond, it keeps. It ends when that chunk comes, and then only a true change is told; or when
+	 * the wire opens to that side no more.
+	 */
+	@Override
+	public int held(Cell cell, int net, int channel) {
+		BlockPos pos = pos(cell);
+		if (!isBesideMissing(pos)) {
+			return 0;
+		}
+		MicroHostBlockEntity host = host(pos);
+		if (host == null || !(host.core() instanceof SignalNode.Wire wire)) {
+			return 0;
+		}
+		learn(pos);
+		return held(cell, wire, feeds(host), net, channel).strength();
+	}
+
+	private Feed held(Cell cell, SignalNode.Wire wire, Feeds feeds, int net, int channel) {
+		Feed last = beyond(cell, wire, net, feeds.now(net, channel));
+		Feed before = beyond(cell, wire, net, feeds.held(net, channel));
+		return last.strength() >= before.strength() ? last : before;
+	}
+
+	/** Of what gave a strength, the part that is not there now. */
+	private Feed beyond(Cell cell, SignalNode.Wire wire, int net, Feed feed) {
+		if (feed.isNone()) {
+			return Feed.NONE;
+		}
+		int open = wire.nets()[net] & wire.offered();
+		int places = 0;
+		int around = 0;
+		long behind = 0;
+		for (int left = feed.places() & open; left != 0; left &= left - 1) {
+			int place = Integer.numberOfTrailingZeros(left);
+			Direction towards = Direction.from3DDataValue(WireMask.towards(place));
+			BlockPos beside = pos(cell).relative(towards);
+			if (place >= WireMask.CENTRES && liesOn(cell, towards)) {
+				int givers = missing(beside, feed.behind(towards.get3DDataValue()));
+				behind |= Feed.behind(towards.get3DDataValue(), givers);
+				places |= givers == 0 ? 0 : 1 << place;
+			} else if (isMissing(beside)) {
+				places |= 1 << place;
+			}
+		}
+		for (int left = feed.around() & open; left != 0; left &= left - 1) {
+			int place = Integer.numberOfTrailingZeros(left);
+			Cell corner = cell.at(WireMask.towards(place));
+			if (isMissing(pos(corner)) || isMissing(pos(around(cell, place))) && cornerOpen(corner, place / 4, WireMask.towards(place))) {
+				around |= 1 << place;
+			}
+		}
+		return places == 0 && around == 0 ? Feed.NONE : new Feed(feed.strength(), places, around, behind);
+	}
+
+	/** Of what gave signal to a block, or through it, the part that is not there now: all of it when the block is not. */
+	private int missing(BlockPos block, int givers) {
+		if (isMissing(block)) {
+			return givers;
+		}
+		int missing = 0;
+		if (givers != 0 && isConductor(block)) {
+			for (Direction side : Direction.Plane.HORIZONTAL) {
+				missing |= isMissing(block.relative(side)) ? givers & 1 << side.get3DDataValue() : 0;
+			}
+		}
+		return missing;
+	}
+
+	/**
+	 * Of a wire that came from disk, which does not know where its strength came from: what nothing loaded explains may have
+	 * come from any chunk that is not there and that it reads. Done before anything changes near it.
+	 */
+	private void learn(BlockPos pos) {
+		MicroHostBlockEntity host = loaded.contains(pos) ? host(pos) : null;
+		if (host == null || !(host.core() instanceof SignalNode.Wire wire) || feeds(host).known) {
+			return;
+		}
+		Feeds feeds = feeds(host);
+		feeds.known = true;
+		Cell cell = cell(pos);
+		SignalEngine.unexplained(this, cell, (net, places, channel, strength) ->
+				feeds.put(net, channel, null, beyond(cell, wire, net, mayFeed(cell, wire, places, strength))));
+	}
+
+	/**
+	 * What may have given a strength to a network with these places: a side on which it was joined when it was saved, or, for
+	 * a wire on a block, that block. The block counts only when nothing else could be the source: it gives full strength,
+	 * and so does no wire, so the wire has to be full and joined to wires alone. A wire along a missing chunk that lost its
+	 * source would stay lit by its floor otherwise. When in doubt it goes out.
+	 */
+	private Feed mayFeed(Cell cell, SignalNode.Wire wire, int places, int strength) {
+		if (!(wire instanceof WireCore core)) {
+			return new Feed(strength, places, 0, 0);
+		}
+		int floors = 0;
+		long behind = 0;
 		for (Direction face : Direction.values()) {
 			if (liesOn(cell, face)) {
-				missing.addAll(missingBehind(pos(cell).relative(face)));
+				floors |= 1 << WireMask.CENTRES + face.get3DDataValue();
+				behind |= Feed.behind(face.get3DDataValue(), Feeds.ANY & ~(1 << face.getOpposite().get3DDataValue()));
 			}
 		}
-		return missing;
+		int joined = places & core.connected() & ~floors;
+		boolean byFloor = strength == SignalEngine.FULL;
+		for (int left = joined; left != 0; left &= left - 1) {
+			byFloor &= node(cell.at(WireMask.towards(Integer.numberOfTrailingZeros(left)))) instanceof SignalNode.Wire;
+		}
+		return new Feed(strength, byFloor ? joined | floors : joined, places & core.connectedOutside(), byFloor ? behind : 0);
 	}
 
-	/** The missing chunks from which a block gives signal: its own, and those of its neighbours when it hands on their power. */
-	private Set<ChunkPos> missingBehind(BlockPos pos) {
-		Set<ChunkPos> missing = new HashSet<>();
-		addMissing(pos, missing);
-		if (missing.isEmpty() && isConductor(pos)) {
-			for (Direction side : Direction.Plane.HORIZONTAL) {
-				addMissing(pos.relative(side), missing);
-			}
+	/**
+	 * Whether a side of a part has signal: what gives it now, or gave it and is not there. A part that came from disk knows
+	 * that the side was lit and not by what.
+	 *
+	 * @param givers what gives it now, as {@link Feeds#sides}
+	 */
+	boolean isLit(FacePartCore part, MicroHostBlockEntity host, int local, int givers) {
+		BlockPos pos = host.getBlockPos();
+		if (level == null || !isAtBorder(pos) || SignalEngine.searching()) {
+			return givers != 0;
 		}
-		return missing;
+		int side = part.worldFace(local);
+		Direction towards = Direction.from3DDataValue(side);
+		int[] sides = feeds(host).sides;
+		int before = sides[side];
+		if (before == Feeds.UNKNOWN) {
+			before = givers == 0 && (part.litInputs() & local) != 0 ? Feeds.ANY & ~(1 << towards.getOpposite().get3DDataValue()) : 0;
+		}
+		sides[side] = givers | missing(pos.relative(towards), before);
+		return sides[side] != 0;
 	}
 
-	private void addMissing(BlockPos pos, Set<ChunkPos> to) {
-		ChunkPos chunk = ChunkPos.containing(pos);
-		if (isMissing(chunk)) {
-			to.add(chunk);
+	/** The sides of a part point elsewhere: what one had from a chunk that is there now counts only when it is read again. */
+	void sidesMoved(MicroHostBlockEntity host) {
+		if (level == null || !isAtBorder(host.getBlockPos())) {
+			return;
 		}
+		int[] sides = feeds(host).sides;
+		for (Direction side : Direction.values()) {
+			int givers = sides[side.get3DDataValue()];
+			sides[side.get3DDataValue()] = givers == Feeds.UNKNOWN ? 0 : missing(host.getBlockPos().relative(side), givers);
+		}
+	}
+
+	/** What gave signal to a side of a part, as far as it is known. */
+	private int giversOf(BlockPos part, Direction side) {
+		MicroHostBlockEntity host = remembers(cell(part)) ? host(part) : null;
+		if (host == null || !(host.core() instanceof FacePartCore core)) {
+			return 0;
+		}
+		int givers = feeds(host).sides[side.get3DDataValue()];
+		return givers != Feeds.UNKNOWN ? givers : core.wasLit(side) ? Feeds.ANY : 0;
+	}
+
+	/** What gave signal to the block that a wire lies on. */
+	private static int giversBehind(Feeds feeds, Direction face) {
+		int side = face.get3DDataValue();
+		return feeds.now(0, 0).behind(side) | feeds.held(0, 0).behind(side);
+	}
+
+	private boolean isMissing(BlockPos pos) {
+		return chunkNow(pos) == null;
+	}
+
+	/** Whether a chunk that a node may read is not there. */
+	private boolean isBesideMissing(BlockPos pos) {
+		return level != null && isAtBorder(pos) && (isMissing(pos.offset(-REACH, 0, -REACH)) || isMissing(pos.offset(REACH, 0, -REACH))
+				|| isMissing(pos.offset(-REACH, 0, REACH)) || isMissing(pos.offset(REACH, 0, REACH)));
 	}
 
 	private static boolean reads(BlockPos pos, ChunkPos chunk) {
@@ -487,7 +680,7 @@ public final class WireWorld implements SignalWorld {
 	}
 
 	/** Null while the chunk is not there; never waits for it, as asking whether it has a ticket would make the next read do. */
-	private @Nullable LevelChunk chunkNow(int x, int z) {
+	@Nullable LevelChunk chunkNow(int x, int z) {
 		return !leaving.isEmpty() && leaving.contains(new ChunkPos(x, z)) ? null : level.getChunkSource().getChunkNow(x, z);
 	}
 
@@ -521,13 +714,17 @@ public final class WireWorld implements SignalWorld {
 	}
 
 	private static boolean isAtBorder(BlockPos pos) {
-		int x = pos.getX() & LAST_IN_CHUNK;
-		int z = pos.getZ() & LAST_IN_CHUNK;
+		return isAtBorder(pos.getX(), pos.getZ());
+	}
+
+	private static boolean isAtBorder(int blockX, int blockZ) {
+		int x = blockX & LAST_IN_CHUNK;
+		int z = blockZ & LAST_IN_CHUNK;
 		return x < REACH || x > LAST_IN_CHUNK - REACH || z < REACH || z > LAST_IN_CHUNK - REACH;
 	}
 
 	private @Nullable MicroHostBlockEntity host(BlockPos pos) {
-		return chunkNow(pos) != null && level.getBlockEntity(pos) instanceof MicroHostBlockEntity host ? host : null;
+		return level != null && view.getBlockEntity(pos) instanceof MicroHostBlockEntity host ? host : null;
 	}
 
 	@Override
@@ -551,42 +748,124 @@ public final class WireWorld implements SignalWorld {
 		if (state.is(Blocks.REDSTONE_WIRE)) {
 			return state.getValue(RedstoneWireBlock.POWER);
 		}
-		boolean source;
+		MicroHostBlockEntity host = remembers(cell) ? host(pos(cell)) : null;
+		Feeds before = host == null ? null : feeds(host);
 		if (place == WireMask.CENTRES + towards.get3DDataValue() && liesOn(cell, towards)) {
-			source = signalFrom(state, pos, towards)
-					// Covers that fill their block still let no signal through.
-					|| !(state.getBlock() instanceof MicroHostBlock) && state.isRedstoneConductor(level, pos) && isPoweredStrongly(pos, towards.getOpposite());
-		} else {
-			source = (offeredByTheGame(pos, towards.get3DDataValue()) & 1 << place) != 0 && signalFrom(state, pos, towards);
+			return powering(pos, towards, false, before == null ? 0 : giversBehind(before, towards)) != 0 ? SignalEngine.FULL : 0;
 		}
-		return source ? SignalEngine.FULL : 0;
+		if ((offeredByTheGame(pos, towards.get3DDataValue()) & 1 << place) == 0) {
+			return 0;
+		}
+		boolean gave = before != null && ((before.now(0, 0).places() | before.held(0, 0).places()) >> place & 1) != 0;
+		return signalFrom(state, pos, towards, gave) ? SignalEngine.FULL : 0;
+	}
+
+	/**
+	 * What powers the block that a wire lies on, as {@link Feed#behind}: the block itself, or, when it is solid, what gives
+	 * strong power to it from its other five sides, dust and our wires left out, or a wire would hold itself up through it.
+	 * The game's own answer counts them ({@code RedPowerLib.java:151-181}).
+	 *
+	 * @param towards from the wire to the block
+	 * @param all whether all that power it are wanted, and not just the first
+	 * @param before what did when it was last looked at
+	 */
+	private int powering(BlockPos pos, Direction towards, boolean all, int before) {
+		BlockState state = blockNow(pos);
+		if (state == null) {
+			return 0;
+		}
+		int givers = signalFrom(state, pos, towards, (before & Feeds.ITSELF) != 0) ? Feeds.ITSELF : 0;
+		// Covers that fill their block still let no signal through.
+		if (givers != 0 && !all || state.getBlock() instanceof MicroHostBlock || !isConductor(pos)) {
+			return givers;
+		}
+		for (Direction side : Direction.values()) {
+			BlockPos beside = pos.relative(side);
+			BlockState there = side == towards.getOpposite() ? null : blockNow(beside);
+			if (there != null && !there.is(Blocks.REDSTONE_WIRE) && !(node(cell(beside)) instanceof SignalNode.Wire)
+					&& strongSignal(there, beside, side, (before >> side.get3DDataValue() & 1) != 0)) {
+				givers |= 1 << side.get3DDataValue();
+				if (!all) {
+					return givers;
+				}
+			}
+		}
+		return givers;
+	}
+
+	/** The strong power of a block; while it cannot be known, for a chunk that it looks into, what it was. */
+	private boolean strongSignal(BlockState state, BlockPos pos, Direction towards, boolean before) {
+		view.missed();
+		boolean gives = state.getDirectSignal(view, pos, towards) > 0;
+		if (!view.missed()) {
+			return gives;
+		}
+		if (state.is(Blocks.REDSTONE_WIRE)) {
+			// Its state has the shape it had.
+			return isDustAsked() && state.getValue(RedstoneWireBlock.POWER) > 0 && towards != Direction.DOWN
+					&& (towards == Direction.UP || state.getValue(RedstoneWireBlock.PROPERTY_BY_DIRECTION.get(towards.getOpposite())).isConnected());
+		}
+		return before;
+	}
+
+	/** False while the game works out the level of dust, which then gives none. */
+	private static boolean isDustAsked() {
+		return Blocks.REDSTONE_WIRE.defaultBlockState().isSignalSource();
+	}
+
+	/**
+	 * What gives signal to a part from a block of the game beside it, as {@link Feeds#sides}: the block's own weak power; or,
+	 * for a solid block, strong power from one of its other five sides ({@code RedPowerLib.java:169-181}), never from the
+	 * part's, or the part would read its own output back; or, for dust beside the part, any level, pointing at it or not (190).
+	 *
+	 * @param side from the part to that block
+	 */
+	int givenByTheGame(BlockPos part, Direction side) {
+		BlockPos pos = part.relative(side);
+		BlockState state = blockNow(pos);
+		if (state == null || state.isAir()) {
+			return 0;
+		}
+		if (state.is(Blocks.REDSTONE_WIRE)) {
+			return state.getValue(RedstoneWireBlock.POWER) > 0 && (side.getAxis().isHorizontal() || side == Direction.UP && isDustAsked())
+					? Feeds.ITSELF : 0;
+		}
+		int before = giversOf(part, side);
+		view.missed();
+		boolean gives = state.getSignal(view, pos, side) > 0;
+		if (view.missed() ? (before & Feeds.ITSELF) != 0 : gives) {
+			return Feeds.ITSELF;
+		}
+		int givers = 0;
+		// Covers that fill their block still let no signal through: 1.2.5 has them for no solid block.
+		if (!(state.getBlock() instanceof MicroHostBlock) && isConductor(pos)) {
+			for (Direction behind : Direction.values()) {
+				BlockPos beside = pos.relative(behind);
+				BlockState there = behind == side.getOpposite() ? null : blockNow(beside);
+				if (there != null && strongSignal(there, beside, behind, (before >> behind.get3DDataValue() & 1) != 0)) {
+					givers |= 1 << behind.get3DDataValue();
+				}
+			}
+		}
+		return givers;
 	}
 
 	private boolean liesOn(Cell cell, Direction face) {
 		return node(cell) instanceof WireCore wire && wire.kind().touchesSupport() && (wire.wires() >> face.get3DDataValue() & 1) != 0;
 	}
 
-	/** Our own wires and arrays give nothing here: the engine reads them as nodes. A plain gate is a source as any other. */
-	private boolean signalFrom(BlockState state, BlockPos pos, Direction towards) {
-		return !(node(cell(pos)) instanceof SignalNode.Wire) && state.getSignal(level, pos, towards) > 0;
-	}
-
 	/**
-	 * Whether something gives strong power to a block, dust and our wires left out, or a wire would hold itself up through
-	 * the block it lies on. The game's own answer counts them ({@code RedPowerLib.java:151-181}).
+	 * Our own wires and arrays give nothing here: the engine reads them as nodes. A plain gate is a source as any other.
 	 *
-	 * @param reader the side of the wire that asks, which is not looked at
+	 * @param before what it gave, for a block whose answer hangs on a chunk that is not there
 	 */
-	private boolean isPoweredStrongly(BlockPos pos, Direction reader) {
-		for (Direction side : Direction.values()) {
-			BlockPos beside = pos.relative(side);
-			BlockState state = side == reader ? null : blockNow(beside);
-			if (state != null && !state.is(Blocks.REDSTONE_WIRE) && !(node(cell(beside)) instanceof SignalNode.Wire)
-					&& state.getDirectSignal(level, beside, side) > 0) {
-				return true;
-			}
+	private boolean signalFrom(BlockState state, BlockPos pos, Direction towards, boolean before) {
+		if (node(cell(pos)) instanceof SignalNode.Wire) {
+			return false;
 		}
-		return false;
+		view.missed();
+		boolean gives = state.getSignal(view, pos, towards) > 0;
+		return view.missed() ? before : gives;
 	}
 
 	boolean isDust(BlockPos pos) {
@@ -614,13 +893,23 @@ public final class WireWorld implements SignalWorld {
 		}
 		if (block instanceof MovingPistonBlock) {
 			// The base of a piston that draws back; what a piston moves offers nothing.
-			return level.getBlockEntity(pos) instanceof PistonMovingBlockEntity moving && moving.getMovedState().getBlock() instanceof PistonBaseBlock
+			return view.getBlockEntity(pos) instanceof PistonMovingBlockEntity moving && moving.getMovedState().getBlock() instanceof PistonBaseBlock
 					? offeredBy(moving.getMovedState(), pos, direction) : 0;
 		}
 		if (block instanceof DiodeBlock) {
 			return state.getValue(DiodeBlock.FACING).getAxis() == direction.getAxis() ? WireMask.edgesOn(FLOOR) : 0;
 		}
-		return block instanceof DispenserBlock || state.shouldRedstoneWireConnectTo(level, pos, direction) ? ALL_PLACES : 0;
+		if (block instanceof DispenserBlock) {
+			return ALL_PLACES;
+		}
+		view.missed();
+		boolean offers = state.shouldRedstoneWireConnectTo(view, pos, direction);
+		if (view.missed()) {
+			// It stays joined, or not.
+			BlockPos asks = pos.relative(direction.getOpposite());
+			return node(cell(asks)) instanceof WireCore wire ? wire.connected() : 0;
+		}
+		return offers ? ALL_PLACES : 0;
 	}
 
 	/** The places on which a node is joined to blocks of the game; {@link SignalEngine#joined} has the ones joined to our nodes. */
@@ -688,7 +977,7 @@ public final class WireWorld implements SignalWorld {
 			BlockState state = blockNow(pos);
 			if (state != null && state.is(Blocks.REDSTONE_WIRE) && state.getValue(RedstoneWireBlock.POWER) != before) {
 				// As the game does for dust that changes: observers by the shape, and all that is up to two blocks away.
-				state.updateNeighbourShapes(level, pos, Block.UPDATE_CLIENTS);
+				tellShape(pos, state, Block.UPDATE_CLIENTS);
 				BlockPos.withinManhattan(pos, 2).forEach(near -> untold.putIfAbsent(near.immutable(), Blocks.REDSTONE_WIRE));
 				if (state.getValue(RedstoneWireBlock.POWER) < before) {
 					noted.add(pos);
@@ -699,11 +988,7 @@ public final class WireWorld implements SignalWorld {
 		// A copy: who is told may change another wire.
 		Map<BlockPos, Block> told = new LinkedHashMap<>(untold);
 		untold.clear();
-		told.forEach((pos, source) -> {
-			if (chunkNow(pos) != null) {
-				level.neighborChanged(pos, source, null);
-			}
-		});
+		told.forEach(this::tell);
 	}
 
 	/** The cells of the nodes joined to a node, around the outer corners too. */
@@ -761,7 +1046,7 @@ public final class WireWorld implements SignalWorld {
 		settling = true;
 		try {
 			List<BlockPos> dust = near.stream().filter(this::isDust).toList();
-			dust.stream().filter(pos -> !canWorkOut(pos)).forEach(waiting::add);
+			dust.stream().filter(pos -> !canWorkOut(pos)).forEach(pos -> waiting.put(pos, Blocks.AIR));
 			List<BlockPos> wrong = dust.stream().filter(pos -> canWorkOut(pos) && dustLevel(pos) != rightLevel(pos)).toList();
 			if (!wrong.isEmpty()) {
 				workOutTrails(wrong);
@@ -789,7 +1074,7 @@ public final class WireWorld implements SignalWorld {
 	}
 
 	/** Whether all that dust asks for its level, up to two blocks away, is in chunks that are there: the game would load them. */
-	private boolean canWorkOut(BlockPos pos) {
+	boolean canWorkOut(BlockPos pos) {
 		return chunkNow(pos.offset(-REACH, 0, -REACH)) != null && chunkNow(pos.offset(REACH, 0, -REACH)) != null
 				&& chunkNow(pos.offset(-REACH, 0, REACH)) != null && chunkNow(pos.offset(REACH, 0, REACH)) != null;
 	}
@@ -828,7 +1113,7 @@ public final class WireWorld implements SignalWorld {
 
 	private boolean isConductor(BlockPos pos) {
 		BlockState state = blockNow(pos);
-		return state != null && state.isRedstoneConductor(level, pos);
+		return state != null && state.isRedstoneConductor(view, pos);
 	}
 
 	/** Works out every trail that the dust at these positions is part of: from what feeds each, the strongest first. */
@@ -846,7 +1131,7 @@ public final class WireWorld implements SignalWorld {
 				dustRead(pos).forEach(read -> readers.computeIfAbsent(read, any -> new ArrayList<>()).add(pos));
 			} else {
 				levels.put(pos, dustLevel(pos));
-				waiting.add(pos);
+				waiting.put(pos, Blocks.AIR);
 			}
 			for (BlockPos beside : besideDust(pos)) {
 				if (isDust(beside) && !levels.containsKey(beside)) {

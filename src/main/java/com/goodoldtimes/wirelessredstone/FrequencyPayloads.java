@@ -8,6 +8,7 @@ import java.util.OptionalInt;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.redpower.LoadedLevel;
 import com.goodoldtimes.redpower.RedPowerMaterials;
 import com.goodoldtimes.wirelessredstone.ether.Ether;
 import com.goodoldtimes.wirelessredstone.ether.FrequencyRule;
@@ -321,7 +322,7 @@ public final class FrequencyPayloads {
 
 	/** The block at {@code pos} in the level of the player, or null when it takes no frequency or its chunk is not loaded. */
 	private static @Nullable Tunable tunable(ServerPlayer player, BlockPos pos) {
-		return player.level().hasChunkAt(pos) && player.level().getBlockEntity(pos) instanceof Tunable block ? block : null;
+		return LoadedLevel.isThere(player.level(), pos) && player.level().getBlockEntity(pos) instanceof Tunable block ? block : null;
 	}
 
 	private static void send(ServerPlayer player, CustomPacketPayload payload) {

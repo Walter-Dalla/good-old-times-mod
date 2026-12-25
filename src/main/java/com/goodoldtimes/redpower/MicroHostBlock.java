@@ -147,7 +147,7 @@ public class MicroHostBlock extends BaseEntityBlock implements SpecialResistance
 	@Override
 	protected void tick(BlockState state, ServerLevel level, BlockPos pos, RandomSource random) {
 		if (isEmpty(level, pos)) {
-			level.removeBlock(pos, false);
+			MicroHostSwap.remove(level, pos);
 		}
 	}
 

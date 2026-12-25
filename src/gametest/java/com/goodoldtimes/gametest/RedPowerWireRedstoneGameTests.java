@@ -8,6 +8,7 @@ import static com.goodoldtimes.gametest.RedPowerWireKit.wire;
 import static com.goodoldtimes.gametest.RedPowerWireKit.wireAt;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import com.goodoldtimes.redpower.GateCore;
@@ -418,6 +419,31 @@ public class RedPowerWireRedstoneGameTests {
 				.thenSucceed();
 	}
 
+	/** An array cell and a wire, or two cells, that nothing joins: each keeps lit, for the other, the one dust they read. */
+	@GameTest
+	public void twoNetworksThatLightTheSameDustGoDark(GameTestHelper helper) {
+		BlockPos second = MIDDLE.east(4);
+		GateCore south = gate(helper, MIDDLE.south(), GateKind.NULL_CELL);
+		onStone(helper, MIDDLE.west(), WireKind.RED_ALLOY, NO_COLOUR);
+		gate(helper, second.south(), GateKind.NULL_CELL);
+		gate(helper, second.west(), GateKind.NULL_CELL);
+		List<BlockPos> both = List.of(MIDDLE, second);
+		both.forEach(at -> {
+			dust(helper, at);
+			helper.setBlock(at.north(), Blocks.REDSTONE_BLOCK);
+		});
+		strengthIs(helper, MIDDLE.west(), 0, 14);
+		helper.assertTrue(Arrays.stream(south.state().strengths()).anyMatch(strength -> strength == 14), "the cell does not read the dust");
+		helper.startSequence()
+				.thenExecuteAfter(2, () -> both.forEach(at -> helper.setBlock(at.north(), Blocks.AIR)))
+				.thenExecuteAfter(2, () -> {
+					both.forEach(at -> helper.assertBlockProperty(at, RedstoneWireBlock.POWER, 0));
+					strengthIs(helper, MIDDLE.west(), 0, 0);
+					helper.assertTrue(Arrays.stream(south.state().strengths()).allMatch(strength -> strength == 0), "the cell stays lit");
+				})
+				.thenSucceed();
+	}
+
 	/** A floor of wires as far as dust carries, with a trail of dust under every second row: put out, lit and tried, it is one piece of work each time. */
 	@GameTest
 	public void aLargeNetWithMuchDustIsWorkedOutOnce(GameTestHelper helper) {
@@ -649,6 +675,8 @@ public class RedPowerWireRedstoneGameTests {
 		BlockPos start = helper.absolutePos(MIDDLE).offset(0, 0, FAR_LOOP + 3000);
 		BlockPos at = new BlockPos(start.getX() & ~15 | 12, start.getY(), start.getZ() & ~15 | 8);
 		List<BlockPos> dust = FADING_TRAIL.stream().map(pos -> at.offset(pos.subtract(MIDDLE))).toList();
+		// The dust near it would keep its level without it.
+		level.getChunk(at.east(8));
 		WireCore wire = loopAt(helper, at, dust);
 		BlockPos last = dust.getLast();
 		helper.assertValueEqual(level.getBlockState(last).getValue(RedstoneWireBlock.POWER), 4, "the last dust while the source is there");
@@ -868,9 +896,13 @@ public class RedPowerWireRedstoneGameTests {
 
 	/** A gate on a stone at {@link #MIDDLE}, its back to the west and its front to the east. */
 	private static GateCore gate(GameTestHelper helper, GateKind kind) {
-		helper.setBlock(MIDDLE.below(), Blocks.STONE);
+		return gate(helper, MIDDLE, kind);
+	}
+
+	private static GateCore gate(GameTestHelper helper, BlockPos at, GateKind kind) {
+		helper.setBlock(at.below(), Blocks.STONE);
 		GateCore gate = GateCore.of(kind, 0, 0);
-		helper.assertTrue(MicroHostSwap.place(helper.getLevel(), helper.absolutePos(MIDDLE), RedPowerLogic.GATE_BLOCK, gate), "the gate was refused");
+		helper.assertTrue(MicroHostSwap.place(helper.getLevel(), helper.absolutePos(at), RedPowerLogic.GATE_BLOCK, gate), "the gate was refused");
 		return gate;
 	}
 

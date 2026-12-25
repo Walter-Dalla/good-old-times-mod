@@ -19,7 +19,7 @@ A porta é uma placa de 2/16 deitada numa face do bloco. A base é `FacePartCore
 
 Os quatro lados são da peça, não da bússola: direita (D), trás (T), esquerda (E) e frente (F), em `FaceFrame`.
 
-- **Entrada** (`FacePartCore.input`). Ao lado de um fio ou de outra peça, vale só o que chega àquele lugar. Ao lado de outro bloco, vale o sinal dele; se é sólido, vale também o sinal forte que ele recebe dos outros cinco lados. Pó ao lado conta com qualquer nível, aponte ou não para a porta. Um chunk não carregado dá nada.
+- **Entrada** (`FacePartCore.input`). Ao lado de um fio ou de outra peça, vale só o que chega àquele lugar. Ao lado de outro bloco, vale o sinal dele; se é sólido, vale também o sinal forte que ele recebe dos outros cinco lados. Pó ao lado conta com qualquer nível, aponte ou não para a porta. O que veio de um chunk que não está carregado fica como estava até ele chegar, e então a porta lê de novo (`redpower-2-fios.md`).
 - **Saída.** Um lado aceso dá 15, fraco e forte, e 255 ao fio do RedPower. Quando a saída muda, as 63 posições a até 3 passos são avisadas.
 - O pó só se vira para uma porta no chão. Portas não contornam cantos.
 

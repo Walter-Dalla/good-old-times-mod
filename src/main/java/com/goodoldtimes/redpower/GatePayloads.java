@@ -111,7 +111,7 @@ public final class GatePayloads {
 
 	/** The gate at {@code pos} in the level of the player, or null when there is none or its chunk is not loaded. */
 	private static @Nullable Target target(ServerPlayer player, BlockPos pos) {
-		return player.level().hasChunkAt(pos) && player.level().getBlockEntity(pos) instanceof Target gate ? gate : null;
+		return LoadedLevel.isThere(player.level(), pos) && player.level().getBlockEntity(pos) instanceof Target gate ? gate : null;
 	}
 
 	private static int[] array(List<Integer> values) {
