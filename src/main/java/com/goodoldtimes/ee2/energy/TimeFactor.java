@@ -24,16 +24,16 @@ public final class TimeFactor {
 
 	private static final Map<ServerLevel, TimeFactor> LEVELS = new HashMap<>();
 
-	static {
-		// Nothing to validate or to forget before the first use of this class.
-		ServerTickEvents.END_LEVEL_TICK.register(TimeFactor::validate);
-		ServerLifecycleEvents.SERVER_STOPPED.register(server -> LEVELS.keySet().removeIf(level -> level.getServer() == server));
-	}
-
 	private final PedestalSlots pedestals = new PedestalSlots();
 	private int watches;
 
 	private TimeFactor() {
+	}
+
+	/** Called once from {@code Ee2.register()}. */
+	public static void register() {
+		ServerTickEvents.END_LEVEL_TICK.register(TimeFactor::validate);
+		ServerLifecycleEvents.SERVER_STOPPED.register(server -> LEVELS.keySet().removeIf(level -> level.getServer() == server));
 	}
 
 	/** What the machines of the dimension multiply their work by: 1 when nothing bends time. */
