@@ -16,6 +16,7 @@ import com.goodoldtimes.redpower.FacePlace;
 import com.goodoldtimes.redpower.MicroHostBlock;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.MicroHostSwap;
+import com.goodoldtimes.redpower.RedPowerHandTools;
 import com.goodoldtimes.redpower.logic.FaceFrame;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
@@ -52,6 +53,8 @@ public class RedPowerFaceGameTests {
 	static {
 		RedPowerMicroKit.register();
 		RedPowerFaceKit.register();
+		// Its way to unload and load a block; its blocks are registered with it.
+		RedPowerHostKit.register();
 	}
 
 	/** What holds a part on that face of {@link #POS}. */
@@ -62,6 +65,16 @@ public class RedPowerFaceGameTests {
 	private static Part held(GameTestHelper helper, int face, int rotation) {
 		helper.setBlock(support(face), Blocks.STONE);
 		return put(helper, POS, new Part(face, rotation));
+	}
+
+	/** The local side of a part that points there. */
+	private static int sideTo(Part part, Direction towards) {
+		for (int local = FaceFrame.RIGHT; local <= FaceFrame.FRONT; local <<= 1) {
+			if (FaceFrame.worldFace(part.face(), part.rotation(), local) == towards.get3DDataValue()) {
+				return local;
+			}
+		}
+		throw new IllegalArgumentException("no side points " + towards);
 	}
 
 	private static AABB plate(int face) {
@@ -274,15 +287,9 @@ public class RedPowerFaceGameTests {
 	public void dustBesideAPartPowersItWithoutPointing(GameTestHelper helper) {
 		BlockPos dust = dustToTheEast(helper);
 		Part onTheWall = held(helper, Direction.NORTH.get3DDataValue(), 0);
-		int east = 0;
-		for (int local = FaceFrame.RIGHT; local <= FaceFrame.FRONT; local <<= 1) {
-			if (FaceFrame.worldFace(onTheWall.face(), onTheWall.rotation(), local) == Direction.EAST.get3DDataValue()) {
-				east = local;
-			}
-		}
 		helper.assertFalse(pointsWest(helper, dust), "the dust turned to a part on a wall");
 		helper.assertValueEqual(helper.getLevel().getSignal(helper.absolutePos(dust), Direction.EAST), 0, "what the dust itself gives");
-		helper.assertValueEqual(onTheWall.readNow(FaceFrame.ALL, 0), east, "read beside the dust");
+		helper.assertValueEqual(onTheWall.readNow(FaceFrame.ALL, 0), sideTo(onTheWall, Direction.EAST), "read beside the dust");
 
 		helper.setBlock(POS, Blocks.AIR);
 		Part onTheFloor = eastward(helper);
@@ -340,6 +347,64 @@ public class RedPowerFaceGameTests {
 		helper.assertTrue(wire.askedInTheFlood(), "the game was not asked during the flood");
 		part.light(0);
 		helper.assertValueEqual(wire.measure(), 0, "the wire when the part goes dark");
+		helper.succeed();
+	}
+
+	private static void turnAt(GameTestHelper helper, ServerPlayer player, Direction side, double height) {
+		RedPowerMicroKit.click(helper, player, POS, side, new Vec3(0.5, height, 0.5));
+	}
+
+	@GameTest
+	public void theScrewdriverTurnsAFacePart(GameTestHelper helper) {
+		Part part = eastward(helper);
+		part.light(FaceFrame.FRONT);
+		helper.assertTrue(host(helper, POS).add(1, part("cover_1", "stone")), "the cover of the scene was refused");
+		helper.setBlock(POS.south().below(), Blocks.STONE);
+		Part toTheSouth = put(helper, POS.south(), new Part(0, 0));
+		ServerPlayer player = player(helper, GameType.SURVIVAL);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RedPowerHandTools.SCREWDRIVER));
+
+		turnAt(helper, player, Direction.UP, 1);
+		helper.assertValueEqual(part.rotation(), 0, "rotation after a click on the cover");
+		player.setShiftKeyDown(true);
+		turnAt(helper, player, Direction.UP, PLATE);
+		helper.assertValueEqual(part.rotation(), 0, "rotation after a click of a player who sneaks");
+		player.setShiftKeyDown(false);
+		helper.assertValueEqual(player.getMainHandItem().getDamageValue(), 0, "wear after the clicks that turn nothing");
+		helper.assertValueEqual(toTheSouth.read(), 0, "read to the south before the turn");
+
+		turnAt(helper, player, Direction.UP, PLATE);
+		helper.assertValueEqual(part.rotation(), 1, "rotation after a click");
+		helper.assertValueEqual(player.getMainHandItem().getDamageValue(), 1, "wear after a turn");
+		BlockPos at = helper.absolutePos(POS);
+		helper.assertValueEqual(helper.getLevel().getSignal(at, Direction.NORTH), 15, "power to the south after the turn");
+		helper.assertValueEqual(helper.getLevel().getSignal(at, Direction.WEST), 0, "power to the east after the turn");
+		helper.assertValueEqual(toTheSouth.read(), sideTo(toTheSouth, Direction.NORTH), "read to the south after the turn");
+		for (int rotation : new int[] {2, 3, 0}) {
+			turnAt(helper, player, Direction.UP, PLATE);
+			helper.assertValueEqual(part.rotation(), rotation, "the next rotation");
+		}
+		helper.assertValueEqual(toTheSouth.read(), 0, "read to the south after the whole turn");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aFacePartKeepsFaceAndRotationThroughSaveAndLoad(GameTestHelper helper) {
+		for (int face = 0; face < 6; face++) {
+			int rotation = (face + 1) % 4;
+			held(helper, face, rotation).light(FaceFrame.LEFT);
+			Object drawn = partAt(helper, POS).renderData();
+			RedPowerHostKit.unloadAndLoad(helper, POS);
+			Part back = partAt(helper, POS);
+			helper.assertValueEqual(back.face(), face, "face after the load");
+			helper.assertValueEqual(back.rotation(), rotation, "rotation after the load");
+			helper.assertValueEqual(back.renderData(), drawn, "what is drawn after the load");
+			helper.assertValueEqual(host(helper, POS).aimShape().bounds(), plate(face), "what is aimed at after the load");
+			helper.assertValueEqual(helper.getLevel().getSignal(helper.absolutePos(POS),
+					Direction.from3DDataValue(FaceFrame.worldFace(face, rotation, FaceFrame.LEFT)).getOpposite()), 15, "power after the load");
+			helper.setBlock(POS, Blocks.AIR);
+			helper.setBlock(support(face), Blocks.AIR);
+		}
 		helper.succeed();
 	}
 }

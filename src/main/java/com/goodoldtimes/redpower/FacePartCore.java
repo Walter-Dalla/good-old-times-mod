@@ -35,6 +35,9 @@ public abstract class FacePartCore implements HostCore, SignalNode {
 	/** The thickness of the plate. */
 	private static final float PLATE = 2 / 16.0F;
 	private static final int THIN = 1;
+	private static final int ROTATIONS = 4;
+	private static final String FACE = "face";
+	private static final String ROTATION = "rotation";
 
 	private int face;
 	private int rotation;
@@ -366,18 +369,28 @@ public abstract class FacePartCore implements HostCore, SignalNode {
 
 	// ---- the player ----
 
+	/**
+	 * Standing, the plate has four rotations. Sneaking does what the kind says, and nothing here
+	 * ({@code TileLogic.java:33-57}).
+	 */
 	@Override
 	public int maxRotation(int part, boolean sneaking) {
-		return 0;
+		return sneaking || part != face ? 0 : ROTATIONS - 1;
 	}
 
 	@Override
 	public int rotation(int part, boolean sneaking) {
-		return 0;
+		return sneaking || part != face ? 0 : rotation;
 	}
 
+	/** The sides moved, so both the signal network and the game are told. */
 	@Override
 	public void rotate(int part, boolean sneaking, int rotation) {
+		if (sneaking || part != face) {
+			return;
+		}
+		this.rotation = Math.floorMod(rotation, ROTATIONS);
+		outputsChanged();
 	}
 
 	@Override
@@ -405,11 +418,15 @@ public abstract class FacePartCore implements HostCore, SignalNode {
 
 	@Override
 	public void save(ValueOutput output) {
+		output.putInt(FACE, face);
+		output.putInt(ROTATION, rotation);
 		saveKind(output);
 	}
 
 	@Override
 	public void load(ValueInput input) {
+		face = Math.clamp(input.getIntOr(FACE, 0), 0, 5);
+		rotation = Math.floorMod(input.getIntOr(ROTATION, 0), ROTATIONS);
 		loadKind(input);
 	}
 }
