@@ -464,6 +464,26 @@ public class Ee2EnergyGameTests {
 		helper.succeed();
 	}
 
+	/** One item every 20 ticks at level 1, also with a reload in between. */
+	@GameTest
+	public void aReloadKeepsTheTicksUntilTheNextBurn(GameTestHelper helper) {
+		RelayBlockEntity relay = relay(helper, Ee2Energy.ANTIMATTER_RELAY, 0);
+		relay.setItem(0, new ItemStack(Items.COAL, 2));
+		for (int i = 0; i < 5; i++) {
+			tick(helper, relay);
+		}
+		checkItem(helper, relay, 0, Items.COAL, 1);
+		reload(helper, relay);
+		relay = helper.getBlockEntity(MACHINE, RelayBlockEntity.class);
+		for (int i = 5; i < 20; i++) {
+			tick(helper, relay);
+		}
+		checkItem(helper, relay, 0, Items.COAL, 1);
+		tick(helper, relay);
+		check(helper, relay.isEmpty() && relay.scaledEnergy() == 2 * 128 * 80, "after 21 ticks " + relay.getItem(0));
+		helper.succeed();
+	}
+
 	/** Worth more than a level 1 holds: it stays in slot 0 before the coal; a level 2 burns it. */
 	@GameTest
 	public void darkMatterNeverBurnsInTheFirstLevel(GameTestHelper helper) {
