@@ -19,5 +19,6 @@ final class WirelessPartsClient {
 		BlockEntityRenderers.register(ClientRegistries.blockEntityRenderers(), WirelessParts.TRANSMITTER_ENTITY, WirelessPartRenderer::new);
 		BlockEntityRenderers.register(ClientRegistries.blockEntityRenderers(), WirelessParts.RECEIVER_ENTITY, WirelessPartRenderer::new);
 		BlockEntityRenderers.register(ClientRegistries.blockEntityRenderers(), WirelessParts.JAMMER_ENTITY, WirelessPartRenderer::new);
+		WirelessPartItemModel.register();
 	}
 }
