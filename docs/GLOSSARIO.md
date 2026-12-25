@@ -160,7 +160,7 @@ Termos do projeto e o nome que cada um tem no código. A coluna "Código" usa os
 | modo cubo, linha, painel | `StoneAreaRule` | A forma da área que a pedra troca |
 | nível de carga | `ChargeRule`, `good-old-times:ee2_charge_goal` | De 0 ao máximo do item, pela tecla de carga. Não é a carga em EU do IC2 |
 | espera | `good-old-times:ee2_stone_ready` | O tempo em que a pedra não age de novo |
-| tecla do EE2 | `Ee2KeyItem`, `Ee2Power`, payload `ee2_key` | Carregar, alternar, liberar e extra |
+| tecla do EE2 | `Ee2KeyItem`, `Ee2Power`, payloads `ee2_key` e `ee2_held` | Carregar, alternar, liberar, extra e o clique esquerdo, que são apertos; pulo e agachar são teclas seguras, contadas ao servidor por `ee2_held`. As armaduras respondem por `ArmorKeys` |
 | essência | `PhilosopherEssenceEntity` | O projétil da pedra, que troca criaturas |
 | bancada portátil | função extra da pedra | A grade de 3 por 3 sem bloco |
 | mesa de transmutação | `TransmutationTabletBlock`, `TransmutationMenu` | A versão de mão é a mesa portátil |
@@ -176,6 +176,27 @@ Termos do projeto e o nome que cada um tem no código. A coluna "Código" usa os
 | EMC guardado | `STORED_EMC` (`Ee2Components`) | O que a gema já comeu e ainda não virou item |
 | atração | `AttractRule` | O anel puxa itens do chão para o armazenamento |
 | bola de saque | `loot_ball` (`LootBallEntity`, `LootBallItem`) | "loot ball". Vários itens juntos numa entidade só |
+| combustível do item | `good-old-times:ee2_fuel`, `FuelMeter` | O saldo guardado num item de poder, comprado aos poucos; pode ficar negativo (dívida). Não é o combustível de fornalha |
+| duração, modo | `PowerState` | O que um poder ainda tem de tempo e o modo de cada tecla, por jogador; some ao sair do servidor |
+| barra rápida | `Ee2HotbarItem`, `HotbarTicker` | Item que age só por estar num dos nove espaços |
+| dom da barra rápida | `HotbarGift`, `Flight` | Voo, queda macia ou proteção contra fogo que um item dá enquanto está na barra rápida |
+| lista de caídos | `DropList`, `DropListRule` | O que uma ação quebrou, junto numa bola de saque só |
+| área, forma | `Shape`, `AreaAction`, `AreaRule`, `AreaBinding` | As células que um item de poder visita e em que ordem |
+| veio | `Shape.vein` | Os blocos ligados do mesmo minério que martelo e picareta levam juntos |
+| coletor de energia | `CollectorBlockEntity`, `CollectorRule` | Máquina que faz EMC da luz, em três níveis. "coletor" sozinho confunde com o coletor de abelhas |
+| relé de antimatéria | `RelayBlockEntity`, `RelayRule` | Máquina que queima itens, guarda EMC e o passa adiante |
+| EMC escalado | `EmcNode` | A unidade das máquinas: 80 valem 1 EMC |
+| condensador de energia | `CondenserBlockEntity`, `CondenserRule` | Baú que faz cópias do item-alvo. Não é a condensação da gema (`CondenseRule`) |
+| fornalha de matéria | `MatterFurnaceBlockEntity`, `FurnaceRule` | A fornalha de matéria escura e a de matéria vermelha |
+| fator de tempo | `TimeFactor`, `TimeFactorRule` | Quanto os relógios ligados, na barra rápida ou no pedestal, apressam as máquinas do EE2 de uma dimensão |
+| nova, combustão | `NovaBlock`, `NovaLevel`, `BlastRule`, `BlastKind` | As duas explosões próprias do mod: a dos blocos nova e a dos itens |
+| pavio, quem colocou | `NovaPrimedEntity`, `placer` | O tempo até a nova acesa explodir, e o jogador que recebe os itens |
+| pedestal de matéria escura | `PedestalBlockEntity`, `PedestalRule` | "pedestal" sozinho confunde com o da arma de portais (`GunPedestalEntity`) |
+| efeito de pedestal | `PedestalEffect`, `PedestalEffects` | O que cada item faz no pedestal ligado |
+| tocha de interdição | `InterdictionTorch`, `Interdiction` | Empurra monstros e projéteis |
+| disparo elemental | `EssenceEntity` e as cinco subclasses | Projétil de água, lava, vento e das lentes. "essência" sozinha é o projétil da pedra |
+| matéria escura, matéria vermelha (armadura) | `MatterArmorItem`, `MatterArmorRule` | As oito peças sem poder |
+| matéria vermelha melhorada | `RedPlus*` | As quatro peças com poderes e teclas próprias |
 
 ## RedPower 2: microblocos
 
