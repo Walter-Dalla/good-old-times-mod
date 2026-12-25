@@ -31,6 +31,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -337,8 +338,7 @@ public class WirelessJamGameTests {
 	@GameTest(maxTicks = DRAWN_EVERY * 2)
 	public void aTransmitterPlacedNearAJammerIsJammedInTime(GameTestHelper helper) {
 		int frequency = 4117;
-		jammer(helper, JAMMER);
-		jammedInTime(helper, NEAR, () -> {
+		jammedInTime(helper, NEAR, () -> jammer(helper, JAMMER), () -> {
 			transmitter(helper, NEAR, frequency);
 			power(helper, NEAR, true);
 			frequencyIs(helper, frequency, true);
@@ -349,7 +349,8 @@ public class WirelessJamGameTests {
 	@GameTest(maxTicks = DRAWN_EVERY * 2)
 	public void aReceiverIsJammedInTimeByAJammerThatStarts(GameTestHelper helper) {
 		receiver(helper, NEAR, 4118);
-		jammedInTime(helper, NEAR, () -> jammer(helper, JAMMER), () -> {
+		jammedInTime(helper, NEAR, () -> {
+		}, () -> jammer(helper, JAMMER), () -> {
 		});
 	}
 
@@ -358,8 +359,7 @@ public class WirelessJamGameTests {
 	public void aJammerThatLoadsAgainStartsTheWaitsAgain(GameTestHelper helper) {
 		BlockPos jammer = helper.absolutePos(JAMMER);
 		receiver(helper, NEAR, 4125);
-		jammer(helper, JAMMER);
-		jammedInTime(helper, NEAR, () -> {
+		jammedInTime(helper, NEAR, () -> jammer(helper, JAMMER), () -> {
 			JamServer.freeNode(helper.getLevel(), helper.absolutePos(NEAR));
 			JamServer.setJammer(helper.getLevel(), jammer, Vec3.atCenterOf(jammer), true);
 		}, () -> {
@@ -371,10 +371,7 @@ public class WirelessJamGameTests {
 		ServerLevel level = helper.getLevel();
 		BlockPos jammer = helper.absolutePos(JAMMER);
 		receiver(helper, NEAR, 4126);
-		jammer(helper, JAMMER);
-		helper.startSequence()
-				.thenIdle(2)
-				.thenWaitUntil(() -> check(helper, isEarly(level.getGameTime() % DRAWN_EVERY), "a draw is near"))
+		early(helper, () -> jammer(helper, JAMMER))
 				.thenExecute(() -> {
 					JamServer.freeNode(level, helper.absolutePos(NEAR));
 					JamServer.setJammer(level, jammer, Vec3.atLowerCornerOf(jammer), true);
@@ -391,8 +388,7 @@ public class WirelessJamGameTests {
 		BlockPos at = helper.absolutePos(NEAR);
 		transmitter(helper, NEAR, frequency);
 		power(helper, NEAR, true);
-		jammer(helper, JAMMER);
-		jammedInTime(helper, NEAR, () -> {
+		jammedInTime(helper, NEAR, () -> jammer(helper, JAMMER), () -> {
 			JamServer.jamNode(level, at, TERM * 1000);
 			unload(helper, NEAR);
 			helper.runAfterDelay(2, () -> {
@@ -405,13 +401,13 @@ public class WirelessJamGameTests {
 	/**
 	 * Does something early between two draws, and expects the part to be jammed after its first wait: a part
 	 * that only waited for the next draw would be late.
+	 *
+	 * @param before what must already stand when the cause comes, such as a working jammer
 	 */
-	private static void jammedInTime(GameTestHelper helper, BlockPos part, Runnable cause, Runnable whenJammed) {
+	private static void jammedInTime(GameTestHelper helper, BlockPos part, Runnable before, Runnable cause, Runnable whenJammed) {
 		ServerLevel level = helper.getLevel();
 		long[] start = new long[1];
-		helper.startSequence()
-				.thenIdle(2)
-				.thenWaitUntil(() -> check(helper, isEarly(level.getGameTime() % DRAWN_EVERY), "a draw is near"))
+		early(helper, before)
 				.thenExecute(() -> {
 					cause.run();
 					start[0] = level.getGameTime();
@@ -425,9 +421,20 @@ public class WirelessJamGameTests {
 				}).thenSucceed();
 	}
 
-	/** Whether the whole of a wait fits before the next draw. */
-	private static boolean isEarly(long sinceTheDraw) {
-		return sinceTheDraw > 0 && sinceTheDraw + LATEST < DRAWN_EVERY;
+	/**
+	 * Waits until the whole of a wait fits before the next draw, and only then starts the jammer: that takes
+	 * up to {@link #LATEST} ticks, in which a jammer already there would fire at the part, or jam it.
+	 *
+	 * @param before run then, 2 ticks before what follows, for the end of a tick to deal with it
+	 */
+	private static GameTestSequence early(GameTestHelper helper, Runnable before) {
+		return helper.startSequence()
+				.thenWaitUntil(() -> {
+					long sinceTheDraw = helper.getLevel().getGameTime() % DRAWN_EVERY;
+					check(helper, sinceTheDraw > 0 && sinceTheDraw + 2 + LATEST < DRAWN_EVERY, "a draw is near");
+				})
+				.thenExecute(before)
+				.thenIdle(2);
 	}
 
 	/** Its own signal does not put a jammed transmitter back, not even one that waits for its next bolt and no longer counts as jammed. */
