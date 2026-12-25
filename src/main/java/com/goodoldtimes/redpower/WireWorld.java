@@ -551,18 +551,30 @@ public final class WireWorld implements SignalWorld {
 				feeds.put(net, channel, null, beyond(cell, wire, net, mayFeed(cell, wire, places, strength))));
 	}
 
-	/** All that may have given a strength to a network with these places. */
+	/**
+	 * What may have given a strength to a network with these places: a side on which it was joined when it was saved, or, for
+	 * a wire on a block, that block. The block counts only when nothing else could be the source: it gives full strength,
+	 * and so does no wire, so the wire has to be full and joined to wires alone. A wire along a missing chunk that lost its
+	 * source would stay lit by its floor otherwise. When in doubt it goes out.
+	 */
 	private Feed mayFeed(Cell cell, SignalNode.Wire wire, int places, int strength) {
-		int joined = wire instanceof WireCore core ? places & core.connected() : places;
-		int around = wire instanceof WireCore core ? places & core.connectedOutside() : 0;
+		if (!(wire instanceof WireCore core)) {
+			return new Feed(strength, places, 0, 0);
+		}
+		int floors = 0;
 		long behind = 0;
 		for (Direction face : Direction.values()) {
 			if (liesOn(cell, face)) {
-				joined |= 1 << WireMask.CENTRES + face.get3DDataValue();
+				floors |= 1 << WireMask.CENTRES + face.get3DDataValue();
 				behind |= Feed.behind(face.get3DDataValue(), Feeds.ANY & ~(1 << face.getOpposite().get3DDataValue()));
 			}
 		}
-		return new Feed(strength, joined, around, behind);
+		int joined = places & core.connected() & ~floors;
+		boolean byFloor = strength == SignalEngine.FULL;
+		for (int left = joined; left != 0; left &= left - 1) {
+			byFloor &= node(cell.at(WireMask.towards(Integer.numberOfTrailingZeros(left)))) instanceof SignalNode.Wire;
+		}
+		return new Feed(strength, byFloor ? joined | floors : joined, places & core.connectedOutside(), byFloor ? behind : 0);
 	}
 
 	/**

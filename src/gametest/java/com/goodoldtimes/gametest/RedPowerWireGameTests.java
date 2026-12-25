@@ -861,7 +861,7 @@ public class RedPowerWireGameTests {
 				.thenSucceed();
 	}
 
-	/** The same with a chunk that really leaves and is read from disk again; the wire may have its signal from the next one until that is there. */
+	/** The same with a chunk that really leaves and is read from disk again. */
 	@GameTest(maxTicks = WirelessEtherGameTests.CHUNK_TICKS)
 	public void aChunkReadFromDiskHealsItsBorder(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
@@ -886,11 +886,7 @@ public class RedPowerWireGameTests {
 					helper.assertTrue(read.get() != wire, "the core did not come from disk");
 					helper.assertValueEqual(read.get().strength(0, 0), 200, "the strength as it was saved");
 				})
-				.thenExecuteAfter(1, () -> {
-					helper.assertValueEqual(read.get().strength(0, 0), 200, "the strength while the chunk beyond is away");
-					level.getChunk(border.east());
-				})
-				.thenExecuteAfter(1, () -> helper.assertValueEqual(read.get().strength(0, 0), 0, "the strength once the chunk beyond was there"))
+				.thenExecuteAfter(1, () -> helper.assertValueEqual(read.get().strength(0, 0), 0, "the strength once the tick ended"))
 				.thenSucceed();
 	}
 
