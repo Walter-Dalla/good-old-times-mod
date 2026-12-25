@@ -1864,5 +1864,8 @@
 	"item.good-old-times.bus_transceiver": "Bus Transceiver",
 	"block.good-old-times.wireless_transmitter": "Wireless Transmitter",
 	"block.good-old-times.wireless_receiver": "Wireless Receiver",
-	"block.good-old-times.wireless_jammer": "Wireless Jammer"
+	"block.good-old-times.wireless_jammer": "Wireless Jammer",
+	"item.good-old-times.wireless_transmitter": "Wireless Transmitter",
+	"item.good-old-times.wireless_receiver": "Wireless Receiver",
+	"item.good-old-times.wireless_jammer": "Wireless Jammer"
 }

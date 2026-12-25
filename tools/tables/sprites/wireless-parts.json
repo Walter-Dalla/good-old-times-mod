@@ -1,0 +1,4 @@
+{
+  "block/wirelessredstone/part.png": {"from": ["WR-CBE RedPower-Client 1.2.2.zip", "codechicken/wirelessredstone/redpower/wireless1.png"], "whole": true},
+  "block/wirelessredstone/part_dust.png": {"from": ["WR-CBE RedPower-Client 1.2.2.zip", "codechicken/wirelessredstone/redpower/wireless1.png"], "tile": 1}
+}

@@ -1,0 +1,12 @@
+{
+  "class": "WirelessPartItems",
+  "package": "wirelessredstone",
+  "label": "Wireless Redstone parts",
+  "section": "### Wireless Redstone",
+  "run": "redpower-signals",
+  "rows": [
+    {"id": "wireless_transmitter", "kind": "item", "en": "Wireless Transmitter", "pt": "Transmissor Sem Fio", "tab": "WIRELESS_REDSTONE", "class": "WirelessPartItem", "args": ["com.goodoldtimes.wirelessredstone.ether.PartRule.TRANSMITTER"], "model": "none", "recipe": {"type": "shaped", "pattern": ["t  ", "s  ", "fww"], "key": {"t": "good-old-times:wireless_transceiver", "s": "#c:rods/obsidian", "f": "good-old-times:stone_wafer", "w": "good-old-times:stone_wire"}, "count": 1}},
+    {"id": "wireless_receiver", "kind": "item", "en": "Wireless Receiver", "pt": "Receptor Sem Fio", "tab": "WIRELESS_REDSTONE", "class": "WirelessPartItem", "args": ["com.goodoldtimes.wirelessredstone.ether.PartRule.RECEIVER"], "model": "none", "recipe": {"type": "shaped", "pattern": ["t  ", "s  ", "fww"], "key": {"t": "good-old-times:receiver_dish", "s": "#c:rods/obsidian", "f": "good-old-times:stone_wafer", "w": "good-old-times:stone_wire"}, "count": 1}},
+    {"id": "wireless_jammer", "kind": "item", "en": "Wireless Jammer", "pt": "Bloqueador Sem Fio", "tab": "WIRELESS_REDSTONE", "class": "WirelessPartItem", "args": ["com.goodoldtimes.wirelessredstone.ether.PartRule.JAMMER"], "model": "none", "recipe": {"type": "shaped", "pattern": ["t  ", "s  ", "fww"], "key": {"t": "good-old-times:blaze_transceiver", "s": "minecraft:blaze_rod", "f": "good-old-times:stone_wafer", "w": "good-old-times:stone_wire"}, "count": 1}}
+  ]
+}

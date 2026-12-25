@@ -2,6 +2,7 @@ package com.goodoldtimes.client.wirelessredstone;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.UnaryOperator;
 
 import com.goodoldtimes.wirelessredstone.ether.Ether;
 
@@ -60,10 +61,21 @@ final class TrackerGeometry {
 		}
 
 		/** Turned about the vertical, counterclockwise from above. */
-		private Vertex turned(double angle) {
+		Vertex turned(double angle) {
 			double cos = Math.cos(angle);
 			double sin = Math.sin(angle);
 			return new Vertex(x * cos + z * sin, y, z * cos - x * sin, u, v);
+		}
+
+		/** Turned about z, from x to y. */
+		Vertex leaning(double angle) {
+			double cos = Math.cos(angle);
+			double sin = Math.sin(angle);
+			return new Vertex(x * cos - y * sin, x * sin + y * cos, z, u, v);
+		}
+
+		Vertex moved(double byX, double byY, double byZ) {
+			return new Vertex(x + byX, y + byY, z + byZ, u, v);
 		}
 	}
 
@@ -89,16 +101,22 @@ final class TrackerGeometry {
 	 * @param partial how much of the next tick has gone
 	 */
 	static List<Quad> pearl(long time, float partial, int frequency) {
-		double spin = spin(time, partial, frequency);
+		// The original draws it after the last of the four sides, still turned by it.
+		double turn = spin(time, partial, frequency) + Math.PI * 1.5;
 		double height = PEARL_HEIGHT + PEARL_FLOAT * Math.sin((time + partial) * 0.017453 * 7.0);
+		return pearl(PEARL_SCALE, corner -> corner.turned(turn).up(height));
+	}
+
+	/**
+	 * The pearl that the tracker shares with the wireless parts, twenty triangles.
+	 *
+	 * @param scale what the coordinates 1 and {@link #PHI} of its corners are multiplied by
+	 * @param place takes each corner from a pearl around the origin, with one corner on top, to where it is drawn
+	 */
+	static List<Quad> pearl(double scale, UnaryOperator<Vertex> place) {
 		Vertex[] corners = new Vertex[CORNERS.length];
 		for (int i = 0; i < corners.length; i++) {
-			double x = CORNERS[i][0] * PEARL_SCALE;
-			double y = CORNERS[i][1] * PEARL_SCALE;
-			Vertex tilted = new Vertex(x * Math.cos(TILT) - y * Math.sin(TILT), x * Math.sin(TILT) + y * Math.cos(TILT),
-					CORNERS[i][2] * PEARL_SCALE, 0.0F, 0.0F);
-			// The original draws it after the last of the four sides, still turned by it.
-			corners[i] = tilted.turned(spin + Math.PI * 1.5).up(height);
+			corners[i] = place.apply(new Vertex(CORNERS[i][0] * scale, CORNERS[i][1] * scale, CORNERS[i][2] * scale, 0.0F, 0.0F).leaning(TILT));
 		}
 		List<Quad> faces = new ArrayList<>();
 		for (int i = 0; i < FACES.length; i++) {
