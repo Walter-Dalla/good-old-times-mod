@@ -124,6 +124,7 @@ public abstract class EnergyMachineBlockEntity extends BaseContainerBlockEntity 
 		return isStar(items.get(slot)) ? (int) KleinStarItem.points(items.get(slot)) : 0;
 	}
 
+	// Gauges are computed in the machines, not in the screens' geometry: the server sends the value of the start of the tick.
 	/** How much of {@code width} the charge of the star in the slot fills, in the original's 32 bits, which a big charge overflows. */
 	protected final int starGauge(int slot, int width) {
 		return items.get(slot).getItem() instanceof KleinStarItem star ? starPoints(slot) * width / (int) star.capacity() : 0;
