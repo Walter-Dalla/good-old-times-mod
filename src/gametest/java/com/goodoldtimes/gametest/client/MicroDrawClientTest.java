@@ -33,12 +33,15 @@ import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.MicroHostSwap;
 import com.goodoldtimes.redpower.MicroPart;
 import com.goodoldtimes.redpower.RedPowerMicro;
+import com.goodoldtimes.redpower.RedPowerWiring;
+import com.goodoldtimes.redpower.WireCore;
 import com.goodoldtimes.redpower.micro.Micro;
 import com.goodoldtimes.redpower.micro.Micro.Shape;
 import com.goodoldtimes.redpower.micro.MicroGeometry;
 import com.goodoldtimes.redpower.micro.MicroGeometry.Box;
 import com.goodoldtimes.redpower.micro.MicroGeometry.Piece;
 import com.goodoldtimes.redpower.micro.MicroMaterials;
+import com.goodoldtimes.redpower.wiring.WireKind;
 import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.systems.RenderSystem;
 
@@ -88,6 +91,9 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 	private static final String SKY = "sky";
 	private static final String GLASS = "glass";
 	private static final List<String> COLOURS = List.of("red_wool", "lime_wool", "blue_wool", "yellow_wool", "magenta_wool", "cyan_wool", "stone");
+
+	/** How much more red than anything else the darkest wire has; stone has none. */
+	private static final int WIRE_RED = 12;
 
 	/** On the ground, looking up at the empty sky to the north. */
 	private static final Vec3 ITEM_CAMERA = new Vec3(0.5, -60 + EYE_HEIGHT, -20.5);
@@ -290,6 +296,7 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 			clearScene(world, scene);
 			mining(context, world);
 			coreMining(context, world);
+			aRealCoreIsDrawn(context, world);
 			item(context, world);
 			cost(context, world);
 		} finally {
@@ -569,6 +576,71 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 		report("coreMining", whole && gone && swapped && block.parts.equals(after) ? "pass" : "fail");
 		world.getServer().runOnServer(server -> server.overworld().setBlock(block.pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL));
 		world.getServer().runCommand("gamemode spectator @a");
+	}
+
+	// ---- the core that is a wire ----
+
+	/**
+	 * Two red alloy wires side by side on the floor, with a cover beside one of them, dark and then lit:
+	 * {@code aRealCoreIsDrawn=pass} when the arm between the two squares is there, which needs the joined edges in the
+	 * client's data, is redder when lit, and the cover keeps its colour. A wire alone shows no arm there.
+	 */
+	private void aRealCoreIsDrawn(ClientGameTestContext context, TestSingleplayerContext world) {
+		BlockPos west = SCENE;
+		BlockPos east = SCENE.east();
+		world.getServer().runOnServer(server -> {
+			for (BlockPos pos : List.of(west, east)) {
+				server.overworld().setBlock(pos.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+			}
+			wire(server.overworld(), west);
+		});
+		Vec3 between = Vec3.atLowerCornerOf(east).add(0, 2 / 16.0, 0.5);
+		lookFrom(context, world, between.add(0, 2.2, 1.2), between);
+		int[] alone = arm(context, shot(context, "micro-wire-alone"), west);
+		world.getServer().runOnServer(server -> {
+			wire(server.overworld(), east);
+			MicroHostBlockEntity host = (MicroHostBlockEntity) server.overworld().getBlockEntity(east);
+			if (!host.add(Direction.EAST.get3DDataValue(), part("cover_1", "lime_wool"))) {
+				throw new AssertionError("the cover does not fit beside the wire");
+			}
+		});
+		settle(context, world);
+		int[] dark = arm(context, shot(context, "micro-wire-dark"), west);
+		world.getServer().runOnServer(server -> server.overworld().setBlock(west.west(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_ALL));
+		settle(context, world);
+		BufferedImage image = shot(context, "micro-wire-lit");
+		int[] lit = arm(context, image, west);
+		int[] litEast = arm(context, image, east);
+		// The top of the cover, 1/8 of a block thick.
+		int[] top = pixel(context, Vec3.atLowerCornerOf(east).add(15 / 16.0, 1, 0.5), image);
+		String cover = nearest(average(image, top[0], top[1], 1));
+		report("aRealCoreIsDrawn.colours", "alone " + Arrays.toString(alone) + ", dark " + Arrays.toString(dark) + ", lit " + Arrays.toString(lit)
+				+ " and " + Arrays.toString(litEast) + ", cover " + cover);
+		boolean stone = Math.abs(alone[0] - alone[1]) < WIRE_RED / 2;
+		boolean drawn = isRed(dark) && isRed(lit) && isRed(litEast) && lit[0] > dark[0] * 1.5;
+		report("aRealCoreIsDrawn", stone && drawn && cover.equals("lime_wool") ? "pass" : "fail");
+		world.getServer().runOnServer(server -> {
+			for (BlockPos pos : List.of(west.west(), west, east, west.below(), east.below())) {
+				server.overworld().setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+			}
+		});
+	}
+
+	private static void wire(ServerLevel level, BlockPos pos) {
+		if (!MicroHostSwap.place(level, pos, RedPowerWiring.WIRE_BLOCK, new WireCore(WireKind.RED_ALLOY, -1, 1 << Direction.DOWN.get3DDataValue(), ""))) {
+			throw new AssertionError("the wire was refused at " + pos);
+		}
+	}
+
+	/** The colour of the wire between the squares, near the end of a cell: 13/16 of the west one, 3/16 of the east one. */
+	private static int[] arm(ClientGameTestContext context, BufferedImage image, BlockPos cell) {
+		double x = cell.equals(SCENE) ? 13 / 16.0 : 3 / 16.0;
+		int[] at = pixel(context, Vec3.atLowerCornerOf(cell).add(x, 2 / 16.0, 0.5), image);
+		return average(image, at[0], at[1], 3);
+	}
+
+	private static boolean isRed(int[] rgb) {
+		return rgb[0] - Math.max(rgb[1], rgb[2]) >= WIRE_RED;
 	}
 
 	/** The parts the client knows at a place; null when it has no microblock there. */
