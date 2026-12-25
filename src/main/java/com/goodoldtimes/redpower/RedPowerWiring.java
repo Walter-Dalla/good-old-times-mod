@@ -16,7 +16,7 @@ import net.minecraft.world.level.block.state.BlockBehaviour;
 public final class RedPowerWiring {
 	/** It has no item of its own: each wire is one. */
 	public static final WireBlock WIRE_BLOCK = CoreBlocks.register("redpower_wire", WireBlock::new,
-			BlockBehaviour.Properties.of().strength(0.1F).noOcclusion().dynamicShape().noLootTable(), CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
+			BlockBehaviour.Properties.of().strength(0.1F).noOcclusion().dynamicShape(), CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
 
 	public static final BlockEntityType<WireBlockEntity> WIRE_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
 			GoodOldTimes.id("redpower_wire"), FabricBlockEntityTypeBuilder.create(WireBlockEntity::new, WIRE_BLOCK).build());
