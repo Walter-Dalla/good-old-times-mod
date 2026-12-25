@@ -8,7 +8,7 @@ Parte 1 de 7 (redpower-world): minérios, pedras e vulcões, plantas, lâmpadas,
 
 Parte 2 de 7 (redpower-microblocks): o bloco dos microblocos, a colocação, as serras, a chave de fenda e a mesa de projeto. Spec: `docs/modpack/redpower-2-microblocos.md`, `redpower-2-hospedeiro.md`, `redpower-2-serras.md`, `redpower-2-chave-de-fenda.md`, `redpower-2-bancada.md`.
 
-Parte 3 de 7 (redpower-signals): fios de liga vermelha, isolados, cabos agrupados, fio de liga azul (só a ligação), fios encapados e as 25 portas lógicas. Spec: `docs/modpack/redpower-2-fios.md`, `redpower-2-portas.md`.
+Partes 3 e 4 de 7 (redpower-signals): fios de liga vermelha, isolados, cabos agrupados, fio de liga azul (só a ligação), fios encapados e as 25 portas lógicas. Spec: `docs/modpack/redpower-2-fios.md`, `redpower-2-portas.md`.
 
 Tubos e eletricidade azul (blutricity) ainda não existem. O núcleo que divide o bloco com as coberturas é o contrato `HostCore` (`redpower-2-hospedeiro.md`, § Contrato do núcleo): fio (`WireCore`), porta (`GateCore`) e peça sem fio (`WirelessPartCore`).
 
