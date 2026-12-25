@@ -86,6 +86,26 @@ Swiftwolf's Rending Gale (`ItemSwiftWolfRing.java`). Não carrega. Tem dois modo
 - **Uso no ar e tecla liberar**: som `gust` (0,6; tom 1) e o projétil de vento. Num bloco vale o uso no ar.
 - **Receita** (`EEMaps.java:1299`): matéria escura nos cantos, penas nas bordas, Iron Band no meio.
 
+## Anéis da ignição e zero
+
+Ring of Ignition (`ItemIgnitionRing.java`) e Zero Ring (`ItemZeroRing.java`), carga até 4. A tecla alternar os liga (`heal`) e desliga (`break`); ligados, custam 1 tick de tempo pago por tick. O uso no ar ou num bloco e a tecla liberar fazem o mesmo, de graça, com o som `wall` (1; tom 1).
+
+| | Ignição | Zero |
+|---|---|---|
+| Liberar | parede de fogo: 3 ao longo da mira, 6 × carga + 1 de largura, de 2 abaixo da cabeça a 1 acima; sem carga, só o som (`:24-71`) | de carga + 1 para cada lado, na mesma altura: neve, gelo e obsidiana (`:23-53`) |
+| Onde | no ar e em camadas de neve, com algo embaixo | neve no ar sobre bloco opaco; gelo na água e obsidiana na fonte de lava, com ar em cima |
+| Ligado, monstros a até 5 | um em 30 por tick: 5 de dano de fogo e 60 segundos queimando (`:73-87`) | os que andam para leste ou para o sul vão a um quinto da velocidade; os outros, não (`:59-69`) |
+| Ligado, blocos | um em 120 por tick (`:89-133`) | neve um em 20, gelo um em 3, obsidiana um em 3, cada um com o seu sorteio (`:71-100`) |
+| Botão de ataque | braço, som `wall` e um clarão (`:183-189`) | braço, som de arco (0,5) e uma bola de neve de graça (`:139-145`) |
+| Só por estar na barra | não queima (§ Proteções) e apaga o fogo nos 3 por 3 **na altura dos pés** (`:151-159`) | nada |
+
+- "Blocos" é um cubo de 4 para cada lado da cabeça, menos uma cruz de 3 de largura na altura dela (`x` ou `z` de −1 a 1): o original a pula (`ItemIgnitionRing.java:92`, `ItemZeroRing.java:74`).
+- Na ignição ligada, o fogo entra no ar que tem algo embaixo. Senão, se o bloco sorteado ou um dos seis vizinhos é tronco ou folha, o fogo **toma o lugar dele**, seja o que for: pedra, baú (o conteúdo cai) ou rocha-mãe. É do original.
+- O anel zero visita `z`, depois `y`, depois `x`, de baixo para cima: a obsidiana que acabou de fazer já recebe neve no mesmo uso.
+- Fogo onde ele não se sustenta apaga na hora e deixa ar.
+- Decisão do dono, EC1: a bola de fogo da ignição é só um clarão. No original ela acaba no primeiro tick, com 1 fumaça e 9 chamas, e o código do impacto nunca roda (`EntityPyrokinesis.java:42-66,87-89,168`). Ela também nunca é desenhada.
+- **Receitas** (`EEMaps.java:1274-1280,1070`): isqueiros nos cantos e Mobius Fuel nas bordas, ou blocos de neve e bolas de neve; matéria escura dos lados e Iron Band no meio. O anel zero fica na bancada, novo (`EEItem.java:176`), e com um balde de água faz gelo; o da ignição é gasto.
+
 ## Proteções
 
 O que um item faz só por estar entre os nove da barra rápida, ligado ou não (`HotbarGift`).
@@ -117,6 +137,7 @@ O que um item faz só por estar entre os nove da barra rápida, ligado ou não (
 | `hyperkinesis` | 1,991 | ninguém | não | sim |
 | `water_essence` | 1,991 | quem disparou | sim | sim |
 | `lava_essence` | 0,991 | quem disparou | sim | não: seca a água antes de tocá-la |
+| `pyrokinesis` | 1,999 | acaba no primeiro tick | | com o som `heal` |
 | `wind_essence` | 1,991 | ninguém | sim | sim |
 
 **Água** (`EntityWaterEssence.java`), de graça:

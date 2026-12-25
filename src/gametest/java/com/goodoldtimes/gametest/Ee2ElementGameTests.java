@@ -32,6 +32,7 @@ import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.projectile.hurtingprojectile.LargeFireball;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.ItemStackTemplate;
@@ -624,6 +625,177 @@ public class Ee2ElementGameTests {
 		leave(player);
 		check(helper, storms.equals(List.of(0, 300, 0)), "storms " + storms);
 		helper.succeed();
+	}
+
+	/** At charge 1, three along the look and seven across it, on the floor alone; nothing without a charge. */
+	@GameTest
+	public void theWallOfFireStandsOnTheGround(GameTestHelper helper) {
+		ServerPlayer player = onFloor(helper);
+		press(player, charged(Ee2Elements.RING_OF_IGNITION, 0), Ee2Power.KEY_RELEASE);
+		int uncharged = count(helper, BlockPos.ZERO, new BlockPos(7, 7, 7), Blocks.FIRE);
+		player.setYRot(-90.0F);
+		press(player, charged(Ee2Elements.RING_OF_IGNITION, 1), Ee2Power.KEY_RELEASE);
+		int all = count(helper, BlockPos.ZERO, new BlockPos(7, 7, 7), Blocks.FIRE);
+		int wall = count(helper, new BlockPos(2, 1, 0), new BlockPos(4, 1, 6), Blocks.FIRE);
+		noFire(helper);
+		leave(player);
+		check(helper, uncharged == 0 && all == 21 && wall == 21, "fire " + uncharged + ", " + all + ", in the wall " + wall);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theIgnitionPutsOutTheFireAtTheFeet(GameTestHelper helper) {
+		ServerPlayer player = onFloor(helper);
+		fill(helper, new BlockPos(1, 1, 1), new BlockPos(5, 1, 5), Blocks.FIRE);
+		Ee2Elements.RING_OF_IGNITION.passive(new ItemStack(Ee2Elements.RING_OF_IGNITION), helper.getLevel(), player);
+		int left = count(helper, BlockPos.ZERO, new BlockPos(7, 7, 7), Blocks.FIRE);
+		boolean feet = count(helper, new BlockPos(2, 1, 2), new BlockPos(4, 1, 4), Blocks.FIRE) == 0;
+		noFire(helper);
+		player.getInventory().setItem(4, new ItemStack(Ee2Elements.RING_OF_IGNITION));
+		boolean burns = allows(player, helper.getLevel().damageSources().inFire());
+		leave(player);
+		check(helper, left == 16 && feet, "fire left " + left);
+		check(helper, !burns, "its player burns");
+		helper.succeed();
+	}
+
+	/** Enough turns for every cell to be drawn: stone beside a log goes, stone away from it stays. The log is out of reach, or it could go first. */
+	@GameTest
+	public void theIgnitionBurnsAwayWhatIsBesideWood(GameTestHelper helper) {
+		ServerPlayer player = onFloor(helper);
+		BlockPos log = new BlockPos(6, 7, 6);
+		helper.setBlock(log, Blocks.OAK_LOG);
+		helper.setBlock(log.below(), Blocks.STONE);
+		helper.setBlock(new BlockPos(1, 5, 1), Blocks.STONE);
+		ItemStack ring = new ItemStack(Ee2Elements.RING_OF_IGNITION);
+		for (int turn = 0; turn < 3000 && !helper.getBlockState(log.below()).is(Blocks.FIRE) && !helper.getBlockState(log.below()).isAir(); turn++) {
+			Ee2Elements.RING_OF_IGNITION.active(ring, helper.getLevel(), player);
+		}
+		boolean gone = !helper.getBlockState(log.below()).is(Blocks.STONE);
+		boolean stays = helper.getBlockState(new BlockPos(1, 5, 1)).is(Blocks.STONE);
+		noFire(helper);
+		helper.setBlock(log, Blocks.AIR);
+		leave(player);
+		check(helper, gone && stays, "beside the log gone " + gone + ", away from it kept " + stays);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theIgnitionBurnsMonstersAlone(GameTestHelper helper) {
+		ServerPlayer player = onFloor(helper);
+		Mob zombie = spawnStill(helper, EntityTypes.ZOMBIE, new Vec3(5.5, 1.0, 5.5));
+		Mob cow = spawnStill(helper, EntityTypes.COW, new Vec3(1.5, 1.0, 1.5));
+		ItemStack ring = new ItemStack(Ee2Elements.RING_OF_IGNITION);
+		for (int turn = 0; turn < 2000 && zombie.getRemainingFireTicks() <= 0; turn++) {
+			Ee2Elements.RING_OF_IGNITION.active(ring, helper.getLevel(), player);
+		}
+		int burning = zombie.getRemainingFireTicks();
+		boolean hurt = zombie.getHealth() < zombie.getMaxHealth();
+		int cowBurning = cow.getRemainingFireTicks();
+		zombie.discard();
+		cow.discard();
+		noFire(helper);
+		leave(player);
+		check(helper, burning == 1200 && hurt && cowBurning <= 0, "zombie burns " + burning + ", hurt " + hurt + ", cow " + cowBurning);
+		helper.succeed();
+	}
+
+	/** The ball of the left click sets nothing on fire and is gone in one tick. */
+	@GameTest
+	public void theFireballIsOnlyAFlash(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		press(player, charged(Ee2Elements.RING_OF_IGNITION, 4), Ee2Power.KEY_LEFT_CLICK);
+		EssenceEntity shot = shots(helper, player).getFirst();
+		shot.tick();
+		int fire = count(helper, BlockPos.ZERO, new BlockPos(7, 7, 7), Blocks.FIRE);
+		leave(player);
+		check(helper, shot.isRemoved() && fire == 0, "removed " + shot.isRemoved() + ", fire " + fire);
+		helper.succeed();
+	}
+
+	/** At charge 1 two to each side: snow on the floor, ice, and obsidian from a source but not from a flow; the new obsidian gets its snow too. */
+	@GameTest
+	public void theZeroRingFreezesAround(GameTestHelper helper) {
+		ServerPlayer player = onFloor(helper);
+		still(helper, new BlockPos(1, 1, 1), Blocks.WATER.defaultBlockState());
+		still(helper, new BlockPos(5, 1, 5), Blocks.LAVA.defaultBlockState());
+		still(helper, new BlockPos(5, 1, 1), Blocks.LAVA.defaultBlockState().setValue(LiquidBlock.LEVEL, 3));
+		press(player, charged(Ee2Elements.ZERO_RING, 1), Ee2Power.KEY_RELEASE);
+		int snow = count(helper, new BlockPos(1, 1, 1), new BlockPos(5, 1, 5), Blocks.SNOW);
+		int all = count(helper, BlockPos.ZERO, new BlockPos(7, 7, 7), Blocks.SNOW);
+		boolean onObsidian = helper.getBlockState(new BlockPos(5, 2, 5)).is(Blocks.SNOW);
+		boolean flow = helper.getBlockState(new BlockPos(5, 1, 1)).is(Blocks.LAVA);
+		dry(helper);
+		leave(player);
+		helper.assertBlockPresent(Blocks.ICE, new BlockPos(1, 1, 1));
+		helper.assertBlockPresent(Blocks.OBSIDIAN, new BlockPos(5, 1, 5));
+		check(helper, snow == 22 && all == 23 && onObsidian && flow, "snow " + snow + " of " + all + ", the flow stays " + flow);
+		helper.succeed();
+	}
+
+	/** Only going east or south is a monster slowed. */
+	@GameTest
+	public void theZeroRingSlowsMonsters(GameTestHelper helper) {
+		ServerPlayer player = onFloor(helper);
+		Mob zombie = spawnStill(helper, EntityTypes.ZOMBIE, new Vec3(5.5, 1.0, 5.5));
+		ItemStack ring = new ItemStack(Ee2Elements.ZERO_RING);
+		zombie.setDeltaMovement(1.0, 0.5, -1.0);
+		Ee2Elements.ZERO_RING.active(ring, helper.getLevel(), player);
+		Vec3 east = zombie.getDeltaMovement();
+		zombie.setDeltaMovement(-1.0, 0.5, -1.0);
+		Ee2Elements.ZERO_RING.active(ring, helper.getLevel(), player);
+		Vec3 west = zombie.getDeltaMovement();
+		zombie.discard();
+		leave(player);
+		check(helper, east.distanceTo(new Vec3(0.2, 0.5, -0.2)) < 1.0E-6 && west.equals(new Vec3(-1.0, 0.5, -1.0)), "east " + east + ", west " + west);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theZeroRingThrowsAFreeSnowball(GameTestHelper helper) {
+		ServerPlayer player = onFloor(helper);
+		ItemStack ring = new ItemStack(Ee2Elements.ZERO_RING);
+		press(player, ring, Ee2Power.KEY_LEFT_CLICK);
+		List<Snowball> balls = helper.getLevel().getEntitiesOfClass(Snowball.class, player.getBoundingBox().inflate(2.0));
+		balls.forEach(Snowball::discard);
+		leave(player);
+		check(helper, balls.size() == 1 && ring.getCount() == 1, balls.size() + " snowballs");
+		helper.succeed();
+	}
+
+	/** Who may not build leaves the world as it is. */
+	@GameTest
+	public void whoMayNotBuildChangesNothing(GameTestHelper helper) {
+		ServerPlayer player = onFloor(helper);
+		player.getInventory().setItem(9, new ItemStack(Items.GLOWSTONE_DUST));
+		player.getAbilities().mayBuild = false;
+		press(player, charged(Ee2Elements.RING_OF_IGNITION, 2), Ee2Power.KEY_RELEASE);
+		press(player, charged(Ee2Elements.ZERO_RING, 2), Ee2Power.KEY_RELEASE);
+		player.setXRot(90.0F);
+		press(player, charged(Ee2Elements.DESTRUCTION_CATALYST, 2), Ee2Power.KEY_RELEASE);
+		player.gameMode.useItem(player, helper.getLevel(), charged(Ee2Elements.EVERTIDE_AMULET, 0), InteractionHand.MAIN_HAND);
+		int floor = count(helper, new BlockPos(0, 0, 0), new BlockPos(6, 0, 6), Blocks.STONE);
+		int air = count(helper, new BlockPos(0, 1, 0), new BlockPos(6, 6, 6), Blocks.AIR);
+		leave(player);
+		check(helper, floor == 49 && air == 7 * 7 * 6, "floor " + floor + ", air " + air);
+		helper.succeed();
+	}
+
+	/** In the middle of a floor of stone, looking south. */
+	private static ServerPlayer onFloor(GameTestHelper helper) {
+		fill(helper, BlockPos.ZERO, new BlockPos(6, 0, 6), Blocks.STONE);
+		ServerPlayer player = join(helper);
+		player.setNoGravity(true);
+		player.snapTo(helper.absoluteVec(new Vec3(3.5, 1.0, 3.5)), 0.0F, 0.0F);
+		return player;
+	}
+
+	private static void noFire(GameTestHelper helper) {
+		for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(-2, -4, -2), new BlockPos(8, 8, 8))) {
+			if (helper.getBlockState(pos).is(Blocks.FIRE)) {
+				helper.setBlock(pos, Blocks.AIR);
+			}
+		}
 	}
 
 	/** The lightning just called, taken out before it strikes. */

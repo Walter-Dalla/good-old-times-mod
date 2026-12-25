@@ -5,6 +5,7 @@ import com.goodoldtimes.ee2.element.EssenceEntity;
 
 import net.minecraft.client.core.registries.BuiltInClientRegistries;
 import net.minecraft.client.renderer.entity.EntityRenderers;
+import net.minecraft.client.renderer.entity.NoopRenderer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.world.entity.EntityType;
 
@@ -18,6 +19,8 @@ public final class Ee2ElementsClient {
 		draw(Ee2Elements.WATER_ESSENCE);
 		draw(Ee2Elements.LAVA_ESSENCE);
 		draw(Ee2Elements.WIND_ESSENCE);
+		// The original drew it from its fifth tick on, and it ends in the first.
+		EntityRenderers.register(BuiltInClientRegistries.ENTITY_RENDERER, Ee2Elements.PYROKINESIS, NoopRenderer::new);
 	}
 
 	/** With the picture named after the entity. */

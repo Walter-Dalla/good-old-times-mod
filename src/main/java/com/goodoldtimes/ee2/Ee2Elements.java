@@ -11,11 +11,14 @@ import com.goodoldtimes.ee2.element.Flight;
 import com.goodoldtimes.ee2.element.HotbarGift;
 import com.goodoldtimes.ee2.element.HyperkinesisEntity;
 import com.goodoldtimes.ee2.element.HyperkineticLensItem;
+import com.goodoldtimes.ee2.element.IgnitionRingItem;
 import com.goodoldtimes.ee2.element.LavaEssenceEntity;
+import com.goodoldtimes.ee2.element.PyrokinesisEntity;
 import com.goodoldtimes.ee2.element.SwiftwolfItem;
 import com.goodoldtimes.ee2.element.VolcaniteItem;
 import com.goodoldtimes.ee2.element.WaterEssenceEntity;
 import com.goodoldtimes.ee2.element.WindEssenceEntity;
+import com.goodoldtimes.ee2.element.ZeroRingItem;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -39,9 +42,9 @@ public final class Ee2Elements {
 			.stacksTo(1));
 	public static final SwiftwolfItem SWIFTWOLFS_RENDING_GALE = CoreItems.register("swiftwolfs_rending_gale", SwiftwolfItem::new, new Item.Properties()
 			.stacksTo(1));
-	public static final Item RING_OF_IGNITION = CoreItems.register("ring_of_ignition", Item::new, new Item.Properties()
+	public static final IgnitionRingItem RING_OF_IGNITION = CoreItems.register("ring_of_ignition", IgnitionRingItem::new, new Item.Properties()
 			.stacksTo(1));
-	public static final Item ZERO_RING = CoreItems.register("zero_ring", Item::new, new Item.Properties()
+	public static final ZeroRingItem ZERO_RING = CoreItems.register("zero_ring", ZeroRingItem::new, new Item.Properties()
 			.stacksTo(1));
 
 	/** The shot of the two lenses, id {@code good-old-times:hyperkinesis}. */
@@ -52,6 +55,8 @@ public final class Ee2Elements {
 	public static final EntityType<LavaEssenceEntity> LAVA_ESSENCE = essence("lava_essence", LavaEssenceEntity::new);
 	/** The shot of the Swiftwolf's Rending Gale, id {@code good-old-times:wind_essence}. */
 	public static final EntityType<WindEssenceEntity> WIND_ESSENCE = essence("wind_essence", WindEssenceEntity::new);
+	/** The flash of the Ring of Ignition, id {@code good-old-times:pyrokinesis}. */
+	public static final EntityType<PyrokinesisEntity> PYROKINESIS = essence("pyrokinesis", PyrokinesisEntity::new);
 
 	private Ee2Elements() {
 	}

@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "good-old-times:ice_from_zero_ring"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    },
+    "has_zero_ring": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:zero_ring"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_zero_ring"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "good-old-times:ice_from_zero_ring"
+    ]
+  }
+}
