@@ -29,6 +29,7 @@ import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageSources;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LightningBolt;
@@ -562,6 +563,88 @@ public class Ee2ElementGameTests {
 			boolean flying = player.getAbilities().flying;
 			leave(player);
 			check(helper, !flying && !ElementItem.isOn(gale), "it flies for free");
+			helper.succeed();
+		});
+	}
+
+	/** The flight of the creative and spectator modes is the game's own, with the ring, when it goes and without it. */
+	@GameTest(maxTicks = 60)
+	public void theFlightFollowsTheGameMode(GameTestHelper helper) {
+		ServerPlayer player = flyer(helper);
+		ItemStack gale = new ItemStack(Ee2Elements.SWIFTWOLFS_RENDING_GALE);
+		player.getInventory().setItem(4, gale);
+		helper.runAfterDelay(3, () -> {
+			check(helper, player.getAbilities().mayfly, "the ring does not lift");
+			player.setGameMode(GameType.CREATIVE);
+			player.getAbilities().flying = true;
+		});
+		helper.runAfterDelay(6, () -> {
+			check(helper, player.getAbilities().mayfly && player.getAbilities().flying && !ElementItem.isOn(gale), "creative with the ring");
+			player.getInventory().setItem(4, ItemStack.EMPTY);
+		});
+		helper.runAfterDelay(9, () -> {
+			check(helper, player.getAbilities().mayfly && player.getAbilities().flying, "creative flight went with the ring");
+			player.setGameMode(GameType.SPECTATOR);
+		});
+		helper.runAfterDelay(12, () -> {
+			check(helper, player.getAbilities().mayfly && player.getAbilities().flying, "spectator flight is gone");
+			player.setGameMode(GameType.SURVIVAL);
+		});
+		helper.runAfterDelay(15, () -> {
+			check(helper, !player.getAbilities().mayfly && !player.getAbilities().flying, "survival flies without the ring");
+			player.getInventory().setItem(4, gale);
+		});
+		helper.runAfterDelay(18, () -> {
+			boolean again = player.getAbilities().mayfly;
+			leave(player);
+			check(helper, again, "the ring does not lift again");
+			helper.succeed();
+		});
+	}
+
+	/** Who dies in the air comes back on the ground, and flies again only with a ring on the hotbar. */
+	@GameTest(maxTicks = 60)
+	public void deathEndsTheFlight(GameTestHelper helper) {
+		ServerPlayer player = flyer(helper);
+		player.getInventory().setItem(4, new ItemStack(Ee2Elements.SWIFTWOLFS_RENDING_GALE));
+		player.getInventory().setItem(9, new ItemStack(Items.REDSTONE));
+		player.getAbilities().flying = true;
+		ServerPlayer[] back = new ServerPlayer[1];
+		helper.runAfterDelay(3, () -> {
+			check(helper, player.getAbilities().mayfly && player.getAbilities().flying, "it does not fly");
+			player.getInventory().clearContent();
+			player.setHealth(0.0F);
+			back[0] = helper.getLevel().getServer().getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
+			back[0].setNoGravity(true);
+		});
+		helper.runAfterDelay(6, () -> {
+			check(helper, !back[0].getAbilities().mayfly && !back[0].getAbilities().flying, "it flies after death");
+			back[0].getInventory().setItem(4, new ItemStack(Ee2Elements.SWIFTWOLFS_RENDING_GALE));
+		});
+		helper.runAfterDelay(9, () -> {
+			boolean again = back[0].getAbilities().mayfly;
+			leave(back[0]);
+			check(helper, again, "the ring does not lift again");
+			helper.succeed();
+		});
+	}
+
+	/** An amulet that lifts the player for free does not switch the gale on, nor is anything paid. */
+	@GameTest(maxTicks = 40)
+	public void theGaleStaysOffWhileAnAmuletLifts(GameTestHelper helper) {
+		ServerPlayer player = flyer(helper);
+		ItemStack gale = new ItemStack(Ee2Elements.SWIFTWOLFS_RENDING_GALE);
+		still(helper, new BlockPos(3, 2, 3), Blocks.WATER.defaultBlockState());
+		player.getInventory().setItem(3, new ItemStack(Ee2Elements.EVERTIDE_AMULET));
+		player.getInventory().setItem(9, new ItemStack(Items.REDSTONE, 2));
+		// The amulet finds the water at its first turn; the ring comes after that.
+		helper.runAfterDelay(3, () -> player.getInventory().setItem(4, gale));
+		helper.runAfterDelay(8, () -> {
+			boolean flying = player.getAbilities().flying;
+			dry(helper);
+			leave(player);
+			check(helper, flying && !ElementItem.isOn(gale), "flying " + flying + ", ring on " + ElementItem.isOn(gale));
+			check(helper, player.getInventory().getItem(9).getCount() == 2, "something was paid");
 			helper.succeed();
 		});
 	}
