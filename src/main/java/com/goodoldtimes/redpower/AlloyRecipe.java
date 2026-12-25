@@ -141,8 +141,13 @@ public final class AlloyRecipe implements Recipe<AlloyRecipe.Input> {
 
 	/** Jacketed wires melt only with others of their material: the first of the materials' table that has enough. */
 	private BiPredicate<Ingredient, ItemStack> accepting(Input input) {
-		return JacketItem.materials().stream().map(MicroMaterials.Material::id).map(AlloyRecipe::accepting)
-				.filter(accepts -> AlloyMatch.matches(needs, slots(input), accepts)).findFirst().orElse(accepting(""));
+		return JacketItem.materials().stream().map(MicroMaterials.Material::id).filter(material -> holds(input, material))
+				.map(AlloyRecipe::accepting).filter(accepts -> AlloyMatch.matches(needs, slots(input), accepts)).findFirst().orElse(accepting(""));
+	}
+
+	private static boolean holds(Input input, String material) {
+		return slots(input).stream().anyMatch(slot -> slot != null && slot.kind().get(RedPowerMicro.PART) instanceof MicroPart part
+				&& part.material().equals(material));
 	}
 
 	/** Tools and armour melt only without any damage; what carries a material, only when it is this one. */
