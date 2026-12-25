@@ -682,6 +682,23 @@ public class RedPowerGateGameTests {
 		helper.succeed();
 	}
 
+	/** A command writes another kind over a lit cell: the wire that the cell fed goes dark. */
+	@GameTest
+	public void aKindWrittenOverACellPutsItsWireOut(GameTestHelper helper) {
+		place(helper, POS, RedPowerGates.NULL_CELL);
+		redAlloy(helper, POS.east());
+		source(helper, POS.west(), true);
+		strengthIs(helper, POS.east(), 0, 254);
+		CompoundTag saved = host(helper, POS).saveCustomOnly(helper.getLevel().registryAccess());
+		CompoundTag core = saved.getCompoundOrEmpty("core");
+		core.putString("kind", GateKind.BUFFER.id());
+		core.putInt("outputs", 0);
+		read(helper, host(helper, POS), saved);
+		helper.assertValueEqual(gate(helper, POS).gateKind(), GateKind.BUFFER, "the kind written");
+		strengthIs(helper, POS.east(), 0, 0);
+		helper.succeed();
+	}
+
 	private static void read(GameTestHelper helper, MicroHostBlockEntity into, CompoundTag saved) {
 		into.loadCustomOnly(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
 	}

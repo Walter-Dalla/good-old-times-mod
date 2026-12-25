@@ -29,10 +29,12 @@ public class GateBlockEntity extends MicroHostBlockEntity implements GatePayload
 		if (kind != null && reading == null) {
 			GoodOldTimes.LOGGER.warn("RedPower gate at {}: skipped the saved kind={}", getBlockPos(), kind);
 		}
-		if (reading != null && core() instanceof GateCore gate && gate.gateKind() != reading) {
-			releaseCore();
-		}
+		HostCore replaced = reading != null && core() instanceof GateCore gate && gate.gateKind() != reading ? releaseCore() : null;
 		super.loadAdditional(input);
+		if (replaced != null && level != null && !level.isClientSide()) {
+			// A command wrote over a gate that is in the level: what the old one fed works its strength out again.
+			replaced.removed();
+		}
 	}
 
 	@Override
