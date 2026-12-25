@@ -209,7 +209,7 @@ public class Ee2ArmorGameTests {
 		helper.succeed();
 	}
 
-	/** The helmet gives back the last second of air, the boots forget the fall, and the chestplate leaves poison as it is. */
+	/** The helmet gives back the last second of air, the boots forget the fall, and the chestplate puts out flames four times as fast and leaves poison as it is. */
 	@GameTest
 	public void theOtherPassives(GameTestHelper helper) {
 		with(helper, player -> {
@@ -219,10 +219,16 @@ public class Ee2ArmorGameTests {
 			player.addEffect(new MobEffectInstance(MobEffects.POISON, 200));
 			player.fallDistance = 30.0;
 			player.setAirSupply(5);
+			player.setRemainingFireTicks(100);
 			RedPlusPassives.tick(player);
 			check(helper, player.getAirSupply() == 20, "air " + player.getAirSupply());
 			check(helper, player.fallDistance == 0.0, "fall " + player.fallDistance);
 			check(helper, player.hasEffect(MobEffects.POISON), "the poison is gone");
+			// The game itself takes the fourth.
+			check(helper, player.getRemainingFireTicks() == 97, "fire " + player.getRemainingFireTicks());
+			player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Ee2Armor.RED_MATTER_CHESTPLATE));
+			RedPlusPassives.tick(player);
+			check(helper, player.getRemainingFireTicks() == 97, "plain red matter puts out the fire");
 			player.setAirSupply(120);
 			RedPlusPassives.tick(player);
 			check(helper, player.getAirSupply() == 120, "air " + player.getAirSupply());
