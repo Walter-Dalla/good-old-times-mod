@@ -1,11 +1,14 @@
 package com.goodoldtimes.gametest;
 
 import static com.goodoldtimes.gametest.RedPowerMicroKit.aim;
+import static com.goodoldtimes.gametest.RedPowerMicroKit.click;
+import static com.goodoldtimes.gametest.RedPowerMicroKit.dropped;
 import static com.goodoldtimes.gametest.RedPowerMicroKit.host;
 import static com.goodoldtimes.gametest.RedPowerMicroKit.isHost;
 import static com.goodoldtimes.gametest.RedPowerMicroKit.part;
 import static com.goodoldtimes.gametest.RedPowerMicroKit.player;
 import static com.goodoldtimes.gametest.RedPowerMicroKit.put;
+import static com.goodoldtimes.gametest.RedPowerMicroKit.stack;
 import static com.goodoldtimes.gametest.RedPowerWireKit.NO_COLOUR;
 import static com.goodoldtimes.gametest.RedPowerWireKit.NO_JACKET;
 import static com.goodoldtimes.gametest.RedPowerWireKit.edge;
@@ -31,10 +34,15 @@ import com.goodoldtimes.ic2.Ic2Explosives;
 import com.goodoldtimes.ic2.Ic2Foam;
 import com.goodoldtimes.ic2.energy.CableType;
 import com.goodoldtimes.portalgun.PortalGunFixtures;
+import com.goodoldtimes.redpower.JacketItem;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.MicroHostSwap;
+import com.goodoldtimes.redpower.RedPowerMaterials;
+import com.goodoldtimes.redpower.RedPowerSaws;
+import com.goodoldtimes.redpower.RedPowerWires;
 import com.goodoldtimes.redpower.RedPowerWiring;
 import com.goodoldtimes.redpower.WireCore;
+import com.goodoldtimes.redpower.WireItem;
 import com.goodoldtimes.redpower.WireSupport;
 import com.goodoldtimes.redpower.WireWorld;
 import com.goodoldtimes.redpower.micro.Micro;
@@ -53,8 +61,12 @@ import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.ItemLike;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeverBlock;
@@ -944,6 +956,274 @@ public class RedPowerWireGameTests {
 			}
 		}
 		helper.succeed();
+	}
+
+	/** A click with an item in the middle of a side of a block, in survival; whether one item was spent. */
+	private static boolean spends(GameTestHelper helper, ServerPlayer player, ItemStack stack, BlockPos clicked, Direction side) {
+		int before = stack.getCount();
+		Vec3 at = new Vec3(0.5 + side.getStepX() * 0.5, 0.5 + side.getStepY() * 0.5, 0.5 + side.getStepZ() * 0.5);
+		ItemStack left = click(helper, player, stack, clicked, side, at);
+		helper.assertTrue(before - left.getCount() == 0 || before - left.getCount() == 1, "the click spent " + (before - left.getCount()) + " items");
+		return left.getCount() < before;
+	}
+
+	private static ItemStack stackOf(ItemLike item) {
+		return new ItemStack(item, 8);
+	}
+
+	/** One kind and one colour in a cell: neither another colour nor another kind joins the wire that is there, and its own does. */
+	@GameTest
+	public void aSecondColourIsRefusedInTheSameCell(GameTestHelper helper) {
+		ServerPlayer player = player(helper, GameType.SURVIVAL);
+		helper.setBlock(WIRE.below(), Blocks.STONE);
+		helper.setBlock(WIRE.north(), Blocks.STONE);
+		helper.assertTrue(spends(helper, player, stackOf(RedPowerWires.DYE_INSULATED_WIRE.get(3)), WIRE.below(), Direction.UP), "the first wire was refused");
+		for (WireItem other : List.of(RedPowerWires.DYE_INSULATED_WIRE.get(4), RedPowerWires.RED_ALLOY_WIRE, RedPowerWires.DYE_BUNDLED_CABLE.get(3))) {
+			helper.assertFalse(spends(helper, player, stackOf(other), WIRE.north(), Direction.SOUTH), other + " joined a wire of another kind or colour");
+		}
+		helper.assertValueEqual(wireAt(helper, WIRE).wires(), mask(Direction.DOWN), "the faces after the refusals");
+		helper.assertFalse(spends(helper, player, stackOf(RedPowerWires.DYE_INSULATED_WIRE.get(3)), WIRE.below(), Direction.UP), "two wires on one face");
+		helper.assertTrue(spends(helper, player, stackOf(RedPowerWires.DYE_INSULATED_WIRE.get(3)), WIRE.north(), Direction.SOUTH), "its own colour was refused");
+		WireCore.View view = wireAt(helper, WIRE).renderData();
+		helper.assertValueEqual(view.faces(), mask(Direction.DOWN, Direction.NORTH), "the faces");
+		helper.assertTrue(view.kind() == WireKind.INSULATED && view.colour() == 3, "the wire is " + view);
+		helper.succeed();
+	}
+
+	/** What does not hold a wire takes none; in creative nothing is spent. */
+	@GameTest
+	public void aWireIsRefusedOnGlass(GameTestHelper helper) {
+		ServerPlayer player = player(helper, GameType.SURVIVAL);
+		helper.setBlock(WIRE.below(), Blocks.GLASS);
+		helper.assertFalse(spends(helper, player, stackOf(RedPowerWires.RED_ALLOY_WIRE), WIRE.below(), Direction.UP), "glass took a wire");
+		helper.assertTrue(helper.getBlockState(WIRE).isAir(), "the refused wire is there");
+		player.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
+		helper.setBlock(WIRE.below(), Blocks.STONE);
+		helper.assertFalse(spends(helper, player, stackOf(RedPowerWires.RED_ALLOY_WIRE), WIRE.below(), Direction.UP), "creative spent a wire");
+		helper.assertTrue(isWire(helper, WIRE), "stone took no wire");
+		helper.succeed();
+	}
+
+	/** Floor and ceiling alone are refused; with a wire on a wall as well, the ceiling takes one. */
+	@GameTest
+	public void aWireOnTheCeilingAloneOverAFloorWireIsRefused(GameTestHelper helper) {
+		ServerPlayer player = player(helper, GameType.SURVIVAL);
+		for (Direction side : List.of(Direction.DOWN, Direction.UP, Direction.WEST)) {
+			helper.setBlock(WIRE.relative(side), Blocks.STONE);
+		}
+		ItemStack wires = stackOf(RedPowerWires.RED_ALLOY_WIRE);
+		helper.assertTrue(spends(helper, player, wires, WIRE.below(), Direction.UP), "the floor was refused");
+		helper.assertFalse(spends(helper, player, wires, WIRE.above(), Direction.DOWN), "the ceiling took a wire over the floor's alone");
+		helper.assertTrue(spends(helper, player, wires, WIRE.west(), Direction.EAST), "the wall was refused");
+		helper.assertTrue(spends(helper, player, wires, WIRE.above(), Direction.DOWN), "the ceiling was refused with a wall");
+		helper.assertValueEqual(wireAt(helper, WIRE).wires(), mask(Direction.DOWN, Direction.UP, Direction.WEST), "the faces");
+		helper.succeed();
+	}
+
+	/** A block of covers takes a wire and keeps them; a face under a cover takes none. */
+	@GameTest
+	public void aWireEntersABlockOfCovers(GameTestHelper helper) {
+		ServerPlayer player = player(helper, GameType.SURVIVAL);
+		helper.setBlock(WIRE.below(), Blocks.STONE);
+		helper.setBlock(WIRE.north(), Blocks.STONE);
+		put(helper, WIRE, Direction.NORTH.get3DDataValue(), part("cover_1", "stone"));
+		ItemStack wires = stackOf(RedPowerWires.BUNDLED_CABLE);
+		helper.assertFalse(spends(helper, player, wires, WIRE.north(), Direction.SOUTH), "a wire went on a covered face");
+		helper.assertTrue(isHost(helper, WIRE), "the refusal changed the block");
+		helper.assertTrue(spends(helper, player, wires, WIRE.below(), Direction.UP), "the covers left no room");
+		helper.assertTrue(isWire(helper, WIRE) && host(helper, WIRE).parts().size() == 1, "the cover left");
+		helper.succeed();
+	}
+
+	/** A player breaks one wire of several: its item alone falls, and what stays works on. */
+	@GameTest
+	public void breakingOneFaceDropsOneWire(GameTestHelper helper) {
+		ServerPlayer player = player(helper, GameType.SURVIVAL);
+		for (Direction side : List.of(Direction.DOWN, Direction.NORTH, Direction.WEST)) {
+			helper.setBlock(WIRE.relative(side), Blocks.STONE);
+		}
+		WireCore core = wire(helper, WIRE, WireKind.INSULATED, 5, Direction.DOWN, Direction.NORTH, Direction.WEST);
+		helper.assertValueEqual(core.drops().size(), 3, "the items of three wires");
+		breakAt(helper, player, new Vec3(0.5, 0.05, 0.5));
+		helper.assertValueEqual(wireAt(helper, WIRE).wires(), mask(Direction.NORTH, Direction.WEST), "the faces left");
+		droppedIs(helper, RedPowerWires.DYE_INSULATED_WIRE.get(5), 1);
+		helper.succeed();
+	}
+
+	/** Breaking the wire on the wall leaves an opposite pair, which the notice of the break itself takes: every wire falls once. */
+	@GameTest
+	public void breakingTheWallWireDropsThePairLeftOver(GameTestHelper helper) {
+		ServerPlayer player = player(helper, GameType.SURVIVAL);
+		for (Direction side : List.of(Direction.DOWN, Direction.UP, Direction.WEST)) {
+			helper.setBlock(WIRE.relative(side), Blocks.STONE);
+		}
+		wire(helper, WIRE, WireKind.CABLE, NO_COLOUR, Direction.DOWN, Direction.UP, Direction.WEST);
+		breakAt(helper, player, new Vec3(0.05, 0.5, 0.5));
+		helper.assertTrue(helper.getBlockState(WIRE).isAir(), "the pair stayed");
+		droppedIs(helper, RedPowerWires.BUNDLED_CABLE, 3);
+		helper.succeed();
+	}
+
+	/** A lit wire taken up goes dark behind it, and lights again where it lands beside a source; no item falls. */
+	@GameTest
+	public void aLitWireIsLiftedAndLands(GameTestHelper helper) {
+		ServerPlayer player = player(helper, GameType.SURVIVAL);
+		BlockPos next = WIRE.east();
+		BlockPos landing = WIRE.south(2);
+		helper.setBlock(WIRE.west(), Blocks.REDSTONE_BLOCK);
+		for (BlockPos pos : List.of(WIRE, next, landing)) {
+			helper.setBlock(pos.below(), Blocks.STONE);
+		}
+		helper.assertTrue(spends(helper, player, stackOf(RedPowerWires.RED_ALLOY_WIRE), WIRE.below(), Direction.UP), "the wire was refused");
+		helper.assertTrue(spends(helper, player, stackOf(RedPowerWires.RED_ALLOY_WIRE), next.below(), Direction.UP), "the next wire was refused");
+		strengthIs(helper, next, 0, 254);
+		MicroHostSwap.Lifted lifted = host(helper, WIRE).lift();
+		helper.assertTrue(lifted != null && helper.getBlockState(WIRE).isAir(), "the wire was not lifted");
+		strengthIs(helper, next, 0, 0);
+		helper.assertTrue(MicroHostSwap.land(helper.getLevel(), helper.absolutePos(landing), lifted), "the wire did not land");
+		strengthIs(helper, landing, 0, 0);
+		helper.setBlock(landing, Blocks.AIR);
+		helper.assertTrue(MicroHostSwap.land(helper.getLevel(), helper.absolutePos(WIRE), lifted), "the wire did not land back");
+		strengthIs(helper, WIRE, 0, 255);
+		strengthIs(helper, next, 0, 254);
+		helper.assertTrue(dropped(helper).isEmpty(), "items fell: " + dropped(helper));
+		helper.succeed();
+	}
+
+	/** It goes in the middle of the block in front, with nothing around it; its item comes back in its material. */
+	@GameTest
+	public void aJacketedWireNeedsNoSupport(GameTestHelper helper) {
+		ServerPlayer player = player(helper, GameType.SURVIVAL);
+		helper.setBlock(WIRE.below(), Blocks.GLASS);
+		helper.assertTrue(spends(helper, player, RedPowerWires.JACKETED_WIRE.stack("stone", 8), WIRE.below(), Direction.UP), "the jacketed wire was refused on glass");
+		helper.setBlock(WIRE.below(), Blocks.AIR);
+		WireCore core = wireAt(helper, WIRE);
+		helper.assertTrue(core.wires() == 0 && core.renderData().jacket().equals("stone"), "the wire in the air is " + core.renderData());
+		breakAt(helper, player, new Vec3(0.5, 0.5, 0.26), new Vec3(0.5, 0.5, -0.5));
+		helper.assertTrue(helper.getBlockState(WIRE).isAir(), "the jacketed wire stayed");
+		List<ItemStack> items = dropped(helper);
+		helper.assertTrue(items.size() == 1 && ItemStack.matches(items.getFirst(), RedPowerWires.JACKETED_WIRE.stack("stone", 1)), "what fell is " + items);
+
+		helper.assertFalse(spends(helper, player, RedPowerWires.JACKETED_WIRE.stack("glass", 8), WIRE.west(), Direction.EAST), "glass is no jacket");
+		helper.assertFalse(spends(helper, player, new ItemStack(RedPowerWires.JACKETED_WIRE, 8), WIRE.west(), Direction.EAST), "a jacket of nothing went in");
+		helper.succeed();
+	}
+
+	/** Two in a row in the air join through the middle, whatever their materials, and carry the signal; a cable beside them does not. */
+	@GameTest
+	public void aJacketedWireJoinsThroughItsCentres(GameTestHelper helper) {
+		ServerPlayer player = player(helper, GameType.SURVIVAL);
+		helper.setBlock(WIRE.west(), Blocks.REDSTONE_BLOCK);
+		helper.assertTrue(spends(helper, player, RedPowerWires.JACKETED_WIRE.stack("stone", 8), WIRE.west(), Direction.EAST), "the first was refused");
+		helper.assertTrue(spends(helper, player, RedPowerWires.JACKETED_WIRE.stack("planks", 8), WIRE, Direction.EAST), "the second was refused");
+		helper.assertTrue(spends(helper, player, RedPowerWires.JACKETED_CABLE.stack("stone", 8), WIRE.east(), Direction.EAST), "the cable was refused");
+		int towardsEast = 1 << WireMask.CENTRES + Direction.EAST.get3DDataValue();
+		int towardsWest = 1 << WireMask.CENTRES + Direction.WEST.get3DDataValue();
+		helper.assertValueEqual(wireAt(helper, WIRE).renderData().connected(), towardsEast | towardsWest, "what the first is joined to");
+		helper.assertValueEqual(wireAt(helper, WIRE.east()).renderData().connected(), towardsWest, "what the second is joined to");
+		helper.assertValueEqual(wireAt(helper, WIRE.east(2)).renderData().connected(), 0, "what the cable is joined to");
+		strengthIs(helper, WIRE, 0, 255);
+		strengthIs(helper, WIRE.east(), 0, 254);
+		helper.succeed();
+	}
+
+	/** The wire on the floor keeps its place, and the jacket goes around the middle once; another kind does not go in. */
+	@GameTest
+	public void aJacketGoesIntoACellThatAlreadyHasAFloorWire(GameTestHelper helper) {
+		ServerPlayer player = player(helper, GameType.SURVIVAL);
+		WireCore core = onStone(helper, WIRE, WireKind.RED_ALLOY, NO_COLOUR);
+		helper.setBlock(WIRE.above(), Blocks.STONE);
+		helper.assertFalse(spends(helper, player, RedPowerWires.JACKETED_CABLE.stack("stone", 8), WIRE.above(), Direction.DOWN), "a cable joined red alloy");
+		helper.assertTrue(spends(helper, player, RedPowerWires.JACKETED_WIRE.stack("stone", 8), WIRE.above(), Direction.DOWN), "the jacket was refused");
+		helper.assertTrue(wireAt(helper, WIRE) == core && core.jacket(), "the jacket is not in the cell of the wire");
+		helper.assertValueEqual(core.wires(), mask(Direction.DOWN), "the faces");
+		helper.assertFalse(spends(helper, player, RedPowerWires.JACKETED_WIRE.stack("stone", 8), WIRE.above(), Direction.DOWN), "two jackets in a cell");
+		helper.succeed();
+	}
+
+	/** On a wire, or on a cover with room, the jacket goes into the clicked block; a second one goes in front of it. */
+	@GameTest
+	public void aJacketTriesTheClickedCellFirst(GameTestHelper helper) {
+		ServerPlayer player = player(helper, GameType.SURVIVAL);
+		onStone(helper, WIRE, WireKind.BLUE_ALLOY, NO_COLOUR);
+		helper.assertTrue(spends(helper, player, RedPowerWires.JACKETED_BLUE_ALLOY_WIRE.stack("stone", 8), WIRE, Direction.UP), "the jacket was refused");
+		helper.assertTrue(wireAt(helper, WIRE).jacket() && helper.getBlockState(WIRE.above()).isAir(), "the jacket went past the clicked wire");
+		helper.assertTrue(spends(helper, player, RedPowerWires.JACKETED_BLUE_ALLOY_WIRE.stack("stone", 8), WIRE, Direction.UP), "the next was refused");
+		helper.assertTrue(isWire(helper, WIRE.above()), "the second jacket is not in front of the clicked one");
+
+		BlockPos covers = WIRE.south(2);
+		put(helper, covers, Direction.DOWN.get3DDataValue(), part("cover_1", "stone"));
+		helper.assertTrue(spends(helper, player, RedPowerWires.JACKETED_WIRE.stack("stone", 8), covers, Direction.UP), "the covers refused the jacket");
+		helper.assertTrue(isWire(helper, covers) && host(helper, covers).parts().size() == 1, "the jacket is not with the cover");
+		helper.assertTrue(helper.getBlockState(covers.above()).isAir(), "the jacket went past the clicked cover");
+		helper.succeed();
+	}
+
+	/** Eight thin covers of one material and a centre; four from an ingot, one from a cable. */
+	@GameTest
+	public void theJacketRecipeKeepsTheMaterial(GameTestHelper helper) {
+		ItemStack stone = stack("cover_1", "stone", 1);
+		ItemStack red = new ItemStack(RedPowerMaterials.RED_ALLOY_INGOT);
+		for (String material : List.of("stone", "marble", "red_wool")) {
+			ItemStack cover = stack("cover_1", material, 1);
+			gives(helper, RedPowerWires.JACKETED_WIRE.stack(material, 4), 3, ring(cover, cover, red));
+			gives(helper, RedPowerWires.JACKETED_CABLE.stack(material, 1), 3, ring(cover, cover, new ItemStack(RedPowerWires.BUNDLED_CABLE)));
+			gives(helper, RedPowerWires.JACKETED_BLUE_ALLOY_WIRE.stack(material, 4), 3, ring(cover, cover, new ItemStack(RedPowerMaterials.BLUE_ALLOY_INGOT)));
+		}
+		ItemStack glass = stack("cover_1", "glass", 1);
+		gives(helper, ItemStack.EMPTY, 3, ring(glass, glass, red));
+		gives(helper, ItemStack.EMPTY, 3, ring(stone, stack("cover_1", "planks", 1), red));
+		gives(helper, ItemStack.EMPTY, 3, ring(stone, ItemStack.EMPTY, red));
+		gives(helper, ItemStack.EMPTY, 3, ring(stone, RedPowerWires.JACKETED_WIRE.stack("stone", 1), red));
+		gives(helper, ItemStack.EMPTY, 3, ring(stack("cover_2", "stone", 1), stack("cover_2", "stone", 1), red));
+		gives(helper, ItemStack.EMPTY, 3, ring(stone, stone, new ItemStack(RedPowerWires.DYE_BUNDLED_CABLE.get(0))));
+		helper.succeed();
+	}
+
+	/** It carries its material as a cover does, and is none: nothing joins two, and a saw does not cut one. */
+	@GameTest
+	public void aJacketedWireIsNoMicroblock(GameTestHelper helper) {
+		ItemStack saw = new ItemStack(RedPowerSaws.DIAMOND_HANDSAW);
+		for (JacketItem item : List.of(RedPowerWires.JACKETED_WIRE, RedPowerWires.JACKETED_CABLE, RedPowerWires.JACKETED_BLUE_ALLOY_WIRE)) {
+			ItemStack jacketed = item.stack("stone", 1);
+			gives(helper, ItemStack.EMPTY, 2, jacketed, jacketed);
+			gives(helper, ItemStack.EMPTY, 2, jacketed, stack("cover_1", "stone", 1));
+			gives(helper, ItemStack.EMPTY, 1, saw, jacketed);
+			gives(helper, ItemStack.EMPTY, 2, saw, jacketed);
+			gives(helper, ItemStack.EMPTY, 3, ring(jacketed, jacketed, ItemStack.EMPTY));
+		}
+		gives(helper, stack("cover_2", "stone", 1), 2, stack("cover_1", "stone", 1), stack("cover_1", "stone", 1));
+		helper.succeed();
+	}
+
+	/** Seven of one, the last of another and a centre, in rows of three. */
+	private static ItemStack[] ring(ItemStack seven, ItemStack last, ItemStack centre) {
+		return new ItemStack[] {seven, seven, seven, seven, centre, seven, seven, seven, last};
+	}
+
+	/** Checks what the game's crafting table gives for a grid of that width; the empty stack for no recipe. */
+	private static void gives(GameTestHelper helper, ItemStack expected, int width, ItemStack... cells) {
+		CraftingInput input = CraftingInput.of(width, cells.length / width, List.of(cells));
+		ItemStack made = helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel())
+				.map(recipe -> recipe.value().assemble(input)).orElse(ItemStack.EMPTY);
+		helper.assertTrue(ItemStack.matches(made, expected), List.of(cells) + " give " + made + " instead of " + expected);
+	}
+
+	/** The player breaks the part at a point of the wire's block, looked at from its middle. */
+	private static void breakAt(GameTestHelper helper, ServerPlayer player, Vec3 at) {
+		breakAt(helper, player, at, new Vec3(0.5, 0.5, 0.5));
+	}
+
+	private static void breakAt(GameTestHelper helper, ServerPlayer player, Vec3 at, Vec3 eyes) {
+		Vec3 corner = Vec3.atLowerCornerOf(WIRE);
+		aim(helper, player, corner.add(eyes), corner.add(at));
+		player.gameMode.destroyBlock(helper.absolutePos(WIRE));
+	}
+
+	private static void droppedIs(GameTestHelper helper, ItemLike item, int count) {
+		List<ItemStack> items = dropped(helper);
+		helper.assertTrue(items.stream().allMatch(stack -> stack.is(item.asItem())), "other items fell: " + items);
+		helper.assertValueEqual(items.stream().mapToInt(ItemStack::getCount).sum(), count, "the items that fell");
 	}
 
 	/** The position of the structure moved away along z, on the last block of its chunk along x. */

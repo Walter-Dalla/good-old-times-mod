@@ -1873,6 +1873,45 @@ Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `go
 |---|---|---|---|
 | `good-old-times:redpower_wire` | bloco | `redpower` | redpower-signals |
 | `good-old-times:redpower_wire` | entidade de bloco | `redpower` | redpower-signals |
+| `good-old-times:red_alloy_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:white_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:orange_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:magenta_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:light_blue_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:yellow_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:lime_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:pink_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:gray_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:light_gray_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:cyan_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:purple_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:blue_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:brown_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:green_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:red_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:black_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:white_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:orange_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:magenta_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:light_blue_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:yellow_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:lime_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:pink_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:gray_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:light_gray_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:cyan_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:purple_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:blue_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:brown_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:green_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:red_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:black_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:blue_alloy_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:jacketed_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:jacketed_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:jacketed_blue_alloy_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:redpower_jacket` | tipo de receita | `redpower` | redpower-signals |
 
 ### RedPower 2: lógica
 

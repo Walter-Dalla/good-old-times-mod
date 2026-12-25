@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    "good-old-times:black_insulated_wire",
+    "#c:dyes/pink"
+  ],
+  "result": {
+    "id": "good-old-times:pink_insulated_wire"
+  }
+}

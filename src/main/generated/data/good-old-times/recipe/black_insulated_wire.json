@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "R": "good-old-times:red_alloy_ingot",
+    "W": "minecraft:black_wool"
+  },
+  "pattern": [
+    "WRW",
+    "WRW",
+    "WRW"
+  ],
+  "result": {
+    "count": 12,
+    "id": "good-old-times:black_insulated_wire"
+  }
+}

@@ -62,7 +62,7 @@ public class MicroCraftingRecipe extends CustomRecipe {
 			}
 			piece = cell;
 			pieces++;
-			MicroPart part = stack.get(RedPowerMicro.PART);
+			MicroPart part = partOf(stack);
 			if (part != null) {
 				parts.add(part);
 			}
@@ -81,12 +81,17 @@ public class MicroCraftingRecipe extends CustomRecipe {
 		int columns = Math.abs(saw % input.width() - piece % input.width());
 		int rows = Math.abs(saw / input.width() - piece / input.width());
 		ItemStack stack = input.getItem(piece);
-		MicroPart part = stack.get(RedPowerMicro.PART);
+		MicroPart part = partOf(stack);
 		MicroMaterials.Material material = part == null ? materialOf(stack) : part.knownMaterial();
 		if (columns + rows != 1 || material == null || ((SawItem) input.getItem(saw).getItem()).sharpness() < material.hardness()) {
 			return ItemStack.EMPTY;
 		}
 		return result(Micro.cut(part == null ? null : part.shape(), columns == 1), material);
+	}
+
+	/** The microblock a stack is; null for another item, also for a jacketed wire, which carries its material the same way. */
+	private static @Nullable MicroPart partOf(ItemStack stack) {
+		return stack.is(RedPowerMicro.ITEM) ? stack.get(RedPowerMicro.PART) : null;
 	}
 
 	/** Two or more pieces, in any cells. */
