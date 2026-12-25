@@ -52,7 +52,7 @@ Cada clique põe uma peça e gasta uma, menos no criativo. O som é o de colocar
 
 **Só o servidor coloca.** O cliente calcula o mesmo lugar, para responder se o clique valeu, e não muda bloco nenhum: um bloco previsto e recusado ficaria nele sem as peças.
 
-**Avisos.** Cada peça posta ou tirada avisa as 63 posições a até 3 passos, a do bloco incluída (`C/RedPowerLib.java:29-44`, `C/TileCovered.java:57,70`), para que um fio na diagonal saiba. O original avisa duas vezes seguidas; aqui, uma. Chunk não carregado não é avisado.
+**Avisos.** Cada peça posta ou tirada avisa as 63 posições a até 3 passos, a do bloco incluída (`C/RedPowerLib.java:29-44`, `C/TileCovered.java:57,70`), para que um fio na diagonal saiba. São duas rodadas seguidas, como no original, quando o bloco só tem coberturas ou tem um fio; com uma porta ou uma peça sem fio, uma só. Isso conta: um cabo que perde a fonte mais forte só pega a outra no segundo aviso (`redpower-2-fios.md`). Chunk não carregado não é avisado.
 
 **Bloco vazio.** Um bloco sem peças nem núcleo some, sem soltar nada, um tique depois do primeiro aviso, se continuar vazio (`C/TileCovered.java:27-31`, `C/BlockMultipart.java:19-25`). O original o tira na hora; aqui espera, porque um construtor põe o bloco e só depois carrega as peças. A última peça tirada leva o bloco na hora. Quem põe um bloco novo só avisa os vizinhos depois de pôr a peça.
 
@@ -170,7 +170,15 @@ A medida que decide, refeita com a máquina quieta e o código final (o limite �
 
 ## Contrato do núcleo
 
-**Núcleo** é o que divide o bloco com as coberturas: fio, tubo, porta lógica, peça sem fio, moldura. Nenhum existe ainda. O contrato é a interface `HostCore`, cujo javadoc diz quando cada método roda, e está provado com um núcleo falso que só existe no mod de testes (`RedPowerHostKit`).
+**Núcleo** é o que divide o bloco com as coberturas: fio, tubo, porta lógica, peça sem fio, moldura. O contrato é a interface `HostCore`, cujo javadoc diz quando cada método roda. Ele é provado com um núcleo falso que só existe no mod de testes (`RedPowerHostKit`).
+
+| Núcleo | Classe | Onde está |
+|---|---|---|
+| fio e fio encapado | `WireCore` | `redpower-2-fios.md` |
+| porta lógica | `GateCore` | `redpower-2-portas.md` |
+| peça sem fio (transmissor, receptor, bloqueador) | `WirelessPartCore` | `wireless-redstone.md` |
+
+A porta e a peça sem fio têm a mesma base, `FacePartCore`. Tubo e moldura ainda não existem.
 
 **Um núcleo novo** traz, nos arquivos da sua própria execução:
 
@@ -217,8 +225,7 @@ Os testes são de `RedPowerHostGameTests`, e os marcados com (M), de `RedPowerHo
 
 **Em aberto:**
 
-- as **rachaduras** da quebra de um núcleo não são desenhadas; ficam para a execução que desenhar o primeiro núcleo de verdade. O contorno já é o da parte mirada;
-- o desenho de um núcleo por `MicroModels.CoreGenerator` ainda não foi visto num cliente **(a verificar)**: o núcleo falso não tem desenho;
+- as **rachaduras** da quebra de um núcleo não são desenhadas; só as das coberturas são. No fio é assim também no original; na porta e na peça sem fio falta conferir **(a verificar)**. O contorno já é o da parte mirada;
 - ao pousar, o núcleo é perguntado na hora se fica: quem move vários blocos juntos pousa antes o que apoia, ou os pousa todos antes de avisar. É assunto da execução das molduras.
 
 ## Nomes e busca
