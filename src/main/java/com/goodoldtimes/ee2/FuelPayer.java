@@ -3,7 +3,6 @@ package com.goodoldtimes.ee2;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 /**
  * Pays what the powers of Equivalent Exchange 2 cost, from a player's Klein stars and fuel items
@@ -14,9 +13,6 @@ import java.util.Set;
 public final class FuelPayer {
 	/** The Klein stars as a source, in place of an item id. */
 	private static final String KLEIN_STAR = "klein star";
-	private static final Set<String> KLEIN_STARS = Set.of("good-old-times:klein_star_ein", "good-old-times:klein_star_zwei",
-			"good-old-times:klein_star_drei", "good-old-times:klein_star_vier", "good-old-times:klein_star_sphere",
-			"good-old-times:klein_star_omega");
 
 	/** What one unit of essence costs in each source. */
 	private static final List<Price> ESSENCE = List.of(
@@ -127,7 +123,7 @@ public final class FuelPayer {
 	private static Optional<List<Slot>> payFromOneStar(List<Slot> inventory, long amount) {
 		for (int at = 0; at < inventory.size(); at++) {
 			Slot slot = inventory.get(at);
-			if (!KLEIN_STARS.contains(slot.id())) {
+			if (KleinStarRule.levelOf(slot.id()) == 0) {
 				continue;
 			}
 			KleinStarRule.Change change = KleinStarRule.take(slot.points(), amount);
