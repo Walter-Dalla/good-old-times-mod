@@ -1764,5 +1764,6 @@
 	"message.good-old-times.ee2.divining.best_three": "Blocos mais ricos: %s, %s e %s EMC",
 	"message.good-old-times.ee2.divining.range.short": "Vara de Adivinhação: alcance curto (%s x %s x %s)",
 	"message.good-old-times.ee2.divining.range.mid": "Vara de Adivinhação: alcance médio (%s x %s x %s)",
-	"message.good-old-times.ee2.divining.range.long": "Vara de Adivinhação: alcance longo (%s x %s x %s)"
+	"message.good-old-times.ee2.divining.range.long": "Vara de Adivinhação: alcance longo (%s x %s x %s)",
+	"item.good-old-times.ring_of_arcana": "Anel dos Arcanos"
 }

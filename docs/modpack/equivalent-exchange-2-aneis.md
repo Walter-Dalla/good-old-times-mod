@@ -163,3 +163,27 @@ A parte e o pó de cada um dos 49 itens do original vêm de `ItemRepairCharm.jav
 O pedestal solta a flecha parada, com `GrimArrowEntity.shootAt`: ela cai por três ticks e então busca o próprio alvo (`TilePedestal.java:1023-1037`). Sem dono, ela pode perseguir também jogadores.
 
 **Escolha nossa:** suportes de armadura e espectadores, que não existiam na 1.2.5, não são alvos.
+
+## Ring of Arcana
+
+`good-old-times:ring_of_arcana` (`ArcaneRingItem`). Reúne os anéis da ignição, zero, Vendaval e da colheita, um elemento por vez. Não empilha nem carrega (`ItemArcaneRing.java:26-28`). Onde o efeito é igual ao de um dos quatro, roda o código daquele anel.
+
+**Receita** (`EEMaps.java:1281-1294`), sem forma: os quatro anéis, em qualquer estado, e 5 Red Matter. O anel zero e o da colheita ficam na bancada, novos; o da ignição e o Vendaval são gastos (`EEItem.java:172-177`). O original tem um gancho que limparia a bancada toda (`EEBase.java:986-990`), mas nada põe o anel na lista que ele consulta (`EEMaps.java:1458`, sem quem o chame). O anel faz gelo com um balde de água e grama com terra (`EEMaps.java:1071,1073`), e fica na bancada, novo.
+
+**Elemento.** A tecla da função extra troca, na ordem gelo, fogo, vento, terra (`:940-956`), sem som nem mensagem. Um anel novo mostra gelo e vira fogo no primeiro tick em um inventário (`:660-663`). Cada elemento tem duas figuras, desligado e ligado (`:958-985`). Fica salvo no item (`good-old-times:ee2_arcane_mode`) e continua valendo depois de reabrir o mundo: decisão do dono, EC3. O original compara o elemento pela identidade do texto, e nada funcionava até apertar a tecla.
+
+| | Gelo | Fogo | Vento | Terra |
+|---|---|---|---|---|
+| Uso no ar (`:838-868`) | bola de neve | o clarão da ignição (EC1) | projétil de vento | nada |
+| Tecla liberar (`:785-801`) | congela a 1 bloco de cada lado (`:803-836`) | parede de fogo de carga 10: 61 de largura (`:602-650`) | um raio (`:69-95`) | aduba, por 4 farinhas de osso (`:138-140,393-600`) |
+| Ligado, por tick | o anel zero ligado (`:732-778`) | o anel da ignição ligado (`:669-730`) | empurra (`:41-67`) | colhe (`:324-379`) |
+| Só por estar na barra | – | – | – | cresce (`:170-220`) e apaga o fogo nos 3 por 3 na altura dos pés (`:162-168`) |
+
+- **Clique em terra, areia ou terra arada:** planta como o anel da colheita, em **qualquer** elemento (`:223-318`). Num bloco que não serve, vale o uso no ar.
+- **Raio da tecla liberar:** cai em um monstro a até 5 blocos dos olhos que esteja a céu aberto, com qualquer tempo, de graça e sem som próprio. O seguinte só depois de 20 ticks (`:78-95`).
+- **Vento ligado:** a mesma força do Vendaval sobre monstros, flechas e bolas de fogo a até 5 blocos. Cada alvo a céu aberto tem 1 chance em 1200 por tick de levar um raio (`:97-136`). Se não há trovoada, começa uma de 300 ticks (`:63-66`).
+- **Fumaça:** as plantas soltam sempre, e não 1 vez em 8 (`:200,341`).
+- **Quebra blocos normalmente**, ao contrário do anel da colheita: a classe não muda a velocidade.
+- **Sempre, em qualquer elemento, ligado ou não:** não queima (`EEMaps.java:980`), nenhuma queda fere (`:880-882`) e o jogador pode voar de graça (`mod_EE.java:377-379`). Com uma maça na mão a distância da queda não é zerada, como no Vendaval.
+
+**Preço.** Ligado, custa 1 tick de tempo pago por tick (`mod_EE.java:458-480`). O vento paga mais 1, do seu próprio efeito (`:886-897`): 2 por tick. Gelo e fogo agem **antes** da cobrança (`:899-905`), então sem combustível cada vez que se liga ainda rende um tick; a terra só colhe depois de paga (`:914-918`). Crescer é de graça.

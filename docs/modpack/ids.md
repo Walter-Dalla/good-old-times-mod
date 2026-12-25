@@ -1821,8 +1821,11 @@ Tipos de entidade, os projéteis: `good-old-times:hyperkinesis` (`Ee2Elements.HY
 |---|---|---|---|
 | `good-old-times:harvest_goddess_band` | item | `ee2` | ee2-finish |
 | `good-old-times:archangels_smite` | item | `ee2` | ee2-finish |
+| `good-old-times:ring_of_arcana` | item | `ee2` | ee2-finish |
 
 Entidade da área: `good-old-times:grim_arrow` (a flecha do Archangel's Smite, salva com o mundo como as do jogo; `Ee2Rings.GRIM_ARROW`), pacote `ee2`, execução ee2-finish.
+
+Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:ee2_arcane_mode` (o elemento do Ring of Arcana: `ice`, `fire`, `wind` ou `earth`; ausente = um anel que nunca esteve num inventário; `Ee2Rings.ARCANE_MODE`), pacote `ee2`, execução ee2-finish. O anel reusa `good-old-times:ee2_catalyst_ready` para a espera do seu raio.
 
 ### Equivalent Exchange 2: dispositivos
 

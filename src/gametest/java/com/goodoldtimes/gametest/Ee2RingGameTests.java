@@ -11,6 +11,7 @@ import org.slf4j.LoggerFactory;
 import com.goodoldtimes.ee2.CovalenceRepairRecipe;
 import com.goodoldtimes.ee2.Ee2Bag;
 import com.goodoldtimes.ee2.Ee2Components;
+import com.goodoldtimes.ee2.Ee2Elements;
 import com.goodoldtimes.ee2.Ee2Materials;
 import com.goodoldtimes.ee2.Ee2Passive;
 import com.goodoldtimes.ee2.Ee2Power;
@@ -18,9 +19,16 @@ import com.goodoldtimes.ee2.Ee2Rings;
 import com.goodoldtimes.ee2.LootBallEntity;
 import com.goodoldtimes.ee2.LootBallItem;
 import com.goodoldtimes.ee2.area.Shape.Look;
+import com.goodoldtimes.ee2.element.ElementComponents;
+import com.goodoldtimes.ee2.element.EssenceEntity;
+import com.goodoldtimes.ee2.element.HotbarGift.Lift;
+import com.goodoldtimes.ee2.element.PyrokinesisEntity;
+import com.goodoldtimes.ee2.element.WindEssenceEntity;
 import com.goodoldtimes.ee2.power.HotbarTicker;
 import com.goodoldtimes.ee2.power.Ee2HotbarItem;
 import com.goodoldtimes.ee2.power.PowerPayer;
+import com.goodoldtimes.ee2.ring.ArcaneRingItem.Mode;
+import com.goodoldtimes.ee2.ring.ArcaneRingItem;
 import com.goodoldtimes.ee2.ring.GrimArrowEntity;
 import com.goodoldtimes.ee2.ring.Harvest;
 import com.goodoldtimes.ee2.ring.Harvest.Garden;
@@ -28,29 +36,42 @@ import com.goodoldtimes.ee2.ring.RepairTalismanItem;
 import com.goodoldtimes.ee2.ring.RepairTalismanItem.Mending;
 import com.goodoldtimes.ee2.ring.SwitchedItem;
 
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.ExperienceOrb;
+import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.entity.projectile.arrow.AbstractArrow.Pickup;
+import net.minecraft.world.entity.projectile.throwableitemprojectile.Snowball;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.crafting.CraftingInput;
+import net.minecraft.world.item.crafting.CraftingRecipe;
+import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -58,6 +79,7 @@ import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.PositionalRandomFactory;
+import net.minecraft.world.level.saveddata.WeatherData;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -864,6 +886,276 @@ public class Ee2RingGameTests {
 					check(helper, helper.getBlockState(new BlockPos(4, 1, 4)).isAir() == may, mode + ": " + item + " and the water");
 				}
 			});
+		}
+	}
+
+	/** A Ring of Arcana in the player's hand, on or off, that already has its element. */
+	private static ItemStack arcana(ServerPlayer player, Mode mode, boolean on) {
+		ItemStack ring = new ItemStack(Ee2Rings.RING_OF_ARCANA);
+		ring.set(Ee2Rings.ARCANE_MODE, mode);
+		if (on) {
+			ring.set(Ee2Components.ACTIVE, true);
+		}
+		player.getInventory().setItem(0, ring);
+		return ring;
+	}
+
+	/** Fire on its first tick in an inventory, then wind, earth, ice and fire again; the element is saved, and works after it. */
+	@GameTest(padding = PADDING)
+	public void theRingOfArcanaKeepsItsElement(GameTestHelper helper) {
+		clear(helper);
+		inWorld(helper, player -> {
+			ItemStack ring = new ItemStack(Ee2Rings.RING_OF_ARCANA);
+			player.getInventory().setItem(0, ring);
+			check(helper, ArcaneRingItem.mode(ring) == Mode.ICE, "never carried, it is " + ArcaneRingItem.mode(ring));
+			ring.inventoryTick(helper.getLevel(), player, EquipmentSlot.MAINHAND);
+			ring.inventoryTick(helper.getLevel(), player, EquipmentSlot.MAINHAND);
+			check(helper, ArcaneRingItem.mode(ring) == Mode.FIRE, "first carried, it is " + ArcaneRingItem.mode(ring));
+			for (Mode mode : List.of(Mode.WIND, Mode.EARTH, Mode.ICE)) {
+				Ee2Power.handle(player, Ee2Power.KEY_EXTRA);
+				check(helper, ArcaneRingItem.mode(ring) == mode, "the key made it " + ArcaneRingItem.mode(ring));
+			}
+			RegistryOps<Tag> ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+			ItemStack loaded = ItemStack.CODEC.parse(ops, ItemStack.CODEC.encodeStart(ops, ring).getOrThrow()).getOrThrow();
+			player.getInventory().setItem(0, loaded);
+			loaded.inventoryTick(helper.getLevel(), player, EquipmentSlot.MAINHAND);
+			for (int x : new int[] {5, 6}) {
+				put(helper, new BlockPos(x, 2, 4), Blocks.WATER);
+			}
+			Ee2Power.handle(player, Ee2Power.KEY_RELEASE);
+			check(helper, helper.getBlockState(new BlockPos(5, 2, 4)).is(Blocks.ICE), "loaded, it does not freeze");
+			check(helper, helper.getBlockState(new BlockPos(6, 2, 4)).is(Blocks.WATER), "it froze two blocks away");
+			clear(helper);
+		});
+	}
+
+	/** The use button in the air shoots by the element; the click on soil plants in any. */
+	@GameTest(padding = PADDING)
+	public void theRingOfArcanaShootsByItsElementAndPlantsInAny(GameTestHelper helper) {
+		clear(helper);
+		inWorld(helper, player -> {
+			for (Mode mode : Mode.values()) {
+				arcana(player, mode, false).use(helper.getLevel(), player, InteractionHand.MAIN_HAND);
+				List<Projectile> shots = helper.getLevel().getEntitiesOfClass(Projectile.class, player.getBoundingBox().inflate(2.0));
+				List<EssenceEntity> essences = helper.getLevel().getEntitiesOfClass(EssenceEntity.class, player.getBoundingBox().inflate(2.0));
+				boolean right = switch (mode) {
+					case ICE -> shots.size() == 1 && shots.getFirst() instanceof Snowball;
+					case FIRE -> essences.size() == 1 && essences.getFirst() instanceof PyrokinesisEntity;
+					case WIND -> essences.size() == 1 && essences.getFirst() instanceof WindEssenceEntity;
+					case EARTH -> shots.isEmpty() && essences.isEmpty();
+				};
+				check(helper, right, mode + " shot " + shots + essences);
+				shots.forEach(Entity::discard);
+				essences.forEach(Entity::discard);
+				BlockPos soil = new BlockPos(4, 1, 4);
+				helper.setBlock(soil, Blocks.FARMLAND);
+				player.getInventory().setItem(9, new ItemStack(Items.WHEAT_SEEDS));
+				check(helper, click(helper, player, soil).consumesAction() && helper.getBlockState(soil.above()).is(Blocks.WHEAT), mode + " did not plant");
+				check(helper, player.getInventory().getItem(9).isEmpty(), mode + " planted for nothing");
+				clear(helper);
+				check(helper, !click(helper, player, soil).consumesAction(), mode + ": a click on air was taken");
+			}
+		});
+	}
+
+	/** Its wall of fire is that of a charge of 10, wider than any the Ring of Ignition makes, though it has no charge. */
+	@GameTest(padding = PADDING)
+	public void theRingOfArcanaRaisesAWideWallOfFire(GameTestHelper helper) {
+		clear(helper);
+		inWorld(helper, player -> {
+			// High up, where nothing but these two blocks can carry fire.
+			player.snapTo(player.position().add(0.0, 40.0, 0.0), 0.0F, 0.0F);
+			BlockPos head = BlockPos.containing(player.position().add(0.0, 1.62, 0.0));
+			List<BlockPos> bases = List.of(head.offset(13, -2, 0), head.offset(-13, -2, 1), head.offset(13, -2, 2));
+			bases.forEach(pos -> helper.getLevel().setBlockAndUpdate(pos, Blocks.NETHERRACK.defaultBlockState()));
+			arcana(player, Mode.FIRE, false);
+			Ee2Power.handle(player, Ee2Power.KEY_RELEASE);
+			List<Boolean> burning = bases.stream().map(pos -> helper.getLevel().getBlockState(pos.above()).is(Blocks.FIRE)).toList();
+			for (BlockPos pos : bases) {
+				helper.getLevel().setBlockAndUpdate(pos.above(), Blocks.AIR.defaultBlockState());
+				helper.getLevel().setBlockAndUpdate(pos, Blocks.AIR.defaultBlockState());
+			}
+			check(helper, burning.equals(List.of(true, true, false)), "burning at 13 blocks: " + burning);
+		});
+	}
+
+	/** Each tick of wind costs two; it pushes, brings a storm of 300 ticks, and without fuel goes off. */
+	@GameTest(padding = PADDING)
+	public void theWindOfTheRingOfArcanaIsPaidTwice(GameTestHelper helper) {
+		clear(helper);
+		Weather before = new Weather(helper);
+		Mob zombie = still(helper, new Vec3(6.5, 2.0, 4.5));
+		try {
+			inWorld(helper, player -> {
+				WeatherData weather = helper.getLevel().getWeatherData();
+				weather.setThundering(false);
+				ItemStack ring = arcana(player, Mode.WIND, true);
+				PowerPayer.setDuration(player, Ee2Rings.RING_OF_ARCANA, 10);
+				tick(player);
+				check(helper, PowerPayer.duration(player, Ee2Rings.RING_OF_ARCANA) == 8, "left " + PowerPayer.duration(player, Ee2Rings.RING_OF_ARCANA));
+				check(helper, Math.abs(zombie.getDeltaMovement().x - 0.12) < 1e-6, "pushed at " + zombie.getDeltaMovement());
+				check(helper, weather.isThundering() && weather.getThunderTime() == 300, "thunder for " + weather.getThunderTime());
+				PowerPayer.setDuration(player, Ee2Rings.RING_OF_ARCANA, 0);
+				zombie.setDeltaMovement(Vec3.ZERO);
+				tick(player);
+				check(helper, !SwitchedItem.isActive(ring) && zombie.getDeltaMovement().equals(Vec3.ZERO), "unpaid, it goes on");
+			});
+		} finally {
+			before.restore();
+			zombie.discard();
+			bolts(helper);
+		}
+	}
+
+	/** The release key of the wind strikes one monster under the sky, in fine weather too, and not again for 20 ticks. */
+	@GameTest(padding = PADDING)
+	public void theRingOfArcanaCallsOneBoltAtATime(GameTestHelper helper) {
+		clear(helper);
+		Mob one = still(helper, new Vec3(6.5, 2.0, 4.5));
+		Mob other = still(helper, new Vec3(2.5, 2.0, 4.5));
+		try {
+			inWorld(helper, player -> {
+				ItemStack ring = arcana(player, Mode.WIND, false);
+				Ee2Power.handle(player, Ee2Power.KEY_RELEASE);
+				int first = bolts(helper);
+				Ee2Power.handle(player, Ee2Power.KEY_RELEASE);
+				int second = bolts(helper);
+				check(helper, first == 1 && second == 0, "bolts " + first + ", then " + second);
+				ring.set(ElementComponents.READY, helper.getLevel().getGameTime());
+				tick(player);
+				check(helper, !ring.has(ElementComponents.READY), "the wait stays on the ring");
+				Ee2Power.handle(player, Ee2Power.KEY_RELEASE);
+				int third = bolts(helper);
+				check(helper, third == 1, "after the wait, bolts " + third);
+			});
+		} finally {
+			one.discard();
+			other.discard();
+		}
+	}
+
+	/** Ice acts before its tick is paid, so once for nothing; the earth puts out fire and reaps, the other elements do neither. */
+	@GameTest(padding = PADDING)
+	public void theRingOfArcanaWorksOnTheHotbar(GameTestHelper helper) {
+		clear(helper);
+		Mob zombie = still(helper, new Vec3(6.5, 2.0, 4.5));
+		try {
+			inWorld(helper, player -> {
+				zombie.setDeltaMovement(0.5, 0.0, 0.0);
+				ItemStack ring = arcana(player, Mode.ICE, true);
+				tick(player);
+				check(helper, Math.abs(zombie.getDeltaMovement().x - 0.1) < 1e-6, "slowed to " + zombie.getDeltaMovement());
+				check(helper, !SwitchedItem.isActive(ring), "unpaid, it stays on");
+				zombie.discard();
+
+				BlockPos fire = new BlockPos(5, 2, 4);
+				for (Mode mode : List.of(Mode.ICE, Mode.FIRE, Mode.WIND, Mode.EARTH)) {
+					put(helper, fire.below(), Blocks.NETHERRACK);
+					put(helper, fire, Blocks.FIRE);
+					arcana(player, mode, false);
+					player.fallDistance = 9.0;
+					tick(player);
+					check(helper, helper.getBlockState(fire).isAir() == (mode == Mode.EARTH), mode + " and the fire: " + helper.getBlockState(fire));
+					check(helper, player.fallDistance == 0.0, mode + " and the fall: " + player.fallDistance);
+				}
+				clear(helper);
+
+				helper.setBlock(CENTRE, Blocks.DANDELION);
+				arcana(player, Mode.EARTH, false);
+				tick(player);
+				check(helper, helper.getBlockState(CENTRE).is(Blocks.DANDELION), "reaped while switched off");
+				PowerPayer.setDuration(player, Ee2Rings.RING_OF_ARCANA, 10);
+				arcana(player, Mode.EARTH, true);
+				tick(player);
+				check(helper, helper.getBlockState(CENTRE).isAir(), "not reaped");
+				check(helper, PowerPayer.duration(player, Ee2Rings.RING_OF_ARCANA) == 9, "left " + PowerPayer.duration(player, Ee2Rings.RING_OF_ARCANA));
+				helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.getBounds().inflate(1.0)).forEach(ItemEntity::discard);
+			});
+		} finally {
+			zombie.discard();
+		}
+	}
+
+	/** Off, in any element, on the hotbar: no fire, no fall, and leave to fly for nothing. */
+	@GameTest(padding = PADDING)
+	public void theRingOfArcanaProtectsWhateverItsElement(GameTestHelper helper) {
+		inWorld(helper, player -> {
+			DamageSources sources = helper.getLevel().damageSources();
+			for (Mode mode : Mode.values()) {
+				arcana(player, mode, false);
+				check(helper, !allows(player, sources.inFire()) && !allows(player, sources.fall()), mode + " lets fire or falls hurt");
+				check(helper, Ee2Rings.RING_OF_ARCANA.lift(player) == Lift.MAY_FLY, mode + " lifts " + Ee2Rings.RING_OF_ARCANA.lift(player));
+			}
+			player.getInventory().setItem(0, ItemStack.EMPTY);
+			check(helper, allows(player, sources.inFire()) && allows(player, sources.fall()), "protected without the ring");
+		});
+	}
+
+	private static boolean allows(ServerPlayer player, DamageSource source) {
+		return ServerLivingEntityEvents.ALLOW_DAMAGE.invoker().allowDamage(player, source, 1.0F);
+	}
+
+	/** Making it leaves the two rings the original leaves in the grid, as new ones, and uses up the others. */
+	@GameTest
+	public void theRingOfArcanaIsMadeOfFourRings(GameTestHelper helper) {
+		List<ItemStack> grid = new ArrayList<>();
+		for (Item ring : List.of(Ee2Elements.RING_OF_IGNITION, Ee2Elements.ZERO_RING, Ee2Elements.SWIFTWOLFS_RENDING_GALE, Ee2Rings.HARVEST_GODDESS_BAND)) {
+			ItemStack stack = new ItemStack(ring);
+			stack.set(Ee2Components.ACTIVE, true);
+			grid.add(stack);
+		}
+		while (grid.size() < 9) {
+			grid.add(new ItemStack(Ee2Materials.RED_MATTER));
+		}
+		CraftingInput input = CraftingInput.of(3, 3, grid);
+		CraftingRecipe recipe = helper.getLevel().recipeAccess().getRecipeFor(RecipeType.CRAFTING, input, helper.getLevel()).orElseThrow().value();
+		check(helper, ItemStack.matches(recipe.assemble(input), new ItemStack(Ee2Rings.RING_OF_ARCANA)), "made " + recipe.assemble(input));
+		List<ItemStack> left = recipe.getRemainingItems(input);
+		for (int i = 0; i < left.size(); i++) {
+			ItemStack expected = i == 1 ? new ItemStack(Ee2Elements.ZERO_RING) : i == 3 ? new ItemStack(Ee2Rings.HARVEST_GODDESS_BAND) : ItemStack.EMPTY;
+			check(helper, ItemStack.matches(left.get(i), expected), "in place " + i + " stays " + left.get(i));
+		}
+		helper.succeed();
+	}
+
+	private static Mob still(GameTestHelper helper, Vec3 pos) {
+		Mob mob = helper.spawn(EntityTypes.ZOMBIE, pos);
+		mob.setNoAi(true);
+		mob.setDeltaMovement(Vec3.ZERO);
+		return mob;
+	}
+
+	/** The lightning just called near the structure, taken out before it strikes. */
+	static int bolts(GameTestHelper helper) {
+		List<LightningBolt> bolts = helper.getLevel().getEntitiesOfClass(LightningBolt.class, helper.getBounds().inflate(4.0));
+		bolts.forEach(LightningBolt::discard);
+		return bolts.size();
+	}
+
+	/** The one weather of the world, changed and put back in the same tick. */
+	static final class Weather {
+		private final WeatherData data;
+		private final int clear;
+		private final boolean rain;
+		private final int rainTime;
+		private final boolean thunder;
+		private final int thunderTime;
+
+		Weather(GameTestHelper helper) {
+			data = helper.getLevel().getWeatherData();
+			clear = data.getClearWeatherTime();
+			rain = data.isRaining();
+			rainTime = data.getRainTime();
+			thunder = data.isThundering();
+			thunderTime = data.getThunderTime();
+		}
+
+		void restore() {
+			data.setClearWeatherTime(clear);
+			data.setRaining(rain);
+			data.setRainTime(rainTime);
+			data.setThundering(thunder);
+			data.setThunderTime(thunderTime);
 		}
 	}
 

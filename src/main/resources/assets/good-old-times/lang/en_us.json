@@ -1764,5 +1764,6 @@
 	"message.good-old-times.ee2.divining.best_three": "Richest blocks: %s, %s and %s EMC",
 	"message.good-old-times.ee2.divining.range.short": "Divining Rod: short range (%s x %s x %s)",
 	"message.good-old-times.ee2.divining.range.mid": "Divining Rod: mid range (%s x %s x %s)",
-	"message.good-old-times.ee2.divining.range.long": "Divining Rod: long range (%s x %s x %s)"
+	"message.good-old-times.ee2.divining.range.long": "Divining Rod: long range (%s x %s x %s)",
+	"item.good-old-times.ring_of_arcana": "Ring of Arcana"
 }
