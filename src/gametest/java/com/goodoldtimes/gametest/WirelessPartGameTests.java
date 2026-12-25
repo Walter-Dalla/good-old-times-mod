@@ -646,7 +646,7 @@ public class WirelessPartGameTests {
 	@GameTest(maxTicks = CHUNK_TICKS * 2 + 200)
 	public void aJammerAtAChunkBorderKeepsItsSavedState(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
-		BlockPos at = chunkEdge(far(helper, 12));
+		BlockPos at = chunkEdge(far(helper, 12), floorBack());
 		BlockPos signal = at.relative(floorBack());
 		put(helper, at, PartRule.JAMMER, 0, 0);
 		BlockEntity placed = level.getBlockEntity(at);
@@ -775,11 +775,11 @@ public class WirelessPartGameTests {
 		return back(new WirelessPartCore(PartRule.TRANSMITTER, 0, 0));
 	}
 
-	/** The last block of the chunk of a place, towards the back of a part on the floor. */
-	private static BlockPos chunkEdge(BlockPos place) {
+	/** The last block of the chunk of a place in a direction. */
+	private static BlockPos chunkEdge(BlockPos place, Direction towards) {
 		BlockPos edge = place;
-		while (ChunkPos.containing(edge.relative(floorBack())).equals(ChunkPos.containing(place))) {
-			edge = edge.relative(floorBack());
+		while (ChunkPos.containing(edge.relative(towards)).equals(ChunkPos.containing(place))) {
+			edge = edge.relative(towards);
 		}
 		return edge;
 	}
@@ -878,7 +878,7 @@ public class WirelessPartGameTests {
 	private static void borderKeepsItsSignal(GameTestHelper helper, int frequency, BlockPos place, int stones) {
 		ServerLevel level = helper.getLevel();
 		Direction back = floorBack();
-		BlockPos edge = chunkEdge(place);
+		BlockPos edge = chunkEdge(place, back);
 		BlockPos lever = edge.relative(back);
 		BlockPos at = edge.relative(back, -stones);
 		MicroHostBlockEntity placed = farPart(helper, at, PartRule.TRANSMITTER, frequency);
@@ -916,6 +916,29 @@ public class WirelessPartGameTests {
 					level.updateNeighborsAt(lever.relative(back, -1), Blocks.LEVER);
 					frequencyIs(helper, frequency, false);
 				}).thenSucceed();
+	}
+
+	/**
+	 * The source is the last block of the loaded area, and there itself: what is missing beyond it holds nothing on. The
+	 * game loads the chunk beyond while it tells of the change, on some sides only after it told the part: so all four.
+	 */
+	@GameTest
+	public void aTransmitterGoesOffWithItsSourceAtTheEdgeOfTheLoadedArea(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		for (int rotation = 0; rotation < 4; rotation++) {
+			int frequency = 3840 + rotation;
+			Direction back = back(new WirelessPartCore(PartRule.TRANSMITTER, 0, rotation));
+			BlockPos source = chunkEdge(far(helper, 13 + rotation), back);
+			BlockPos at = source.relative(back, -1);
+			level.setBlock(source, Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+			put(helper, at, PartRule.TRANSMITTER, 0, rotation);
+			((FrequencyPayloads.Tunable) level.getBlockEntity(at)).tune(frequency);
+			frequencyIs(helper, frequency, true);
+			check(helper, !level.hasChunkAt(source.relative(back)), "the chunk beyond the source is loaded, " + back);
+			level.setBlockAndUpdate(source, Blocks.AIR.defaultBlockState());
+			check(helper, !WirelessTestKit.isOn(helper, frequency), "the transmitter is held on with its source gone, " + back);
+		}
+		helper.succeed();
 	}
 
 	/** A load ends a jam: the transmitter sends the signal it has, and the receiver hears its frequency. */

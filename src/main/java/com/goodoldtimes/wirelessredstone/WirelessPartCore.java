@@ -225,10 +225,19 @@ public final class WirelessPartCore extends FacePartCore {
 		return input(FaceFrame.BACK, 0) != 0 || on && !isSourceLoaded();
 	}
 
-	/** Whether the chunks of the block behind and of those around it are loaded: a solid block hands on the power of its neighbours. */
+	/**
+	 * Whether the chunk of the block behind is loaded and, when that block is solid and so hands on the power of its
+	 * neighbours, those of the blocks around it.
+	 */
 	private boolean isSourceLoaded() {
 		Level level = host().getLevel();
 		BlockPos behind = pos().relative(Direction.from3DDataValue(worldFace(FaceFrame.BACK)));
+		if (!level.hasChunkAt(behind)) {
+			return false;
+		}
+		if (!level.getBlockState(behind).isRedstoneConductor(level, behind)) {
+			return true;
+		}
 		for (Direction side : Direction.Plane.HORIZONTAL) {
 			if (!level.hasChunkAt(behind.relative(side))) {
 				return false;
