@@ -111,9 +111,7 @@ final class WireDraw implements MicroModels.CoreGenerator {
 					out.shadeDirectionOverride(Direction.UP);
 				}
 				out.materialBake(material ? jacket.apply(side.face()) : sheet, MutableQuadView.BAKE_NORMALIZED);
-				boolean tinted = kind == WireKind.RED_ALLOY && !material && side.look() != Look.JACKET_END;
-				int light = Math.round(side.shade() * 255);
-				int argb = tinted ? 0xFF000000 | Math.round(side.shade() * WireGeometry.red(strength) * 255) << 16 : 0xFF000000 | light * 0x010101;
+				int argb = WireGeometry.colour(kind, side.look(), side.shade(), strength);
 				out.color(argb, argb, argb, argb);
 				out.emit();
 			}

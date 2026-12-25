@@ -81,6 +81,8 @@ public final class WireGeometry {
 	private static final float[] LIGHT = {0.5F, 1, 0.7F, 0.7F, 0.7F, 0.7F};
 	private static final float[] FULL_LIGHT = {1, 1, 1, 1, 1, 1};
 	private static final float TIP_LIGHT = 0.7F;
+	private static final int OPAQUE = 0xFF000000;
+	private static final int FULL_STRENGTH = 255;
 
 	/** Where a line joined to nothing begins and ends. */
 	private static final float SHORT = 0.26F;
@@ -154,9 +156,28 @@ public final class WireGeometry {
 		return tile;
 	}
 
+	/**
+	 * What the tile is multiplied by, 0xAARRGGBB: the light of the face, and for red alloy its red alone, which goes from
+	 * dark to full with the strength. The wire seen at the end of a jacket is not tinted: it has tiles of its own.
+	 *
+	 * @param shade the {@link Side#shade}
+	 * @param strength 0-255
+	 */
+	public static int colour(WireKind kind, Look look, float shade, int strength) {
+		if (kind == WireKind.RED_ALLOY && look != Look.JACKET && look != Look.JACKET_END) {
+			return OPAQUE | Math.round(shade * red(strength) * 0xFF) << 16;
+		}
+		return OPAQUE | Math.round(shade * 0xFF) * 0x010101;
+	}
+
 	/** The share of red of a red alloy wire, which has no other colour. */
 	public static float red(int strength) {
-		return 0.3F + 0.7F * (strength / 255.0F);
+		return 0.3F + 0.7F * (strength / (float) FULL_STRENGTH);
+	}
+
+	/** The strength with which an item is drawn: bare red alloy is as if lit, everything else is dark. */
+	public static int itemStrength(WireKind kind, boolean jacket) {
+		return kind == WireKind.RED_ALLOY && !jacket ? FULL_STRENGTH : 0;
 	}
 
 	// ---- a wire on one face ----

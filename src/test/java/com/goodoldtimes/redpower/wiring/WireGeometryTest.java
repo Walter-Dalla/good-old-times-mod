@@ -223,6 +223,17 @@ class WireGeometryTest {
 	}
 
 	@Test
+	void onlyBareRedAlloyIsTinted() {
+		assertEquals(0xFFFF0000, WireGeometry.colour(WireKind.RED_ALLOY, Look.SIDE, 1, 255));
+		assertEquals(0xFF4D0000, WireGeometry.colour(WireKind.RED_ALLOY, Look.CUT, 1, 0), "three tenths of red when dark");
+		assertEquals(0xFFFFFFFF, WireGeometry.colour(WireKind.RED_ALLOY, Look.JACKET_END, 1, 255));
+		assertEquals(0xFF808080, WireGeometry.colour(WireKind.INSULATED, Look.SIDE, 0.5F, 255));
+		assertEquals(255, WireGeometry.itemStrength(WireKind.RED_ALLOY, false));
+		assertEquals(0, WireGeometry.itemStrength(WireKind.RED_ALLOY, true));
+		assertEquals(0, WireGeometry.itemStrength(WireKind.INSULATED, false));
+	}
+
+	@Test
 	void anItemIsACrossWithItsUnderside() {
 		List<Piece> pieces = WireGeometry.itemBoxes(2, 2, false);
 		assertEquals(5, pieces.size());
