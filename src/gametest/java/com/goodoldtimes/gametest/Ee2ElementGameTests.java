@@ -327,6 +327,24 @@ public class Ee2ElementGameTests {
 		helper.succeed();
 	}
 
+	/** A barrier gives its water only to a creative player: for another it stays as it is, and the kelp falls. */
+	@GameTest
+	public void theVolcaniteLeavesABlockThatKeepsItsWater(GameTestHelper helper) {
+		ServerPlayer player = (ServerPlayer) helper.makeMockServerPlayer(GameType.SURVIVAL);
+		player.setPos(helper.absoluteVec(new Vec3(3.5, 2.0, 3.5)));
+		BlockPos barrier = new BlockPos(3, 4, 3);
+		BlockPos kelp = new BlockPos(4, 3, 3);
+		BlockState wet = Blocks.BARRIER.defaultBlockState().setValue(BlockStateProperties.WATERLOGGED, true);
+		still(helper, barrier, wet);
+		still(helper, kelp, Blocks.KELP.defaultBlockState());
+		Ee2Elements.VOLCANITE_AMULET.onExtra(new ItemStack(Ee2Elements.VOLCANITE_AMULET), helper.getLevel(), player);
+		boolean kept = helper.getBlockState(barrier) == wet;
+		still(helper, barrier, Blocks.AIR.defaultBlockState());
+		check(helper, kept && helper.getBlockState(kelp).isAir(), "barrier kept " + kept + ", kelp " + helper.getBlockState(kelp));
+		helper.assertItemEntityPresent(Items.KELP);
+		helper.succeed();
+	}
+
 	/** Lava in the way hardens before the wall gets its water. */
 	@GameTest
 	public void theWaterShotHardensLavaAndPours(GameTestHelper helper) {

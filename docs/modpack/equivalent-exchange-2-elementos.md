@@ -66,7 +66,7 @@ O preço de um bloco de lava é 64 de uma estrela de Klein, senão 1 redstone, s
 - O original recusava a forma na altura 127, o teto do mundo de então. Aqui ela vale em qualquer altura (decisão do dono, EC5). Os ramos para carga 7 e 8 nunca rodavam, porque a carga máxima é 4, e ficaram de fora.
 - A água entra também no Nether: só o balde evapora lá.
 
-**Função extra do vulcanita** (`ItemVolcanite.java:30-51`): seca, de graça, a água num cubo de 1 + carga para cada lado da cabeça, corrente ou não. Um bloco com água dentro, que não existia na 1.2.5, fica sem ela; uma planta aquática cai. Som `transmute` (0,8; tom 1,5), uma fumaça por bloco e um chiado só.
+**Função extra do vulcanita** (`ItemVolcanite.java:30-51`): seca, de graça, a água num cubo de 1 + carga para cada lado da cabeça, corrente ou não. Um bloco com água dentro, que não existia na 1.2.5, fica sem ela, ou como está se não a daria a um balde (a barreira, em sobrevivência); uma planta aquática cai. Som `transmute` (0,8; tom 1,5), uma fumaça por bloco e um chiado só.
 
 **Tecla liberar**: braço, som `waterball` ou `transmute` (0,6; tom 1) e o projétil.
 

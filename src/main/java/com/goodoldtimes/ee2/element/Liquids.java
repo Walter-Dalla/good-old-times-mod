@@ -13,6 +13,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.BucketPickup;
 import net.minecraft.world.level.block.LiquidBlock;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 
 /** What the amulets and their shots do alike to liquids, and what a block of lava costs. */
 final class Liquids {
@@ -25,8 +26,8 @@ final class Liquids {
 	}
 
 	/**
-	 * Takes the water at {@code pos} away, flowing or not, with a smoke; whether there was any. A block that holds water
-	 * stays without it, and a plant of the water falls.
+	 * Takes the water at {@code pos} away, flowing or not, with a smoke; whether it went. A block that holds water stays
+	 * without it, or with it when it gives none to a bucket, and a plant of the water falls.
 	 */
 	static boolean dry(ServerLevel level, BlockPos pos, ServerPlayer player) {
 		BlockState state = level.getBlockState(pos);
@@ -35,7 +36,13 @@ final class Liquids {
 		}
 		if (state.getBlock() instanceof LiquidBlock || state.is(Blocks.BUBBLE_COLUMN)) {
 			level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
-		} else if (!(state.getBlock() instanceof BucketPickup holder) || holder.pickupBlock(player, level, pos, state).isEmpty()) {
+		} else if (state.getBlock() instanceof BucketPickup holder) {
+			if (holder.pickupBlock(player, level, pos, state).isEmpty()) {
+				return false;
+			}
+		} else if (state.hasProperty(BlockStateProperties.WATERLOGGED)) {
+			return false;
+		} else {
 			Block.dropResources(state, level, pos);
 			level.setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
 		}
