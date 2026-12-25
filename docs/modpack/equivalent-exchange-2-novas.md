@@ -19,6 +19,8 @@ As linhas citadas são de `.reference/ftb-retro/decompiled-named/EE2ClientV1.4.6
 | Hyper Catalyst | a mesma conta, com (carga + 1) / 2 no lugar da carga (`ItemHyperCatalyst.java:27`) | nenhum |
 | armadura | 4 (`EEBase.java:541`) | o jogador |
 
+O centro é a posição de quem explode. Na armadura é a do jogador, que na 1.2.5 era a dos **olhos**: pés + 1,62 (`EEBase.java:541`).
+
 ## O percurso
 
 Saem 1352 raios do centro, um para cada ponto da casca de um cubo de 16 × 16 × 16 (N:46-60, C:42-55). Cada raio começa com uma força sorteada e anda em passos, até a força acabar.
