@@ -1,20 +1,27 @@
 package com.goodoldtimes.gametest;
 
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
+import static com.goodoldtimes.gametest.WirelessTestKit.boltsTo;
 import static com.goodoldtimes.gametest.WirelessTestKit.frequencyIs;
+import static com.goodoldtimes.gametest.WirelessTestKit.sees;
+import static com.goodoldtimes.gametest.WirelessTestKit.unload;
 import static com.goodoldtimes.gametest.WirelessTestKit.watcher;
 
+import java.lang.reflect.Field;
 import java.util.List;
+import java.util.Map;
 
 import com.goodoldtimes.redpower.MicroHostBlock;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.MicroHostSwap;
 import com.goodoldtimes.redpower.logic.FaceFrame;
 import com.goodoldtimes.redpower.wiring.WireClass;
+import com.goodoldtimes.wirelessredstone.BoltServer.BoltPayload;
 import com.goodoldtimes.wirelessredstone.FrequencyPayloads;
 import com.goodoldtimes.wirelessredstone.JamServer;
 import com.goodoldtimes.wirelessredstone.WirelessDevices;
 import com.goodoldtimes.wirelessredstone.WirelessFrequency;
+import com.goodoldtimes.wirelessredstone.WirelessNode;
 import com.goodoldtimes.wirelessredstone.WirelessPartBlock;
 import com.goodoldtimes.wirelessredstone.WirelessPartCore;
 import com.goodoldtimes.wirelessredstone.WirelessPartCore.View;
@@ -39,9 +46,12 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -54,7 +64,20 @@ public class WirelessPartGameTests {
 	private static final BlockPos PART = new BlockPos(3, 3, 3);
 	private static final BlockPos TRANSMITTER = new BlockPos(2, 3, 2);
 	private static final BlockPos RECEIVER = new BlockPos(5, 3, 5);
+	/** High in the air, so that a jammer reaches nothing of the tests beside; and a part over it, with nothing between them. */
+	private static final BlockPos JAMMER = new BlockPos(4, 100, 4);
+	private static final BlockPos NEAR = JAMMER.above(3);
 	private static final int LONG_TERM = 1000;
+	/** A term long enough to look inside it. */
+	private static final int TERM = 8;
+	/** Enough for a bolt already in the air to land: its jammer cannot call it back, and it jams where it lands. */
+	private static final int LANDED = 40;
+	/** The ticks of the world at which the waits near a jammer start over. */
+	private static final int DRAWN_EVERY = 600;
+	/** The longest blink: 8 bits, each for 3 ticks. */
+	private static final int BLINK = 24;
+	/** Enough for a watcher to be sent the chunk they are in, with the whole build beside, and to see a bolt. */
+	private static final int WATCHED_TICKS = 1000;
 
 	static {
 		WirelessTestKit.register();
@@ -438,5 +461,215 @@ public class WirelessPartGameTests {
 		check(helper, view(client).jammed() && view(client).spinOffset() < 0, "sent: " + view(client));
 		helper.assertValueEqual(view(reread(helper, host)), new View(PartRule.RECEIVER, 0, 0, false, false, 4217, 0, 0), "read from the disk");
 		helper.succeed();
+	}
+
+	/** A jammer on the floor of a place, gone when the test is over: it would jam what the next one puts there. */
+	private static WirelessPartCore jammer(GameTestHelper helper, BlockPos pos) {
+		WirelessPartCore jammer = put(helper, helper.absolutePos(pos), PartRule.JAMMER, 0, 0);
+		WirelessTestKit.afterTest(helper, () -> helper.setBlock(pos, Blocks.AIR));
+		return jammer;
+	}
+
+	/** A receiver that hangs over {@link #JAMMER}, on a frequency that a transmitter far below keeps on. */
+	private static WirelessPartCore litOverTheJammer(GameTestHelper helper, int frequency) {
+		power(helper, TRANSMITTER, tuned(helper, TRANSMITTER, PartRule.TRANSMITTER, frequency), true);
+		WirelessPartCore receiver = put(helper, helper.absolutePos(NEAR), PartRule.RECEIVER, 1, 0);
+		tune(helper, NEAR, frequency);
+		check(helper, view(receiver).on(), "the receiver of the scene is dark");
+		return receiver;
+	}
+
+	@GameTest(maxTicks = DRAWN_EVERY * 4)
+	public void aJammerSilencesAReceiverNearIt(GameTestHelper helper) {
+		WirelessPartCore receiver = litOverTheJammer(helper, 4220);
+		Direction back = back(receiver);
+		gives(helper, NEAR, back, true);
+		jammer(helper, JAMMER);
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, view(receiver).jammed(), "the receiver is not jammed"))
+				.thenExecute(() -> {
+					check(helper, JamServer.isJammed(helper.getLevel(), helper.absolutePos(NEAR)), "it shows a jam it does not have");
+					frequencyIs(helper, 4220, true);
+					gives(helper, NEAR, back, false);
+				}).thenSucceed();
+	}
+
+	/**
+	 * Fails when a jammer works near {@link #NEAR}, by the jam of the part there: with one tick left, it is renewed only by a
+	 * jammer. Called at every tick, it speaks of the end of the tick before.
+	 */
+	private static void noJammerWorks(GameTestHelper helper, String when) {
+		check(helper, !JamServer.isJammed(helper.getLevel(), helper.absolutePos(NEAR)), "the jammer worked " + when);
+		JamServer.jamNode(helper.getLevel(), helper.absolutePos(NEAR), 1);
+	}
+
+	@GameTest(maxTicks = LANDED * 4)
+	public void aJammerWithSignalJamsNothing(GameTestHelper helper) {
+		WirelessPartCore receiver = litOverTheJammer(helper, 4221);
+		helper.setBlock(JAMMER.relative(back(new WirelessPartCore(PartRule.JAMMER, 0, 0))), Blocks.REDSTONE_BLOCK);
+		WirelessPartCore jammer = jammer(helper, JAMMER);
+		helper.startSequence()
+				.thenExecuteFor(TERM, () -> noJammerWorks(helper, "when placed beside a block of redstone"))
+				.thenExecute(() -> {
+					check(helper, view(jammer).on(), "the jammer does not know of its signal");
+					power(helper, JAMMER, jammer, false);
+					JamServer.jamNode(helper.getLevel(), helper.absolutePos(NEAR), TERM);
+				})
+				.thenIdle(TERM + LANDED)
+				.thenExecute(() -> {
+					check(helper, view(receiver).jammed() && !view(jammer).on(), "with no signal the jammer stands still");
+					power(helper, JAMMER, jammer, true);
+					JamServer.freeNode(helper.getLevel(), helper.absolutePos(NEAR));
+				})
+				.thenExecuteFor(TERM, () -> noJammerWorks(helper, "after it got a signal"))
+				.thenSucceed();
+	}
+
+	@GameTest(maxTicks = LANDED * 4)
+	public void breakingTheJammerLetsTheLineComeBack(GameTestHelper helper) {
+		WirelessPartCore receiver = litOverTheJammer(helper, 4222);
+		jammer(helper, JAMMER);
+		JamServer.jamNode(helper.getLevel(), helper.absolutePos(NEAR), TERM);
+		helper.startSequence()
+				.thenIdle(TERM + LANDED)
+				.thenExecute(() -> {
+					check(helper, view(receiver).jammed(), "the jammer did not renew the jam");
+					JamServer.jamNode(helper.getLevel(), helper.absolutePos(NEAR), TERM);
+					helper.destroyBlock(JAMMER);
+				})
+				.thenExecuteAfter(TERM / 2, () -> check(helper, view(receiver).jammed() && !view(receiver).on(), "the jam ended before its term"))
+				.thenExecuteAfter(TERM / 2 + 2, () -> check(helper, !view(receiver).jammed() && view(receiver).on(), "after the term: " + view(receiver)))
+				.thenSucceed();
+	}
+
+	@GameTest(maxTicks = LANDED * 4)
+	public void aSwitchedOffJammerStaysOffThroughReload(GameTestHelper helper) {
+		WirelessPartCore receiver = litOverTheJammer(helper, 4223);
+		WirelessPartCore jammer = jammer(helper, JAMMER);
+		BlockPos lever = JAMMER.relative(back(jammer));
+		helper.setBlock(lever.below(), Blocks.STONE);
+		helper.setBlock(lever, Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR));
+		helper.pullLever(lever);
+		check(helper, view(jammer).on(), "the lever gives no signal");
+		View loaded = view(unload(helper, JAMMER));
+		helper.assertValueEqual(loaded, view(jammer), "read again");
+		helper.startSequence()
+				.thenExecuteFor(TERM * 2, () -> noJammerWorks(helper, "after the load"))
+				.thenExecute(() -> {
+					helper.pullLever(lever);
+					JamServer.jamNode(helper.getLevel(), helper.absolutePos(NEAR), TERM);
+				})
+				.thenIdle(TERM + LANDED)
+				.thenExecute(() -> check(helper, view(receiver).jammed(), "the lever is off and the jammer stands still"))
+				.thenSucceed();
+	}
+
+	/** The signal came while the jammer was away, and no notice with it. */
+	@GameTest(maxTicks = LANDED * 4)
+	public void aJammerLooksAtItsSignalAfterALoad(GameTestHelper helper) {
+		litOverTheJammer(helper, 4224);
+		WirelessPartCore jammer = jammer(helper, JAMMER);
+		helper.getLevel().setBlock(helper.absolutePos(JAMMER.relative(back(jammer))), Blocks.REDSTONE_BLOCK.defaultBlockState(),
+				Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+		check(helper, !view(jammer).on(), "the jammer heard of the signal");
+		unload(helper, JAMMER);
+		helper.startSequence()
+				.thenIdle(LANDED)
+				.thenExecute(() -> {
+					check(helper, view(helper.getBlockEntity(JAMMER, BlockEntity.class)).on(), "the loaded jammer did not look at its signal");
+					JamServer.freeNode(helper.getLevel(), helper.absolutePos(NEAR));
+				})
+				.thenExecuteFor(TERM, () -> noJammerWorks(helper, "after it looked at its signal"))
+				.thenSucceed();
+	}
+
+	/** Whether a part waits for a bolt, or is jammed. The server keeps it to itself, so it is taken by reflection. */
+	private static boolean hasClock(GameTestHelper helper, BlockPos pos) {
+		try {
+			Field nodes = JamServer.class.getDeclaredField("NODES");
+			nodes.setAccessible(true);
+			return ((Map<?, ?>) nodes.get(null)).containsKey(WirelessTestKit.node(helper.getLevel(), helper.absolutePos(pos)));
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	/** A jammer that is told of a change that is none, or that turns, leaves the waits around as they are; one that loads starts them. */
+	@GameTest(maxTicks = DRAWN_EVERY)
+	public void onlyAJammerThatStartsOrLoadsStartsAWait(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		litOverTheJammer(helper, 4225);
+		jammer(helper, JAMMER);
+		helper.startSequence()
+				.thenIdle(3)
+				.thenWaitUntil(() -> check(helper, level.getGameTime() % DRAWN_EVERY > 0 && level.getGameTime() % DRAWN_EVERY < DRAWN_EVERY - LANDED * 2, "a draw is near"))
+				.thenExecute(() -> {
+					check(helper, hasClock(helper, NEAR), "the jammer that was placed started no wait");
+					JamServer.freeNode(level, helper.absolutePos(NEAR));
+				})
+				.thenExecuteAfter(LANDED, () -> {
+					JamServer.freeNode(level, helper.absolutePos(NEAR));
+					helper.setBlock(JAMMER.above(), Blocks.STONE);
+					helper.setBlock(JAMMER.above(), Blocks.AIR);
+				})
+				.thenExecuteAfter(2, () -> {
+					check(helper, !hasClock(helper, NEAR), "a notice that changed nothing started a wait");
+					helper.getBlockEntity(JAMMER, MicroHostBlockEntity.class).rotate(0, false, 1);
+				})
+				.thenExecuteAfter(2, () -> {
+					check(helper, !hasClock(helper, NEAR), "the turn started a wait");
+					helper.getBlockEntity(JAMMER, MicroHostBlockEntity.class).rotate(0, false, 1);
+				})
+				.thenExecuteAfter(2, () -> {
+					check(helper, !hasClock(helper, NEAR), "a turn to where it was started a wait");
+					unload(helper, JAMMER);
+				})
+				.thenExecuteAfter(2, () -> check(helper, hasClock(helper, NEAR), "the jammer that loaded started no wait"))
+				.thenSucceed();
+	}
+
+	/** From the point of the nearer jammer, which turned, to that of the receiver; the other comes first in the order of the ether. */
+	@GameTest(maxTicks = WATCHED_TICKS)
+	public void aBoltFliesFromTheNearestJammerToTheFocusOfThePart(GameTestHelper helper) {
+		litOverTheJammer(helper, 4226);
+		EmbeddedChannel sent = new EmbeddedChannel();
+		ServerPlayer watcher = watcher(helper, Vec3.atCenterOf(JAMMER.offset(-2, 1, 0)), sent);
+		Vec3 end = Vec3.atCenterOf(helper.absolutePos(NEAR)).add(0.0755, -0.255, 0.0);
+		helper.assertValueEqual(((WirelessNode.Tuned) helper.getBlockEntity(NEAR, BlockEntity.class)).focus(helper.absolutePos(NEAR)), end, "focus of the receiver");
+		helper.startSequence().thenWaitUntil(() -> sees(helper, watcher, sent, JAMMER)).thenExecute(() -> {
+			jammer(helper, JAMMER.offset(2, -1, 0));
+			jammer(helper, JAMMER);
+			helper.getBlockEntity(JAMMER, MicroHostBlockEntity.class).rotate(0, false, 1);
+			JamServer.jamNode(helper.getLevel(), helper.absolutePos(NEAR), TERM);
+		}).thenIdle(TERM + 2).thenExecute(() -> {
+			List<BoltPayload> bolts = boltsTo(sent, end);
+			helper.assertValueEqual(bolts.size(), 1, "bolts that end at the focus of the receiver");
+			helper.assertValueEqual(bolts.getFirst().from(), Vec3.atCenterOf(helper.absolutePos(JAMMER)).add(0.0, 0.24, 0.3125), "where the bolt left from");
+		}).thenSucceed();
+	}
+
+	/** Both when the jam starts and when it ends. */
+	@GameTest(maxTicks = BLINK * 2 + 40)
+	public void theBlinkLastsAtMostTwentyFourTicks(GameTestHelper helper) {
+		WirelessPartCore receiver = tuned(helper, PART, PartRule.RECEIVER, 4227);
+		int[] bits = new int[1];
+		int[] ticks = new int[1];
+		Runnable follow = () -> {
+			helper.assertValueEqual(view(receiver).blink(), bits[0] >> ticks[0] / 3, "blink " + ticks[0] + " ticks after it started as " + bits[0]);
+			ticks[0]++;
+		};
+		JamServer.jamNode(helper.getLevel(), helper.absolutePos(PART), LONG_TERM);
+		bits[0] = view(receiver).blink();
+		helper.startSequence()
+				.thenExecuteFor(BLINK, follow)
+				.thenExecute(() -> {
+					helper.assertValueEqual(view(receiver).blink(), 0, "blink after " + BLINK + " ticks");
+					JamServer.freeNode(helper.getLevel(), helper.absolutePos(PART));
+					bits[0] = view(receiver).blink();
+					ticks[0] = 0;
+				})
+				.thenExecuteFor(BLINK, follow)
+				.thenExecute(() -> helper.assertValueEqual(view(receiver).blink(), 0, "blink after the jam ended"))
+				.thenSucceed();
 	}
 }

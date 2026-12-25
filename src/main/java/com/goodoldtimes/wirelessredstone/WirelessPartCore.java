@@ -50,9 +50,14 @@ public final class WirelessPartCore extends FacePartCore {
 	private boolean jammed;
 	/** The bits of the blink of a jam, 0 for none. */
 	private int blink;
+	/** Ticks until the next step of the blink, 0 with none to come. */
+	private int blinkIn;
 	private int spinOffset;
-	/** Until a receiver is told the state of its frequency after it was placed or loaded: what is around may not match its saved light. */
-	private boolean untold = true;
+	/**
+	 * Placed or loaded, and what is around not looked at yet: a receiver was not told the state of its frequency, and what
+	 * it lights may not match its saved light; a jammer still goes by its saved signal.
+	 */
+	private boolean unsettled = true;
 	/** While it is written for a client, which also gets what no disk keeps. */
 	private boolean sending;
 
@@ -157,11 +162,18 @@ public final class WirelessPartCore extends FacePartCore {
 		host().coreChanged();
 	}
 
-	/** Only the saved state counts here: the ether asks {@link #transmits} at the end of the tick, and tells a receiver then. */
+	/**
+	 * Only the saved state counts here. At the end of the tick the ether asks {@link #transmits} and tells a receiver; a
+	 * jammer looks at its signal in its first tick.
+	 */
 	@Override
 	public void loaded() {
 		super.loaded();
-		WirelessNode.loaded(level(), pos(), frequency, type == PartRule.RECEIVER);
+		if (type == PartRule.JAMMER) {
+			enter();
+		} else {
+			WirelessNode.loaded(level(), pos(), frequency, type == PartRule.RECEIVER);
+		}
 	}
 
 	@Override
@@ -179,19 +191,20 @@ public final class WirelessPartCore extends FacePartCore {
 		enter();
 	}
 
+	/** A jammer works while it has no signal ({@code TileRPJammer.java:36-60}); called for one with nothing new, it starts the waits around it again. */
 	private void enter() {
-		if (type == PartRule.TRANSMITTER) {
-			WirelessNode.setTransmitter(level(), pos(), frequency, transmits());
-		} else {
-			WirelessNode.addReceiver(level(), pos(), frequency);
+		switch (type) {
+			case PartRule.TRANSMITTER -> WirelessNode.setTransmitter(level(), pos(), frequency, transmits());
+			case PartRule.RECEIVER -> WirelessNode.addReceiver(level(), pos(), frequency);
+			default -> JamServer.setJammer(level(), pos(), focus(), !on);
 		}
 	}
 
 	private void leave() {
-		if (type == PartRule.TRANSMITTER) {
-			WirelessNode.removeTransmitter(level(), pos(), frequency);
-		} else {
-			WirelessNode.removeReceiver(level(), pos(), frequency);
+		switch (type) {
+			case PartRule.TRANSMITTER -> WirelessNode.removeTransmitter(level(), pos(), frequency);
+			case PartRule.RECEIVER -> WirelessNode.removeReceiver(level(), pos(), frequency);
+			default -> JamServer.removeJammer(level(), pos());
 		}
 	}
 
@@ -239,7 +252,7 @@ public final class WirelessPartCore extends FacePartCore {
 		return on;
 	}
 
-	/** A jammed transmitter may go off, and not on ({@code TileRPTransmitter.java:33-40}). */
+	/** A jammed transmitter may go off, and not on ({@code TileRPTransmitter.java:33-40}). A notice that changes nothing tells nobody. */
 	@Override
 	public void inputChanged() {
 		if (type == PartRule.RECEIVER) {
@@ -256,13 +269,13 @@ public final class WirelessPartCore extends FacePartCore {
 
 	/** Told by the ether. A jammed receiver is out of it, but may still have been waiting for its chunk. */
 	void frequencyChanged(boolean lit) {
-		if (!jammed && (untold || lit != on)) {
+		if (!jammed && (unsettled || lit != on)) {
 			light(lit);
 		}
 	}
 
 	private void light(boolean lit) {
-		untold = false;
+		unsettled = false;
 		on = lit;
 		host().coreChanged();
 		outputsChanged();
@@ -271,9 +284,15 @@ public final class WirelessPartCore extends FacePartCore {
 	/**
 	 * A jam puts the part out, and stops the pearl of a receiver; that of a transmitter goes on turning, as in the original
 	 * ({@code TileRPTransmitter.java:53-57}, {@code TileRPReceiver.java:34-47}). After the end the ether asks a
-	 * transmitter for its signal and tells a receiver the state of its frequency.
+	 * transmitter for its signal and tells a receiver the state of its frequency. Both ends make the pearl blink
+	 * ({@code TileRPWireless.java:79-92}).
 	 */
 	private void jam(boolean jams) {
+		if (jams || jammed) {
+			blink = PartRule.blinkStart(level().getRandom()::nextInt);
+			// A step that is still to come of an earlier blink is not put off ({@code TileExtended.java:55-61}).
+			blinkIn = blinkIn == 0 ? PartRule.BLINK_TICKS : blinkIn;
+		}
 		jammed = jams;
 		if (type == PartRule.RECEIVER) {
 			spinOffset = PartRule.receiverSpinOffset(spinOffset, level().getGameTime(), !jams);
@@ -286,6 +305,30 @@ public final class WirelessPartCore extends FacePartCore {
 			on = false;
 		}
 		changed();
+	}
+
+	@Override
+	public void tick() {
+		if (type == PartRule.JAMMER && unsettled) {
+			unsettled = false;
+			inputChanged();
+		}
+		if (blinkIn > 0 && --blinkIn == 0) {
+			blink = PartRule.blinkStep(blink);
+			blinkIn = blink == 0 ? 0 : PartRule.BLINK_TICKS;
+			changed();
+		}
+	}
+
+	/** The turn of a jammer that goes on working moves the point its bolts leave from; one that stops or starts by it has told already. */
+	@Override
+	public void rotate(int part, boolean sneaking, int rotation) {
+		int before = rotation();
+		boolean had = on;
+		super.rotate(part, sneaking, rotation);
+		if (type == PartRule.JAMMER && rotation() != before && !had && !on) {
+			enter();
+		}
 	}
 
 	/** A jammed part stays jammed on the new frequency, for a new term ({@code TileRPTransmitter.java:113-125}, {@code TileRPReceiver.java:110-124}). */
@@ -374,8 +417,9 @@ public final class WirelessPartCore extends FacePartCore {
 		on = input.getBooleanOr(POWERED, false);
 		jammed = input.getBooleanOr(JAMMED, false);
 		blink = input.getIntOr(BLINK, 0);
+		blinkIn = 0;
 		spinOffset = input.getIntOr(SPIN_OFFSET, firstSpinOffset());
-		untold = true;
+		unsettled = true;
 	}
 
 	/** The item with the id of its block; empty while there is none. */
