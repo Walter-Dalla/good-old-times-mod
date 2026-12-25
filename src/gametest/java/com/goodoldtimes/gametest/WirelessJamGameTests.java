@@ -353,7 +353,7 @@ public class WirelessJamGameTests {
 		});
 	}
 
-	/** The load frees the part, and erases the wait the jammer started in the same tick; the part waits all the same. */
+	/** The load frees the part and erases its clock. The jammer already works, so only the load itself can make the part wait again. */
 	@GameTest(maxTicks = DRAWN_EVERY * 2)
 	public void aPartLoadedNearAJammerIsJammedAgain(GameTestHelper helper) {
 		int frequency = 4119;
@@ -361,10 +361,10 @@ public class WirelessJamGameTests {
 		BlockPos at = helper.absolutePos(NEAR);
 		transmitter(helper, NEAR, frequency);
 		power(helper, NEAR, true);
+		jammer(helper, JAMMER);
 		jammedInTime(helper, NEAR, () -> {
 			JamServer.jamNode(level, at, TERM * 1000);
 			unload(helper, NEAR);
-			jammer(helper, JAMMER);
 			helper.runAfterDelay(2, () -> {
 				check(helper, !JamServer.isJammed(level, at), "the reloaded transmitter is still jammed");
 				frequencyIs(helper, frequency, true);
@@ -380,6 +380,7 @@ public class WirelessJamGameTests {
 		ServerLevel level = helper.getLevel();
 		long[] start = new long[1];
 		helper.startSequence()
+				.thenIdle(2)
 				.thenWaitUntil(() -> check(helper, isEarly(level.getGameTime() % DRAWN_EVERY), "a draw is near"))
 				.thenExecute(() -> {
 					cause.run();
