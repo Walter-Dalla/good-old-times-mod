@@ -1697,5 +1697,11 @@
 	"block.good-old-times.dark_matter_pedestal": "Pedestal de Matéria Escura",
 	"container.good-old-times.dark_matter_pedestal": "Pedestal",
 	"death.attack.combustion": "%1$s foi pego por uma combustão",
-	"death.attack.combustion.player": "%1$s foi pego por uma combustão enquanto lutava contra %2$s"
+	"death.attack.combustion.player": "%1$s foi pego por uma combustão enquanto lutava contra %2$s",
+	"block.good-old-times.energy_collector": "Coletor de Energia",
+	"block.good-old-times.energy_collector_mk2": "Coletor MK2",
+	"block.good-old-times.energy_collector_mk3": "Coletor MK3",
+	"block.good-old-times.antimatter_relay": "Relé de Antimatéria",
+	"block.good-old-times.antimatter_relay_mk2": "Relé MK2",
+	"block.good-old-times.antimatter_relay_mk3": "Relé MK3"
 }

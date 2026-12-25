@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable_with_bottom",
+  "textures": {
+    "bottom": "good-old-times:block/energy_collector_mk2_side",
+    "front": "good-old-times:block/energy_collector_mk2_front",
+    "side": "good-old-times:block/energy_collector_mk2_side",
+    "top": "good-old-times:block/energy_collector_mk2_top"
+  }
+}

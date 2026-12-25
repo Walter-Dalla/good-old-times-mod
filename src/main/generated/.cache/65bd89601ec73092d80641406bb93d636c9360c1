@@ -1,0 +1,19 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Equivalent Exchange 2 energy models
+60d44f75a275059ddb40460f699e98712c04b19d assets/good-old-times/blockstates/antimatter_relay.json
+5ea68c12bcbab37387db2c0b9a8ec1ee43c4e80a assets/good-old-times/blockstates/antimatter_relay_mk2.json
+1d488f3efc59edcc5d96793416382d2d476b313c assets/good-old-times/blockstates/antimatter_relay_mk3.json
+b6411f3aa3ee604ce20ffd3687a27c98b3962d24 assets/good-old-times/blockstates/energy_collector.json
+db1568ae822fbe71b9beb242242b08bd104ca332 assets/good-old-times/blockstates/energy_collector_mk2.json
+fcf653085f04df0d8ef2b2ad5f3881eefbafe6f6 assets/good-old-times/blockstates/energy_collector_mk3.json
+8f1ad4d76a7aae5a1ba8d3b0d1ea04c0dc580458 assets/good-old-times/items/antimatter_relay.json
+0951bbc8cc1b08f42b83ac09954a00d8b5a00de6 assets/good-old-times/items/antimatter_relay_mk2.json
+4301f28e1ce6da17cc340083add1d0e041cc01b9 assets/good-old-times/items/antimatter_relay_mk3.json
+b7848509aaa89b6a8440530e8a4fa3a8deb9cd84 assets/good-old-times/items/energy_collector.json
+dda8b46865a5057d8df4f5dcb273853686bb5cf2 assets/good-old-times/items/energy_collector_mk2.json
+706a7df3795ab063808a4b123834375034387bdf assets/good-old-times/items/energy_collector_mk3.json
+982dcbbe5351019122195f5f78eacf8400327e2b assets/good-old-times/models/block/antimatter_relay.json
+44f670d980d519e1e2bfd338550f5eba7ba30abc assets/good-old-times/models/block/antimatter_relay_mk2.json
+b901f212f2bc9bc38238ef71f9e7fdc870c74ce8 assets/good-old-times/models/block/antimatter_relay_mk3.json
+976c3ff885928043726941646c0eba5677330a93 assets/good-old-times/models/block/energy_collector.json
+7b5c8071cb9c4f0a7f54422800458a76448b4a48 assets/good-old-times/models/block/energy_collector_mk2.json
+2e286687063bab60824742d70d350ba96e8b60b5 assets/good-old-times/models/block/energy_collector_mk3.json

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "A": "good-old-times:antimatter_relay",
+    "D": "good-old-times:dark_matter",
+    "O": "minecraft:obsidian"
+  },
+  "pattern": [
+    "ODO",
+    "OAO",
+    "OOO"
+  ],
+  "result": {
+    "id": "good-old-times:antimatter_relay_mk2"
+  }
+}

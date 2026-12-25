@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "good-old-times:energy_collector_mk2",
+    "D": "good-old-times:red_matter",
+    "S": "minecraft:glowstone"
+  },
+  "pattern": [
+    "SDS",
+    "SCS",
+    "SSS"
+  ],
+  "result": {
+    "id": "good-old-times:energy_collector_mk3"
+  }
+}
