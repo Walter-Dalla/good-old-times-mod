@@ -25,7 +25,7 @@
        {"id": "watch_of_flowing_time", "type": "shaped", "count": 1, "pattern": ["DOD", "GCG", "DOD"], "key": {"D": "good-old-times:dark_matter", "O": "minecraft:obsidian", "G": "minecraft:glowstone", "C": "minecraft:clock"}},
        {"id": "watch_of_flowing_time_turned", "type": "shaped", "count": 1, "pattern": ["DGD", "OCO", "DGD"], "key": {"D": "good-old-times:dark_matter", "O": "minecraft:obsidian", "G": "minecraft:glowstone", "C": "minecraft:clock"}}]},
     {"id": "mercurial_eye", "kind": "item", "en": "Mercurial Eye", "pt": "Olho Mercurial", "tab": "EQUIVALENT_EXCHANGE",
-     "properties": ["stacksTo(1)"],
+     "class": "com.goodoldtimes.ee2.device.MercurialEyeItem", "properties": ["stacksTo(1)"],
      "recipe": {"type": "shaped", "count": 1, "pattern": ["OBO", "BRB", "BDB"], "key": {"O": "minecraft:obsidian", "B": "minecraft:bricks", "R": "good-old-times:red_matter", "D": "minecraft:diamond"}}},
     {"id": "low_divining_rod", "kind": "item", "en": "Low Divining Rod", "pt": "Vara de Adivinhação Baixa", "tab": "EQUIVALENT_EXCHANGE",
      "properties": ["stacksTo(1)"],

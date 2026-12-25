@@ -2,6 +2,8 @@ package com.goodoldtimes.gametest;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 import com.google.common.collect.HashMultimap;
@@ -9,7 +11,13 @@ import com.google.common.collect.Multimap;
 
 import com.goodoldtimes.ee2.Ee2Components;
 import com.goodoldtimes.ee2.Ee2Devices;
+import com.goodoldtimes.ee2.Ee2Klein;
 import com.goodoldtimes.ee2.Ee2Power;
+import com.goodoldtimes.ee2.Ee2Tablet;
+import com.goodoldtimes.ee2.KleinStarItem;
+import com.goodoldtimes.ee2.device.MercurialMenu;
+import com.goodoldtimes.ee2.device.MercurialRule;
+import com.goodoldtimes.ee2.device.MercurialState;
 import com.goodoldtimes.ee2.device.MindStoneRule;
 import com.goodoldtimes.ee2.device.StoneItem;
 import com.goodoldtimes.ee2.device.WatchItem;
@@ -21,12 +29,18 @@ import com.goodoldtimes.ee2.power.PowerState;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.nbt.Tag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.RegistryOps;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.clock.WorldClock;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
@@ -39,12 +53,17 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of the devices of Equivalent Exchange 2: stones, watch, mercurial eye and divining rods. */
 public class Ee2DeviceGameTests {
 	private static final int FUEL = 100;
+	private static final BlockPos MIDDLE = new BlockPos(3, 4, 3);
 
 	@GameTest
 	public void aStoneInTheHandServesWhatItsKindDoes(GameTestHelper helper) {
@@ -299,6 +318,198 @@ public class Ee2DeviceGameTests {
 			after.add(player.getInventory().getItem(slot).getOrDefault(Ee2Components.ACTIVE, false));
 		}
 		return after;
+	}
+
+	/** Looking south at the face in front: the wall stands around the clicked block, one paid block for each free cell. */
+	@GameTest
+	public void theEyeExtendsAWall(GameTestHelper helper) {
+		withEye(helper, MercurialRule.EXTEND, 1, Blocks.COBBLESTONE, 100, (player, star) -> {
+			helper.setBlock(MIDDLE, Blocks.STONE);
+			helper.setBlock(MIDDLE.above(), Blocks.GLASS);
+			helper.setBlock(MIDDLE.east(), Blocks.WATER);
+			useEye(helper, player, Direction.NORTH);
+			for (int x = -1; x <= 1; x++) {
+				for (int y = -1; y <= 1; y++) {
+					Block expected = x == 0 && y == 0 ? Blocks.STONE : x == 0 && y == 1 ? Blocks.GLASS : Blocks.COBBLESTONE;
+					helper.assertBlockPresent(expected, MIDDLE.offset(x, y, 0));
+				}
+			}
+			assertStar(helper, star, 93);
+		});
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theEyeStopsPayingWithTheStar(GameTestHelper helper) {
+		withEye(helper, MercurialRule.EXTEND, 1, Blocks.COBBLESTONE, 3, (player, star) -> {
+			helper.setBlock(MIDDLE, Blocks.STONE);
+			useEye(helper, player, Direction.NORTH);
+			check(helper, count(helper, Blocks.COBBLESTONE) == 3, count(helper, Blocks.COBBLESTONE) + " blocks for 3 EMC");
+			assertStar(helper, star, 0);
+		});
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theEyeCreatesInFrontOfTheFace(GameTestHelper helper) {
+		withEye(helper, MercurialRule.CREATE, 0, Blocks.OBSIDIAN, 100, (player, star) -> {
+			helper.setBlock(MIDDLE, Blocks.STONE);
+			useEye(helper, player, Direction.NORTH);
+			helper.assertBlockPresent(Blocks.OBSIDIAN, MIDDLE.north());
+			check(helper, count(helper, Blocks.OBSIDIAN) == 1, count(helper, Blocks.OBSIDIAN) + " blocks");
+			assertStar(helper, star, 36);
+		});
+		helper.succeed();
+	}
+
+	/** The difference is paid or given back, and air is left alone; what does not fit in the star is not changed. */
+	@GameTest
+	public void theEyeTransmutesForTheDifference(GameTestHelper helper) {
+		withEye(helper, MercurialRule.TRANSMUTE, 1, Blocks.OBSIDIAN, 100, (player, star) -> {
+			helper.setBlock(MIDDLE, Blocks.COBBLESTONE);
+			useEye(helper, player, Direction.NORTH);
+			helper.assertBlockPresent(Blocks.OBSIDIAN, MIDDLE);
+			check(helper, count(helper, Blocks.OBSIDIAN) == 1, count(helper, Blocks.OBSIDIAN) + " blocks");
+			assertStar(helper, star, 37);
+		});
+		withEye(helper, MercurialRule.TRANSMUTE, 0, Blocks.COBBLESTONE, 50_000 - 63, (player, star) -> {
+			useEye(helper, player, Direction.NORTH);
+			helper.assertBlockPresent(Blocks.COBBLESTONE, MIDDLE);
+			assertStar(helper, star, 50_000);
+			helper.setBlock(MIDDLE, Blocks.OBSIDIAN);
+			useEye(helper, player, Direction.NORTH);
+			helper.assertBlockPresent(Blocks.OBSIDIAN, MIDDLE);
+			assertStar(helper, star, 50_000);
+		});
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theEyeLeavesAContainerAlone(GameTestHelper helper) {
+		withEye(helper, MercurialRule.TRANSMUTE, 0, Blocks.COBBLESTONE, 100, (player, star) -> {
+			helper.setBlock(MIDDLE, Blocks.CHEST);
+			useEye(helper, player, Direction.NORTH);
+			helper.assertBlockPresent(Blocks.CHEST, MIDDLE);
+			assertStar(helper, star, 100);
+		});
+		helper.succeed();
+	}
+
+	/** Three deep into the clicked face, past the solid blocks of the first layers. */
+	@GameTest
+	public void theEyeBuildsAPillar(GameTestHelper helper) {
+		withEye(helper, MercurialRule.PILLAR, 0, Blocks.COBBLESTONE, 100, (player, star) -> {
+			helper.setBlock(MIDDLE, Blocks.STONE);
+			useEye(helper, player, Direction.UP);
+			for (int x = -1; x <= 1; x++) {
+				for (int y = 0; y < 3; y++) {
+					for (int z = -1; z <= 1; z++) {
+						helper.assertBlockPresent(x == 0 && y == 0 && z == 0 ? Blocks.STONE : Blocks.COBBLESTONE, MIDDLE.offset(x, -y, z));
+					}
+				}
+			}
+			assertStar(helper, star, 100 - 26);
+		});
+		helper.succeed();
+	}
+
+	/** A torch with nothing under it falls as an item, as it did when a block was only set. */
+	@GameTest
+	public void aBlockThatCannotStayFalls(GameTestHelper helper) {
+		withEye(helper, MercurialRule.CREATE, 0, Blocks.TORCH, 100, (player, star) -> {
+			helper.setBlock(MIDDLE, Blocks.STONE);
+			useEye(helper, player, Direction.NORTH);
+			helper.assertBlockPresent(Blocks.AIR, MIDDLE.north());
+			helper.assertItemEntityPresent(Items.TORCH, MIDDLE.north(), 2.0);
+			helper.killAllEntitiesOfClass(ItemEntity.class);
+		});
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theEyesSlotsAreSavedByPlayer(GameTestHelper helper) {
+		MercurialState state = new MercurialState();
+		UUID player = new UUID(1, 2);
+		state.eye(player).setItem(MercurialState.STAR, star(77));
+		state.eye(player).setItem(MercurialState.TARGET, new ItemStack(Blocks.OBSIDIAN, 5));
+		check(helper, state.isDirty(), "a change is not saved");
+		check(helper, state.eye(new UUID(1, 3)).isEmpty(), "two players share the slots");
+		RegistryOps<Tag> ops = helper.getLevel().registryAccess().createSerializationContext(NbtOps.INSTANCE);
+		Tag saved = MercurialState.TYPE.codec().encodeStart(ops, state).getOrThrow();
+		MercurialState read = MercurialState.TYPE.codec().parse(ops, saved).getOrThrow();
+		check(helper, ItemStack.matches(read.eye(player).getItem(MercurialState.STAR), star(77)), "the star came back as " + read.eye(player).getItem(0));
+		check(helper, ItemStack.matches(read.eye(player).getItem(MercurialState.TARGET), new ItemStack(Blocks.OBSIDIAN, 5)),
+				"the target came back as " + read.eye(player).getItem(1));
+		helper.succeed();
+	}
+
+	/** The extra key opens the screen; the target takes only what has a value, or the tome. */
+	@GameTest
+	public void theExtraKeyOpensTheEyesSlots(GameTestHelper helper) {
+		withEye(helper, MercurialRule.EXTEND, 0, Blocks.COBBLESTONE, 100, (player, star) -> {
+			Ee2Power.handle(player, Ee2Power.KEY_EXTRA);
+			check(helper, player.containerMenu instanceof MercurialMenu, "opened " + player.containerMenu);
+			MercurialMenu menu = (MercurialMenu) player.containerMenu;
+			check(helper, menu.star() == star, "the star shown is " + menu.star());
+			check(helper, menu.slots.size() == 38 && menu.getSlot(0).x == 51 && menu.getSlot(1).x == 105 && menu.getSlot(2).y == 55
+					&& menu.getSlot(29).y == 113, "slots out of place");
+			check(helper, menu.getSlot(0).mayPlace(new ItemStack(Ee2Devices.MERCURIAL_EYE)), "the first slot refuses an item");
+			check(helper, !menu.getSlot(1).mayPlace(new ItemStack(Ee2Devices.MERCURIAL_EYE)), "the target takes an item without a value");
+			check(helper, menu.getSlot(1).mayPlace(new ItemStack(Ee2Tablet.ALCHEMICAL_TOME)), "the target refuses the tome");
+			check(helper, menu.quickMoveStack(player, 0).isEmpty() && menu.star() == star, "a quick move took the star");
+			player.closeContainer();
+		});
+		helper.succeed();
+	}
+
+	/** Runs with a player who looks south and holds an eye in this mode, with a star of these points and this target. */
+	private static void withEye(GameTestHelper helper, int mode, int charge, Block target, long points, BiConsumer<ServerPlayer, ItemStack> test) {
+		withPlayer(helper, player -> {
+			player.setXRot(0.0F);
+			player.setYRot(0.0F);
+			hold(player, Ee2Devices.MERCURIAL_EYE, 0).set(Ee2Components.CHARGE, charge);
+			for (int press = 0; press <= mode; press++) {
+				Ee2Power.handle(player, Ee2Power.KEY_TOGGLE);
+			}
+			MercurialState.Eye eye = MercurialState.of(helper.getLevel().getServer()).eye(player.getUUID());
+			eye.setItem(MercurialState.STAR, star(points));
+			eye.setItem(MercurialState.TARGET, new ItemStack(target));
+			try {
+				test.accept(player, eye.getItem(MercurialState.STAR));
+			} finally {
+				eye.clearContent();
+			}
+		});
+	}
+
+	private static ItemStack star(long points) {
+		ItemStack star = new ItemStack(Ee2Klein.KLEIN_STAR_EIN);
+		KleinStarItem.setPoints(star, points);
+		return star;
+	}
+
+	private static void useEye(GameTestHelper helper, ServerPlayer player, Direction face) {
+		useOn(helper, player, MIDDLE, face);
+	}
+
+	private static InteractionResult useOn(GameTestHelper helper, ServerPlayer player, BlockPos pos, Direction face) {
+		BlockPos at = helper.absolutePos(pos);
+		return player.getMainHandItem().useOn(new UseOnContext(helper.getLevel(), player, InteractionHand.MAIN_HAND, player.getMainHandItem(),
+				new BlockHitResult(Vec3.atCenterOf(at), face, at, false)));
+	}
+
+	private static int count(GameTestHelper helper, Block block) {
+		int count = 0;
+		for (BlockPos pos : BlockPos.betweenClosed(MIDDLE.offset(-2, -2, -2), MIDDLE.offset(2, 2, 2))) {
+			if (helper.getBlockState(pos).is(block)) {
+				count++;
+			}
+		}
+		return count;
+	}
+
+	private static void assertStar(GameTestHelper helper, ItemStack star, long points) {
+		check(helper, KleinStarItem.points(star) == points, "the star has " + KleinStarItem.points(star) + ", not " + points);
 	}
 
 	private static void assertServed(GameTestHelper helper, Item item, boolean release, int food, float health, int fuel) {

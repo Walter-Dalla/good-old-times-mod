@@ -3,6 +3,8 @@ package com.goodoldtimes.ee2;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
+import com.goodoldtimes.ee2.device.MercurialEyeItem;
+import com.goodoldtimes.ee2.device.MercurialMenu;
 import com.goodoldtimes.ee2.device.MindStoneItem;
 import com.goodoldtimes.ee2.device.StoneItem;
 import com.goodoldtimes.ee2.device.WatchItem;
@@ -12,6 +14,8 @@ import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.util.ExtraCodecs;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.Item;
 
 /** Registration of the devices of Equivalent Exchange 2: stones, watch, eye and divining rods. The creative tab lists them in this order. */
@@ -39,7 +43,7 @@ public final class Ee2Devices {
 			.stacksTo(1));
 	public static final WatchItem WATCH_OF_FLOWING_TIME = CoreItems.register("watch_of_flowing_time", WatchItem::new, new Item.Properties()
 			.stacksTo(1));
-	public static final Item MERCURIAL_EYE = CoreItems.register("mercurial_eye", Item::new, new Item.Properties()
+	public static final MercurialEyeItem MERCURIAL_EYE = CoreItems.register("mercurial_eye", MercurialEyeItem::new, new Item.Properties()
 			.stacksTo(1));
 	public static final Item LOW_DIVINING_ROD = CoreItems.register("low_divining_rod", Item::new, new Item.Properties()
 			.stacksTo(1));
@@ -47,6 +51,9 @@ public final class Ee2Devices {
 			.stacksTo(1));
 	public static final Item HIGH_DIVINING_ROD = CoreItems.register("high_divining_rod", Item::new, new Item.Properties()
 			.stacksTo(1));
+
+	public static final MenuType<MercurialMenu> MERCURIAL_EYE_MENU = Registry.register(BuiltInRegistries.MENU, GoodOldTimes.id("mercurial_eye"),
+			new MenuType<>(MercurialMenu::new, FeatureFlags.VANILLA_SET));
 
 	private Ee2Devices() {
 	}

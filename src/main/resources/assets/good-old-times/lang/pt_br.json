@@ -1706,5 +1706,8 @@
 	"item.good-old-times.mercurial_eye": "Olho Mercurial",
 	"item.good-old-times.low_divining_rod": "Vara de Adivinhação Baixa",
 	"item.good-old-times.medium_divining_rod": "Vara de Adivinhação Média",
-	"item.good-old-times.high_divining_rod": "Vara de Adivinhação Alta"
+	"item.good-old-times.high_divining_rod": "Vara de Adivinhação Alta",
+	"container.good-old-times.mercurial_eye": "Olho Mercurial",
+	"gui.good-old-times.ee2.mercurial_eye.star": "Klein",
+	"gui.good-old-times.ee2.mercurial_eye.target": "Alvo"
 }

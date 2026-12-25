@@ -57,3 +57,48 @@ Diferenças:
 - Um barco ou uma montaria guiados por um jogador são movidos hoje pelo cliente dele, e não são freados.
 
 `WatchItem.slow(level, box, charge)` freia uma vez o que estiver na caixa e devolve o que freou; é também a regra do relógio no pedestal, que além disso freia a queda (`TilePedestal.java:1137-1155`).
+
+## Olho mercurial
+
+`MercurialEyeItem`, `MercurialRule`; carga máxima 4 (`ItemMercurialEye.java:14`), chamada `c`.
+
+**Espaços.** Dois, do jogador e não do item: a estrela que paga e o bloco alvo. Todos os olhos do jogador mostram os mesmos (`ItemMercurialEye.java:83-133`; `MercurialState`). O original salvava com o mundo as duas pilhas e o lugar de cada uma (chave `Items`, `MercurialEyeData.java:100-126`), pelo nome do jogador; aqui, pelo UUID.
+
+**Usar num bloco.** Toca sempre o som de parede (`ItemMercurialEye.java:136`). Nada mais acontece se faltar a estrela ou o alvo, se o alvo não tiver valor ou não for um bloco, ou se o bloco clicado ou o alvo guardar conteúdo (`:142-176`). Os itens que na 1.2.5 eram separados do seu bloco (portas, cana, bolo, caldeirão, repetidor, verruga do Nether e os de nome diferente, como a redstone) não servem de alvo nem são transmutados.
+
+**Ponto de partida** (`:181-231`):
+
+- clicada uma camada de neve, vale o bloco coberto (face de cima) ou o de trás e um acima (faces laterais);
+- no modo de criação, o cubo à frente da face; nos outros, o próprio.
+
+**Modos** (tecla de alternar, `PowerState.Mode.BUILD`):
+
+| Modo | Forma | O que faz |
+|---|---|---|
+| extensão, criação | parede, `c` para cada lado (`equivalent-exchange-2-areas.md`) | põe o alvo nos espaços livres |
+| transmutação | a mesma parede | troca pelo alvo os blocos que têm valor; os espaços livres ficam |
+| pilar | 3 × 3, `3 + 3c` para dentro da face | põe o alvo nos espaços livres; cada coluna atravessa um bloco sólido até a quinta camada, e para num que esteja mais fundo (`:412-418`) |
+
+Espaço livre é ar, água, lava, grama, samambaia ou camada de neve (`:416,461`). A grama solta sementes como com Fortuna I, um bloco acima, mesmo que a estrela não pague o bloco (`:420-422,478-480`).
+
+**Preço.** Cada bloco custa o EMC exato do alvo, tirado da estrela do olho, ou não é posto (`:17-31`). Transmutar cobra a diferença, ou a devolve; se a devolução não couber inteira na estrela, o bloco não muda (`:33-63`). A primeira troca de cada uso toca o som outra vez (`:466-469`). Um bloco em oito solta fumaça.
+
+**Tela** (tecla de função extra; `GuiMercurial.java`, `ContainerMercurial.java`): 171 × 134, sem botões.
+
+| Elemento | Posição |
+|---|---|
+| título | 52, 6 |
+| "Klein" e o EMC da estrela | 5, 24 e 5, 34 |
+| "Target" e o valor do alvo | 124, 24 e 124, 34 |
+| "Inventory" | 5, 44 |
+| espaço da estrela, que aceita qualquer item | 51, 26 |
+| espaço do alvo, só o que tem valor ou o tomo (`SlotMercurialTarget.java:20-22`) | 105, 26 |
+| inventário e barra rápida | a partir de 6, 55 e 6, 113 |
+
+O clique com Shift não faz nada (`ContainerMercurial.java:45-47`). O original tinha uma regra que jogava fora um olho posto no espaço, mas ela nunca agia: o dono dos dados nunca era preenchido (`MercurialEyeData.java:27-32,63-68`).
+
+Diferenças:
+
+- Um bloco que não pode ficar onde foi posto cai como item, como a tocha fazia.
+- Cercas e semelhantes já nascem ligadas aos vizinhos.
+- Onde o jogador não pode editar, e fora da altura do mundo, nada é posto nem cobrado.

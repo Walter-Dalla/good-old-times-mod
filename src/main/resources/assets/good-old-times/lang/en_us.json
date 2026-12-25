@@ -1706,5 +1706,8 @@
 	"item.good-old-times.mercurial_eye": "Mercurial Eye",
 	"item.good-old-times.low_divining_rod": "Low Divining Rod",
 	"item.good-old-times.medium_divining_rod": "Medium Divining Rod",
-	"item.good-old-times.high_divining_rod": "High Divining Rod"
+	"item.good-old-times.high_divining_rod": "High Divining Rod",
+	"container.good-old-times.mercurial_eye": "Mercurial Eye",
+	"gui.good-old-times.ee2.mercurial_eye.star": "Klein",
+	"gui.good-old-times.ee2.mercurial_eye.target": "Target"
 }
