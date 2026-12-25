@@ -105,6 +105,9 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 	/** Per channel: the slot behind an item stands still, so a small change is the item, as the thin frame of the glass is. */
 	private static final int ITEM_CHANGED = 9;
 	private static final double IN_ITS_COLOUR = 0.95;
+	/** The item of a wire is thin, and a jacket's ends show the wire inside. */
+	private static final int FEWEST_WIRE_PIXELS = 40;
+	private static final double JACKET_SHARE = 0.4;
 
 	private static final int SIDE = 100;
 	private static final int POSITIONS = SIDE * SIDE;
@@ -297,7 +300,9 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 			mining(context, world);
 			coreMining(context, world);
 			aRealCoreIsDrawn(context, world);
+			onlyWhatChangedIsRedrawn(context, world);
 			item(context, world);
+			wireItems(context, world);
 			cost(context, world);
 		} finally {
 			context.runOnClient(client -> {
@@ -627,9 +632,91 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 	}
 
 	private static void wire(ServerLevel level, BlockPos pos) {
-		if (!MicroHostSwap.place(level, pos, RedPowerWiring.WIRE_BLOCK, new WireCore(WireKind.RED_ALLOY, -1, 1 << Direction.DOWN.get3DDataValue(), ""))) {
+		wire(level, pos, WireKind.RED_ALLOY, -1);
+	}
+
+	private static void wire(ServerLevel level, BlockPos pos, WireKind kind, int colour) {
+		if (!MicroHostSwap.place(level, pos, RedPowerWiring.WIRE_BLOCK, new WireCore(kind, colour, 1 << Direction.DOWN.get3DDataValue(), ""))) {
 			throw new AssertionError("the wire was refused at " + pos);
 		}
+	}
+
+	/**
+	 * {@code onlyWhatChangedIsRedrawn=pass} when a strength that shows builds the section again and one that does not leaves
+	 * its mesh alone, though the client has it; and when a cover that comes, one that is mined and a red wire still build it.
+	 */
+	private void onlyWhatChangedIsRedrawn(ClientGameTestContext context, TestSingleplayerContext world) {
+		BlockPos insulated = SCENE;
+		BlockPos bare = SCENE.east(2);
+		world.getServer().runOnServer(server -> {
+			for (BlockPos pos : List.of(insulated, bare)) {
+				server.overworld().setBlock(pos.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+			}
+			wire(server.overworld(), insulated, WireKind.INSULATED, 14);
+			wire(server.overworld(), bare, WireKind.RED_ALLOY, -1);
+		});
+		lookFrom(context, world, Vec3.atLowerCornerOf(insulated).add(0.5, 0.5, 3), Vec3.atLowerCornerOf(insulated).add(0.5, 0.5, 1));
+		List<String> wrong = new ArrayList<>();
+		redrawn(context, world, "insulated 0 to 9", true, wrong, () -> strength(world, insulated, 9));
+		redrawn(context, world, "insulated 9 to 200", false, wrong, () -> strength(world, insulated, 200));
+		if (clientStrength(context, insulated) != 200) {
+			wrong.add("the client does not have the new strength");
+		}
+		redrawn(context, world, "red alloy 0 to 9", true, wrong, () -> strength(world, bare, 9));
+		redrawn(context, world, "red alloy 9 to 200", true, wrong, () -> strength(world, bare, 200));
+		redrawn(context, world, "a cover comes", true, wrong, () -> world.getServer().runOnServer(server -> {
+			if (!((MicroHostBlockEntity) server.overworld().getBlockEntity(insulated)).add(Direction.SOUTH.get3DDataValue(), part("cover_1", "lime_wool"))) {
+				throw new AssertionError("the cover does not fit beside the wire");
+			}
+		}));
+		world.getServer().runCommand("gamemode creative @a");
+		settle(context, world);
+		redrawn(context, world, "the cover is mined", true, wrong,
+				() -> context.runOnClient(client -> client.gameMode.startDestroyBlock(insulated, Direction.SOUTH)));
+		// The wire that stays is drawn again, after the client took the whole block away.
+		BufferedImage image = shot(context, "micro-wire-after-mining");
+		int[] at = pixel(context, Vec3.atLowerCornerOf(insulated).add(0.5, 1 / 16.0, 0.74), image);
+		int[] left = average(image, at[0], at[1], 1);
+		if (!isRed(left)) {
+			wrong.add("the wire is not seen after mining: " + Arrays.toString(left));
+		}
+		report("onlyWhatChangedIsRedrawn.wrong", wrong.toString());
+		report("onlyWhatChangedIsRedrawn", wrong.isEmpty() ? "pass" : "fail");
+		world.getServer().runCommand("gamemode spectator @a");
+		world.getServer().runOnServer(server -> {
+			for (BlockPos pos : List.of(insulated, bare, insulated.below(), bare.below())) {
+				server.overworld().setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+			}
+		});
+		settle(context, world);
+	}
+
+	/** Whether the section of the scene has another mesh after a change; every mesh is made by one build. */
+	private static void redrawn(ClientGameTestContext context, TestSingleplayerContext world, String what, boolean expected, List<String> wrong, Runnable change) {
+		SectionMesh before = sceneMesh(context);
+		change.run();
+		settle(context, world);
+		if (sceneMesh(context) != before != expected) {
+			wrong.add(what + (expected ? " built nothing" : " built the section again"));
+		}
+	}
+
+	private static SectionMesh sceneMesh(ClientGameTestContext context) {
+		return context.computeOnClient(client -> client.levelRenderer.viewArea().getRenderSectionAt(SCENE).getSectionMesh());
+	}
+
+	/** Gives a wire a strength as the engine does, with no source beside it. */
+	private static void strength(TestSingleplayerContext world, BlockPos pos, int strength) {
+		world.getServer().runOnServer(server -> {
+			MicroHostBlockEntity host = (MicroHostBlockEntity) server.overworld().getBlockEntity(pos);
+			((WireCore) host.core()).strength(0, 0, strength);
+			host.coreChanged();
+		});
+	}
+
+	private static int clientStrength(ClientGameTestContext context, BlockPos pos) {
+		return context.computeOnClient(client -> client.level.getBlockEntity(pos) instanceof MicroHostBlockEntity host && host.core() instanceof WireCore wire
+				? wire.strength(0, 0) : -1);
 	}
 
 	/** The colour of the wire between the squares, near the end of a cell: 13/16 of the west one, 3/16 of the east one. */
@@ -852,6 +939,56 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 	// ---- the item, in the hotbar ----
 
 	private void item(ClientGameTestContext context, TestSingleplayerContext world) {
+		BufferedImage[] shots = hotbar(context, world, "micro-item", ITEMS.stream().map(item -> item.split(" "))
+				.map(words -> "microblock[good-old-times:microblock={shape:\"" + words[0] + "\",material:\"" + words[1] + "\"}]").toList());
+		List<String> wrong = itemsWrong(shots[0], shots[1]);
+		// A model that draws nothing leaves the picture without items: the same check must refuse every one.
+		List<String> empty = itemsWrong(shots[0], shots[0]);
+		report("item.wrong", wrong.toString());
+		report("item.withAnEmptyModel", empty.size() == ITEMS.size() ? "red" : "blind");
+		report("item", wrong.isEmpty() ? "pass" : "fail");
+	}
+
+	/** A bare red alloy wire is red and a jacketed one shows its jacket: {@code wireItems=pass}. */
+	private void wireItems(ClientGameTestContext context, TestSingleplayerContext world) {
+		BufferedImage[] shots = hotbar(context, world, "micro-wire-item",
+				List.of("red_alloy_wire", "jacketed_wire[good-old-times:microblock={shape:\"cover_1\",material:\"lime_wool\"}]"));
+		List<String> wrong = wireItemsWrong(shots[0], shots[1]);
+		report("wireItems.wrong", wrong.toString());
+		report("wireItems.withAnEmptyModel", wireItemsWrong(shots[0], shots[0]).size() == 2 ? "red" : "blind");
+		report("wireItems", wrong.isEmpty() ? "pass" : "fail");
+	}
+
+	private List<String> wireItemsWrong(BufferedImage without, BufferedImage with) {
+		List<String> wrong = new ArrayList<>();
+		for (int slot = 0; slot < 2; slot++) {
+			int left = with.getWidth() / 2 + (-90 + 20 * (slot + 1) + 2) * ITEM_SCALE;
+			int top = with.getHeight() - 19 * ITEM_SCALE;
+			int drawn = 0;
+			int inItsColour = 0;
+			for (int y = top; y < top + 16 * ITEM_SCALE; y++) {
+				for (int x = left; x < left + 16 * ITEM_SCALE; x++) {
+					int[] rgb = rgb(with.getRGB(x, y));
+					if (isChanged(rgb(without.getRGB(x, y)), rgb, ITEM_CHANGED)) {
+						drawn++;
+						if (slot == 0 ? isRed(rgb) : nearest(rgb).equals("lime_wool")) {
+							inItsColour++;
+						}
+					}
+				}
+			}
+			String found = (slot == 0 ? "bare: " : "jacketed: ") + drawn + " pixels, " + inItsColour + " in its colour";
+			System.out.println("MICRO wire item " + found);
+			// The ends of the jacket show the wire.
+			if (drawn < FEWEST_WIRE_PIXELS || inItsColour < (slot == 0 ? IN_ITS_COLOUR : JACKET_SHARE) * drawn) {
+				wrong.add(found);
+			}
+		}
+		return wrong;
+	}
+
+	/** The picture of the screen without items and with these ones in the slots after the first. */
+	private static BufferedImage[] hotbar(ClientGameTestContext context, TestSingleplayerContext world, String name, List<String> items) {
 		world.getServer().runCommand("gamemode creative @a");
 		stand(context, world, ITEM_CAMERA, 180, -40);
 		int scale = context.computeOnClient(client -> {
@@ -861,26 +998,19 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 			return before;
 		});
 		context.waitTicks(20);
-		BufferedImage without = shot(context, "micro-item-none");
-		for (int i = 0; i < ITEMS.size(); i++) {
-			String[] words = ITEMS.get(i).split(" ");
-			world.getServer().runCommand("item replace entity @a hotbar." + (i + 1) + " with good-old-times:microblock[good-old-times:microblock={shape:\"" + words[0]
-					+ "\",material:\"" + words[1] + "\"}]");
+		BufferedImage without = shot(context, name + "-none");
+		for (int i = 0; i < items.size(); i++) {
+			world.getServer().runCommand("item replace entity @a hotbar." + (i + 1) + " with good-old-times:" + items.get(i));
 		}
 		context.waitTicks(40);
-		BufferedImage with = shot(context, "micro-item");
-		List<String> wrong = itemsWrong(without, with);
-		// A model that draws nothing leaves the picture without items: the same check must refuse every one.
-		List<String> empty = itemsWrong(without, without);
-		report("item.wrong", wrong.toString());
-		report("item.withAnEmptyModel", empty.size() == ITEMS.size() ? "red" : "blind");
-		report("item", wrong.isEmpty() ? "pass" : "fail");
+		BufferedImage with = shot(context, name);
 		context.runOnClient(client -> {
 			client.gui.hud.toggle();
 			client.getWindow().setGuiScale(scale);
 		});
 		world.getServer().runCommand("clear @a");
 		world.getServer().runCommand("gamemode spectator @a");
+		return new BufferedImage[] {without, with};
 	}
 
 	private List<String> itemsWrong(BufferedImage without, BufferedImage with) {
