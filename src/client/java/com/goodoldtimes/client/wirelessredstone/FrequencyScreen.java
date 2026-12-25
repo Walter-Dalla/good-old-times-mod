@@ -35,6 +35,7 @@ import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -88,7 +89,8 @@ public final class FrequencyScreen extends Screen {
 		super(Minecraft.getInstance().level.getBlockState(pos).getBlock().getName());
 		BlockEntity block = Minecraft.getInstance().level.getBlockEntity(pos);
 		this.request = chosen -> new FrequencyPayloads.SetAt(pos, chosen);
-		this.present = client -> client.level != null && client.level.getBlockEntity(pos) == block;
+		this.present = client -> client.level != null && client.level.getBlockEntity(pos) == block
+				&& client.player != null && client.player.isWithinBlockInteractionRange(pos, Container.DEFAULT_DISTANCE_BUFFER);
 		this.frequency = frequency;
 	}
 
