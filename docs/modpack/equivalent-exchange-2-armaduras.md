@@ -69,3 +69,23 @@ Só as quatro peças melhoradas têm poderes. A cada tick, depois do movimento d
 **Como é feito na 26.4.** O jogo de hoje não tem o campo: o empurrão do jogo no ar é de 0,02, ou 0,026 correndo, e as botas somam os seus 0,04 depois do tick, para o movimento do tick seguinte. O movimento é decidido no cliente do próprio jogador; o servidor diz a ele, com o payload `ee2_armor_moves`, que os poderes estão ligados. Num líquido ou voando, a corrida não é forçada nem há empurrão: na 1.2.5 nenhum dos dois tinha efeito ali.
 
 **Medida.** Segurando o pulo desde o chão, o original sobe 10,631 blocos em 20 ticks (contas do original refeitas passo a passo no jshell); o gametest exige a mesma altura.
+
+## Teclas
+
+A armadura responde às teclas quando a mão principal está vazia ou com um item que não as usa (`EEBase.java:528-645`; `equivalent-exchange-2-poder.md`). Tudo aqui é de graça. Código: `RedPlusKeys`.
+
+| Tecla | Peça | O que faz |
+|---|---|---|
+| carregar | capacete, peitoral ou calças | liga e desliga os ataques |
+| alternar | botas | liga e desliga os poderes de movimento |
+| função extra | peitoral, com os ataques ligados | uma combustão de tamanho 4 em volta dos olhos (`:536-544`) |
+| liberar | capacete, com os ataques ligados | um raio no bloco para onde o jogador olha (`:577-607`) |
+| pulo, segurado | botas, com o movimento ligado | sobe (§ Poderes contínuos) |
+| agachar, segurado | calças, com os ataques ligados | mergulho e onda de choque (`:1170-1221`) |
+
+- **Ligar e desligar.** Cada troca diz o estado no chat e faz as duas teclas esperarem 20 ticks. O primeiro aperto de um modo que o jogo ainda não consultou só avisa que ele está desligado. As botas consultam o seu a cada tick, por isso ligam no primeiro aperto; os ataques só ligam no segundo, a não ser que uma das outras teclas da armadura já os tenha consultado.
+- **Combustão.** O dono não é atingido, e o que os blocos dão vai para uma bola de itens no lugar dele. Um catalisador ou cataclismo nova no alcance acende sem pavio, não some e não vira item.
+- **Raio.** Vale em qualquer tempo e debaixo de teto. O olhar alcança 150 blocos e para também numa fonte de água ou de lava. Inclinado, alcança menos: o original desiste depois de 202 blocos percorridos (`World.java:751-790`), e aqui também. O raio cai no canto do bloco e põe fogo em volta como os do jogo. Diferença: o olhar para onde o mundo não está carregado, em vez de carregá-lo.
+- **Mergulho.** A cada tick o jogador perde 0,97 de velocidade vertical. As calças não protegem da queda: isso é das botas.
+- **Onda de choque.** A cada tick do mergulho, com as distâncias medidas dos olhos do jogador: criaturas a até 7 blocos em cada eixo, flechas e bolas de fogo a até 5. Cada uma ganha 0,06 para cima e, em x e em z, 0,2 dividido pela distância naquele eixo: quanto mais perto, mais forte. Jogadores não são empurrados.
+- **Limite do empurrão.** No original, uma distância zero num eixo dá uma velocidade infinita, que trava o jogo. Aqui esse eixo não recebe empurrão, e os outros ganham no máximo 10.

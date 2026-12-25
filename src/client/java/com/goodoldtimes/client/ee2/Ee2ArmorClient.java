@@ -1,6 +1,7 @@
 package com.goodoldtimes.client.ee2;
 
 import com.goodoldtimes.ee2.Ee2Power;
+import com.goodoldtimes.ee2.armor.RedPlusKeys;
 import com.goodoldtimes.ee2.armor.RedPlusPassives;
 
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -26,6 +27,7 @@ public final class Ee2ArmorClient {
 	private static void movePlayer(Minecraft minecraft) {
 		if (minecraft.player != null && !minecraft.isPaused()) {
 			RedPlusPassives.move(minecraft.player, moves, Ee2Power.isHeld(minecraft.player, Ee2Power.KEY_JUMP));
+			RedPlusKeys.dive(minecraft.player, moves, Ee2Power.isHeld(minecraft.player, Ee2Power.KEY_SNEAK));
 		}
 	}
 }

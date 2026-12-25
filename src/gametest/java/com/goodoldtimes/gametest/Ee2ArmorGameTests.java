@@ -7,13 +7,19 @@ import com.goodoldtimes.ee2.Ee2Armor;
 import com.goodoldtimes.ee2.Ee2Components;
 import com.goodoldtimes.ee2.Ee2Elements;
 import com.goodoldtimes.ee2.Ee2Klein;
+import com.goodoldtimes.ee2.Ee2Nova;
 import com.goodoldtimes.ee2.Ee2Power;
 import com.goodoldtimes.ee2.KleinStarItem;
+import com.goodoldtimes.ee2.LootBallEntity;
+import com.goodoldtimes.ee2.NovaPrimedEntity;
+import com.goodoldtimes.ee2.armor.RedPlusKeys;
 import com.goodoldtimes.ee2.armor.RedPlusPassives;
+import com.goodoldtimes.ee2.power.PowerState;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
@@ -21,16 +27,23 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.projectile.arrow.Arrow;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /** In-world checks of the armour of Equivalent Exchange 2. */
@@ -214,6 +227,136 @@ public class Ee2ArmorGameTests {
 			check(helper, allows(player, sources.lava()) && !allows(player, sources.fall()) && allows(player, sources.enderPearl()), "the boots");
 		});
 		helper.succeed();
+	}
+
+	/**
+	 * The charge key switches the attacks, the toggle key the movement, and 20 ticks pass between two presses of either. The
+	 * boots look at their mode every tick, so their first press switches it on; the first of the other only says it is off.
+	 */
+	@GameTest
+	public void theKeysSwitchTheModes(GameTestHelper helper) {
+		with(helper, player -> {
+			PowerState state = PowerState.of(player.getUUID());
+			Ee2Power.handle(player, Ee2Power.KEY_CHARGE);
+			Ee2Power.handle(player, Ee2Power.KEY_TOGGLE);
+			check(helper, state.toggleCooldown() == 0, "a key answered without armour");
+
+			player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Ee2Armor.HURRICANE_BOOTS));
+			Ee2Power.handle(player, Ee2Power.KEY_CHARGE);
+			check(helper, state.toggleCooldown() == 0, "the boots answered the charge key");
+			RedPlusPassives.tick(player);
+			Ee2Power.handle(player, Ee2Power.KEY_TOGGLE);
+			check(helper, state.isOn(PowerState.Mode.ARMOR_MOVEMENT) && state.toggleCooldown() == 20, "the movement is not on");
+			Ee2Power.handle(player, Ee2Power.KEY_TOGGLE);
+			check(helper, state.isOn(PowerState.Mode.ARMOR_MOVEMENT), "no wait between two presses");
+
+			player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Ee2Armor.GRAVITY_GREAVES));
+			for (boolean on : new boolean[] {false, true, false}) {
+				state.setToggleCooldown(0);
+				Ee2Power.handle(player, Ee2Power.KEY_CHARGE);
+				check(helper, state.isOn(PowerState.Mode.ARMOR_OFFENSIVE) == on, "the attacks are not " + on);
+			}
+		});
+		helper.succeed();
+	}
+
+	/** The combustion clears stone and lights a nova with no fuse left, which neither drops nor vanishes; with the attacks off, nothing. */
+	@GameTest
+	public void theChestplateLightsANova(GameTestHelper helper) {
+		BlockPos nova = new BlockPos(5, 3, 3);
+		BlockPos stone = new BlockPos(1, 3, 3);
+		for (BlockPos pos : BlockPos.betweenClosed(BlockPos.ZERO, new BlockPos(7, 7, 7))) {
+			boolean edge = Math.min(Math.min(pos.getX(), pos.getY()), pos.getZ()) == 0 || Math.max(Math.max(pos.getX(), pos.getY()), pos.getZ()) == 7;
+			helper.setBlock(pos, edge ? Blocks.OBSIDIAN : Blocks.AIR);
+		}
+		helper.setBlock(nova, Ee2Nova.NOVA_CATALYST);
+		helper.setBlock(stone, Blocks.STONE);
+		AABB bounds = helper.getBounds().inflate(1);
+		with(helper, player -> {
+			player.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Ee2Armor.INFERNAL_ARMOR));
+			Ee2Power.handle(player, Ee2Power.KEY_EXTRA);
+			check(helper, helper.getBlockState(nova).is(Ee2Nova.NOVA_CATALYST), "it explodes while off");
+			attacksOn(player);
+			Ee2Power.handle(player, Ee2Power.KEY_EXTRA);
+		});
+		List<NovaPrimedEntity> lit = helper.getLevel().getEntitiesOfClass(NovaPrimedEntity.class, bounds);
+		List<LootBallEntity> balls = helper.getLevel().getEntitiesOfClass(LootBallEntity.class, bounds);
+		int items = helper.getLevel().getEntitiesOfClass(ItemEntity.class, bounds).size();
+		lit.forEach(Entity::discard);
+		balls.forEach(Entity::discard);
+		check(helper, lit.size() == 1 && lit.getFirst().getFuse() == 0, "lit: " + lit);
+		check(helper, helper.getBlockState(nova).isAir() && helper.getBlockState(stone).isAir(), "a block is left");
+		check(helper, items == 0 && balls.size() == 1 && balls.getFirst().items().stream().allMatch(stack -> stack.is(Items.COBBLESTONE)),
+				items + " items and the loot balls " + balls);
+		helper.succeed();
+	}
+
+	/** The lightning falls on the block looked at, a source of water too, at its corner; taken out before it strikes. */
+	@GameTest
+	public void theHelmetCallsLightning(GameTestHelper helper) {
+		BlockPos wall = new BlockPos(3, 3, 6);
+		helper.setBlock(wall, Blocks.STONE);
+		with(helper, player -> {
+			player.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Ee2Armor.ABYSS_HELMET));
+			Ee2Power.handle(player, Ee2Power.KEY_RELEASE);
+			check(helper, bolts(helper).isEmpty(), "lightning while off");
+			attacksOn(player);
+			Ee2Power.handle(player, Ee2Power.KEY_RELEASE);
+			List<Vec3> onWall = bolts(helper);
+			check(helper, onWall.equals(List.of(Vec3.atLowerCornerOf(helper.absolutePos(wall)))), "on the wall " + onWall);
+
+			BlockPos water = new BlockPos(3, 3, 5);
+			helper.setBlock(water, Blocks.WATER);
+			Ee2Power.handle(player, Ee2Power.KEY_RELEASE);
+			helper.setBlock(water, Blocks.AIR);
+			List<Vec3> onWater = bolts(helper);
+			check(helper, onWater.equals(List.of(Vec3.atLowerCornerOf(helper.absolutePos(water)))), "on the water " + onWater);
+		});
+		helper.succeed();
+	}
+
+	/** With sneak held, creatures and arrows are pushed away, more the nearer they are, and the player dives. */
+	@GameTest
+	public void theGreavesPushAndDive(GameTestHelper helper) {
+		Mob near = still(helper, new Vec3(4.0, 2.0, 3.5));
+		Mob far = still(helper, new Vec3(1.5, 2.0, 1.5));
+		Arrow arrow = helper.spawn(EntityTypes.ARROW, new Vec3(3.5, 4.0, 5.5));
+		near.setDeltaMovement(Vec3.ZERO);
+		far.setDeltaMovement(Vec3.ZERO);
+		arrow.setDeltaMovement(Vec3.ZERO);
+		with(helper, player -> {
+			player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Ee2Armor.GRAVITY_GREAVES));
+			Ee2Power.hold(player, (byte) Ee2Power.heldBit(Ee2Power.KEY_SNEAK));
+			RedPlusPassives.tick(player);
+			check(helper, near.getDeltaMovement().equals(Vec3.ZERO), "pushed while off");
+			attacksOn(player);
+			RedPlusPassives.tick(player);
+			check(helper, near.getDeltaMovement().distanceTo(new Vec3(0.4, 0.06, 0.0)) < EPS, "near " + near.getDeltaMovement());
+			check(helper, far.getDeltaMovement().distanceTo(new Vec3(-0.1, 0.06, -0.1)) < EPS, "far " + far.getDeltaMovement());
+			check(helper, arrow.getDeltaMovement().distanceTo(new Vec3(0.0, 0.06, 0.1)) < EPS, "arrow " + arrow.getDeltaMovement());
+
+			player.setDeltaMovement(Vec3.ZERO);
+			RedPlusKeys.dive(player, RedPlusPassives.GREAVES, false);
+			check(helper, player.getDeltaMovement().y == 0.0, "dives without the key");
+			RedPlusKeys.dive(player, RedPlusPassives.GREAVES, true);
+			check(helper, near(player.getDeltaMovement().y, -0.97), "dives at " + player.getDeltaMovement().y);
+		});
+		arrow.discard();
+		helper.succeed();
+	}
+
+	private static void attacksOn(ServerPlayer player) {
+		PowerState state = PowerState.of(player.getUUID());
+		while (!state.isOn(PowerState.Mode.ARMOR_OFFENSIVE)) {
+			state.next(PowerState.Mode.ARMOR_OFFENSIVE);
+		}
+	}
+
+	/** Where the lightning just called stands; it is taken out before it strikes. */
+	private static List<Vec3> bolts(GameTestHelper helper) {
+		List<LightningBolt> bolts = helper.getLevel().getEntitiesOfClass(LightningBolt.class, helper.getBounds().inflate(1));
+		bolts.forEach(Entity::discard);
+		return bolts.stream().map(Entity::position).toList();
 	}
 
 	private static boolean allows(ServerPlayer player, DamageSource source) {

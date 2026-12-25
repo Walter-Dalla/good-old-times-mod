@@ -4,6 +4,7 @@ import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.ee2.armor.MatterArmorItem;
 import com.goodoldtimes.ee2.armor.MatterArmorRule.Matter;
+import com.goodoldtimes.ee2.armor.RedPlusKeys;
 import com.goodoldtimes.ee2.armor.RedPlusPassives;
 
 import net.minecraft.world.item.Item;
@@ -37,5 +38,6 @@ public final class Ee2Armor {
 				RED_MATTER_LEGGINGS, RED_MATTER_BOOTS, ABYSS_HELMET, INFERNAL_ARMOR, GRAVITY_GREAVES,
 				HURRICANE_BOOTS);
 		RedPlusPassives.register();
+		Ee2Power.setArmorKeys(new RedPlusKeys());
 	}
 }

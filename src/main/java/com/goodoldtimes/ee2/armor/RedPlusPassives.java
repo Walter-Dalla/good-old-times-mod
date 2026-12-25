@@ -41,6 +41,8 @@ import net.minecraft.world.phys.Vec3;
 public final class RedPlusPassives {
 	/** The bit of the movement powers of the boots in the flags of {@link MovesPayload}. */
 	public static final int BOOTS = 1;
+	/** The bit of the dive of the greaves, set while the server knows sneak is held. */
+	public static final int GREAVES = 2;
 
 	private static final double SLOW_RANGE = 5.0;
 	private static final double SLOWED = 0.1F;
@@ -103,6 +105,9 @@ public final class RedPlusPassives {
 			}
 			if (MatterArmorItem.hasPowers(player, EquipmentSlot.HEAD) && player.getAirSupply() < LEAST_AIR) {
 				player.setAirSupply(LEAST_AIR);
+			}
+			if (RedPlusKeys.shockwave(player)) {
+				moves |= GREAVES;
 			}
 		}
 		tell(player, (byte) moves);
