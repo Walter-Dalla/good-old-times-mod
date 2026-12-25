@@ -64,7 +64,7 @@ public final class GateMachine {
 			case STATE_CELL -> ClockRules.STATE_CELL;
 			case COUNTER -> new CounterRule();
 			case NULL_CELL, INVERT_CELL, NON_INVERT_CELL -> new ArrayRule(kind);
-			default -> throw new IllegalArgumentException(kind.id());
+			case BUS_TRANSCEIVER -> new BusRule();
 		};
 		state = rule.placed();
 		saved = state;
@@ -94,6 +94,9 @@ public final class GateMachine {
 
 	/** The {@link WireClass} number of one side; -1 for one that joins nothing, as those the configuration turns off. */
 	public int sideClass(int local) {
+		if (kind.family() == GateKind.Family.BUS && (local & (FRONT | BACK)) != 0) {
+			return WireClass.CABLE;
+		}
 		return (joins() & local) == 0 ? -1 : WireClass.REDSTONE;
 	}
 
@@ -160,6 +163,7 @@ public final class GateMachine {
 	public @Nullable WireKind wireKind() {
 		return switch (kind.family()) {
 			case ARRAY -> WireKind.ARRAY;
+			case BUS -> WireKind.BUS;
 			default -> null;
 		};
 	}
@@ -168,6 +172,7 @@ public final class GateMachine {
 	public int[] nets() {
 		return switch (kind.family()) {
 			case ARRAY -> ArrayRule.nets();
+			case BUS -> BusRule.nets();
 			default -> new int[0];
 		};
 	}
@@ -191,17 +196,19 @@ public final class GateMachine {
 	private int slot(int net, int channel) {
 		return switch (kind.family()) {
 			case ARRAY -> channel == 0 ? net : -1;
+			case BUS -> BusRule.slot(net, channel);
 			default -> -1;
 		};
 	}
 
 	/**
 	 * The local sides on which it is a source of a channel now, as {@link SignalNode#powering} with sides for places: the
-	 * lit sides of a plain gate, the network an array cell feeds.
+	 * lit sides of a plain gate, the network an array cell feeds, the cables the transceiver feeds.
 	 */
 	public int powering(int channel) {
 		return switch (kind.family()) {
 			case ARRAY -> channel == 0 ? ArrayRule.powering(state) : 0;
+			case BUS -> BusRule.powering(state, channel);
 			default -> channel == 0 ? state.outputs() : 0;
 		};
 	}
@@ -248,6 +255,7 @@ public final class GateMachine {
 		return switch (kind.family()) {
 			case COUNTER -> before.count() != next.count();
 			case ARRAY -> ArrayRule.powering(before) != ArrayRule.powering(next);
+			case BUS -> !BusRule.feedSame(before, next);
 			default -> before.outputs() != next.outputs();
 		};
 	}

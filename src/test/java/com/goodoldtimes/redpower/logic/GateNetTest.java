@@ -474,4 +474,116 @@ class GateNetTest {
 		assertEquals(-1, cell.machine.strength(0, 1));
 		assertEquals(WireClass.REDSTONE, cell.machine.sideClass(LEFT));
 	}
+
+	/** The transceiver between two cables, each with a lever at its far end, and a lever beside each of its inputs. */
+	private static final class BusLine {
+		final World world = new World();
+		final Gate transceiver = world.gate(0, 0, GateKind.BUS_TRANSCEIVER);
+		final Wire front = world.wire(1, 0, WireKind.CABLE);
+		final Wire back = world.wire(-1, 0, WireKind.CABLE);
+
+		BusLine() {
+			world.wire(2, 0, WireKind.INSULATED);
+			world.wire(-2, 0, WireKind.INSULATED);
+			world.start();
+		}
+
+		void onFront(boolean on) {
+			world.lever(3, 0, on);
+		}
+
+		void onBack(boolean on) {
+			world.lever(-3, 0, on);
+		}
+
+		void right(boolean on) {
+			world.lever(0, 1, on);
+		}
+
+		void left(boolean on) {
+			world.lever(0, -1, on);
+		}
+
+		List<Integer> strengths() {
+			return List.of(back.strength(), front.strength());
+		}
+	}
+
+	@Test
+	void theCableBesideATransceiverGets254() {
+		BusLine line = new BusLine();
+		line.onBack(true);
+		line.world.run(4);
+		assertEquals(List.of(254, 0), line.strengths(), "neither input lit: nothing passes");
+		line.right(true);
+		line.world.run(4);
+		assertEquals(List.of(254, 254), line.strengths());
+		assertEquals(255, line.transceiver.machine.strength(0, COLOUR + 1));
+		assertEquals(FRONT, line.transceiver.machine.powering(COLOUR + 1));
+		assertEquals(0, line.transceiver.machine.powering(COLOUR));
+		assertEquals(0, line.transceiver.machine.powering(0));
+		line.right(false);
+		line.world.run(4);
+		assertEquals(List.of(254, 0), line.strengths());
+	}
+
+	@Test
+	void eachInputOfTheTransceiverLetsOneWayThrough() {
+		for (int config = 0; config < 2; config++) {
+			BusLine line = new BusLine();
+			line.transceiver.machine.config(config);
+			line.onFront(true);
+			line.right(true);
+			line.world.run(8);
+			assertEquals(List.of(config == 0 ? 0 : 254, 254), line.strengths());
+			line.right(false);
+			line.left(true);
+			line.world.run(8);
+			assertEquals(List.of(config == 0 ? 254 : 0, 254), line.strengths());
+		}
+	}
+
+	@Test
+	void aSignalKeepsItselfInATransceiverWithBothInputsLit() {
+		BusLine line = selfKept();
+		line.world.run(50);
+		assertEquals(List.of(254, 254), line.strengths());
+		line.left(false);
+		line.world.run(8);
+		assertEquals(List.of(0, 0), line.strengths());
+	}
+
+	@Test
+	void aSelfKeptSignalSurvivesSaveAndLoad() {
+		BusLine line = selfKept();
+		line.transceiver.reload();
+		assertEquals(FRONT | BACK, line.transceiver.machine.powering(COLOUR + 1));
+		assertEquals(255, line.transceiver.machine.strength(1, COLOUR + 1));
+		line.world.start().run(50);
+		assertEquals(List.of(254, 254), line.strengths());
+	}
+
+	private static BusLine selfKept() {
+		BusLine line = new BusLine();
+		line.right(true);
+		line.left(true);
+		line.onBack(true);
+		line.world.run(8);
+		line.onBack(false);
+		line.world.run(8);
+		assertEquals(List.of(254, 254), line.strengths());
+		return line;
+	}
+
+	@Test
+	void theEndsOfATransceiverJoinCablesAndItsSidesRedstone() {
+		GateMachine machine = new World().gate(0, 0, GateKind.BUS_TRANSCEIVER).machine;
+		assertEquals(WireKind.BUS, machine.wireKind());
+		assertArrayEquals(new int[] {FRONT, BACK}, machine.nets());
+		assertEquals(List.of(WireClass.REDSTONE, WireClass.CABLE, WireClass.REDSTONE, WireClass.CABLE),
+				List.of(machine.sideClass(RIGHT), machine.sideClass(BACK), machine.sideClass(LEFT), machine.sideClass(FRONT)));
+		assertEquals(-1, machine.strength(0, 0));
+		assertEquals(-1, machine.strength(1, 17));
+		assertEquals(0, machine.strength(1, 16));
+	}
 }
