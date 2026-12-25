@@ -328,6 +328,8 @@ public final class SignalEngine {
 		boolean besideDust;
 		boolean hasSource;
 		boolean collected;
+		/** Found beside fallen dust, in a network with a source of its own. */
+		boolean holds;
 
 		Strand(Spot spot, int net, int channels, int places) {
 			this.spot = spot;
@@ -339,6 +341,15 @@ public final class SignalEngine {
 
 		int channel() {
 			return Integer.numberOfTrailingZeros(channels);
+		}
+
+		/** Takes back that its network was collected: it has a source, and what the dust did does not put it out. */
+		void leave() {
+			holds = true;
+			collected = false;
+			readers.clear();
+			fed = false;
+			readsDust = false;
 		}
 
 		void write(int strength) {
@@ -663,24 +674,54 @@ public final class SignalEngine {
 
 		/**
 		 * With the network at 0, and nobody told, the dust near it computes its level: what only the network lit goes out,
-		 * what has a source of its own stays. So a loop of wire and dust always goes dark, wherever it stands.
+		 * what has a source of its own stays. So a loop of wire and dust always goes dark, wherever it stands. The dust that
+		 * fell may have fed other networks, which hold up dust in their turn: each that has no source of its own falls with
+		 * this one and is worked out with it. A strand falls once, so this ends.
 		 */
 		private void letDustFall(List<Strand> network) {
-			Set<Cell> cells = new LinkedHashSet<>();
-			for (Strand strand : network) {
-				strand.write(0);
-				WireKind kind = strand.spot.wire.kind();
-				if (strand.readsDust || kind.powersSides() || kind.touchesSupport()) {
-					cells.add(strand.spot.cell);
+			List<Strand> falling = List.copyOf(network);
+			while (!falling.isEmpty()) {
+				Set<Cell> cells = new LinkedHashSet<>();
+				for (Strand strand : falling) {
+					strand.write(0);
+					strand.besideDust |= strand.readsDust;
+					WireKind kind = strand.spot.wire.kind();
+					if (strand.readsDust || kind.powersSides() || kind.touchesSupport()) {
+						cells.add(strand.spot.cell);
+					}
 				}
+				settle(cells);
+				falling = fedByFallenDust();
+				network.addAll(falling);
 			}
-			settle(cells);
 			for (Strand strand : network) {
-				if (strand.readsDust) {
-					strand.besideDust = true;
+				if (strand.besideDust) {
 					readAgain(strand);
 				}
 			}
+		}
+
+		/** The networks that read dust which has just fallen and that nothing but dust feeds. */
+		private List<Strand> fedByFallenDust() {
+			List<Strand> fed = new ArrayList<>();
+			for (Cell cell : world.besideFallenDust()) {
+				Spot beside = spot(cell);
+				if (beside.wire == null || !beside.wire.kind().readsSources()) {
+					continue;
+				}
+				for (Strand strand : beside.strands()) {
+					if (!strand.collected && !strand.holds && strand.before > 0) {
+						List<Strand> other = collect(strand);
+						if (other.stream().anyMatch(any -> any.hasSource)) {
+							other.forEach(Strand::leave);
+						} else {
+							fed.addAll(other);
+						}
+					}
+					strand.besideDust |= strand.collected;
+				}
+			}
+			return fed;
 		}
 
 		/**
@@ -717,9 +758,7 @@ public final class SignalEngine {
 		/** Lets the dust near some wires compute its level from the strengths as written. */
 		private void settle(Set<Cell> cells) {
 			run.searching = false;
-			for (Cell cell : cells) {
-				world.settleDust(cell);
-			}
+			world.settleDust(cells);
 			run.searching = true;
 		}
 

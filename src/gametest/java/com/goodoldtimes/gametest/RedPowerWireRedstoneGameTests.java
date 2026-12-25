@@ -47,6 +47,7 @@ public class RedPowerWireRedstoneGameTests {
 	/** Where the scenes larger than a structure stand, each at its own distance. */
 	private static final int FAR_LINE = 70_000;
 	private static final int FAR_BORDER = 71_000;
+	private static final int FAR_FLOOR = 72_000;
 
 	static {
 		RedPowerWireKit.register();
@@ -325,6 +326,66 @@ public class RedPowerWireRedstoneGameTests {
 			clear(helper, trail.toArray(BlockPos[]::new));
 			clear(helper, MIDDLE);
 		}
+		helper.succeed();
+	}
+
+	/** Two wires that only dust joins, each lighting the dust that the other reads. */
+	@GameTest
+	public void aDustLoopThroughTwoWiresGoesDark(GameTestHelper helper) {
+		BlockPos second = new BlockPos(2, 3, 5);
+		List<BlockPos> back = List.of(new BlockPos(0, 3, 5), new BlockPos(0, 3, 4), new BlockPos(0, 3, 3), new BlockPos(0, 3, 2), new BlockPos(0, 3, 1),
+				new BlockPos(1, 3, 1), new BlockPos(2, 3, 1), new BlockPos(3, 3, 1), new BlockPos(3, 3, 2));
+		loop(helper, back);
+		dust(helper, second.north());
+		helper.setBlock(second.west(), Blocks.STONE);
+		wire(helper, second, WireKind.RED_ALLOY, NO_COLOUR, Direction.WEST);
+		BlockPos source = MIDDLE.below();
+		helper.setBlock(source, Blocks.REDSTONE_BLOCK);
+		strengthIs(helper, second, 0, 14);
+		helper.setBlock(source, Blocks.AIR);
+		helper.startSequence()
+				.thenExecuteAfter(2, () -> {
+					strengthIs(helper, MIDDLE, 0, 0);
+					strengthIs(helper, second, 0, 0);
+					trailIs(helper, back, false);
+				})
+				.thenSucceed();
+	}
+
+	/** A floor of wires as far as dust carries, with a trail of dust under every second row: put out, lit and tried, it is one piece of work each time. */
+	@GameTest
+	public void aLargeNetWithMuchDustIsWorkedOutOnce(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		int side = 15;
+		BlockPos corner = helper.absolutePos(MIDDLE).offset(0, 0, FAR_FLOOR);
+		for (int x = 0; x < side; x++) {
+			for (int z = 0; z < side; z++) {
+				BlockPos at = corner.offset(x, 0, z);
+				if (z % 2 == 0 || x == 0) {
+					onStone(level, at, WireKind.RED_ALLOY, NO_COLOUR);
+				} else {
+					level.setBlockAndUpdate(at.below(2), Blocks.STONE.defaultBlockState());
+					level.setBlockAndUpdate(at.below(), Blocks.REDSTONE_WIRE.defaultBlockState());
+				}
+			}
+		}
+		BlockPos feed = corner.west();
+		level.setBlockAndUpdate(feed.below(), Blocks.STONE.defaultBlockState());
+		level.setBlockAndUpdate(feed, Blocks.REDSTONE_WIRE.defaultBlockState());
+		for (boolean lit : new boolean[] {true, false, true}) {
+			long floods = SignalEngine.floods();
+			level.setBlockAndUpdate(feed.west(), (lit ? Blocks.REDSTONE_BLOCK : Blocks.AIR).defaultBlockState());
+			helper.assertTrue(SignalEngine.floods() - floods <= 2, "networks worked out for one toggle: " + (SignalEngine.floods() - floods));
+			helper.assertValueEqual(level.getBlockState(corner.offset(4, -1, 1)).getValue(RedstoneWireBlock.POWER), lit ? 15 : 0, "the dust under the floor");
+		}
+		WireWorld.endOfTick(level.getServer());
+		long floods = SignalEngine.floods();
+		for (int z = 1; z < side; z += 2) {
+			level.neighborChanged(corner.offset(4, -1, z), Blocks.STONE, null);
+		}
+		WireWorld.endOfTick(level.getServer());
+		helper.assertValueEqual(SignalEngine.floods() - floods, 1L, "networks worked out for dust asked under every row");
+		helper.assertValueEqual(level.getBlockState(corner.offset(4, -1, 1)).getValue(RedstoneWireBlock.POWER), 15, "the dust under the floor, tried");
 		helper.succeed();
 	}
 

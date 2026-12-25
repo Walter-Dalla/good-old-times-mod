@@ -2,6 +2,7 @@ package com.goodoldtimes.redpower;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Deque;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -64,6 +65,8 @@ public final class WireWorld implements SignalWorld {
 	private final Map<BlockPos, Block> untold = new LinkedHashMap<>();
 	/** The dust whose level was changed in silence, each with the level that the game last heard of. */
 	private final Map<BlockPos, Integer> dustBefore = new LinkedHashMap<>();
+	/** {@link #besideFallenDust} */
+	private final Set<Cell> besideFallen = new LinkedHashSet<>();
 	/** The wires that dust asked since the last tick ended: {@link #noteAsked}. */
 	private final Set<BlockPos> asked = new LinkedHashSet<>();
 	/** The cells whose strength changed since the last tick ended. */
@@ -444,22 +447,25 @@ public final class WireWorld implements SignalWorld {
 	// ---- the game's dust, in silence ----
 
 	/**
-	 * Gives the dust within the 63 positions of a wire, and the whole of its trails, the level the game would give it now.
+	 * Gives the dust within the 63 positions of each wire, and the whole of its trails, the level the game would give it now.
 	 * It is done here and not by a notice, because a notice given while the game is handing out others waits for them, and
 	 * tells the rest of the world at each step. Who is beside dust that ends at another level is told by
 	 * {@link #tellTheGame}. Dust that would have to read a chunk that is not there stays as it is.
 	 */
 	@Override
-	public void settleDust(Cell cell) {
-		asked.remove(pos(cell));
+	public void settleDust(Collection<Cell> cells) {
+		Set<BlockPos> near = new LinkedHashSet<>();
+		for (Cell cell : cells) {
+			asked.remove(pos(cell));
+			BlockPos.withinManhattan(pos(cell), NOTICE_STEPS).forEach(pos -> {
+				if (!near.contains(pos)) {
+					near.add(pos.immutable());
+				}
+			});
+		}
 		settling = true;
 		try {
-			List<BlockPos> wrong = new ArrayList<>();
-			for (BlockPos pos : BlockPos.withinManhattan(pos(cell), NOTICE_STEPS)) {
-				if (isDust(pos) && canWorkOut(pos) && dustLevel(pos) != rightLevel(pos)) {
-					wrong.add(pos.immutable());
-				}
-			}
+			List<BlockPos> wrong = near.stream().filter(pos -> isDust(pos) && canWorkOut(pos) && dustLevel(pos) != rightLevel(pos)).toList();
 			if (!wrong.isEmpty()) {
 				workOutTrails(wrong);
 				SignalEngine.whenSettled(tellTheGame);
@@ -467,6 +473,18 @@ public final class WireWorld implements SignalWorld {
 		} finally {
 			settling = false;
 		}
+	}
+
+	@Override
+	public void settleDust(Cell cell) {
+		settleDust(List.of(cell));
+	}
+
+	@Override
+	public Collection<Cell> besideFallenDust() {
+		List<Cell> beside = List.copyOf(besideFallen);
+		besideFallen.clear();
+		return beside;
 	}
 
 	private int dustLevel(BlockPos pos) {
@@ -557,6 +575,9 @@ public final class WireWorld implements SignalWorld {
 			int before = dustLevel(pos);
 			if (before != right) {
 				dustBefore.putIfAbsent(pos, before);
+				for (Direction side : before > right ? Direction.values() : new Direction[0]) {
+					besideFallen.add(cell(pos.relative(side)));
+				}
 				level.setBlock(pos, blockNow(pos).setValue(RedstoneWireBlock.POWER, right), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
 			}
 		});
