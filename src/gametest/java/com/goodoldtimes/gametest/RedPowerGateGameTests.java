@@ -10,15 +10,19 @@ import static com.goodoldtimes.gametest.RedPowerWireKit.strengthIs;
 import static com.goodoldtimes.gametest.RedPowerWireKit.wireAt;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
+import com.goodoldtimes.redpower.GateBlockEntity;
 import com.goodoldtimes.redpower.GateCore;
+import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.MicroHostSwap;
 import com.goodoldtimes.redpower.RedPowerGates;
 import com.goodoldtimes.redpower.RedPowerHandTools;
 import com.goodoldtimes.redpower.RedPowerLogic;
 import com.goodoldtimes.redpower.logic.FaceFrame;
 import com.goodoldtimes.redpower.logic.GateKind;
+import com.goodoldtimes.redpower.logic.GateState;
 import com.goodoldtimes.redpower.logic.GateTable;
 import com.goodoldtimes.redpower.wiring.SignalNode;
 import com.goodoldtimes.redpower.wiring.WireKind;
@@ -29,16 +33,22 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerChunkCache;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.RedstoneWireBlock;
 import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
 
 /** The logic gates of RedPower in the world, one by one. */
@@ -54,8 +64,12 @@ public class RedPowerGateGameTests {
 	private static final double PLATE = 2 / 16.0;
 	/** The AND gate that reads RIGHT and LEFT alone. */
 	private static final int WITHOUT_BACK = 2;
-	/** The choice that gives the repeater its last delay. */
+	/** The last delay of the repeater, in ticks, and the choice that gives it. */
+	private static final int LONGEST_DELAY = 256;
 	private static final int LONGEST_CHOICE = 8;
+	private static final int WHITE = 0;
+	/** The channel of the white wire in a cable. */
+	private static final int WHITE_CHANNEL = 1;
 	/** Ticks for whatever a gate still has pending to run. */
 	private static final int SETTLE = 6;
 
@@ -439,6 +453,211 @@ public class RedPowerGateGameTests {
 					helper.assertTrue(host(helper, POS).getRenderData() == drawn[0], "the gate was drawn again");
 					helper.assertTrue(helper.getLevel().getChunkAt(helper.absolutePos(POS)).isUnsaved(), "the chunk is not to be saved");
 				})
+				.thenSucceed();
+	}
+
+	@GameTest(maxTicks = LONGEST_DELAY + 60)
+	public void aRepeaterOf256FinishesItsWaitAfterSaveAndLoad(GameTestHelper helper) {
+		int reload = 100;
+		place(helper, POS, RedPowerGates.REDPOWER_REPEATER);
+		ServerPlayer player = player(helper, GameType.SURVIVAL);
+		for (int click = 0; click < LONGEST_CHOICE; click++) {
+			turnAt(helper, player, PLATE);
+		}
+		helper.startSequence()
+				.thenExecuteAfter(SETTLE, () -> source(helper, POS.west(), true))
+				.thenExecuteAfter(reload, () -> {
+					litIs(helper, POS, 0, "before the reload");
+					GateState before = gate(helper, POS).state();
+					RedPowerHostKit.unloadAndLoad(helper, POS);
+					helper.assertValueEqual(gate(helper, POS).state(), before, "the state after the reload");
+				})
+				.thenExecuteAfter(LONGEST_DELAY - reload - 1, () -> litIs(helper, POS, 0, "one tick before the end of the wait"))
+				.thenExecuteAfter(1, () -> litIs(helper, POS, FRONT, "at the end of the wait"))
+				.thenSucceed();
+	}
+
+	@GameTest(maxTicks = 80)
+	public void aLatchKeepsItsSideThroughSaveAndLoad(GameTestHelper helper) {
+		latch(helper, 0, true);
+		helper.startSequence()
+				.thenExecuteAfter(SETTLE, () -> source(helper, POS.north().north(), true))
+				.thenExecuteAfter(1, () -> source(helper, POS.north().north(), false))
+				.thenExecuteAfter(SETTLE, () -> {
+					litIs(helper, POS, pair(0, LEFT), "before the reload");
+					RedPowerHostKit.unloadAndLoad(helper, POS);
+					litIs(helper, POS, pair(0, LEFT), "right after the reload");
+				})
+				.thenExecuteAfter(SETTLE, () -> litIs(helper, POS, pair(0, LEFT), "some ticks after the reload"))
+				.thenSucceed();
+	}
+
+	@GameTest(maxTicks = 60)
+	public void anArrayCellKeepsBothStrengthsThroughSaveAndLoad(GameTestHelper helper) {
+		place(helper, POS, RedPowerGates.NULL_CELL);
+		redAlloy(helper, POS.south());
+		source(helper, POS.west(), true);
+		source(helper, POS.south().south(), true);
+		List<Integer> strengths = List.of(255, 254);
+		helper.assertValueEqual(((GateCore.View) gate(helper, POS).renderData()).strengths(), strengths, "the strengths before the reload");
+		RedPowerHostKit.unloadAndLoad(helper, POS);
+		helper.assertValueEqual(((GateCore.View) gate(helper, POS).renderData()).strengths(), strengths, "the strengths after the reload");
+		litIs(helper, POS, FaceFrame.ALL, "after the reload");
+		helper.startSequence()
+				.thenExecuteAfter(SETTLE, () -> {
+					helper.assertValueEqual(((GateCore.View) gate(helper, POS).renderData()).strengths(), strengths, "the strengths some ticks later");
+					source(helper, POS.west(), false);
+					litIs(helper, POS, RIGHT | LEFT, "once the source of one line is gone");
+				})
+				.thenSucceed();
+	}
+
+	/** With both ways open each cable feeds the other, so what was once lit stays, with no source left, until a way closes. */
+	@GameTest(maxTicks = 100)
+	public void aSelfKeptTransceiverSignalSurvivesSaveAndLoad(GameTestHelper helper) {
+		BlockPos ahead = POS.east();
+		BlockPos behind = POS.west();
+		BlockPos white = ahead.east();
+		place(helper, POS, RedPowerGates.BUS_TRANSCEIVER);
+		onStone(helper, ahead, WireKind.CABLE, RedPowerWireKit.NO_COLOUR);
+		onStone(helper, behind, WireKind.CABLE, RedPowerWireKit.NO_COLOUR);
+		onStone(helper, white, WireKind.INSULATED, WHITE);
+		source(helper, POS.south(), true);
+		source(helper, POS.north(), true);
+		helper.startSequence()
+				.thenExecuteAfter(SETTLE, () -> {
+					cablesAreLit(helper, false, "before the signal");
+					source(helper, white.east(), true);
+				})
+				.thenExecuteAfter(SETTLE, () -> source(helper, white.east(), false))
+				.thenExecuteAfter(SETTLE, () -> {
+					cablesAreLit(helper, true, "after the source left");
+					GateState before = gate(helper, POS).state();
+					RedPowerHostKit.unloadAndLoad(helper, POS);
+					helper.assertValueEqual(gate(helper, POS).state(), before, "the state after the reload");
+				})
+				.thenExecuteAfter(2 * SETTLE, () -> {
+					cablesAreLit(helper, true, "after the reload");
+					source(helper, POS.south(), false);
+					source(helper, POS.north(), false);
+				})
+				.thenExecuteAfter(SETTLE, () -> cablesAreLit(helper, false, "with both ways closed"))
+				.thenSucceed();
+	}
+
+	/** It takes the cable that was lit before it came at its first tick, and lets it through at the next: 4 ticks, not 2. */
+	@GameTest(maxTicks = 60)
+	public void aTransceiverPutBesideALitCableWaitsFourTicks(GameTestHelper helper) {
+		BlockPos ahead = POS.east();
+		BlockPos behind = POS.west();
+		onStone(helper, ahead, WireKind.CABLE, RedPowerWireKit.NO_COLOUR);
+		onStone(helper, behind, WireKind.CABLE, RedPowerWireKit.NO_COLOUR);
+		onStone(helper, behind.north(), WireKind.INSULATED, WHITE);
+		source(helper, behind.north().north(), true);
+		source(helper, POS.south(), true);
+		helper.startSequence()
+				.thenExecuteAfter(SETTLE, () -> {
+					helper.assertTrue(wireAt(helper, behind).strength(0, WHITE_CHANNEL) > 0, "the cable of the scene is dark");
+					place(helper, POS, RedPowerGates.BUS_TRANSCEIVER);
+				})
+				.thenExecuteAfter(3, () -> strengthIs(helper, ahead, WHITE_CHANNEL, 0))
+				.thenExecuteAfter(1, () -> strengthIs(helper, ahead, WHITE_CHANNEL, 254))
+				.thenSucceed();
+	}
+
+	private static void cablesAreLit(GameTestHelper helper, boolean lit, String when) {
+		for (BlockPos cable : List.of(POS.east(), POS.west())) {
+			for (int channel = 1; channel <= 16; channel++) {
+				helper.assertValueEqual(wireAt(helper, cable).strength(0, channel) > 0, lit && channel == WHITE_CHANNEL,
+						"the cable at " + cable + ", channel " + channel + ", " + when);
+			}
+		}
+	}
+
+	/** What the screen sets is kept, whatever else the gate goes through. */
+	@GameTest
+	public void theSettingsOfAGateAreSaved(GameTestHelper helper) {
+		for (GateKind kind : List.of(GateKind.TIMER, GateKind.SEQUENCER, GateKind.STATE_CELL, GateKind.COUNTER)) {
+			helper.setBlock(POS.below(), Blocks.STONE);
+			helper.assertTrue(MicroHostSwap.place(helper.getLevel(), helper.absolutePos(POS), RedPowerLogic.GATE_BLOCK, GateCore.of(kind, 0, 0)),
+					"the gate was refused");
+			int[] chosen = kind == GateKind.COUNTER ? new int[] {30, 3, 2} : new int[] {120};
+			Object drawn = host(helper, POS).getRenderData();
+			((GateBlockEntity) host(helper, POS)).settings(chosen);
+			helper.assertTrue(host(helper, POS).getRenderData() != drawn, "the players were not sent the settings of " + kind);
+			RedPowerHostKit.unloadAndLoad(helper, POS);
+			int[] kept = ((GateBlockEntity) host(helper, POS)).settings();
+			helper.assertTrue(Arrays.equals(kept, chosen), "the settings of " + kind + " after the reload: " + Arrays.toString(kept));
+			helper.setBlock(POS, Blocks.AIR);
+		}
+		helper.succeed();
+	}
+
+	/** The client keeps the block entity when a gate takes the place of another in one tick; one of the server may meet a kind unknown to it. */
+	@GameTest
+	public void theKindReadIsTheKindOfTheCore(GameTestHelper helper) {
+		place(helper, POS, RedPowerGates.NULL_CELL);
+		ServerLevel level = helper.getLevel();
+		CompoundTag saved = host(helper, POS).saveCustomOnly(level.registryAccess());
+		MicroHostBlockEntity other = (MicroHostBlockEntity) RedPowerLogic.GATE_BLOCK.newBlockEntity(BlockPos.ZERO, helper.getBlockState(POS));
+		read(helper, other, saved);
+		helper.assertValueEqual(((GateCore) other.core()).gateKind(), GateKind.NULL_CELL, "the kind read");
+		saved.getCompoundOrEmpty("core").putString("kind", GateKind.TIMER.id());
+		read(helper, other, saved);
+		helper.assertValueEqual(((GateCore) other.core()).gateKind(), GateKind.TIMER, "the kind read over another");
+		helper.assertFalse(other.core() instanceof SignalNode.Wire, "the core of a cell stayed in a timer");
+
+		saved.getCompoundOrEmpty("core").putString("kind", "no_such_gate");
+		MicroHostBlockEntity unknown = (MicroHostBlockEntity) RedPowerLogic.GATE_BLOCK.newBlockEntity(BlockPos.ZERO, helper.getBlockState(POS));
+		read(helper, unknown, saved);
+		helper.assertTrue(unknown.core() == null, "a gate was made of an unknown kind");
+		helper.succeed();
+	}
+
+	private static void read(GameTestHelper helper, MicroHostBlockEntity into, CompoundTag saved) {
+		into.loadCustomOnly(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
+	}
+
+	@GameTest
+	public void aGateGlowsNine(GameTestHelper helper) {
+		place(helper, POS, RedPowerGates.NOT_GATE);
+		helper.assertValueEqual(helper.getBlockState(POS).getLightEmission(), 9, "the light of a gate");
+		helper.assertTrue(host(helper, POS).add(1, part("cover_1", "glowstone")), "the cover of the scene was refused");
+		helper.assertValueEqual(helper.getBlockState(POS).getLightEmission(), 9, "the light of a gate under a cover, which gives none");
+		RedPowerHostKit.unloadAndLoad(helper, POS);
+		helper.assertValueEqual(helper.getBlockState(POS).getLightEmission(), 9, "the light of a gate after the reload");
+		helper.setBlock(POS, Blocks.AIR);
+		place(helper, POS, RedPowerGates.LIGHT_SENSOR);
+		helper.assertValueEqual(helper.getBlockState(POS).getLightEmission(), 0, "the light of a light sensor");
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = WirelessEtherGameTests.CHUNK_TICKS)
+	public void aGateInAnUnloadedNeighbourIsNotAsked(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos far = helper.absolutePos(POS).offset(0, 0, 90_000);
+		BlockPos border = new BlockPos(far.getX() | 15, far.getY(), (far.getZ() & ~15) + 8);
+		BlockPos beyond = border.east();
+		level.setBlockAndUpdate(border.below(), Blocks.STONE.defaultBlockState());
+		level.setBlockAndUpdate(beyond.below(), Blocks.STONE.defaultBlockState());
+		// The two face each other: the one beyond the border is lit, and lights the back of this one.
+		GateCore reads = GateCore.of(GateKind.BUFFER, 0, 2);
+		helper.assertTrue(MicroHostSwap.place(level, border, RedPowerLogic.GATE_BLOCK, reads), "the gate of the scene was refused");
+		helper.assertTrue(MicroHostSwap.place(level, beyond, RedPowerLogic.GATE_BLOCK, GateCore.of(GateKind.COUNTER, 0, 0)), "the gate beyond was refused");
+		helper.assertValueEqual(reads.state().inputs(), BACK, "read from the counter, which lights its back at zero");
+		ServerChunkCache chunks = level.getChunkSource();
+		chunks.addTicketWithRadius(RedPowerWireKit.HELD, ChunkPos.containing(border), 0);
+		helper.runBeforeTestEnd(() -> chunks.removeTicketWithRadius(RedPowerWireKit.HELD, ChunkPos.containing(border), 0));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(chunks.getChunkNow(beyond.getX() >> 4, beyond.getZ() >> 4) == null, "the chunk beyond is still loaded"))
+				.thenExecute(() -> {
+					level.neighborChanged(border, Blocks.STONE, null);
+					reads.tick();
+					helper.assertValueEqual(reads.state().inputs(), 0, "read from a chunk that is not loaded");
+					helper.assertTrue(chunks.getChunkNow(beyond.getX() >> 4, beyond.getZ() >> 4) == null, "the gate loaded the chunk beyond");
+					level.getChunk(beyond);
+				})
+				.thenExecuteAfter(1, () -> helper.assertValueEqual(reads.state().inputs(), BACK, "read once the chunk came back"))
 				.thenSucceed();
 	}
 }
