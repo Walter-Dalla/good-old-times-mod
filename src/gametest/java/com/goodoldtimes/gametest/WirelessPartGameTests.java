@@ -29,6 +29,8 @@ import com.goodoldtimes.wirelessredstone.WirelessNode;
 import com.goodoldtimes.wirelessredstone.WirelessPartBlock;
 import com.goodoldtimes.wirelessredstone.WirelessPartCore;
 import com.goodoldtimes.wirelessredstone.WirelessPartCore.View;
+import com.goodoldtimes.wirelessredstone.WirelessPartItem;
+import com.goodoldtimes.wirelessredstone.WirelessPartItems;
 import com.goodoldtimes.wirelessredstone.WirelessParts;
 import com.goodoldtimes.wirelessredstone.ether.PartRule;
 
@@ -48,7 +50,10 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -59,6 +64,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
@@ -493,6 +499,40 @@ public class WirelessPartGameTests {
 				new BlockHitResult(Vec3.atCenterOf(at), Direction.UP, at, false));
 		check(helper, result.consumesAction(), "the click with the remote was not taken");
 		helper.assertValueEqual(view(receiver).frequency(), frequency, "frequency after the click");
+		helper.succeed();
+	}
+
+	/** Broken by the player, or with the block it lies on, a part gives back the item that placed it. */
+	@GameTest
+	public void anItemPlacesItsPartAndThePartDropsIt(GameTestHelper helper) {
+		ServerPlayer player = WirelessTestKit.player(helper, GameType.SURVIVAL, Vec3.atCenterOf(PART.above(2)));
+		BlockPos at = helper.absolutePos(PART);
+		BlockPos floor = PART.below();
+		for (Item item : List.of(WirelessPartItems.WIRELESS_TRANSMITTER, WirelessPartItems.WIRELESS_RECEIVER, WirelessPartItems.WIRELESS_JAMMER)) {
+			int type = ((WirelessPartItem) item).type();
+			for (boolean byPlayer : new boolean[] {true, false}) {
+				helper.setBlock(floor, Blocks.STONE);
+				player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(item, 2));
+				BlockHitResult hit = new BlockHitResult(Vec3.atBottomCenterOf(at), Direction.UP, at.below(), false);
+				player.getMainHandItem().useOn(new UseOnContext(player, InteractionHand.MAIN_HAND, hit));
+				helper.assertValueEqual(player.getMainHandItem().getCount(), 1, "items left in the hand of " + item);
+				helper.assertBlockPresent(block(type), PART);
+				View placed = view(helper.getBlockEntity(PART, MicroHostBlockEntity.class));
+				helper.assertValueEqual(List.of(placed.type(), placed.face()), List.of(type, 0), "type and face of the part of " + item);
+				player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+				if (byPlayer) {
+					RedPowerMicroKit.aim(helper, player, Vec3.atCenterOf(PART.above(3)), Vec3.atBottomCenterOf(PART));
+					player.gameMode.destroyBlock(at);
+				} else {
+					helper.setBlock(floor, Blocks.AIR);
+				}
+				helper.assertBlockPresent(Blocks.AIR, PART);
+				List<ItemEntity> fallen = helper.getLevel().getEntitiesOfClass(ItemEntity.class, new AABB(at).inflate(2));
+				check(helper, fallen.size() == 1 && fallen.getFirst().getItem().is(item) && fallen.getFirst().getItem().getCount() == 1,
+						"dropped " + fallen.stream().map(ItemEntity::getItem).toList() + " instead of one " + item);
+				fallen.forEach(ItemEntity::discard);
+			}
+		}
 		helper.succeed();
 	}
 
