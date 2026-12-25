@@ -6,6 +6,7 @@ import com.goodoldtimes.wirelessredstone.ether.Ether.Node;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * What a wireless block entity calls, and what it implements, to be in the ether. The ether knows it
@@ -40,6 +41,11 @@ public final class WirelessNode {
 		 */
 		default void jammed(boolean jammed) {
 		}
+
+		/** The point a bolt aimed at it ends at. */
+		default Vec3 focus(BlockPos pos) {
+			return Vec3.atCenterOf(pos);
+		}
 	}
 
 	/** A block entity that transmits. */
@@ -65,10 +71,15 @@ public final class WirelessNode {
 		setTransmitter(level, pos, frequency, false);
 	}
 
-	/** Turns a transmitter on or off. A jammed one stays out of the ether, and enters with its signal when the jam ends. */
+	/**
+	 * Turns a transmitter on or off. Near a working jammer its wait for a bolt starts over, so a fast pulse
+	 * is never jammed. A jammed one stays out of the ether, and enters with its signal when the jam ends:
+	 * its own signal never frees it ({@code TileRPTransmitter.java:33-40}).
+	 */
 	public static void setTransmitter(ServerLevel level, BlockPos pos, int frequency, boolean on) {
 		Node node = EtherState.node(level, pos);
-		if (frequency != Ether.NO_FREQUENCY && !JamServer.isJammed(node)) {
+		if (frequency != Ether.NO_FREQUENCY && !JamServer.isOut(node)) {
+			JamServer.entered(level, node);
 			EtherState.get(level.getServer()).setTransmitter(frequency, node, on);
 		}
 	}
@@ -82,10 +93,14 @@ public final class WirelessNode {
 		}
 	}
 
-	/** Registers a receiver, which is told the present state of the frequency. A jammed one stays out until the jam ends. */
+	/**
+	 * Registers a receiver, which is told the present state of the frequency. Near a working jammer it
+	 * begins to wait for a bolt. A jammed one stays out until the jam ends.
+	 */
 	public static void addReceiver(ServerLevel level, BlockPos pos, int frequency) {
 		Node node = EtherState.node(level, pos);
-		if (!JamServer.isJammed(node)) {
+		if (frequency != Ether.NO_FREQUENCY && !JamServer.isOut(node)) {
+			JamServer.entered(level, node);
 			EtherState.get(level.getServer()).ether().addReceiver(frequency, node);
 		}
 	}
