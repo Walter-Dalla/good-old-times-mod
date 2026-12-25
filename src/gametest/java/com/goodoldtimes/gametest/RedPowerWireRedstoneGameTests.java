@@ -8,6 +8,7 @@ import static com.goodoldtimes.gametest.RedPowerWireKit.wire;
 import static com.goodoldtimes.gametest.RedPowerWireKit.wireAt;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import com.goodoldtimes.redpower.GateCore;
@@ -414,6 +415,31 @@ public class RedPowerWireRedstoneGameTests {
 					strengthIs(helper, MIDDLE, 0, 0);
 					strengthIs(helper, second, 0, 0);
 					trailIs(helper, back, false);
+				})
+				.thenSucceed();
+	}
+
+	/** An array cell and a wire, or two cells, that nothing joins: each keeps lit, for the other, the one dust they read. */
+	@GameTest
+	public void twoNetworksThatLightTheSameDustGoDark(GameTestHelper helper) {
+		BlockPos second = MIDDLE.east(4);
+		GateCore south = gate(helper, MIDDLE.south(), GateKind.NULL_CELL);
+		onStone(helper, MIDDLE.west(), WireKind.RED_ALLOY, NO_COLOUR);
+		gate(helper, second.south(), GateKind.NULL_CELL);
+		gate(helper, second.west(), GateKind.NULL_CELL);
+		List<BlockPos> both = List.of(MIDDLE, second);
+		both.forEach(at -> {
+			dust(helper, at);
+			helper.setBlock(at.north(), Blocks.REDSTONE_BLOCK);
+		});
+		strengthIs(helper, MIDDLE.west(), 0, 14);
+		helper.assertTrue(Arrays.stream(south.state().strengths()).anyMatch(strength -> strength == 14), "the cell does not read the dust");
+		helper.startSequence()
+				.thenExecuteAfter(2, () -> both.forEach(at -> helper.setBlock(at.north(), Blocks.AIR)))
+				.thenExecuteAfter(2, () -> {
+					both.forEach(at -> helper.assertBlockProperty(at, RedstoneWireBlock.POWER, 0));
+					strengthIs(helper, MIDDLE.west(), 0, 0);
+					helper.assertTrue(Arrays.stream(south.state().strengths()).allMatch(strength -> strength == 0), "the cell stays lit");
 				})
 				.thenSucceed();
 	}
@@ -868,9 +894,13 @@ public class RedPowerWireRedstoneGameTests {
 
 	/** A gate on a stone at {@link #MIDDLE}, its back to the west and its front to the east. */
 	private static GateCore gate(GameTestHelper helper, GateKind kind) {
-		helper.setBlock(MIDDLE.below(), Blocks.STONE);
+		return gate(helper, MIDDLE, kind);
+	}
+
+	private static GateCore gate(GameTestHelper helper, BlockPos at, GateKind kind) {
+		helper.setBlock(at.below(), Blocks.STONE);
 		GateCore gate = GateCore.of(kind, 0, 0);
-		helper.assertTrue(MicroHostSwap.place(helper.getLevel(), helper.absolutePos(MIDDLE), RedPowerLogic.GATE_BLOCK, gate), "the gate was refused");
+		helper.assertTrue(MicroHostSwap.place(helper.getLevel(), helper.absolutePos(at), RedPowerLogic.GATE_BLOCK, gate), "the gate was refused");
 		return gate;
 	}
 

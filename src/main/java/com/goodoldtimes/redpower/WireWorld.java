@@ -166,10 +166,16 @@ public final class WireWorld implements SignalWorld {
 	 * not change and tells nobody.
 	 */
 	void noteAsked(BlockPos pos) {
-		if (level != null && !settling && !Blocks.REDSTONE_WIRE.defaultBlockState().isSignalSource()) {
-			noteNode(pos);
-			asked.add(pos.immutable());
+		if (level == null || isDustAsked()) {
+			return;
 		}
+		if (settling) {
+			// It holds dust up while the engine tries another network: it may have its strength from that same dust.
+			besideFallen.add(cell(pos));
+			return;
+		}
+		noteNode(pos);
+		asked.add(pos.immutable());
 	}
 
 	/**

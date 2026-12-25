@@ -80,8 +80,9 @@ public interface SignalWorld {
 	}
 
 	/**
-	 * The cells beside dust that {@link #settleDust} put to a lower level since this was last asked, whatever is in them:
-	 * by them the engine follows a loop that goes from one wire to another through dust.
+	 * The cells beside dust that {@link #settleDust} put to a lower level since this was last asked, whatever is in them, and
+	 * those of the wires no stronger than dust that held some up: by them the engine follows a loop that goes from one wire to
+	 * another through dust, and finds the wires that keep the same dust lit for each other.
 	 */
 	default Collection<Cell> besideFallenDust() {
 		return List.of();
