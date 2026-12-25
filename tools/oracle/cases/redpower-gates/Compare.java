@@ -583,6 +583,7 @@ public class Compare {
 
 	/** Set while a wrong host is being run on purpose. */
 	private static Wrong wrong;
+	private static long beforeWrong;
 
 	/** Sides a configuration turned off that the original shows lit beside one of its wires; ours do not read them. */
 	private static long turnedOffShown;
@@ -888,9 +889,18 @@ public class Compare {
 	}
 
 	/** Worlds that differ, but not from the whole run of the original in some other place. */
-	private static int asTurned;
-	/** Worlds that differ, but whose every step the original takes from the same state in some place. */
-	private static int byStep;
+	private static final java.util.SortedSet<String> AS_TURNED = new java.util.TreeSet<>();
+	/** Worlds that differ, but whose every step the original takes from the same printed state in some place. */
+	private static final java.util.SortedSet<String> BY_STEP = new java.util.TreeSet<>();
+	/** The worlds that may be in {@link #BY_STEP} in the full run; a sample has none. */
+	private static final List<String> BY_STEP_PINNED = List.of(
+			"floor 118", "floor 148", "floor 174", "floor 203", "floor 238", "floor 408",
+			"floor 557", "floor 584", "floor 935", "floor 1462", "floor 1653", "floor 2126",
+			"floor 2236", "floor 2468", "floor 2725", "floor 2852", "floor 2860", "floor-cables 1788",
+			"floor-cables 2014");
+	/** The {@link #digest} of the names in {@link #AS_TURNED}, in the full run and in a sample. */
+	private static final String AS_TURNED_PINNED = "581-4633eb83919619fb";
+	private static final String AS_TURNED_PINNED_SAMPLE = "13-015a8096fc563949";
 	/** Whether no wire changes elsewhere in the original's world, so that its search keeps what a transceiver left in it. */
 	private static boolean quiet;
 	/** How many places a world that differs is played in, at most. */
@@ -901,11 +911,14 @@ public class Compare {
 	 * flood changed in a hash set, so what a gate reads inside one change can hang on where the build stands and which way
 	 * it faces. A world that differs is played again with the original's side turned and moved. It is set apart only when
 	 * the original does all that ours does in one of those places, or when it takes each step of ours in one of them: from
-	 * the same state of every gate and wire, by the same event, to the same state. A step it takes nowhere is a difference.
+	 * the same printed state of every gate and wire, by the same event, to the same printed state. A step it takes nowhere
+	 * is a difference. What is not printed (the next channels of a transceiver, the settings of a counter, the place of a
+	 * sequencer, the random numbers, the original's search queue) may not have been the same, so these worlds are pinned
+	 * by name.
 	 */
 	private static void play(String name, long seed, Consumer<Net> world) {
-		if (wrong != null && differences > 0) {
-			return; // Seen already; the run has no other difference to add to, or it has failed.
+		if (wrong != null && differences > beforeWrong) {
+			return; // Seen already.
 		}
 		Net net = new Net(name, seed, 0, 0);
 		world.accept(net);
@@ -924,18 +937,45 @@ public class Compare {
 			Net other = new Net(name, seed, place & 3, place >> 2);
 			world.accept(other);
 			if (other.first == null) {
-				asTurned++;
+				setApart(AS_TURNED, name);
 				return;
 			}
 			clearSeen(unseen, net, other);
 		}
 		if (unseen.isEmpty()) {
-			byStep++;
+			setApart(BY_STEP, name);
 			System.out.println("  set apart step by step:\n" + net.first);
 			return;
 		}
 		differences += unseen.cardinality();
 		System.out.println("  DIFFERENT, a step the original takes nowhere, number " + unseen.nextSetBit(0) + ":\n" + net.first);
+	}
+
+	private static void setApart(java.util.Set<String> worlds, String name) {
+		if (!worlds.add(name) && wrong == null) {
+			throw new IllegalStateException("two worlds with one name: " + name);
+		}
+	}
+
+	/** One short text for a set of names. */
+	private static String digest(java.util.SortedSet<String> names) {
+		try {
+			byte[] hash = java.security.MessageDigest.getInstance("SHA-256")
+					.digest(String.join("\n", names).getBytes(java.nio.charset.StandardCharsets.UTF_8));
+			return names.size() + "-" + java.util.HexFormat.of().formatHex(hash, 0, 8);
+		} catch (java.security.NoSuchAlgorithmException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	/** Which worlds are set apart is fixed, as their seeds are: one more, one less or another one is to be explained. */
+	private static void worldsPinned(String what, java.util.SortedSet<String> worlds, String pin) {
+		String digest = digest(worlds);
+		System.out.println("known, " + what + ": " + digest + ", pinned at " + pin);
+		if (!digest.equals(pin)) {
+			System.out.println("  NOT THE PINNED WORLDS, now: " + worlds);
+			differences++;
+		}
 	}
 
 	/** Strikes out the steps of ours that the original took in one place. */
@@ -1339,7 +1379,7 @@ public class Compare {
 				for (int walk = 0; walk < walks; walk++) {
 					int chosen = config;
 					int seed = walk;
-					play("star-" + wires + "-" + kind.id() + " walk " + walk, walk, net -> {
+					play("star-" + wires + "-" + kind.id() + " config " + config + " walk " + walk, walk, net -> {
 						Gate gate;
 						if (wires == 0) {
 							gate = net.gate(at(0, 1, 0), kind, 0, seed & 3);
@@ -1394,7 +1434,7 @@ public class Compare {
 	}
 
 	private static void latchPulses(int mode, int wires, int length, int which) {
-		play("latch-mode-" + mode, length, net -> {
+		play("latch-mode-" + mode + " wires " + wires + " length " + length + " levers " + which, length, net -> {
 			Gate latch = net.gate(at(0, 1, 0), GateKind.RS_LATCH, 0, 0);
 			int right = FaceFrame.worldFace(0, 0, RIGHT);
 			if (wires == 0) {
@@ -1441,7 +1481,7 @@ public class Compare {
 	private static void named() {
 		// A timer that feeds 20 wires.
 		for (int local : new int[] {RIGHT, LEFT, FRONT}) {
-			play("timer-20", 0, net -> {
+			play("timer-20 side " + local, 0, net -> {
 				Gate timer = net.gate(at(0, 1, 0), GateKind.TIMER, 0, 0);
 				net.line(at(0, 1, 0), FaceFrame.worldFace(0, 0, local), 20, false);
 				net.start();
@@ -1461,7 +1501,7 @@ public class Compare {
 			for (GateKind other : List.of(GateKind.NULL_CELL, GateKind.INVERT_CELL, GateKind.NON_INVERT_CELL)) {
 				for (int turn = 0; turn < 16; turn++) {
 					int turned = turn;
-					play("cells-in-a-row", turn, net -> {
+					play("cells-in-a-row-" + one.id() + "-" + other.id() + " turn " + turn, turn, net -> {
 						net.gate(at(0, 1, 0), one, 0, turned & 3);
 						net.gate(at(1, 1, 0), other, 0, turned >> 2);
 						net.line(at(0, 1, 0), 4, 2, false);
@@ -1480,7 +1520,7 @@ public class Compare {
 		for (int config = 0; config < 2; config++) {
 			for (int from : new int[] {BACK, FRONT}) {
 				int chosen = config;
-				play("transceiver", 0, net -> {
+				play("transceiver config " + config + " from " + from, 0, net -> {
 					Gate gate = net.star(at(0, 1, 0), GateKind.BUS_TRANSCEIVER, 0, 3);
 					net.start();
 					gate.config(chosen);
@@ -1528,7 +1568,7 @@ public class Compare {
 					int from = side;
 					int other = face;
 					int turned = rotation;
-					play("gate-on-face-" + face, 0, net -> {
+					play("gate-on-face-" + face + " side " + side + " rotation " + rotation, 0, net -> {
 						Gate reader = net.gate(at(0, 5, 0), GateKind.BUFFER, 0, 0);
 						Gate lit = net.gate(at(0, 5, 0).at(from), GateKind.NOT, other, turned);
 						net.start();
@@ -1545,7 +1585,7 @@ public class Compare {
 		for (GateKind kind : GateKind.values()) {
 			for (int rotation = 0; rotation < 4; rotation++) {
 				int turned = rotation;
-				play("through-stone-" + kind.id(), rotation, net -> {
+				play("through-stone-" + kind.id() + " rotation " + rotation, rotation, net -> {
 					net.gate(at(0, 1, 0), kind, 0, turned);
 					for (int side = 2; side < 6; side++) {
 						net.stone(at(0, 1, 0).at(side));
@@ -1589,7 +1629,7 @@ public class Compare {
 		}
 	}
 
-	/** A transceiver placed beside cables and inputs already lit, in each configuration. */
+	/** A transceiver placed beside cables and inputs already lit, for each set of them. */
 	private static void placedLast() {
 		for (int lit = 0; lit < 16; lit++) {
 			int levers = lit;
@@ -1658,8 +1698,10 @@ public class Compare {
 		part("floors at random", () -> floors(sample ? 50 : 3000, false, 120));
 		part("floors at random, with cables", () -> floors(sample ? 50 : 3000, true, 120));
 		aloneInTheGame();
-		pinned("worlds in which the original does as ours when the same build is turned or moved", asTurned, sample ? 13 : 581);
-		pinned("worlds in which the original takes every step of ours, each in some place", byStep, sample ? 0 : 19);
+		worldsPinned("worlds in which the original does as ours when the same build is turned or moved", AS_TURNED,
+				sample ? AS_TURNED_PINNED_SAMPLE : AS_TURNED_PINNED);
+		worldsPinned("worlds in which the original takes every step of ours, each in some place", BY_STEP,
+				digest(new java.util.TreeSet<>(sample ? List.of() : BY_STEP_PINNED)));
 		System.out.println("known, not of the machine: readings of a side turned off, lit by a wire or gate beside it: "
 				+ turnedOffShown);
 	}
@@ -1669,6 +1711,7 @@ public class Compare {
 		boolean caught = true;
 		for (Wrong each : Wrong.values()) {
 			long before = differences;
+			beforeWrong = before;
 			reports = false;
 			wrong = each;
 			if (each == Wrong.LATE_WIRES) {

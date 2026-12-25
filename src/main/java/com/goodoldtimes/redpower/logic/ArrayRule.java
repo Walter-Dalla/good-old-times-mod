@@ -14,7 +14,8 @@ import java.util.function.IntUnaryOperator;
  * engine keeps their strengths in the state. The invert cell feeds its RIGHT-LEFT net 2 ticks after the other goes
  * dark, the non-invert cell 2 ticks after it is lit (POWERED); the null cell feeds nothing.
  *
- * <p>{@code inputs} are both sides of the FRONT-BACK net while it is lit, at the last reading.
+ * <p>{@code inputs} are both sides of the FRONT-BACK net while it is lit, at the last reading; always none
+ * for the null cell.
  */
 public final class ArrayRule implements GateState.Rule {
 	/** The net whose strength the cell reads. */
