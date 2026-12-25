@@ -26,4 +26,8 @@ public interface Ee2KeyItem {
 	/** The extra key, the original's alternate action. */
 	default void onExtra(ItemStack stack, ServerLevel level, ServerPlayer player) {
 	}
+
+	/** The attack button, once per press and whatever it points at; the game's own attack or digging goes on apart. */
+	default void onLeftClick(ItemStack stack, ServerLevel level, ServerPlayer player) {
+	}
 }
