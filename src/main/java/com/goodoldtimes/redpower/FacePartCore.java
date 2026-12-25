@@ -82,7 +82,10 @@ public abstract class FacePartCore implements HostCore, SignalNode {
 		return new SignalWorld.Cell(pos.getX(), pos.getY(), pos.getZ());
 	}
 
-	/** The part began or stopped to light a side, or its sides moved: the signal network first, then the 63 blocks around. */
+	/**
+	 * The part began or stopped to light a side: the signal network first, then the 63 blocks around. For a side that
+	 * moved, opened or closed, {@link #sidesChanged}.
+	 */
 	protected final void outputsChanged() {
 		SignalEngine.changed(world(), cell());
 		host.notifyAround();
