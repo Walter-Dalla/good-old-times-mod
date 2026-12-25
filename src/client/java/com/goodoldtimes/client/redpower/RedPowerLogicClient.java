@@ -1,6 +1,7 @@
 package com.goodoldtimes.client.redpower;
 
 import com.goodoldtimes.redpower.GatePayloads;
+import com.goodoldtimes.redpower.RedPowerLogic;
 import com.goodoldtimes.redpower.logic.GateSettings;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -14,6 +15,7 @@ public final class RedPowerLogicClient {
 
 	static void register() {
 		ClientPlayNetworking.registerGlobalReceiver(GatePayloads.Open.TYPE, (payload, context) -> open(payload));
+		MicroModels.registerCore(RedPowerLogic.GATE_BLOCK, new GateDraw());
 	}
 
 	/** Opens the screen of a gate; does nothing when the client sees no gate there or the values are of no screen. */

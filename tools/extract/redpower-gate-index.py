@@ -15,6 +15,8 @@ Usage (from any folder):
     ... --check --states <file>  the same with another file of states
     ... --parts          write the generated table of GateParts.java
     ... --parts --check  exit 1 if the table of GateParts.java differs
+    ... --items          write the generated table of the items in GateParts.java: what the item renderers draw
+    ... --items --check  exit 1 if that table differs
 <dir> holds decompiled-named/ (default <repo>/.reference/ftb-retro; an agent worktree has none, so pass the main
 checkout's folder). When it is absent the script says so and exits 0.
 """
@@ -76,6 +78,7 @@ COUNTS = ((0, 10), (1, 10), (10, 10), (0, 1), (1, 1), (0, 0))
 # width along x and depth along z of each shape, in sixteenths: RenderLogic:115-150, RenderLib:27-46 and 94-103,
 # RenderLogicSimple:435 and 458 (these last two are also measured below)
 SHAPES = {"TORCH": (2, 2), "CHIP": (4, 4), "POINTER": (9.6, 6.4), "LEVER_BASE": (8, 4), "LEVER": (2, 2), "SENSOR": (8, 10)}
+FAMILIES = {"Pointer": 0, "Simple": 1, "Array": 2, "Storage": 3}  # the high part of an item's damage: mod_RedPowerLogic:53-57
 DARK_CHIPS = (1, 8)  # the tile of a dark chip; the next one is the lit chip
 
 STUBS = {
@@ -88,9 +91,14 @@ public class Tesselator { public static Tesselator INSTANCE = new Tesselator();
     "net/minecraft/world/WorldView.java": "package net.minecraft.world; public interface WorldView {}",
     "eloraam/core/RenderLib.java": """package eloraam.core;
 public class RenderLib { public static java.util.List<String> drawn = new java.util.ArrayList<>();
-  public static void renderPointer(Vector3 p, Quat q) { drawn.add("POINTER " + p.x + " " + p.y + " " + p.z); }
+  /** The way an item is turned, null in the world: what an item draws is written down turned back, as on the floor. */
+  public static Quat item; public static Vector3 ahead;
+  static Vector3 back(Vector3 v) { v = new Vector3(v); if (item != null) new Quat(item.s, -item.x, -item.y, -item.z).rotate(v); return v; }
+  public static void renderPointer(Vector3 p, Quat q) {
+    ahead = new Vector3(1, 0, 0); q.rotate(ahead); ahead = back(ahead); p = back(p); double middle = item == null ? 0 : 0.5;
+    drawn.add("POINTER " + (p.x + middle) + " " + (p.y + middle) + " " + (p.z + middle)); }
   public static void renderSpecialLever(Vector3 p, Quat q, int tex) {
-    Vector3 tip = new Vector3(0, 1, 0); q.rotate(tip);
+    Vector3 tip = new Vector3(0, 1, 0); q.rotate(tip); tip = back(tip); p = back(p);
     drawn.add("LEVER " + p.x + " " + p.y + " " + p.z + " " + tip.x + " " + tip.y + " " + tip.z); } }""",
     "eloraam/core/RenderModel.java": """package eloraam.core;
 public class RenderModel { public static RenderModel loadModel(String name) { return null; } }""",
@@ -110,14 +118,15 @@ public class Context { public boolean useNormal; public Quat basis = new Quat();
   public void renderFaces(int f) { StringBuilder s = new StringBuilder("BOX"); for (double d : size) s.append(' ').append(d);
     RenderLib.drawn.add(s + " " + tex); }
   public void renderBox(int s, double a, double b, double c, double d, double e, double f) { setSize(a, b, c, d, e, f); renderFaces(s); }
-  public void bindTexture(String n) {} public void unbindTexture() {} public void setOrientation(int d, int r) {}
+  public void bindTexture(String n) {} public void unbindTexture() {} public static int turned;
+  public void setOrientation(int d, int r) { turned = d * 4 + r; basis = MathLib.orientQuat(d, r); if (RenderLib.item != null) RenderLib.item = basis; }
   public void setTint(float r, float g, float b) {} public void bindModelOffset(RenderModel m, double x, double y, double z) {}
   public void renderModelGroup(int g, int s) {} }""",
     "eloraam/logic/RenderLogic.java": """package eloraam.logic;
 import eloraam.core.*; import net.minecraft.block.Block; import net.minecraft.world.WorldView;
 public abstract class RenderLogic { protected Context context = new Context(); public static int tile;
   public RenderLogic(Block b) {}
-  public void renderWafer(int tx) { tile = tx; } public void renderInvWafer(int tx) {}
+  public void renderWafer(int tx) { tile = tx; } public void renderInvWafer(int tx) { tile = tx; }
   public void renderChip(double x, double y, double z, int tex) { RenderLib.drawn.add("CHIP " + x + " " + y + " " + z + " " + tex); }
   protected int getTorchState(TileLogic t) { return 0; } protected int getInvTorchState(int m) { return 0; }
   protected TorchPos[] getTorchVectors(TileLogic t) { return null; } protected TorchPos[] getInvTorchVectors(int m) { return null; }
@@ -137,11 +146,17 @@ public class TileLogicStorage extends TileLogic { public LogicStorageCounter cou
 import eloraam.core.*; import java.util.*;
 public class Draw { public static void main(String[] args) {
   Scanner in = new Scanner(System.in); StringBuilder out = new StringBuilder();
-  while (in.hasNext()) { String renderer = in.next(); int sub = in.nextInt();
+  while (in.hasNext()) { String renderer = in.next(); boolean item = renderer.equals("Item"); if (item) renderer = in.next(); int sub = in.nextInt();
     TileLogic t = switch (renderer) { case "Array" -> new TileLogicArray(); case "Storage" -> new TileLogicStorage();
       case "Pointer" -> new TileLogicPointer(); default -> new TileLogic(); };
     RenderLogic r = switch (renderer) { case "Array" -> new RenderLogicArray(null); case "Storage" -> new RenderLogicStorage(null);
       case "Pointer" -> new RenderLogicPointer(null); default -> new RenderLogicSimple(null); };
+    if (item) {
+      RenderLib.item = new Quat(); RenderLib.ahead = null; RenderLogic.tile = -1; RenderLib.drawn.clear();
+      r.context.setOrientation(0, in.nextInt()); r.renderInvPart(sub);
+      double pointer = RenderLib.ahead == null ? 0 : Math.atan2(RenderLib.ahead.z, RenderLib.ahead.x) / (2 * Math.PI);
+      out.append(RenderLogic.tile).append('\\t').append(r.getInvTorchState(sub));
+      write(out, r.getInvTorchVectors(sub)); out.append("\\tTURNED " + Context.turned + " " + pointer + "\\n"); RenderLib.item = null; continue; }
     t.SubId = sub; t.Deadmap = in.nextInt(); t.PowerState = in.nextInt(); int flags = in.nextInt();
     t.Powered = (flags & 1) != 0; t.Disabled = (flags & 2) != 0; t.Active = (flags & 4) != 0;
     int count = in.nextInt(), max = in.nextInt();
@@ -150,10 +165,12 @@ public class Draw { public static void main(String[] args) {
     if (t instanceof TileLogicPointer p) { Vector3 v = p.getPointerOrigin(); v.add(0.5, 0.5, 0.5); RenderLib.renderPointer(v, new Quat()); }
     int lit = r.getTorchState(t); RenderLogic.TorchPos[] torches = r.getTorchVectors(t);
     out.append(RenderLogic.tile).append('\\t').append(lit);
-    if (torches != null) for (RenderLogic.TorchPos p : torches) out.append("\\tTORCH " + p.x + " " + p.y + " " + p.z + " " + p.h);
-    for (String s : RenderLib.drawn) out.append('\\t').append(s);
+    write(out, torches);
     out.append('\\n'); }
-  System.out.print(out); } }""",
+  System.out.print(out); }
+  static void write(StringBuilder out, RenderLogic.TorchPos[] torches) {
+    if (torches != null) for (RenderLogic.TorchPos p : torches) out.append("\\tTORCH " + p.x + " " + p.y + " " + p.z + " " + p.h);
+    for (String s : RenderLib.drawn) out.append('\\t').append(s); } }""",
 }
 
 
@@ -219,18 +236,8 @@ def java_tool(name):
     return f"{home}/bin/{name}"
 
 
-def draw(reference):
-    """{(kind, configuration, PowerState, flags, count, maximum): (tile, lit torches, [what stands on the plate])}"""
-    off = masks(reference)
-    for kind, name in MASKS.items():
-        if len(off[name]) != KINDS[kind][3]:
-            fail(f"{name} has {len(off[name])} configurations")
-    asked = [(kind, *state) for kind in KINDS if KINDS[kind] for state in states(kind)]
-    lines = []
-    for kind, config, *rest in asked:
-        renderer, number_in_it = KINDS[kind][:2]
-        deadmap = off[MASKS[kind]][config] if kind in MASKS else config
-        lines.append(" ".join(map(str, (renderer, number_in_it, deadmap, *rest))))
+def ask(reference, lines):
+    """What the original's renderers answer to each line, tab-separated."""
     with tempfile.TemporaryDirectory() as folder:
         files = []
         for path, text in sources(reference).items():
@@ -246,12 +253,26 @@ def draw(reference):
                               capture_output=True, text=True)
         if done.returncode:
             fail(f"the original's renderers stopped:\n{done.stderr[-2000:]}")
-    answers = done.stdout.splitlines()
-    if len(answers) != len(asked):
-        fail(f"{len(answers)} answers to {len(asked)} states")
+    answers = [answer.split("\t") for answer in done.stdout.splitlines()]
+    if len(answers) != len(lines):
+        fail(f"{len(answers)} answers to {len(lines)} questions")
+    return answers
+
+
+def draw(reference):
+    """{(kind, configuration, PowerState, flags, count, maximum): (tile, lit torches, [what stands on the plate])}"""
+    off = masks(reference)
+    for kind, name in MASKS.items():
+        if len(off[name]) != KINDS[kind][3]:
+            fail(f"{name} has {len(off[name])} configurations")
+    asked = [(kind, *state) for kind in KINDS if KINDS[kind] for state in states(kind)]
+    lines = []
+    for kind, config, *rest in asked:
+        renderer, number_in_it = KINDS[kind][:2]
+        deadmap = off[MASKS[kind]][config] if kind in MASKS else config
+        lines.append(" ".join(map(str, (renderer, number_in_it, deadmap, *rest))))
     drawn = {}
-    for state, answer in zip(asked, answers):
-        tile, lit, *pieces_drawn = answer.split("\t")
+    for state, (tile, lit, *pieces_drawn) in zip(asked, ask(reference, lines)):
         drawn[state] = (int(tile), int(lit), pieces_drawn)
     return drawn
 
@@ -292,26 +313,34 @@ def piece(kind, text):
     return fail(f"{kind}: unknown piece {text}")
 
 
+def stand(kind, torches, texts, thrown):
+    """([(shape, bit, tile, x, y, z, height)], mask of the lit pieces, {the way a lever leans: (up, toward FRONT)}).
+    The bits: torches first, then chips and the lever."""
+    rows, mask, bit, leans = [], 0, 0, set()
+    for text in texts:
+        (shape, *geometry), on, lean = piece(kind, text)
+        if shape not in ("TORCH", "CHIP", "LEVER"):
+            rows.append((shape, -1, *geometry))
+            continue
+        if shape == "TORCH":
+            on = torches >> bit & 1
+        elif shape == "LEVER":
+            on = thrown
+            leans.add(lean)
+        mask |= (1 << bit) if on else 0
+        rows.append((shape, bit, *geometry))
+        bit += 1
+    return rows, mask, leans
+
+
 def pieces(drawn):
     """({kind: {(shape, bit, tile, x, y, z, height): mask of configurations}}, {state: mask of the lit pieces},
-    {(whether the lever is thrown, up, toward FRONT)}). The bits: torches first, then chips and the lever."""
+    {(whether the lever is thrown, up, toward FRONT)})"""
     table, lit, leans, stands = defaultdict(dict), {}, set(), {}
     for (kind, config, *rest), (_, torches, texts) in drawn.items():
         thrown = bool(rest[1] & POWERED)
-        rows, mask, bit = [], 0, 0
-        for text in texts:
-            (shape, *geometry), on, lean = piece(kind, text)
-            if shape not in ("TORCH", "CHIP", "LEVER"):
-                rows.append((shape, -1, *geometry))
-                continue
-            if shape == "TORCH":
-                on = torches >> bit & 1
-            elif shape == "LEVER":
-                on = thrown
-                leans.add((thrown, *lean))
-            mask |= (1 << bit) if on else 0
-            rows.append((shape, bit, *geometry))
-            bit += 1
+        rows, mask, leaning = stand(kind, torches, texts, thrown)
+        leans |= {(thrown, *lean) for lean in leaning}
         if stands.setdefault((kind, config), rows) != rows:
             fail(f"{kind}, configuration {config}: the pieces move with the state")
         lit[(kind, config, *rest)] = mask
@@ -342,14 +371,27 @@ def render(table):
     return "\tprivate static final Map<GateKind, List<Piece>> PIECES = Map.ofEntries(\n" + ",\n".join(entries) + ");\n"
 
 
-TABLE = re.compile(r"(?<=\t// generated by tools/extract/redpower-gate-index\.py --parts; do not edit\n).*?(?=\t// end of the generated table\n)", re.S)
+def place(option):
+    """Where GateParts.java keeps the table of an option."""
+    return re.compile(rf"(?<=\t// generated by tools/extract/redpower-gate-index\.py {option}; do not edit\n).*?(?=\t// end of the generated table\n)", re.S)
+
+
+def put(option, text, table, compare):
+    """Writes a generated table, or tells whether the one that is there is the same."""
+    if len(place(option).findall(text)) != 1:
+        fail(f"GateParts.java has no place for the generated table of {option}")
+    made = place(option).sub(lambda _: table, text)
+    if not compare:
+        PARTS.write_text(made, encoding="utf-8")
+    elif made != text:
+        print(f"redpower-gate-index: the table of GateParts.java differs from the reference ({option})", file=sys.stderr)
+        return False
+    return True
 
 
 def parts(drawn, compare):
     table, _, leans = pieces(drawn)
     text = PARTS.read_text(encoding="utf-8")
-    if len(TABLE.findall(text)) != 1:
-        fail("GateParts.java has no place for the generated table")
     for shape, sizes in SHAPES.items():
         if not re.search(rf"^\t\t{shape}\({', '.join(map(number, sizes))}\)[,;]$", text, re.M):
             fail(f"GateParts.java: {shape} is not {sizes}")
@@ -357,13 +399,42 @@ def parts(drawn, compare):
     lean = math.radians(float(cut(r"LEVER_LEAN = (-?[\d.]+);", text, "LEVER_LEAN")))
     if leans != {(thrown, round(math.cos(lean), 6), round(math.sin(-lean if thrown else lean), 6)) for thrown in (False, True)}:
         fail(f"GateParts.java: LEVER_LEAN is not that of {sorted(leans)}")
-    made = TABLE.sub(lambda _: render(table), text)
-    if not compare:
-        PARTS.write_text(made, encoding="utf-8")
-    elif made != text:
-        print("redpower-gate-index: the table of GateParts.java differs from the reference", file=sys.stderr)
+    if not put("--parts", text, render(table), compare):
         return 1
     print(f"redpower gate parts OK: {sum(len(rows) for rows in table.values())} pieces of {len(table)} gates")
+    return 0
+
+
+def items(reference, compare):
+    """What each item draws: the pieces of the first configuration, at the same places, with a tile and lights of its own."""
+    placed = {}
+    for (kind, config, *rest), (_, torches, texts) in draw(reference).items():
+        if config == 0:
+            placed[kind] = stand(kind, torches, texts, bool(rest[1] & POWERED))
+    # the turn every item starts with; the renderer of a kind may choose another
+    start = int(cut(r"void setMatrixInv\(\) \{\s*this\.context\.setOrientation\(0, (\d)\);",
+                    (reference / LOGIC / "RenderLogic.java").read_text(encoding="utf-8"), "setMatrixInv"))
+    known = [kind for kind in KINDS if KINDS[kind]]
+    lines = [f"Item {renderer} {FAMILIES[renderer] << 8 | number_in_it} {start}" for renderer, number_in_it, *_ in map(KINDS.get, known)]
+    rows = {}
+    for kind, (tile, torches, *texts, turned) in zip(known, ask(reference, lines)):
+        stands, lit, leans = stand(kind, int(torches), texts, False)
+        if sorted(stands) != sorted(placed[kind][0]):
+            fail(f"{kind}: the pieces of the item are not those of the gate just placed")
+        if leans and not all(up > 0 and ahead > 0 for up, ahead in leans):
+            fail(f"{kind}: the lever of the item is thrown")
+        _, rotation, pointer = turned.split()
+        rows[kind] = (int(rotation), int(tile), lit, round(float(pointer) % 1, 6) % 1)
+    adv = (reference / LOGIC / "RenderLogicAdv.java").read_text(encoding="utf-8")
+    if "setOrientation" in adv or "renderInvWafer" in adv:
+        fail("bus_transceiver: its item is more than a model")
+    rows["bus_transceiver"] = (start, -1, 0, 0)
+    table = ("\tprivate static final Map<GateKind, Item> ITEMS = Map.ofEntries(\n"
+             + ",\n".join(f"\t\t\tMap.entry(GateKind.{constant}, new Item({rotation}, {tile}, {lit:#b}, {number(pointer)}))"
+                          for kind, constant in constants().items() for rotation, tile, lit, pointer in [rows[kind]]) + ");\n")
+    if not put("--items", PARTS.read_text(encoding="utf-8"), table, compare):
+        return 1
+    print(f"redpower gate items OK: {len(rows)} items")
     return 0
 
 
@@ -411,11 +482,14 @@ def main(argv):
     parser.add_argument("--check", action="store_true", help="compare, write nothing")
     parser.add_argument("--states", type=Path, default=STATES, help="what GateIndexTest wrote")
     parser.add_argument("--parts", action="store_true", help="the table of GateParts.java instead of the plate tiles")
+    parser.add_argument("--items", action="store_true", help="the table of the items in GateParts.java")
     options = parser.parse_args(argv)
     if not options.reference.is_dir():
         print(f"no reference at {options.reference}: nothing extracted")
         return 0
     constants()
+    if options.items:
+        return items(options.reference, options.check)
     drawn = draw(options.reference)
     if options.parts:
         return parts(drawn, options.check)

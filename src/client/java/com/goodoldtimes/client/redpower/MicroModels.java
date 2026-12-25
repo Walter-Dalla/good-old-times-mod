@@ -72,6 +72,11 @@ public final class MicroModels {
 		/** Draws the core: {@code data} has {@link HostCore#renderData} and which faces are closed, hollow and free. */
 		void emit(QuadEmitter out, MicroHostBlockEntity.CoreRenderData data);
 
+		/** As above, for a core whose drawing also depends on the {@code getBlockEntityRenderData} of the blocks that touch its own. */
+		default void emit(QuadEmitter out, MicroHostBlockEntity.CoreRenderData data, BlockAndTintGetter level, BlockPos pos) {
+			emit(out, data);
+		}
+
 		/** The dust of a block with no cover. */
 		Material.Baked particleMaterial(MicroHostBlockEntity.CoreRenderData data);
 
@@ -249,7 +254,7 @@ public final class MicroModels {
 				emitCovers(out, withCore.parts());
 				CoreGenerator generator = CORES.get(state.getBlock());
 				if (generator != null) {
-					generator.emit(out, withCore);
+					generator.emit(out, withCore, level, pos);
 				}
 			}
 		}
