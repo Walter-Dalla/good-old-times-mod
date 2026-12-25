@@ -2,9 +2,11 @@ package com.goodoldtimes.wirelessredstone;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.SortedMap;
 import java.util.SortedSet;
 import java.util.TreeMap;
@@ -70,6 +72,8 @@ public final class JamServer {
 	private static final Map<UUID, CreatureClock> CREATURES = new HashMap<>();
 	/** The working jammers, each with the point its bolts leave from; of two as near as each other the first acts, as in 1.2.5. */
 	private static final SortedMap<Node, Vec3> JAMMERS = new TreeMap<>();
+	/** Those of them that began to work since the last tick, whose range is still to be looked at. */
+	private static final Set<Node> STARTED = new HashSet<>();
 
 	private JamServer() {
 	}
@@ -83,7 +87,8 @@ public final class JamServer {
 	/**
 	 * A jammer block works, which it does with no redstone signal, or stands still. It is called when the
 	 * block is placed, when its input changes, when it turns, and from its loaded notice with the input
-	 * that was saved: this only takes note, and never asks the level for a chunk.
+	 * that was saved: this only takes note, and never asks the level for a chunk. One that begins to work
+	 * starts, at the end of the tick, the wait of the wireless blocks in its range ({@code RedstoneEther.java:221-226}).
 	 *
 	 * <p>The unload of its chunk is no call. In 1.2.5 it takes the block entity off the world's list and
 	 * nothing more ({@code WorldChunk.java:646-647}, {@code World.java:1338-1345}, {@code :1743-1745}); the
@@ -93,16 +98,21 @@ public final class JamServer {
 	 * @param focus the point its bolts leave from
 	 */
 	public static void setJammer(ServerLevel level, BlockPos pos, Vec3 focus, boolean working) {
-		if (working) {
-			JAMMERS.put(EtherState.node(level, pos), focus);
-		} else {
+		if (!working) {
 			removeJammer(level, pos);
+			return;
+		}
+		Node jammer = EtherState.node(level, pos);
+		if (JAMMERS.put(jammer, focus) == null) {
+			STARTED.add(jammer);
 		}
 	}
 
 	/** The jammer block left the world, which an unload is not. The jams it made end with their terms. */
 	public static void removeJammer(ServerLevel level, BlockPos pos) {
-		JAMMERS.remove(EtherState.node(level, pos));
+		Node jammer = EtherState.node(level, pos);
+		JAMMERS.remove(jammer);
+		STARTED.remove(jammer);
 	}
 
 	/**
@@ -111,7 +121,20 @@ public final class JamServer {
 	 * bolt or the end of the wait.
 	 */
 	public static void jamNodeSometime(ServerLevel level, BlockPos pos) {
-		Node node = EtherState.node(level, pos);
+		waitForBolt(level, EtherState.node(level, pos));
+	}
+
+	/**
+	 * Starts the wait of a block that enters the ether, or changes its signal in it, where a working jammer
+	 * reaches it ({@code RedstoneEther.java:179-189}, {@code :200-210}).
+	 */
+	static void entered(ServerLevel level, Node node) {
+		if (isJammerNear(node)) {
+			waitForBolt(level, node);
+		}
+	}
+
+	private static void waitForBolt(ServerLevel level, Node node) {
 		NodeClock now = NODES.get(node);
 		NODES.put(node, new NodeClock(JamRule.BLOCK.start(level.getRandom()::nextInt), now != null && now.isOut()));
 	}
@@ -163,6 +186,12 @@ public final class JamServer {
 		return clock != null && JamRule.isJammed(clock.clock());
 	}
 
+	/** Whether a jam took the block out of the ether, which lasts until {@link #release}: longer than the jam when it was made to wait again. */
+	static boolean isOut(Node node) {
+		NodeClock clock = NODES.get(node);
+		return clock != null && clock.isOut();
+	}
+
 	/** Forgets a block that left the ether or loaded again, telling it nothing. */
 	static void forget(Node node) {
 		NODES.remove(node);
@@ -190,13 +219,8 @@ public final class JamServer {
 	 * creatures up to 10 blocks from it. The place of a player is that of the eyes, as in 1.2.5.
 	 */
 	public static InRange inRange(ServerLevel level, Vec3 point) {
-		Ether ether = EtherState.get(level.getServer()).ether();
 		String dimension = level.dimension().identifier().toString();
-		SortedSet<Node> nodes = new TreeSet<>();
-		for (int frequency = 1; frequency <= Ether.MAX_FREQUENCY; frequency++) {
-			nodes.addAll(ether.emitters(frequency).keySet());
-			nodes.addAll(ether.receivers(frequency));
-		}
+		SortedSet<Node> nodes = etherNodes(level.getServer());
 		nodes.addAll(NODES.keySet());
 		List<BlockPos> blocks = nodes.stream()
 				.filter(node -> node.dimension().equals(dimension) && JamRule.isInRange(point.distanceToSqr(node.x(), node.y(), node.z())))
@@ -208,6 +232,17 @@ public final class JamServer {
 		return new InRange(blocks, creatures);
 	}
 
+	/** Every wireless block in the ether, of any dimension; a jammed one is out of it. */
+	private static SortedSet<Node> etherNodes(MinecraftServer server) {
+		Ether ether = EtherState.get(server).ether();
+		SortedSet<Node> nodes = new TreeSet<>();
+		for (int frequency = 1; frequency <= Ether.MAX_FREQUENCY; frequency++) {
+			nodes.addAll(ether.emitters(frequency).keySet());
+			nodes.addAll(ether.receivers(frequency));
+		}
+		return nodes;
+	}
+
 	/** Where a bolt aims at a creature: the feet, or a player's eyes. */
 	public static Vec3 aim(LivingEntity entity) {
 		return entity instanceof Player ? entity.getEyePosition() : entity.position();
@@ -215,14 +250,24 @@ public final class JamServer {
 
 	/** Runs every clock one tick. */
 	static void tick(MinecraftServer server) {
-		for (Map.Entry<Node, NodeClock> entry : List.copyOf(NODES.entrySet())) {
-			Node node = entry.getKey();
-			if (!NODES.containsKey(node)) {
+		if (!STARTED.isEmpty()) {
+			Set<Node> started = Set.copyOf(STARTED);
+			STARTED.clear();
+			for (Node node : etherNodes(server)) {
+				if (started.stream().anyMatch(jammer -> isInRange(jammer, node))) {
+					drawNode(server, node);
+				}
+			}
+		}
+		// The nodes and not their clocks: a block set free may change its surroundings, and so the clocks still to be run.
+		for (Node node : List.copyOf(NODES.keySet())) {
+			NodeClock now = NODES.get(node);
+			if (now == null) {
 				continue;
 			}
-			JamRule.Step step = JamRule.BLOCK.tick(entry.getValue().clock(), () -> isJammerNear(node));
+			JamRule.Step step = JamRule.BLOCK.tick(now.clock(), () -> isJammerNear(node));
 			if (step.event() != JamRule.Event.FREE) {
-				NODES.put(node, new NodeClock(step.clock(), entry.getValue().isOut()));
+				NODES.put(node, new NodeClock(step.clock(), now.isOut()));
 				if (step.event() == JamRule.Event.BOLT) {
 					fireAt(server, node);
 				}
@@ -230,10 +275,11 @@ public final class JamServer {
 			}
 			NODES.remove(node);
 			ServerLevel level = EtherState.level(server, node);
-			if (entry.getValue().isOut() && level != null) {
+			if (now.isOut() && level != null) {
 				release(level, node);
 			}
 		}
+		drawNodesAgain(server);
 		for (Map.Entry<UUID, CreatureClock> entry : new ArrayList<>(CREATURES.entrySet())) {
 			JamRule rule = entry.getValue().rule();
 			JamRule.Step step = rule.tick(entry.getValue().clock(), () -> isJammerNear(entity(server, entry.getKey())));
@@ -248,10 +294,40 @@ public final class JamServer {
 		}
 	}
 
+	/**
+	 * Now and then every block in the ether within a jammer's range starts its wait over, one that has no
+	 * clock included ({@code RedstoneEther.java:324-336}, {@code :486-502}). It comes after the clocks of
+	 * the same tick ({@code :244-250}).
+	 */
+	private static void drawNodesAgain(MinecraftServer server) {
+		// Any clock that is not jammed answers for the time alone.
+		if (JAMMERS.isEmpty() || !JamRule.BLOCK.isDrawnAgain(server.overworld().getGameTime(), 0)) {
+			return;
+		}
+		for (Node node : etherNodes(server)) {
+			if (isJammerNear(node)) {
+				drawNode(server, node);
+			}
+		}
+	}
+
+	private static void drawNode(MinecraftServer server, Node node) {
+		ServerLevel level = EtherState.level(server, node);
+		if (level != null && !isJammed(node)) {
+			waitForBolt(level, node);
+		}
+	}
+
 	static void clear() {
 		NODES.clear();
 		CREATURES.clear();
 		JAMMERS.clear();
+		STARTED.clear();
+	}
+
+	private static boolean isInRange(Node jammer, Node node) {
+		return jammer.dimension().equals(node.dimension())
+				&& JamRule.isInRange(new Vec3(node.x(), node.y(), node.z()).distanceToSqr(jammer.x(), jammer.y(), jammer.z()));
 	}
 
 	/** Whether a working jammer has a wireless block in range: its jam is then renewed when the term is over. */
@@ -323,7 +399,10 @@ public final class JamServer {
 		return server.overworld().getEntityInAnyDimension(id) instanceof LivingEntity entity ? entity : null;
 	}
 
-	/** Puts a block whose jam ended back in the ether. The chunk of a far one is woken first, and it comes back at the end of a tick. */
+	/**
+	 * Puts a block whose jam ended back in the ether. The chunk of a far one is woken first, and it comes
+	 * back at the end of a tick. One freed by a cut bolt is still in range, and waits for the next.
+	 */
 	static void release(ServerLevel level, Node node) {
 		if (!WirelessWorld.isPresent(level, node)) {
 			WirelessWorld.wakeFreed(level, node);
@@ -333,6 +412,7 @@ public final class JamServer {
 			return;
 		}
 		tuned.jammed(false);
+		entered(level, node);
 		EtherState state = EtherState.get(level.getServer());
 		if (tuned instanceof Transmitter transmitter) {
 			state.setTransmitter(tuned.frequency(), node, transmitter.transmits());

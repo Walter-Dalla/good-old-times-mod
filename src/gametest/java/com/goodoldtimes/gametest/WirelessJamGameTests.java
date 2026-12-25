@@ -54,6 +54,11 @@ public class WirelessJamGameTests {
 	private static final BlockPos NEAR = JAMMER.offset(0, 2, 0);
 	/** A term long enough to look inside it. */
 	private static final int TERM = 8;
+	/** The ticks of the world at which the waits in range start over. */
+	private static final int DRAWN_EVERY = 600;
+	/** The wait of a part from its draw to its jam: 201 to 400 ticks, and the flight of a bolt two blocks long. */
+	private static final int SOONEST = 201;
+	private static final int LATEST = 400 + 20;
 	/** A jammed creature in range is hit at each multiple of this. */
 	private static final int HIT_AGAIN = 200;
 	/** Runs from when the far chunk is let go: enough for it to be saved and gone. */
@@ -309,6 +314,137 @@ public class WirelessJamGameTests {
 			check(helper, !JamServer.isJammed(level, at), "the term is over and the transmitter is still jammed");
 			frequencyIs(helper, frequency, true);
 		}).thenSucceed();
+	}
+
+	@GameTest(maxTicks = DRAWN_EVERY * 2)
+	public void aTransmitterPlacedNearAJammerIsJammedInTime(GameTestHelper helper) {
+		int frequency = 4117;
+		jammer(helper, JAMMER);
+		jammedInTime(helper, NEAR, () -> {
+			transmitter(helper, NEAR, frequency);
+			power(helper, NEAR, true);
+			frequencyIs(helper, frequency, true);
+		}, () -> frequencyIs(helper, frequency, false));
+	}
+
+	/** The part is there first; a receiver waits as a transmitter does. */
+	@GameTest(maxTicks = DRAWN_EVERY * 2)
+	public void aReceiverIsJammedInTimeByAJammerThatStarts(GameTestHelper helper) {
+		receiver(helper, NEAR, 4118);
+		jammedInTime(helper, NEAR, () -> jammer(helper, JAMMER), () -> {
+		});
+	}
+
+	/** The load frees the part, and erases the wait the jammer started in the same tick; the part waits all the same. */
+	@GameTest(maxTicks = DRAWN_EVERY * 2)
+	public void aPartLoadedNearAJammerIsJammedAgain(GameTestHelper helper) {
+		int frequency = 4119;
+		ServerLevel level = helper.getLevel();
+		BlockPos at = helper.absolutePos(NEAR);
+		transmitter(helper, NEAR, frequency);
+		power(helper, NEAR, true);
+		jammedInTime(helper, NEAR, () -> {
+			JamServer.jamNode(level, at, TERM * 1000);
+			unload(helper, NEAR);
+			jammer(helper, JAMMER);
+			helper.runAfterDelay(2, () -> {
+				check(helper, !JamServer.isJammed(level, at), "the reloaded transmitter is still jammed");
+				frequencyIs(helper, frequency, true);
+			});
+		}, () -> frequencyIs(helper, frequency, false));
+	}
+
+	/**
+	 * Does something early between two draws, and expects the part to be jammed after its first wait: a part
+	 * that only waited for the next draw would be late.
+	 */
+	private static void jammedInTime(GameTestHelper helper, BlockPos part, Runnable cause, Runnable whenJammed) {
+		ServerLevel level = helper.getLevel();
+		long[] start = new long[1];
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, isEarly(level.getGameTime() % DRAWN_EVERY), "a draw is near"))
+				.thenExecute(() -> {
+					cause.run();
+					start[0] = level.getGameTime();
+				})
+				.thenIdle(3)
+				.thenWaitUntil(() -> check(helper, JamServer.isJammed(level, helper.absolutePos(part)), "the part is not jammed"))
+				.thenExecute(() -> {
+					long took = level.getGameTime() - start[0];
+					check(helper, took >= SOONEST && took <= LATEST, "jammed after " + took + " ticks");
+					whenJammed.run();
+				}).thenSucceed();
+	}
+
+	/** Whether the whole of a wait fits before the next draw. */
+	private static boolean isEarly(long sinceTheDraw) {
+		return sinceTheDraw > 0 && sinceTheDraw + LATEST < DRAWN_EVERY;
+	}
+
+	/** Its own signal does not put a jammed transmitter back, not even one that waits for its next bolt and no longer counts as jammed. */
+	@GameTest
+	public void flickingTheLeverDoesNotFreeAJammedTransmitter(GameTestHelper helper) {
+		int frequency = 4120;
+		ServerLevel level = helper.getLevel();
+		BlockPos at = helper.absolutePos(NEAR);
+		transmitter(helper, NEAR, frequency);
+		jammer(helper, JAMMER);
+		JamServer.jamNode(level, at, TERM * 100);
+		for (int flick = 0; flick < 3; flick++) {
+			power(helper, NEAR, true);
+			frequencyIs(helper, frequency, false);
+			check(helper, JamServer.isJammed(level, at), "its signal ended the jam");
+			power(helper, NEAR, false);
+		}
+		JamServer.jamNodeSometime(level, at);
+		check(helper, !JamServer.isJammed(level, at), "a block that waits counts as jammed");
+		power(helper, NEAR, true);
+		frequencyIs(helper, frequency, false);
+		helper.succeed();
+	}
+
+	/** Each change of the signal starts the wait over. The transmitter beside, which stays on, shows the jammer works. */
+	@GameTest(maxTicks = DRAWN_EVERY * 2)
+	public void aFastPulseIsNeverJammed(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos steady = JAMMER.offset(0, -3, 0);
+		transmitter(helper, NEAR, 4121);
+		transmitter(helper, steady, 4122);
+		jammer(helper, JAMMER);
+		boolean[] on = new boolean[1];
+		int[] ticks = new int[1];
+		helper.startSequence().thenExecuteFor(DRAWN_EVERY + LATEST, () -> {
+			if (ticks[0]++ % (SOONEST - 1) == 0) {
+				on[0] = !on[0];
+				power(helper, NEAR, on[0]);
+			}
+			check(helper, !JamServer.isJammed(level, helper.absolutePos(NEAR)), "jammed between two changes of its signal");
+		}).thenExecute(() -> {
+			check(helper, JamServer.isJammed(level, helper.absolutePos(steady)), "the steady transmitter is not jammed");
+		}).thenSucceed();
+	}
+
+	/**
+	 * A part in range with no clock, which is how a cut bolt leaves one, waits from the next draw: so the
+	 * jam comes so many ticks after a multiple of 600, whenever the test began.
+	 */
+	@GameTest(maxTicks = DRAWN_EVERY * 2)
+	public void aNodeInRangeIsDrawnEverySixHundredTicks(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos at = helper.absolutePos(NEAR);
+		BlockPos edge = JAMMER.offset(0, 10, 0);
+		receiver(helper, NEAR, 4123);
+		receiver(helper, edge, 4123);
+		jammer(helper, JAMMER);
+		helper.startSequence()
+				.thenIdle(2)
+				.thenExecute(() -> JamServer.freeNode(level, at))
+				.thenWaitUntil(() -> check(helper, JamServer.isJammed(level, at), "the receiver is not jammed"))
+				.thenExecute(() -> {
+					long since = level.getGameTime() % DRAWN_EVERY;
+					check(helper, since >= SOONEST && since <= LATEST, "jammed " + since + " ticks after a draw");
+					check(helper, !JamServer.isJammed(level, helper.absolutePos(edge)), "a part at 10 blocks sharp was jammed");
+				}).thenSucceed();
 	}
 
 	/**
