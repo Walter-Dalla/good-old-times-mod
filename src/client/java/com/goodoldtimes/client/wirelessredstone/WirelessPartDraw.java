@@ -25,7 +25,7 @@ import net.minecraft.core.Direction;
  * What of a wireless part stands still in its chunk: the plate, whose top changes when the part is on, and the dish of a
  * receiver, both in the light of their own block. A jam shows in the plate only as the signal it takes away. The rod of
  * a transmitter and of a jammer also gets the brightness of the place, which a chunk is not told, so it is drawn with
- * the pearl, by {@code WirelessPartRenderer}.
+ * the pearl, by {@link WirelessPartRenderer}.
  *
  * <p>There are no particles to add: the display tick of these blocks does nothing in the original
  * ({@code RenderRPWireless.java:386-387}), unlike that of RedPower's gates, whose torches smoke.
