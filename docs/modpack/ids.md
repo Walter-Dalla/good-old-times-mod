@@ -1697,6 +1697,7 @@ Entidade da área: `good-old-times:philosopher_essence` (o projétil que transmu
 | `good-old-times:red_alchemy_bag` | item | `ee2` | ee2-transmutation |
 | `good-old-times:black_alchemy_bag` | item | `ee2` | ee2-transmutation |
 | `good-old-times:loot_ball` | item | `ee2` | ee2-transmutation |
+| `good-old-times:combustion` | tipo de dano | `ee2` | ee2-finish |
 
 Dado salvo com o mundo, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:ee2_alchemy_bags` (o conteúdo das bolsas alquímicas, por jogador e cor; `AlchemyBagState`), pacote `ee2`, execução ee2-transmutation.
 

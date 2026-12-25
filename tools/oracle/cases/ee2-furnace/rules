@@ -1,0 +1,3 @@
+src/main/java/com/goodoldtimes/ee2/machine/FurnaceRule.java
+src/main/java/com/goodoldtimes/ee2/machine/FurnaceLevel.java
+src/main/java/com/goodoldtimes/ee2/machine/MachineSlots.java
