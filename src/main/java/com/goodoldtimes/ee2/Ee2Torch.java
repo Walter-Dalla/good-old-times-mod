@@ -29,9 +29,7 @@ public final class Ee2Torch {
 	public static final InterdictionTorchBlock INTERDICTION_TORCH = CoreBlocks.register("interdiction_torch", InterdictionTorchBlock::new,
 			properties(), CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
 	public static final InterdictionWallTorchBlock INTERDICTION_WALL_TORCH = CoreBlocks.register("interdiction_wall_torch",
-			InterdictionWallTorchBlock::new,
-			properties().overrideLootTable(INTERDICTION_TORCH.getLootTable()).overrideDescription(INTERDICTION_TORCH.getDescriptionId()),
-			CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
+			InterdictionWallTorchBlock::new, properties(), CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
 	public static final BlockItem INTERDICTION_TORCH_ITEM = CoreItems.register("interdiction_torch",
 			properties -> new StandingAndWallBlockItem(INTERDICTION_TORCH, INTERDICTION_WALL_TORCH, Direction.DOWN, properties),
 			new Item.Properties().useBlockDescriptionPrefix());

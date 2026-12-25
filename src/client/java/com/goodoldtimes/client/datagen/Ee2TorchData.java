@@ -64,7 +64,7 @@ final class Ee2TorchData {
 		}
 	}
 
-	/** The torch on a wall has the loot of the standing one. */
+	/** The torch on a wall drops the one item both share. */
 	static final class Loot extends FabricBlockLootSubProvider {
 		Loot(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 			super(output, registries);
@@ -73,6 +73,7 @@ final class Ee2TorchData {
 		@Override
 		public void generate() {
 			dropSelf(Ee2Torch.INTERDICTION_TORCH);
+			dropOther(Ee2Torch.INTERDICTION_WALL_TORCH, Ee2Torch.INTERDICTION_TORCH_ITEM);
 		}
 
 		@Override
