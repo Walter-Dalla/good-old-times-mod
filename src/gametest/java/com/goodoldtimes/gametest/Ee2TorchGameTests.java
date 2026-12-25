@@ -2,11 +2,18 @@ package com.goodoldtimes.gametest;
 
 import java.util.List;
 
+import com.goodoldtimes.ee2.Ee2Pedestal;
 import com.goodoldtimes.ee2.Ee2Torch;
+import com.goodoldtimes.ee2.pedestal.PedestalBlockEntity;
+import com.goodoldtimes.ee2.pedestal.PedestalMenu;
 import com.goodoldtimes.ee2.torch.InterdictionRule;
 import com.goodoldtimes.ee2.torch.InterdictionTorchBlockEntity;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -20,6 +27,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.monster.zombie.Zombie;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.projectile.arrow.Arrow;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
@@ -149,6 +157,104 @@ public class Ee2TorchGameTests {
 		dropped.getFirst().discard();
 		clear(helper, TORCH);
 		helper.succeed();
+	}
+
+	/** Close to the edge of the six blocks, so it is soon out of reach. */
+	@GameTest(maxTicks = 60)
+	public void onAPedestalItPushesOnlySwitchedOn(GameTestHelper helper) {
+		PedestalBlockEntity pedestal = pedestal(helper);
+		pedestal.setItem(0, new ItemStack(Ee2Torch.INTERDICTION_TORCH_ITEM));
+		Zombie zombie = helper.spawnWithNoFreeWill(EntityTypes.ZOMBIE, new Vec3(TORCH.getX() + 5.0, 1.0, 3.5));
+		double start = zombie.getX();
+		helper.runAfterDelay(15, () -> {
+			check(helper, !pedestal.isActivated() && Math.abs(zombie.getX() - start) < 0.01, "switched off it moved the zombie to " + zombie.getX());
+			helper.setBlock(SIGNAL, Blocks.REDSTONE_BLOCK);
+			check(helper, pedestal.isActivated(), "the signal did not switch it on");
+		});
+		helper.runAfterDelay(45, () -> {
+			check(helper, zombie.getX() - start > 0.8, "the zombie went from " + start + " to " + zombie.getX());
+			zombie.discard();
+			clear(helper, TORCH);
+			helper.succeed();
+		});
+	}
+
+	/** For 20 ticks after it is switched on, and not after it is switched off. */
+	@GameTest(maxTicks = 60)
+	public void onAPedestalItHoldsTheSwitchFor20Ticks(GameTestHelper helper) {
+		PedestalBlockEntity pedestal = pedestal(helper);
+		pedestal.setItem(0, new ItemStack(Ee2Torch.INTERDICTION_TORCH_ITEM));
+		helper.setBlock(SIGNAL, Blocks.REDSTONE_BLOCK);
+		helper.runAfterDelay(10, () -> {
+			helper.setBlock(TORCH.west(), Blocks.STONE);
+			check(helper, pedestal.isActivated(), "switched off after 10 ticks");
+		});
+		helper.runAfterDelay(25, () -> {
+			helper.setBlock(TORCH.west(), Blocks.AIR);
+			check(helper, !pedestal.isActivated(), "still on after 25 ticks");
+		});
+		helper.runAfterDelay(28, () -> {
+			helper.setBlock(TORCH.west(), Blocks.STONE);
+			check(helper, pedestal.isActivated(), "switching off started a wait");
+			clear(helper, TORCH);
+			helper.succeed();
+		});
+	}
+
+	@GameTest
+	public void aPedestalShinesHoweverTheTorchGetsThere(GameTestHelper helper) {
+		PedestalBlockEntity pedestal = pedestal(helper);
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		PedestalMenu menu = new PedestalMenu(1, player.getInventory(), pedestal);
+		menu.setCarried(new ItemStack(Ee2Torch.INTERDICTION_TORCH_ITEM));
+		menu.clicked(0, 0, ContainerInput.PICKUP, player);
+		check(helper, light(helper) == 15 && !pedestal.isActivated(), "by the screen: light " + light(helper));
+		menu.clicked(0, 0, ContainerInput.PICKUP, player);
+		check(helper, light(helper) == 0 && pedestal.isEmpty(), "taken by the screen: light " + light(helper));
+
+		ItemVariant torch = ItemVariant.of(Ee2Torch.INTERDICTION_TORCH_ITEM);
+		Storage<ItemVariant> storage = ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(TORCH), Direction.UP);
+		try (Transaction transaction = Transaction.openOuter()) {
+			check(helper, storage.insert(torch, 1, transaction) == 1, "a pipe cannot put it in");
+			transaction.commit();
+		}
+		check(helper, light(helper) == 15, "by a pipe: light " + light(helper));
+		try (Transaction transaction = Transaction.openOuter()) {
+			storage.extract(torch, 1, transaction);
+			transaction.commit();
+		}
+		check(helper, light(helper) == 0, "taken by a pipe: light " + light(helper));
+		clear(helper, TORCH);
+		helper.succeed();
+	}
+
+	/** The slot is full, so the click moves nothing. */
+	@GameTest
+	public void aClickThatChangesNothingSwitchesThePedestalOff(GameTestHelper helper) {
+		PedestalBlockEntity pedestal = pedestal(helper);
+		pedestal.setItem(0, new ItemStack(Ee2Torch.INTERDICTION_TORCH_ITEM, 64));
+		helper.setBlock(SIGNAL, Blocks.REDSTONE_BLOCK);
+		check(helper, pedestal.isActivated(), "not on");
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		PedestalMenu menu = new PedestalMenu(1, player.getInventory(), pedestal);
+		menu.setCarried(new ItemStack(Ee2Torch.INTERDICTION_TORCH_ITEM));
+		menu.clicked(0, 0, ContainerInput.PICKUP, player);
+		check(helper, pedestal.held().getCount() == 64 && menu.getCarried().getCount() == 1, "the click moved something");
+		check(helper, !pedestal.isActivated(), "still on");
+		check(helper, light(helper) == 15, "it went dark");
+		clear(helper, TORCH);
+		helper.killAllEntitiesOfClass(ItemEntity.class);
+		helper.succeed();
+	}
+
+	private static PedestalBlockEntity pedestal(GameTestHelper helper) {
+		floor(helper);
+		helper.setBlock(TORCH, Ee2Pedestal.DARK_MATTER_PEDESTAL);
+		return helper.getBlockEntity(TORCH, PedestalBlockEntity.class);
+	}
+
+	private static int light(GameTestHelper helper) {
+		return helper.getBlockState(TORCH).getLightEmission();
 	}
 
 	private static List<Entity> spawn(GameTestHelper helper, Vec3 at, List<EntityType<? extends Entity>> types) {

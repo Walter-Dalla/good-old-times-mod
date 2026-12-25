@@ -49,6 +49,16 @@ No original a contagem é um campo do bloco, uma só para todas as tochas do mun
 
 O original não salva nada. Aqui a tocha tem uma entidade de bloco, que faz o tick e salva a contagem em `powered_ticks`.
 
+## No pedestal
+
+Efeito `TorchPedestalEffect` (`TilePedestal.java:1058-1123`); o resto do pedestal está em `equivalent-exchange-2-pedestal.md`.
+
+- **Ligado**, dá um empurrão por tick nas mesmas três classes, com a mesma conta. Desligado, nada.
+- Procura até 9 blocos para cada lado do canto (`:1069`), mas a conta para nos 6 de distância (`:1096`): na prática empurra até 6 blocos, contra os 5 da tocha sozinha em linha reta.
+- Ligar começa uma espera de 20 ticks até poder alternar de novo (`:1059-1062`); desligar, não (`:1064-1066`).
+- O redstone só o liga e desliga: não há os empurrões a mais da tocha sozinha.
+- A luz 15 é do próprio pedestal e vale também com ele desligado.
+
 ## Diferenças do original
 
 | Original | Aqui |

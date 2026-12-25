@@ -4,9 +4,11 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
+import com.goodoldtimes.ee2.pedestal.PedestalEffects;
 import com.goodoldtimes.ee2.torch.InterdictionTorchBlock;
 import com.goodoldtimes.ee2.torch.InterdictionTorchBlockEntity;
 import com.goodoldtimes.ee2.torch.InterdictionWallTorchBlock;
+import com.goodoldtimes.ee2.torch.TorchPedestalEffect;
 
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 
@@ -52,5 +54,6 @@ public final class Ee2Torch {
 
 	static void register() {
 		CoreCreativeTab.add(CoreCreativeTab.Tab.EQUIVALENT_EXCHANGE, INTERDICTION_TORCH_ITEM);
+		PedestalEffects.register(INTERDICTION_TORCH_ITEM, new TorchPedestalEffect());
 	}
 }
