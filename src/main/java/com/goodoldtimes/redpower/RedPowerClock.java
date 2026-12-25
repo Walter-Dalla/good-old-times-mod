@@ -12,6 +12,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.clock.WorldClocks;
 import net.minecraft.world.level.saveddata.SavedData;
 import net.minecraft.world.level.saveddata.SavedDataType;
 
@@ -21,7 +22,8 @@ import net.minecraft.world.level.saveddata.SavedDataType;
  * <p>In 1.2.5 the world had a single clock: it moved one per tick and jumped to the morning when the players slept, so
  * every gate that waited for a tick was due on waking. Today the time of the game never jumps and the time of day is
  * apart, so this clock is the time of the game plus every jump the day made: what the overworld's clock advanced
- * beyond the ticks that ran. A command that moves the day forward is such a jump too, as it was then.
+ * beyond the ticks that ran. A command that moves the day forward is such a jump too, as it was then; one that makes the
+ * day run faster, which 1.2.5 did not have, is none, and the gates keep their pace.
  */
 public final class RedPowerClock {
 	/** The jumps of a world, saved as {@code {jumps}} in {@code good-old-times:redpower_clock}. */
@@ -48,8 +50,8 @@ public final class RedPowerClock {
 		}
 	}
 
-	/** Both clocks when {@link #observe} last looked. */
-	private record Reading(long game, long day) {
+	/** Both clocks when {@link #observe} last looked, the day with its part of a tick, and how much of it runs in a tick. */
+	private record Reading(long game, double day, float rate) {
 	}
 
 	/** Null until the first look at a server. */
@@ -81,10 +83,12 @@ public final class RedPowerClock {
 
 	/** Adds what the day advanced beyond the game since the last look; a day set back or standing still adds nothing. */
 	public static void observe(MinecraftServer server) {
-		ServerLevel overworld = server.overworld();
-		Reading reading = new Reading(overworld.getGameTime(), overworld.getOverworldClockTime());
-		if (last != null) {
-			long jump = reading.day() - last.day() - (reading.game() - last.game());
+		Reading reading = server.registryAccess().get(WorldClocks.OVERWORLD).map(clock -> server.clockManager().getInstance(clock))
+				.map(day -> new Reading(server.overworld().getGameTime(), (double) day.totalTicks() + day.partialTick(), day.rate()))
+				.orElse(null);
+		if (last != null && reading != null) {
+			float rate = Math.max(last.rate(), reading.rate());
+			long jump = Math.round(reading.day() - last.day() - (reading.game() - last.game()) * (double) rate);
 			if (jump > 0) {
 				saved(server).add(jump);
 			}

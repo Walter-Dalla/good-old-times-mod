@@ -18,6 +18,8 @@ import net.minecraft.world.clock.WorldClock;
 /** The clock the logic gates of RedPower count by, and the gates that show it. */
 public class RedPowerGateClockGameTests {
 	private static final int TICKS = 10;
+	private static final float FAST = 3.5F;
+	private static final int FAST_TICKS = 5;
 
 	/** One per tick, in each of the ticks; only one in which another test moved the day, which is everyone's, is let go. */
 	@GameTest
@@ -66,6 +68,42 @@ public class RedPowerGateClockGameTests {
 		helper.succeed();
 	}
 
+	/** A day of three and a half ticks in each tick: the gates keep their pace, and a jump is still one. */
+	@GameTest
+	public void gateClockIgnoresAFasterDay(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		Holder<WorldClock> clock = overworldClock(level);
+		float before = level.clockManager().getInstance(clock).rate();
+		helper.runBeforeTestEnd(() -> level.clockManager().setRate(clock, before));
+		level.clockManager().setRate(clock, FAST);
+		RedPowerClock.observe(level.getServer());
+		long[] now = {RedPowerClock.now(level)};
+		long[] day = {RedPowerClock.dayTime(level)};
+		int[] fast = {0};
+		for (int tick = 1; tick <= FAST_TICKS; tick++) {
+			helper.runAfterDelay(tick, () -> {
+				RedPowerClock.observe(level.getServer());
+				long passed = RedPowerClock.dayTime(level) - day[0];
+				if (passed <= Math.ceil(FAST)) {
+					helper.assertValueEqual(RedPowerClock.now(level) - now[0], 1L, "the gate clock in a tick of a faster day");
+				}
+				fast[0] += passed > 1 ? 1 : 0;
+				now[0] = RedPowerClock.now(level);
+				day[0] = RedPowerClock.dayTime(level);
+			});
+		}
+		helper.runAfterDelay(FAST_TICKS + 1, () -> {
+			helper.assertTrue(fast[0] > 0, "the day did not run faster");
+			withClock(level, same -> {
+				long start = RedPowerClock.now(level);
+				level.clockManager().addTicks(same, 5000);
+				RedPowerClock.observe(level.getServer());
+				helper.assertValueEqual(RedPowerClock.now(level) - start, 5000L, "the jump of a faster day");
+			});
+			helper.succeed();
+		});
+	}
+
 	@GameTest
 	public void gateClockIgnoresAClockSetBack(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
@@ -102,7 +140,7 @@ public class RedPowerGateClockGameTests {
 
 	/** Lets a test move the day, and puts the day and the jumps back in the same tick: every other gate counts by them. */
 	private static void withClock(ServerLevel level, Consumer<Holder<WorldClock>> test) {
-		Holder<WorldClock> clock = level.getServer().overworld().dimensionType().defaultClock().orElseThrow();
+		Holder<WorldClock> clock = overworldClock(level);
 		RedPowerClock.observe(level.getServer());
 		long day = level.clockManager().getInstance(clock).totalTicks();
 		long jumps = RedPowerClock.jumps(level);
@@ -116,5 +154,9 @@ public class RedPowerGateClockGameTests {
 			RedPowerClock.forget();
 			RedPowerClock.observe(level.getServer());
 		}
+	}
+
+	private static Holder<WorldClock> overworldClock(ServerLevel level) {
+		return level.getServer().overworld().dimensionType().defaultClock().orElseThrow();
 	}
 }
