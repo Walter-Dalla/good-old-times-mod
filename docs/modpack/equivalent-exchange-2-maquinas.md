@@ -144,6 +144,32 @@ Três defeitos que perdiam itens não são repetidos. O caso `ee2-furnace` do or
 - **Receitas** (`EEMaps.java:1182-1183`): escura, 8 blocos de Dark Matter em volta de uma fornalha; vermelha, fornalha escura com um bloco de Red Matter em cima e um de cada lado.
 - **Ao quebrar**, solta tudo o que tem dentro.
 
+### A tela das fornalhas
+
+`ContainerDMFurnace.java`, `ContainerRMFurnace.java`, `GuiDMFurnace.java` e `GuiRMFurnace.java`.
+
+| Peça | Escura (178 × 165) | Vermelha (209 × 165) |
+|---|---|---|
+| combustível | 49, 53 | 65, 53 |
+| primeira entrada | 49, 17 | 65, 17 |
+| outras entradas, 4 por coluna, passo 18 | a partir de 13, 8 (2 colunas) | a partir de 11, 8 (3 colunas) |
+| primeira saída | 109, 35 | 125, 35 |
+| outras saídas, 4 por coluna | a partir de 131, 8 | a partir de 147, 8 |
+| inventário e barra de atalhos | 8, 84 e 8, 142 | 24, 84 e 24, 142 |
+| "DM Furnace" ou "RM Furnace" | 57, 5 | 76, 5 |
+| "Inventory" | 57, 71 | 76, 71 |
+| chama (só com fogo), 14 × (chama + 2) | 49, 48 - chama | 65, 48 - chama |
+| seta, 16 de altura | 73, 34, largura seta + 1 | 88, 34, largura seta |
+
+Na imagem, a chama e a seta ficam à direita da tela, em x 179 ou 210: a chama a partir de y 12 - chama, a seta em y 14. A chama vai até 12 e a seta até 24. Acima disso o original desenha só a parte vazia da imagem, e o servidor corta os números antes de mandar. O texto é `0x404040`. Os nomes do bloco em português não cabem no lugar do título, e a tela usa um nome curto (`container.good-old-times.*`).
+
+**Clique com shift**, com as manias do original (linhas 76-165 das duas):
+
+- Das saídas, vai para o inventário de trás para a frente. O último espaço da barra de atalhos nunca é preenchido.
+- Do inventário e da barra, vai para as entradas, menos a última. O que sobra vai do inventário para a barra ou da barra para o inventário. Combustível não se move.
+- Do resto (combustível, entradas e um último espaço do jogador), vai para o inventário.
+- **Defeito não repetido:** na vermelha, o último espaço do inventário era movido para uma faixa em que ele mesmo está, e a pilha se juntava consigo: cada clique a dobrava, até meia pilha cheia. Aqui o próprio espaço fica de fora.
+
 ## Condensador
 
 `CondenserRule`. As linhas são de `TileCondenser.java`.

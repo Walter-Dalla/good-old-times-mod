@@ -13,6 +13,7 @@ public final class Ee2MachinesClient {
 
 	static void register() {
 		MenuScreens.register(ClientRegistries.menuScreens(), Ee2Machines.CONDENSER_MENU, CondenserScreen::new);
+		MenuScreens.register(ClientRegistries.menuScreens(), Ee2Machines.MATTER_FURNACE_MENU, MatterFurnaceScreen::new);
 		BlockEntityRenderers.register(
 				ClientRegistries.blockEntityRenderers(), Ee2Machines.ENERGY_CONDENSER_BLOCK_ENTITY, CondenserRenderer::new);
 	}

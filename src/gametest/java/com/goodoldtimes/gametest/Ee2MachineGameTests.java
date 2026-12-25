@@ -22,6 +22,7 @@ import com.goodoldtimes.ee2.MatterFurnaceMenu;
 import com.goodoldtimes.ee2.energy.EmcNode;
 import com.goodoldtimes.ee2.energy.TimeFactor;
 import com.goodoldtimes.ee2.machine.CondenserRule;
+import com.goodoldtimes.ee2.machine.FurnaceLevel;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
@@ -555,6 +556,89 @@ public class Ee2MachineGameTests {
 		check(helper, after.arrow() == before.arrow() && after.flame() == before.flame() && after.flame() > 0, "the screen changed");
 		again.work(1);
 		check(helper, again.countItem(Items.STONE) == 1, "the ninth tick made nothing");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theFurnaceMenusShowTheirSlotsAndTheWork(GameTestHelper helper) {
+		MatterFurnaceBlockEntity dark = furnace(helper, Ee2Machines.DARK_MATTER_FURNACE);
+		MatterFurnaceMenu menu = menu(helper, dark);
+		check(helper, menu.slots.size() == 19 + 36 && menu.level() == FurnaceLevel.DARK_MATTER, "slots " + menu.slots.size());
+		int[][] places = {{0, 0, 49, 53}, {1, 1, 49, 17}, {2, 2, 13, 8}, {5, 5, 13, 62}, {6, 6, 31, 8}, {9, 9, 31, 62}, {10, 10, 109, 35}, {11, 11, 131, 8},
+				{18, 18, 149, 62}, {19, 9, 8, 84}, {45, 35, 152, 120}, {46, 0, 8, 142}, {54, 8, 152, 142}};
+		for (int[] place : places) {
+			checkSlot(helper, menu.slots.get(place[0]), place[1], place[2], place[3]);
+		}
+		check(helper, menu.arrow() == 0 && menu.flame() == 0 && !menu.isBurning(), "idle: " + menu.arrow() + ", " + menu.flame());
+		dark.setItem(0, new ItemStack(Items.COAL)); // 400 ticks of fire
+		dark.setItem(1, new ItemStack(Items.COBBLESTONE, 64));
+		work(dark, 5, 1);
+		check(helper, menu.arrow() == 5 * 24 / 10 && menu.flame() == 396 * 12 / 400 && menu.isBurning(), "at tick 5: " + menu.arrow() + ", " + menu.flame());
+		dark.receive(100_000, true);
+		check(helper, menu.flame() == MatterFurnaceMenu.FLAME_FULL, "fed by a relay the flame is " + menu.flame());
+
+		MatterFurnaceBlockEntity red = furnace(helper, Ee2Machines.RED_MATTER_FURNACE);
+		menu = menu(helper, red);
+		check(helper, menu.slots.size() == 27 + 36 && menu.level() == FurnaceLevel.RED_MATTER, "slots " + menu.slots.size());
+		places = new int[][] {{0, 0, 65, 53}, {1, 1, 65, 17}, {2, 2, 11, 8}, {13, 13, 47, 62}, {14, 14, 125, 35}, {15, 15, 147, 8}, {26, 26, 183, 62},
+				{27, 9, 24, 84}, {53, 35, 168, 120}, {54, 0, 24, 142}, {62, 8, 168, 142}};
+		for (int[] place : places) {
+			checkSlot(helper, menu.slots.get(place[0]), place[1], place[2], place[3]);
+		}
+		red.setItem(0, new ItemStack(Items.COAL));
+		red.setItem(4, new ItemStack(Items.COBBLESTONE, 64));
+		work(red, 2, 1);
+		check(helper, menu.arrow() == MatterFurnaceMenu.ARROW_FULL && menu.isBurning(), "red at tick 2: " + menu.arrow());
+		red.work(1);
+		check(helper, menu.arrow() == 8 && red.countItem(Items.STONE) == 1, "red at tick 3: " + menu.arrow());
+		helper.succeed();
+	}
+
+	/** ContainerDMFurnace.java:76-165 and ContainerRMFurnace.java:76-165. */
+	@GameTest
+	public void quickMovesInTheFurnacesKeepTheRangesOfTheOriginal(GameTestHelper helper) {
+		for (MatterFurnaceBlock block : FURNACES) {
+			MatterFurnaceBlockEntity furnace = furnace(helper, block);
+			Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+			MatterFurnaceMenu menu = (MatterFurnaceMenu) furnace.createMenu(1, player.getInventory(), player);
+			int inventory = furnace.getContainerSize();
+			int last = block.furnaceLevel().lastInput();
+			Slot from = menu.slots.get(inventory);
+			from.set(new ItemStack(Items.COAL, 5));
+			check(helper, menu.quickMoveStack(player, inventory).isEmpty() && from.getItem().getCount() == 5 && furnace.isEmpty(), "the fuel moved");
+			for (int slot = 1; slot < last; slot++) {
+				furnace.setItem(slot, new ItemStack(Items.BEDROCK, 64));
+			}
+			from.set(new ItemStack(Items.COBBLESTONE, 5));
+			check(helper, menu.quickMoveStack(player, inventory).isEmpty() && furnace.getItem(last).isEmpty(), "the last input was filled");
+			furnace.setItem(1, ItemStack.EMPTY);
+			menu.quickMoveStack(player, inventory);
+			check(helper, furnace.getItem(1).getCount() == 5 && !from.hasItem(), "input " + furnace.getItem(1));
+			furnace.setItem(block.furnaceLevel().firstOutput(), new ItemStack(Items.STONE, 9));
+			menu.quickMoveStack(player, block.furnaceLevel().firstOutput());
+			check(helper, menu.slots.get(inventory + 34).getItem().getCount() == 9, "the product is not in the last slot but one of the hotbar");
+			player.getInventory().clearContent();
+		}
+		helper.succeed();
+	}
+
+	/** ContainerRMFurnace.java:146: a click on the last slot of the inventory doubled its stack. */
+	@GameTest
+	public void aQuickMoveCopiesNothing(GameTestHelper helper) {
+		for (MatterFurnaceBlock block : FURNACES) {
+			MatterFurnaceBlockEntity furnace = furnace(helper, block);
+			Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+			MatterFurnaceMenu menu = (MatterFurnaceMenu) furnace.createMenu(1, player.getInventory(), player);
+			for (int slot = 0; slot < menu.slots.size(); slot++) {
+				player.getInventory().clearContent();
+				furnace.clearContent();
+				menu.slots.get(slot).set(new ItemStack(Items.EMERALD, 7));
+				menu.quickMoveStack(player, slot);
+				int held = player.getInventory().countItem(Items.EMERALD) + furnace.countItem(Items.EMERALD);
+				check(helper, held == 7, "slot " + slot + " of " + block + " made 7 emeralds " + held);
+			}
+			player.getInventory().clearContent();
+		}
 		helper.succeed();
 	}
 
