@@ -1,5 +1,6 @@
 package com.goodoldtimes.redpower;
 
+import com.goodoldtimes.ic2.CableBlock;
 import com.goodoldtimes.ic2.ExplosiveBlock;
 import com.goodoldtimes.ic2.FoamBlock;
 import com.goodoldtimes.ic2.ScaffoldBlock;
@@ -66,6 +67,9 @@ public final class WireSupport {
 		}
 		if (block instanceof ScaffoldBlock) {
 			return side.getAxis().isVertical();
+		}
+		if (block instanceof CableBlock) {
+			return state.getValue(CableBlock.FOAM) != CableBlock.Foam.NONE;
 		}
 		if (block instanceof SpawnerBlock || block instanceof FoamBlock || block instanceof CheckpointBlock) {
 			return true;

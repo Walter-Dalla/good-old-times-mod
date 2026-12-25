@@ -6,9 +6,12 @@ import static com.goodoldtimes.gametest.RedPowerMicroKit.put;
 import java.util.Arrays;
 import java.util.List;
 
+import com.goodoldtimes.ic2.CableBlock;
+import com.goodoldtimes.ic2.Ic2;
 import com.goodoldtimes.ic2.Ic2Construction;
 import com.goodoldtimes.ic2.Ic2Explosives;
 import com.goodoldtimes.ic2.Ic2Foam;
+import com.goodoldtimes.ic2.energy.CableType;
 import com.goodoldtimes.portalgun.PortalGunFixtures;
 import com.goodoldtimes.redpower.WireSupport;
 
@@ -60,6 +63,11 @@ public class RedPowerWireGameTests {
 		holdsOn(helper, slab.setValue(SlabBlock.TYPE, SlabType.DOUBLE), all);
 		holdsOn(helper, Blocks.FARMLAND.defaultBlockState(), sides);
 		holdsOn(helper, Ic2Construction.SCAFFOLD.defaultBlockState(), Direction.DOWN, Direction.UP);
+
+		for (CableBlock.Foam foam : CableBlock.Foam.values()) {
+			BlockState cable = Ic2.cableBlock(CableType.COPPER_CABLE).defaultBlockState().setValue(CableBlock.FOAM, foam);
+			holdsOn(helper, cable, foam == CableBlock.Foam.NONE ? none : all);
+		}
 
 		for (Direction back : sides) {
 			BlockState stairs = Blocks.OAK_STAIRS.defaultBlockState().setValue(StairBlock.FACING, back);
