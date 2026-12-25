@@ -120,7 +120,11 @@ public abstract class FacePartCore implements HostCore, SignalNode {
 	/** {@link HostCore#renderData}. */
 	protected abstract Object view();
 
-	/** The light it gives: 9 for all but the light sensor ({@code TileLogic.java:240-242}). */
+	/**
+	 * The light it gives: 9 for all but the light sensor ({@code TileLogic.java:240-242}). It counts only when the block
+	 * of the kind has {@link MicroHostBlock#LIGHT} in its states and {@code lightLevel(state -> state.getValue(LIGHT))}
+	 * in its properties. Asked before the part is placed, so it does not use {@link #host}, which is null then.
+	 */
 	protected int partLight() {
 		return 9;
 	}
