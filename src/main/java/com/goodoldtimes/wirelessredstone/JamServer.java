@@ -34,6 +34,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -344,7 +345,8 @@ public final class JamServer {
 			}
 			AABB box = new AABB(jammer.x() - BOX_BELOW, jammer.y() - BOX_BELOW, jammer.z() - BOX_BELOW,
 					jammer.x() + BOX_ABOVE, jammer.y() + BOX_ABOVE, jammer.z() + BOX_ABOVE);
-			for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, box, entity -> entity.isAlive() && !entity.isSpectator())) {
+			for (LivingEntity entity : level.getEntitiesOfClass(LivingEntity.class, box,
+					entity -> entity.isAlive() && !entity.isSpectator() && !(entity instanceof ArmorStand))) {
 				JamRule rule = rule(entity);
 				CreatureClock now = CREATURES.get(entity.getUUID());
 				if (rule.isDrawnAgain(level.getGameTime(), now == null ? 0 : now.clock())) {
