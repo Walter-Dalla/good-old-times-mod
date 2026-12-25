@@ -51,6 +51,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.inventory.ContainerData;
+import net.minecraft.world.inventory.ContainerInput;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -319,6 +320,38 @@ public class Ee2EnergyGameTests {
 		collector.setItem(8, new ItemStack(Ee2Materials.MOBIUS_FUEL, 64));
 		collector.setItem(9, new ItemStack(Ee2Materials.MOBIUS_FUEL, 64));
 		return collector;
+	}
+
+	/** Two stars piled in one slot stay two when the block breaks, on a shift-click and through a pipe. */
+	@GameTest
+	public void twoStarsInASlotLeaveAsTwo(GameTestHelper helper) {
+		ItemStack stars = star(Ee2Klein.KLEIN_STAR_EIN, 1234);
+		stars.setCount(2);
+		CollectorBlockEntity collector = collector(helper, 0);
+		collector.setItem(3, stars.copy());
+		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
+		AbstractContainerMenu menu = Objects.requireNonNull(collector.createMenu(1, player.getInventory(), player));
+		// Menu index 2 is slot 3: level 1 lists its grid by columns.
+		menu.clicked(2, 0, ContainerInput.QUICK_MOVE, player);
+		check(helper, collector.isEmpty() && points(player.getInventory()) == 2 * 1234, "shift-click: " + points(player.getInventory()));
+
+		collector.setItem(0, stars.copy());
+		check(helper, extract(helper, Direction.DOWN, stars) == 2 && collector.isEmpty(), "a pipe left " + collector.getItem(0));
+
+		collector.setItem(3, stars.copy());
+		helper.destroyBlock(MACHINE);
+		checkDropped(helper, Ee2Klein.KLEIN_STAR_EIN, 2);
+		helper.succeed();
+	}
+
+	/** Points of all the stars of a container. */
+	private static long points(Container container) {
+		long points = 0;
+		for (int slot = 0; slot < container.getContainerSize(); slot++) {
+			ItemStack stack = container.getItem(slot);
+			points += isStar(stack) ? KleinStarItem.points(stack) * stack.getCount() : 0;
+		}
+		return points;
 	}
 
 	// Saved state.
