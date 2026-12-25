@@ -39,6 +39,8 @@ class SignalEngineTest {
 		final List<Cell> changed = new ArrayList<>();
 		final List<Integer> seen = new ArrayList<>();
 		boolean sendsBack;
+		/** What powered() answered on every place of the wires each time the engine read the game; null: not asked. */
+		List<Integer> askedDuringFlood;
 		List<Cell> later;
 		int settled;
 		long visits;
@@ -51,6 +53,9 @@ class SignalEngineTest {
 
 		@Override
 		public int outside(Cell cell, int place) {
+			if (askedDuringFlood != null && SignalEngine.searching()) {
+				nodes.keySet().forEach(wire -> askedDuringFlood.add(SignalEngine.powered(this, wire, -1, 0)));
+			}
 			if (place >= WireMask.CENTRES && !(nodes.get(cell) instanceof Line line && (line.faces >> place - WireMask.CENTRES & 1) != 0)) {
 				return 0;
 			}
@@ -70,7 +75,7 @@ class SignalEngineTest {
 			seen.add(((SignalNode.Wire) nodes.get(cell)).strength(0, 0));
 			if (later != null) {
 				later.add(cell);
-			} else if (sendsBack) {
+			} else if (sendsBack && ((SignalNode.Wire) nodes.get(cell)).kind().tellsAround()) {
 				sendBack(cell);
 			}
 		}
@@ -378,6 +383,56 @@ class SignalEngineTest {
 		assertEquals(List.of(), world.changed, "nobody is told when the wire keeps its strength");
 	}
 
+	/** Dust with a source of its own at each end, and dust that only the wire near the first end lights. */
+	private static World betweenTwoDusts(Cell output) {
+		World world = line(6);
+		world.dust.add(new Dust(cell(-1, 0), cell(9, 9), true));
+		world.dust.add(new Dust(cell(6, 0), cell(9, 9), true));
+		world.dust.add(new Dust(output, cell(0, 0), false));
+		world.dust.forEach(world::compute);
+		for (int round = 0; round < 2; round++) {
+			for (int x = 0; x < 6; x++) {
+				SignalEngine.changed(world, cell(x, 0));
+			}
+			world.dust.forEach(world::compute);
+		}
+		world.changed.clear();
+		world.seen.clear();
+		return world;
+	}
+
+	private static void putOut(World world, int dust) {
+		world.dust.get(dust).ownSource = false;
+		world.compute(world.dust.get(dust));
+		SignalEngine.changed(world, cell(5, 0));
+	}
+
+	@Test
+	void dustBesideAWireThatEndsAsItWasIsLitAgain() {
+		Cell output = new Cell(0, 5, 0);
+		World world = betweenTwoDusts(output);
+		assertEquals(15, world.levels.get(output));
+		putOut(world, 1);
+		for (int x = 0; x < 6; x++) {
+			assertEquals(14 - x, world.strength(cell(x, 0), 0));
+		}
+		assertFalse(world.changed.contains(cell(0, 0)));
+		assertEquals(15, world.levels.get(output), "lit by a wire that nobody was told about");
+	}
+
+	@Test
+	void dustLitAgainFeedsTheNetworkBeforeAnyoneIsTold() {
+		// The dust the first wire lights is read by the fourth: it holds 14 before and after.
+		World world = betweenTwoDusts(cell(3, 1));
+		assertEquals(14, world.strength(cell(3, 0), 0));
+		putOut(world, 1);
+		assertEquals(14, world.strength(cell(3, 0), 0));
+		assertEquals(12, world.strength(cell(5, 0), 0));
+		assertEquals(15, world.levels.get(cell(3, 1)));
+		assertEquals(List.of(cell(5, 0)), world.changed);
+		assertEquals(List.of(12), world.seen);
+	}
+
 	@Test
 	void anInsulatedWireIsOneNodeOnBothChannels() {
 		World world = new World();
@@ -459,6 +514,16 @@ class SignalEngineTest {
 		assertEquals(0, SignalEngine.powered(world, cell(6, 0), 1 << WireMask.edge(DOWN, WEST), 4));
 		world.level(cell(-1, 0), 0);
 		assertEquals(2, device.told);
+	}
+
+	@Test
+	void duringAFloodNothingArrivesAnywhere() {
+		World world = line(4);
+		world.level(cell(-1, 0), LEVER);
+		assertEquals(255, SignalEngine.powered(world, cell(1, 0), -1, 0));
+		world.askedDuringFlood = new ArrayList<>();
+		world.level(cell(-1, 0), 0);
+		assertEquals(Set.of(0), new HashSet<>(world.askedDuringFlood), "also of wires still at their old strength");
 	}
 
 	@Test
@@ -556,6 +621,64 @@ class SignalEngineTest {
 		world.nodes.remove(cell(0, 0));
 		SignalEngine.changed(world, cell(0, 0));
 		assertEquals(2, right.told, "also when the other is taken away");
+	}
+
+	/** A red alloy wire whose places the test changes, fed by a lever to its east. */
+	private static Line cutWire(World world, int[] offered) {
+		Line wire = new Line(WireKind.RED_ALLOY, -1, FLOOR) {
+			@Override
+			public int offered() {
+				return offered[0];
+			}
+		};
+		world.nodes.put(cell(1, 0), wire);
+		return wire;
+	}
+
+	@Test
+	void aGateIsToldWhenACoverPartsItFromAWireOrJoinsIt() {
+		World world = new World();
+		int whole = FLOOR_EDGES;
+		int covered = whole & ~WireMask.toward(WEST);
+		int[] offered = {whole};
+		Line wire = cutWire(world, offered);
+		Gate gate = new Gate(WireClass.REDSTONE);
+		world.nodes.put(cell(0, 0), gate);
+		world.level(cell(2, 0), LEVER);
+		assertEquals(255, SignalEngine.powered(world, cell(0, 0), FLOOR_EDGES, 0));
+		for (int now : new int[] {covered, whole}) {
+			offered[0] = now;
+			gate.told = 0;
+			world.changed.clear();
+			SignalEngine.changed(world, cell(1, 0));
+			assertEquals(1, gate.told);
+			assertEquals(List.of(), world.changed);
+			assertEquals(255, wire.strength(0, 0));
+			assertEquals(now == whole ? 255 : 0, SignalEngine.powered(world, cell(0, 0), FLOOR_EDGES, 0));
+		}
+	}
+
+	@Test
+	void aGateIsToldWhenTheFaceOfTheWireThatFedItIsTakenAway() {
+		World world = new World();
+		int wall = WireMask.edgesOn(NORTH);
+		int[] offered = {FLOOR_EDGES | wall};
+		Line wire = cutWire(world, offered);
+		Gate gate = new Gate(WireClass.REDSTONE) {
+			@Override
+			public int offered() {
+				return wall;
+			}
+		};
+		world.nodes.put(cell(0, 0), gate);
+		world.level(cell(2, 0), LEVER);
+		assertEquals(255, SignalEngine.powered(world, cell(0, 0), wall, 0));
+		gate.told = 0;
+		offered[0] = FLOOR_EDGES;
+		SignalEngine.changed(world, cell(1, 0));
+		assertEquals(1, gate.told);
+		assertEquals(255, wire.strength(0, 0));
+		assertEquals(0, SignalEngine.powered(world, cell(0, 0), wall, 0));
 	}
 
 	@Test
