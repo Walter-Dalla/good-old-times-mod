@@ -122,7 +122,7 @@ public final class WireWorld implements SignalWorld {
 	}
 
 	/**
-	 * What a wire of strength 1 to 14 calls whenever it gives signal: it takes note when who asks is dust working out its
+	 * What a wire or an array cell of strength 1 to 14 calls whenever it gives signal: it takes note when who asks is dust working out its
 	 * own level, and only then does the game's dust say that it is no signal source ({@link RedstoneWireBlock}, whose
 	 * {@code isSignalSource} answers the field that {@code getBlockSignal} turns off meanwhile). That is all there is to
 	 * see of a loop of dust and wire whose source left the dust: the dust finds the block of the wire powered still, does

@@ -482,6 +482,26 @@ public class RedPowerWireRedstoneGameTests {
 				.thenSucceed();
 	}
 
+	/** An array cell gives the dust beside it full signal, and reads it: the two alone are a loop. */
+	@GameTest
+	public void dustBesideAnArrayCellGoesDark(GameTestHelper helper) {
+		GateCore cell = gate(helper, GateKind.NULL_CELL);
+		BlockPos first = MIDDLE.west();
+		dust(helper, first);
+		dust(helper, MIDDLE.east());
+		helper.setBlock(first.west(), Blocks.REDSTONE_BLOCK);
+		helper.assertValueEqual(cell.state().strengths()[0], 14, "the line of the cell beside dust 15");
+		helper.assertBlockProperty(MIDDLE.east(), RedstoneWireBlock.POWER, 15);
+		helper.startSequence()
+				.thenExecuteAfter(2, () -> helper.setBlock(first.west(), Blocks.AIR))
+				.thenExecuteAfter(2, () -> {
+					helper.assertValueEqual(cell.state().strengths()[0], 0, "the line of the cell once the source went");
+					helper.assertBlockProperty(first, RedstoneWireBlock.POWER, 0);
+					helper.assertBlockProperty(MIDDLE.east(), RedstoneWireBlock.POWER, 0);
+				})
+				.thenSucceed();
+	}
+
 	/** A change beside that dust has the wire tried once, and nobody hears of it. */
 	@GameTest(maxTicks = 40)
 	public void dustThroughAWireStillLightsTheDustBehindItsBlock(GameTestHelper helper) {
@@ -563,6 +583,14 @@ public class RedPowerWireRedstoneGameTests {
 			seen.add(wireAt(helper, MIDDLE).strength(0, 0));
 			watch(helper, counter, seen);
 		});
+	}
+
+	/** A gate on a stone at {@link #MIDDLE}, its back to the west and its front to the east. */
+	private static GateCore gate(GameTestHelper helper, GateKind kind) {
+		helper.setBlock(MIDDLE.below(), Blocks.STONE);
+		GateCore gate = GateCore.of(kind, 0, 0);
+		helper.assertTrue(MicroHostSwap.place(helper.getLevel(), helper.absolutePos(MIDDLE), RedPowerLogic.GATE_BLOCK, gate), "the gate was refused");
+		return gate;
 	}
 
 	/** Puts a lever on the block that it faces away from, and pulls it: only that tells the blocks around the other one. */

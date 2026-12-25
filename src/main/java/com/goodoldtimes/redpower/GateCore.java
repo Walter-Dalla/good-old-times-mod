@@ -21,11 +21,13 @@ import com.goodoldtimes.redpower.wiring.SignalNode;
 import com.goodoldtimes.redpower.wiring.SignalWorld;
 import com.goodoldtimes.redpower.wiring.WireKind;
 
+import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.redstone.Redstone;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
@@ -418,6 +420,16 @@ public class GateCore extends FacePartCore {
 				SignalEngine.noticed(world(), cell());
 				inputChanged();
 			}
+		}
+
+		/** A line as weak as dust leaves it, asked: if it is dust that asks, the two may be holding each other up. */
+		@Override
+		public int weakPower(Direction side, int edge) {
+			int power = super.weakPower(side, edge);
+			if (power > 0 && Arrays.stream(state().strengths()).anyMatch(strength -> strength > 0 && strength < Redstone.SIGNAL_MAX)) {
+				WireWorld.of(host().getLevel()).noteAsked(host().getBlockPos());
+			}
+			return power;
 		}
 
 		@Override
