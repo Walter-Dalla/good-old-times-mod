@@ -12,6 +12,8 @@ import java.util.List;
 
 import com.goodoldtimes.redpower.WireCore;
 import com.goodoldtimes.redpower.WireWorld;
+import com.goodoldtimes.redpower.logic.FaceFrame;
+import com.goodoldtimes.redpower.wiring.SignalEngine;
 import com.goodoldtimes.redpower.wiring.WireKind;
 import com.goodoldtimes.redpower.wiring.WireMask;
 
@@ -20,6 +22,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -47,6 +50,7 @@ public class RedPowerWireRedstoneGameTests {
 
 	static {
 		RedPowerWireKit.register();
+		RedPowerFaceKit.register();
 	}
 
 	// ---- who joins ----
@@ -239,6 +243,20 @@ public class RedPowerWireRedstoneGameTests {
 		clear(helper, MIDDLE, block);
 	}
 
+	/** A gate is a source as any other, also through the block: the engine reads it as a node only where it is joined. */
+	@GameTest
+	public void redAlloyReadsAGateThroughTheBlockUnderIt(GameTestHelper helper) {
+		helper.setBlock(MIDDLE.below(), Blocks.STONE);
+		RedPowerFaceKit.Part gate = RedPowerFaceKit.put(helper, MIDDLE, new RedPowerFaceKit.Part(0, 0));
+		BlockPos block = MIDDLE.relative(Direction.from3DDataValue(FaceFrame.worldFace(0, 0, FaceFrame.FRONT)));
+		onStone(helper, block.above(), WireKind.RED_ALLOY, NO_COLOUR);
+		for (boolean lit : new boolean[] {true, false}) {
+			gate.light(lit ? FaceFrame.FRONT : 0);
+			strengthIs(helper, block.above(), 0, lit ? 255 : 0);
+		}
+		helper.succeed();
+	}
+
 	/** The lever is on the far side of the block that the wire lies on, and only the lever is beyond the border. */
 	@GameTest(maxTicks = WirelessEtherGameTests.CHUNK_TICKS)
 	public void aSourceTwoBlocksAwayThatComesBackLightsTheWire(GameTestHelper helper) {
@@ -267,6 +285,182 @@ public class RedPowerWireRedstoneGameTests {
 				})
 				.thenExecuteAfter(1, () -> helper.assertValueEqual(core.strength(0, 0), 255, "the wire once the lever came back"))
 				.thenSucceed();
+	}
+
+	// ---- what a wire gives, and the loop of wire and dust ----
+
+	/** At 16 or more it gives dust full signal, and to anything else as soon as it is lit. */
+	@GameTest
+	public void aWireAtFifteenGivesDustNothing(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		for (WireKind kind : new WireKind[] {WireKind.RED_ALLOY, WireKind.INSULATED}) {
+			WireCore core = onStone(helper, MIDDLE, kind, kind == WireKind.INSULATED ? 2 : NO_COLOUR);
+			dust(helper, MIDDLE.east());
+			helper.setBlock(MIDDLE.north(), Blocks.REDSTONE_LAMP);
+			for (int strength : new int[] {0, 1, 15, 16, 255}) {
+				core.strength(0, 0, strength);
+				String at = kind + " at " + strength;
+				helper.assertValueEqual(level.getSignal(helper.absolutePos(MIDDLE), Direction.WEST), strength > 15 ? 15 : 0, "to dust, " + at);
+				helper.assertValueEqual(level.getSignal(helper.absolutePos(MIDDLE), Direction.SOUTH), strength > 0 ? 15 : 0, "to the lamp, " + at);
+			}
+			core.strength(0, 0, 0);
+			clear(helper, MIDDLE.north(), MIDDLE.east(), MIDDLE);
+		}
+		helper.succeed();
+	}
+
+	/** A wall wire, the block it lies on, and dust from that block round to the wire: a short trail, and one far longer than a wire is heard. */
+	@GameTest
+	public void theDustLoopGoesDark(GameTestHelper helper) {
+		for (List<BlockPos> trail : List.of(SHORT_TRAIL, LONG_TRAIL)) {
+			loop(helper, trail);
+			helper.setBlock(MIDDLE.north(), Blocks.REDSTONE_BLOCK);
+			strengthIs(helper, MIDDLE, 0, 255);
+			helper.assertBlockProperty(trail.getFirst(), RedstoneWireBlock.POWER, 15);
+			// At full strength the wire lights the last dust itself.
+			helper.assertBlockProperty(trail.getLast(), RedstoneWireBlock.POWER, 15);
+			helper.setBlock(MIDDLE.north(), Blocks.AIR);
+			strengthIs(helper, MIDDLE, 0, 0);
+			trailIs(helper, trail, false);
+			clear(helper, trail.toArray(BlockPos[]::new));
+			clear(helper, MIDDLE);
+		}
+		helper.succeed();
+	}
+
+	/** Whoever is told while the source goes finds the wire lit, and the dust is told of nothing. */
+	@GameTest
+	public void dustWithItsOwnSourceKeepsTheWireLitWithoutABlink(GameTestHelper helper) {
+		loop(helper, SHORT_TRAIL);
+		BlockPos first = SHORT_TRAIL.getFirst();
+		helper.setBlock(first.west(), Blocks.REDSTONE_BLOCK);
+		helper.setBlock(MIDDLE.north(), Blocks.REDSTONE_BLOCK);
+		strengthIs(helper, MIDDLE, 0, 255);
+		helper.setBlock(MIDDLE.east(), RedPowerWireKit.COUNTER);
+		List<Integer> seen = new ArrayList<>();
+		watch(helper, MIDDLE.east(), seen);
+		helper.setBlock(MIDDLE.north(), Blocks.AIR);
+		strengthIs(helper, MIDDLE, 0, 13);
+		trailIs(helper, SHORT_TRAIL, true);
+		helper.assertTrue(!seen.isEmpty() && !seen.contains(0), "the strengths seen by the block beside the wire: " + seen);
+		seen.clear();
+		helper.startSequence()
+				.thenExecuteAfter(3, () -> {
+					helper.assertValueEqual(seen, List.of(), "what the block beside the wire heard afterwards");
+					strengthIs(helper, MIDDLE, 0, 13);
+					trailIs(helper, SHORT_TRAIL, true);
+				})
+				.thenSucceed();
+	}
+
+	/** The source stands beside the first dust, and then beside dust that the wire reads and that no block lights. */
+	@GameTest
+	public void aDustLoopFedThroughItsDustGoesDark(GameTestHelper helper) {
+		loop(helper, SHORT_TRAIL);
+		BlockPos first = SHORT_TRAIL.getFirst();
+		helper.setBlock(first.west(), Blocks.REDSTONE_BLOCK);
+		strengthIs(helper, MIDDLE, 0, 13);
+		helper.startSequence()
+				// A wire that changed in a tick is not tried in it.
+				.thenExecuteAfter(1, () -> helper.setBlock(first.west(), Blocks.AIR))
+				.thenExecuteAfter(2, () -> {
+					strengthIs(helper, MIDDLE, 0, 0);
+					trailIs(helper, SHORT_TRAIL, false);
+					dust(helper, MIDDLE.north());
+					helper.setBlock(MIDDLE.north(2), Blocks.REDSTONE_BLOCK);
+					strengthIs(helper, MIDDLE, 0, 14);
+					trailIs(helper, SHORT_TRAIL, true);
+				})
+				.thenExecuteAfter(1, () -> helper.setBlock(MIDDLE.north(2), Blocks.AIR))
+				.thenExecuteAfter(2, () -> {
+					helper.assertBlockProperty(MIDDLE.north(), RedstoneWireBlock.POWER, 0);
+					strengthIs(helper, MIDDLE, 0, 0);
+					trailIs(helper, SHORT_TRAIL, false);
+				})
+				.thenSucceed();
+	}
+
+	/** A change beside that dust has the wire tried once, and nobody hears of it. */
+	@GameTest(maxTicks = 40)
+	public void dustThroughAWireStillLightsTheDustBehindItsBlock(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos behind = MIDDLE.west(2);
+		loop(helper, List.of(behind));
+		dust(helper, MIDDLE.north());
+		helper.setBlock(MIDDLE.north(2).below(), Blocks.STONE);
+		helper.setBlock(MIDDLE.north(2), Blocks.REDSTONE_TORCH);
+		helper.setBlock(behind.south(), RedPowerWireKit.COUNTER);
+		Runnable lit = () -> {
+			strengthIs(helper, MIDDLE, 0, 14);
+			helper.assertBlockProperty(behind, RedstoneWireBlock.POWER, 15);
+		};
+		lit.run();
+		helper.startSequence()
+				.thenExecuteAfter(20, lit)
+				.thenExecute(() -> {
+					WireWorld.endOfTick(level.getServer());
+					RedPowerWireKit.notices(helper.absolutePos(behind.south()));
+					long settles = SignalEngine.settles();
+					long floods = SignalEngine.floods();
+					level.neighborChanged(helper.absolutePos(behind), Blocks.STONE, null);
+					WireWorld.endOfTick(level.getServer());
+					helper.assertValueEqual(SignalEngine.settles() - settles, 1L, "the times the wire was tried");
+					helper.assertValueEqual(SignalEngine.floods() - floods, 1L, "the networks worked out");
+					WireWorld.endOfTick(level.getServer());
+					helper.assertValueEqual(SignalEngine.settles() - settles, 1L, "the times the wire was tried, a tick later");
+					helper.assertValueEqual(RedPowerWireKit.notices(helper.absolutePos(behind.south())), 0, "what the block beside the dust heard");
+					lit.run();
+				})
+				.thenSucceed();
+	}
+
+	/** Every tick ends by hand, so that only this scene is counted. */
+	@GameTest
+	public void aBeatThroughDustAndWireIsNotSettledEachBeat(GameTestHelper helper) {
+		MinecraftServer server = helper.getLevel().getServer();
+		BlockPos behind = MIDDLE.west(2);
+		loop(helper, List.of(behind));
+		dust(helper, MIDDLE.north());
+		WireWorld.endOfTick(server);
+		long settles = SignalEngine.settles();
+		for (int tick = 0; tick < 40; tick++) {
+			boolean lit = tick % 2 == 0;
+			helper.setBlock(MIDDLE.north(2), lit ? Blocks.REDSTONE_BLOCK : Blocks.AIR);
+			strengthIs(helper, MIDDLE, 0, lit ? 14 : 0);
+			helper.assertBlockProperty(behind, RedstoneWireBlock.POWER, lit ? 15 : 0);
+			WireWorld.endOfTick(server);
+			helper.assertValueEqual(SignalEngine.settles() - settles, 0L, "the times the wire was tried, tick " + tick);
+		}
+		helper.succeed();
+	}
+
+	/** From the block the wire of {@link #loop} lies on to the wire. */
+	private static final List<BlockPos> SHORT_TRAIL = List.of(MIDDLE.west().south(), MIDDLE.south());
+	/** Over the block, down two steps and back under the wire. */
+	private static final List<BlockPos> LONG_TRAIL = List.of(new BlockPos(2, 4, 3), new BlockPos(2, 4, 4), new BlockPos(2, 4, 5), new BlockPos(2, 4, 6),
+			new BlockPos(3, 3, 6), new BlockPos(4, 2, 6), new BlockPos(4, 2, 5), new BlockPos(4, 2, 4), new BlockPos(4, 2, 3), new BlockPos(3, 2, 3));
+
+	/** A wire on the west wall of {@link #MIDDLE}, and dust. */
+	private static void loop(GameTestHelper helper, List<BlockPos> trail) {
+		helper.setBlock(MIDDLE.west(), Blocks.STONE);
+		trail.forEach(at -> helper.setBlock(at.below(), Blocks.STONE));
+		trail.forEach(at -> helper.setBlock(at, Blocks.REDSTONE_WIRE));
+		wire(helper, MIDDLE, WireKind.RED_ALLOY, NO_COLOUR, Direction.WEST);
+	}
+
+	/** Lit, each dust is one weaker than the one before it, from 15. */
+	private static void trailIs(GameTestHelper helper, List<BlockPos> trail, boolean lit) {
+		for (int step = 0; step < trail.size(); step++) {
+			helper.assertBlockProperty(trail.get(step), RedstoneWireBlock.POWER, lit ? 15 - step : 0);
+		}
+	}
+
+	/** Writes down, at each notice of the counter at a place, the strength of the wire. */
+	private static void watch(GameTestHelper helper, BlockPos counter, List<Integer> seen) {
+		RedPowerWireKit.answer(helper.absolutePos(counter), () -> {
+			seen.add(wireAt(helper, MIDDLE).strength(0, 0));
+			watch(helper, counter, seen);
+		});
 	}
 
 	/** Puts a lever on the block that it faces away from, and pulls it: only that tells the blocks around the other one. */

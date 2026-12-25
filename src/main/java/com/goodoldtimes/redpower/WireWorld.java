@@ -1,6 +1,10 @@
 package com.goodoldtimes.redpower;
 
+import java.util.ArrayDeque;
+import java.util.ArrayList;
+import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -32,6 +36,7 @@ import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.piston.PistonMovingBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
+import net.minecraft.world.level.redstone.Redstone;
 
 /**
  * A level as {@link SignalEngine} sees it: its nodes are the cores of {@link MicroHostBlockEntity} that are a
@@ -57,6 +62,13 @@ public final class WireWorld implements SignalWorld {
 	private final Set<ChunkPos> arrived = new LinkedHashSet<>();
 	/** The positions to tell once the engine is done, each with the block that changed near it. */
 	private final Map<BlockPos, Block> untold = new LinkedHashMap<>();
+	/** The dust whose level was changed in silence, each with the level that the game last heard of. */
+	private final Map<BlockPos, Integer> dustBefore = new LinkedHashMap<>();
+	/** The wires that dust asked since the last tick ended: {@link #noteAsked}. */
+	private final Set<BlockPos> asked = new LinkedHashSet<>();
+	/** The cells whose strength changed since the last tick ended. */
+	private final Set<BlockPos> changedNow = new HashSet<>();
+	private boolean settling;
 	/** Always the same object, by which the engine knows it was asked for already. */
 	private final Runnable tellTheGame = this::tellTheGame;
 
@@ -100,7 +112,44 @@ public final class WireWorld implements SignalWorld {
 	/** Everything that waits for the end of a tick, in every level. */
 	public static void endOfTick(MinecraftServer server) {
 		// A copy: what is told may be the first wire of another level.
-		List.copyOf(WORLDS.values()).forEach(WireWorld::healBorders);
+		List.copyOf(WORLDS.values()).forEach(world -> {
+			world.settleAsked();
+			world.healBorders();
+		});
+	}
+
+	/**
+	 * What a wire of strength 1 to 14 calls whenever it gives signal: it takes note when who asks is dust working out its
+	 * own level, and only then does the game's dust say that it is no signal source ({@link RedstoneWireBlock}, whose
+	 * {@code isSignalSource} answers the field that {@code getBlockSignal} turns off meanwhile). That is all there is to
+	 * see of a loop of dust and wire whose source left the dust: the dust finds the block of the wire powered still, does
+	 * not change and tells nobody.
+	 */
+	void noteAsked(BlockPos pos) {
+		if (level != null && !settling && !Blocks.REDSTONE_WIRE.defaultBlockState().isSignalSource()) {
+			asked.add(pos.immutable());
+		}
+	}
+
+	/**
+	 * Has the engine try the networks that dust asked in this tick. Not a wire that changed in it: the engine looked at its
+	 * dust then, and it was asked by the dust it had just lit, as at each beat of a clock that goes through dust and wire.
+	 *
+	 * <p>What it costs: a block that changes beside dust that a wire reads or lights, with nothing wrong, has that network
+	 * worked out once at the end of the tick, however many of its wires were asked. Its dust goes out and comes back
+	 * within the call, and nobody is told.
+	 */
+	private void settleAsked() {
+		List<BlockPos> wires = List.copyOf(asked);
+		Set<BlockPos> changed = Set.copyOf(changedNow);
+		// What is asked or changed from here on counts for the next tick.
+		changedNow.clear();
+		for (BlockPos pos : wires) {
+			// Gone already when its network was tried for another of its wires.
+			if (asked.remove(pos) && !changed.contains(pos) && !changedNow.contains(pos)) {
+				SignalEngine.settle(this, cell(pos));
+			}
+		}
 	}
 
 	private void healBorders() {
@@ -329,6 +378,7 @@ public final class WireWorld implements SignalWorld {
 			return;
 		}
 		host.coreChanged();
+		changedNow.add(host.getBlockPos());
 		Block source = host.getBlockState().getBlock();
 		if (wire.kind().tellsAround()) {
 			BlockPos.withinManhattan(host.getBlockPos(), NOTICE_STEPS).forEach(pos -> untold.put(pos.immutable(), source));
@@ -339,6 +389,15 @@ public final class WireWorld implements SignalWorld {
 	}
 
 	private void tellTheGame() {
+		dustBefore.forEach((pos, before) -> {
+			BlockState state = blockNow(pos);
+			if (state != null && state.is(Blocks.REDSTONE_WIRE) && state.getValue(RedstoneWireBlock.POWER) != before) {
+				// As the game does for dust that changes: observers by the shape, and all that is up to two blocks away.
+				state.updateNeighbourShapes(level, pos, Block.UPDATE_CLIENTS);
+				BlockPos.withinManhattan(pos, 2).forEach(near -> untold.putIfAbsent(near.immutable(), Blocks.REDSTONE_WIRE));
+			}
+		});
+		dustBefore.clear();
 		// A copy: who is told may change another wire.
 		Map<BlockPos, Block> told = new LinkedHashMap<>(untold);
 		untold.clear();
@@ -382,8 +441,124 @@ public final class WireWorld implements SignalWorld {
 		return cell.at(WireMask.towards(edge)).at(edge / 4);
 	}
 
-	/** Dust does not follow the wires yet. */
+	// ---- the game's dust, in silence ----
+
+	/**
+	 * Gives the dust within the 63 positions of a wire, and the whole of its trails, the level the game would give it now.
+	 * It is done here and not by a notice, because a notice given while the game is handing out others waits for them, and
+	 * tells the rest of the world at each step. Who is beside dust that ends at another level is told by
+	 * {@link #tellTheGame}. Dust that would have to read a chunk that is not there stays as it is.
+	 */
 	@Override
 	public void settleDust(Cell cell) {
+		asked.remove(pos(cell));
+		settling = true;
+		try {
+			List<BlockPos> wrong = new ArrayList<>();
+			for (BlockPos pos : BlockPos.withinManhattan(pos(cell), NOTICE_STEPS)) {
+				if (isDust(pos) && canWorkOut(pos) && dustLevel(pos) != rightLevel(pos)) {
+					wrong.add(pos.immutable());
+				}
+			}
+			if (!wrong.isEmpty()) {
+				workOutTrails(wrong);
+				SignalEngine.whenSettled(tellTheGame);
+			}
+		} finally {
+			settling = false;
+		}
+	}
+
+	private int dustLevel(BlockPos pos) {
+		return blockNow(pos).getValue(RedstoneWireBlock.POWER);
+	}
+
+	/** Whether all that dust asks for its level, up to two blocks away, is in chunks that are there: the game would load them. */
+	private boolean canWorkOut(BlockPos pos) {
+		return chunkNow(pos.offset(-REACH, 0, -REACH)) != null && chunkNow(pos.offset(REACH, 0, -REACH)) != null
+				&& chunkNow(pos.offset(-REACH, 0, REACH)) != null && chunkNow(pos.offset(REACH, 0, REACH)) != null;
+	}
+
+	private int rightLevel(BlockPos pos) {
+		int right = levelWithoutDust(pos);
+		for (BlockPos other : dustRead(pos)) {
+			right = Math.max(right, dustLevel(other) - 1);
+		}
+		return right;
+	}
+
+	private int levelWithoutDust(BlockPos pos) {
+		return ((RedstoneWireBlock) Blocks.REDSTONE_WIRE).getBlockSignal(level, pos);
+	}
+
+	/** The dust whose level a dust takes, less 1: beside it, up over a solid block with room above itself, down past an open one. */
+	private List<BlockPos> dustRead(BlockPos pos) {
+		List<BlockPos> read = new ArrayList<>(4);
+		boolean roofed = isConductor(pos.above());
+		for (Direction side : Direction.Plane.HORIZONTAL) {
+			BlockPos beside = pos.relative(side);
+			if (isDust(beside)) {
+				read.add(beside);
+			}
+			boolean solid = isConductor(beside);
+			if (!solid || !roofed) {
+				BlockPos slope = solid ? beside.above() : beside.below();
+				if (isDust(slope)) {
+					read.add(slope);
+				}
+			}
+		}
+		return read;
+	}
+
+	private boolean isConductor(BlockPos pos) {
+		BlockState state = blockNow(pos);
+		return state != null && state.isRedstoneConductor(level, pos);
+	}
+
+	/** Works out every trail that the dust at these positions is part of: from what feeds each, the strongest first. */
+	private void workOutTrails(List<BlockPos> start) {
+		Map<BlockPos, Integer> levels = new LinkedHashMap<>();
+		Map<BlockPos, List<BlockPos>> readers = new HashMap<>();
+		Deque<BlockPos> next = new ArrayDeque<>(start);
+		while (!next.isEmpty()) {
+			BlockPos pos = next.remove();
+			if (levels.containsKey(pos)) {
+				continue;
+			}
+			if (canWorkOut(pos)) {
+				levels.put(pos, levelWithoutDust(pos));
+				dustRead(pos).forEach(read -> readers.computeIfAbsent(read, any -> new ArrayList<>()).add(pos));
+			} else {
+				levels.put(pos, dustLevel(pos));
+			}
+			for (Direction side : Direction.Plane.HORIZONTAL) {
+				for (int up = -1; up <= 1; up++) {
+					BlockPos beside = pos.relative(side).above(up);
+					if (isDust(beside) && !levels.containsKey(beside)) {
+						next.add(beside);
+					}
+				}
+			}
+		}
+		for (int strength = Redstone.SIGNAL_MAX; strength > 1; strength--) {
+			int given = strength - 1;
+			List<BlockPos> giving = new ArrayList<>();
+			levels.forEach((pos, level) -> {
+				if (level == given + 1) {
+					giving.add(pos);
+				}
+			});
+			for (BlockPos pos : giving) {
+				readers.getOrDefault(pos, List.of()).forEach(reader -> levels.merge(reader, given, Math::max));
+			}
+		}
+		levels.forEach((pos, right) -> {
+			int before = dustLevel(pos);
+			if (before != right) {
+				dustBefore.putIfAbsent(pos, before);
+				level.setBlock(pos, blockNow(pos).setValue(RedstoneWireBlock.POWER, right), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+			}
+		});
 	}
 }

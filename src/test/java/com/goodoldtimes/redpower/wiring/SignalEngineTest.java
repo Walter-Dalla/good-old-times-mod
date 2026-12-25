@@ -384,6 +384,55 @@ class SignalEngineTest {
 		assertEquals(List.of(), world.changed, "nobody is told when the wire keeps its strength");
 	}
 
+	/** The lever left the dust, which stays at 15 through the block of the wire: no wire has anything to say. */
+	@Test
+	void settleDarkensALoopHeldByItsOwnDust() {
+		World world = loopFedThroughItsDust(false);
+		SignalEngine.changed(world, cell(2, 0));
+		assertEquals(14, world.strength(cell(2, 0), 0), "a notice finds nothing wrong");
+		assertTrue(SignalEngine.settle(world, cell(0, 0)));
+		for (int x = 0; x < 3; x++) {
+			assertEquals(0, world.strength(cell(x, 0), 0));
+		}
+		assertEquals(0, world.levels.get(cell(3, 0)));
+		assertEquals(List.of(0, 0, 0), world.seen, "told once each, of the end only");
+		assertFalse(SignalEngine.settle(world, cell(0, 0)), "a dark network is not tried");
+	}
+
+	@Test
+	void settleLeavesANetworkWithARealSourceAlone() {
+		World fed = dustLoop(false);
+		long floods = SignalEngine.floods();
+		assertFalse(SignalEngine.settle(fed, cell(1, 0)));
+		assertEquals(floods, SignalEngine.floods());
+		assertEquals(0, fed.settled, "no dust was asked");
+		assertEquals(List.of(), fed.changed);
+
+		World own = loopFedThroughItsDust(true);
+		assertTrue(SignalEngine.settle(own, cell(1, 0)));
+		assertEquals(List.of(), own.changed, "nobody is told when the wire keeps its strength");
+		for (int x = 0; x < 3; x++) {
+			assertEquals(12 + x, own.strength(cell(x, 0), 0));
+		}
+		assertEquals(15, own.levels.get(cell(3, 0)));
+	}
+
+	/** The loop of {@link #dustLoop} as a source beside the dust left it, and with another source there or not. */
+	private static World loopFedThroughItsDust(boolean ownSource) {
+		World world = line(3);
+		Dust dust = new Dust(cell(3, 0), cell(0, 0), true);
+		world.dust.add(dust);
+		world.compute(dust);
+		SignalEngine.changed(world, cell(2, 0));
+		assertEquals(12, world.strength(cell(0, 0), 0));
+		dust.ownSource = ownSource;
+		world.compute(dust);
+		assertEquals(15, world.levels.get(dust.cell), "held by the wire");
+		world.changed.clear();
+		world.seen.clear();
+		return world;
+	}
+
 	/** Dust with a source of its own at each end, and dust that only the wire near the first end lights. */
 	private static World betweenTwoDusts(Cell output) {
 		World world = line(6);

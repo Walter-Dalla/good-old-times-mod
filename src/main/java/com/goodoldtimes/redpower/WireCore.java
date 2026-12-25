@@ -494,12 +494,24 @@ public final class WireCore implements HostCore, SignalNode.Wire {
 		if (!isLit() || !WireMask.weakTo(kind, faces, offered(edge), side.get3DDataValue())) {
 			return 0;
 		}
+		noteDust();
 		return strength(0, 0) > DUST_MAX || !WireWorld.of(host.getLevel()).isDust(host.getBlockPos().relative(side)) ? REDSTONE_SIGNAL : 0;
 	}
 
 	@Override
 	public int strongPower(Direction side, int edge) {
-		return isLit() && WireMask.strongTo(kind, faces, offered(edge), side.get3DDataValue()) ? REDSTONE_SIGNAL : 0;
+		if (!isLit() || !WireMask.strongTo(kind, faces, offered(edge), side.get3DDataValue())) {
+			return 0;
+		}
+		noteDust();
+		return REDSTONE_SIGNAL;
+	}
+
+	/** A wire as weak as dust leaves it, asked: if it is dust that asks, the two may be holding each other up. */
+	private void noteDust() {
+		if (strength(0, 0) < DUST_MAX) {
+			WireWorld.of(host.getLevel()).noteAsked(host.getBlockPos());
+		}
 	}
 
 	/** While the engine reads the world a wire is no source: it would hold itself up. */

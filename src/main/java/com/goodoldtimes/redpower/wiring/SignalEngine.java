@@ -42,7 +42,9 @@ public final class SignalEngine {
 		/** {@link #noticed} */
 		NOTICED,
 		/** {@link #parted} */
-		PARTED
+		PARTED,
+		/** {@link #settle} */
+		SETTLE
 	}
 
 	private record Call(SignalWorld world, Cell cell, Look look) {
@@ -54,6 +56,7 @@ public final class SignalEngine {
 		boolean busy;
 		boolean searching;
 		long floods;
+		long settles;
 	}
 
 	private static final ThreadLocal<Run> RUN = ThreadLocal.withInitial(Run::new);
@@ -93,6 +96,28 @@ public final class SignalEngine {
 	 */
 	public static void parted(SignalWorld world, Cell cell) {
 		call(new Call(world, cell, Look.PARTED));
+	}
+
+	/**
+	 * Tries a lit wire that dust alone feeds: with its network at 0, and nobody told, the dust near it computes its level,
+	 * as in a network that loses strength. Dust with a source of its own stays, and then so does the wire and nobody hears
+	 * of it; a loop that only holds itself up goes dark. It is for the loop whose source left the dust and not a wire: the
+	 * dust stays at 15 through the block of the wire, nothing changes and nobody calls the engine, so the world has to
+	 * notice it and ask.
+	 *
+	 * <p>A network with a source of its own is left alone, after a walk through it. Not to be called from inside another
+	 * call.
+	 *
+	 * @return whether the network was tried
+	 */
+	public static boolean settle(SignalWorld world, Cell cell) {
+		Run run = RUN.get();
+		if (run.busy) {
+			throw new IllegalStateException("settle called from inside the engine, at " + cell);
+		}
+		long before = run.settles;
+		call(new Call(world, cell, Look.SETTLE));
+		return run.settles != before;
 	}
 
 	private static void call(Call asked) {
@@ -186,6 +211,11 @@ public final class SignalEngine {
 	/** How many networks were worked out on this thread since the game started. It exists to measure the work, for the tests. */
 	public static long floods() {
 		return RUN.get().floods;
+	}
+
+	/** How many times {@link #settle} tried a network on this thread since the game started; for the tests, as {@link #floods}. */
+	public static long settles() {
+		return RUN.get().settles;
 	}
 
 	/**
@@ -327,6 +357,8 @@ public final class SignalEngine {
 		private final Set<Cell> besideChanged = new HashSet<>();
 		/** The strands of cables that go down to a weaker feed. */
 		private final List<Strand> toWeakerFeed = new ArrayList<>();
+		/** Whether this is a call of {@link #settle}. */
+		private boolean settling;
 
 		Flood(SignalWorld world, Run run) {
 			this.world = world;
@@ -337,21 +369,26 @@ public final class SignalEngine {
 			run.searching = true;
 			Spot here = spot(cell);
 			boolean alone = look == Look.NOTICED && here.wire != null;
-			boolean flooded = false;
-			for (Strand strand : alone ? here.strands() : near(cell)) {
-				if (!strand.collected && !agrees(strand)) {
-					solve(collect(strand));
-					flooded = true;
+			settling = look == Look.SETTLE;
+			if (settling) {
+				tryDust(here);
+			} else {
+				boolean flooded = false;
+				for (Strand strand : alone ? here.strands() : near(cell)) {
+					if (!strand.collected && !agrees(strand)) {
+						solve(collect(strand));
+						flooded = true;
+					}
 				}
-			}
-			if (alone || look == Look.PARTED) {
-				loseFeed(look);
-			}
-			if (flooded || here.wire == null) {
-				tellJoined(here);
-			}
-			if (here.wire != null && !alone) {
-				tellGates(cell);
+				if (alone || look == Look.PARTED) {
+					loseFeed(look);
+				}
+				if (flooded || here.wire == null) {
+					tellJoined(here);
+				}
+				if (here.wire != null && !alone) {
+					tellGates(cell);
+				}
 			}
 			run.searching = false;
 			for (Cell wire : changed) {
@@ -361,6 +398,20 @@ public final class SignalEngine {
 				SignalNode node = world.node(listener);
 				if (node != null) {
 					node.inputChanged();
+				}
+			}
+		}
+
+		private void tryDust(Spot here) {
+			for (Strand strand : here.strands()) {
+				if (strand.collected || strand.before == 0) {
+					continue;
+				}
+				List<Strand> network = collect(strand);
+				boolean held = heldOnlyByDust(network);
+				if (held) {
+					run.settles++;
+					solve(network);
 				}
 			}
 		}
@@ -596,10 +647,10 @@ public final class SignalEngine {
 			}
 		}
 
-		/** Whether a network loses strength and only dust feeds it: that dust may be lit by the network itself. */
-		private static boolean heldOnlyByDust(List<Strand> network) {
+		/** Whether only dust feeds a network that loses strength, or that is tried: that dust may be lit by the network itself. */
+		private boolean heldOnlyByDust(List<Strand> network) {
 			boolean dust = false;
-			boolean weaker = false;
+			boolean weaker = settling;
 			for (Strand strand : network) {
 				if (strand.hasSource) {
 					return false;
@@ -633,9 +684,9 @@ public final class SignalEngine {
 		}
 
 		/**
-		 * The dust that fell beside a wire that ends as it was: nobody will be told of that wire, so its dust computes its
-		 * level again here. What rises may feed the network in its turn, hence the rounds; each settles new cells or is
-		 * the last.
+		 * The dust that fell beside a wire that ends lit computes its level again here: nobody will be told of a wire that
+		 * ends as it was, and beside one that changed the dust would be told of a fall that did not last. What rises may
+		 * feed the network in its turn, hence the rounds; each settles new cells or is the last.
 		 */
 		private void letDustRise(List<Strand> network) {
 			Set<Cell> settled = new LinkedHashSet<>();
@@ -644,7 +695,7 @@ public final class SignalEngine {
 				Set<Cell> cells = new LinkedHashSet<>();
 				for (Strand strand : network) {
 					strand.write(strand.value);
-					if (strand.value > 0 && strand.value == strand.before && settled.add(strand.spot.cell)) {
+					if (strand.value > 0 && settled.add(strand.spot.cell)) {
 						cells.add(strand.spot.cell);
 					}
 				}
