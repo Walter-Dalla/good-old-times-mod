@@ -1716,6 +1716,22 @@ Tipo de entidade: `good-old-times:loot_ball` (`Ee2Bag.LOOT_BALL_ENTITY`). Compon
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:energy_collector` | bloco | `ee2` | ee2-finish |
+| `good-old-times:energy_collector` | item | `ee2` | ee2-finish |
+| `good-old-times:energy_collector_mk2` | bloco | `ee2` | ee2-finish |
+| `good-old-times:energy_collector_mk2` | item | `ee2` | ee2-finish |
+| `good-old-times:energy_collector_mk3` | bloco | `ee2` | ee2-finish |
+| `good-old-times:energy_collector_mk3` | item | `ee2` | ee2-finish |
+| `good-old-times:antimatter_relay` | bloco | `ee2` | ee2-finish |
+| `good-old-times:antimatter_relay` | item | `ee2` | ee2-finish |
+| `good-old-times:antimatter_relay_mk2` | bloco | `ee2` | ee2-finish |
+| `good-old-times:antimatter_relay_mk2` | item | `ee2` | ee2-finish |
+| `good-old-times:antimatter_relay_mk3` | bloco | `ee2` | ee2-finish |
+| `good-old-times:antimatter_relay_mk3` | item | `ee2` | ee2-finish |
+| `good-old-times:energy_collector` | entidade de bloco | `ee2` | ee2-finish |
+| `good-old-times:antimatter_relay` | entidade de bloco | `ee2` | ee2-finish |
+| `good-old-times:ee2_collector` | menu | `ee2` | ee2-finish |
+| `good-old-times:ee2_relay` | menu | `ee2` | ee2-finish |
 
 ### Equivalent Exchange 2: máquinas
 

@@ -1705,5 +1705,12 @@
 	"container.good-old-times.dark_matter_furnace": "DM Furnace",
 	"container.good-old-times.red_matter_furnace": "RM Furnace",
 	"block.good-old-times.dark_matter_furnace": "DM Furnace",
-	"block.good-old-times.red_matter_furnace": "RM Furnace"
+	"block.good-old-times.red_matter_furnace": "RM Furnace",
+	"block.good-old-times.energy_collector": "Energy Collector",
+	"block.good-old-times.energy_collector_mk2": "Collector MK2",
+	"block.good-old-times.energy_collector_mk3": "Collector MK3",
+	"block.good-old-times.antimatter_relay": "Anti-Matter Relay",
+	"block.good-old-times.antimatter_relay_mk2": "Relay MK2",
+	"block.good-old-times.antimatter_relay_mk3": "Relay MK3",
+	"container.good-old-times.antimatter_relay": "Relay"
 }

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "A": "minecraft:diamond_block",
+    "G": "minecraft:glass",
+    "O": "minecraft:obsidian"
+  },
+  "pattern": [
+    "OGO",
+    "OAO",
+    "OOO"
+  ],
+  "result": {
+    "id": "good-old-times:antimatter_relay"
+  }
+}

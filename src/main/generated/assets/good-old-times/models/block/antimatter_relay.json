@@ -1,0 +1,9 @@
+{
+  "parent": "minecraft:block/orientable_with_bottom",
+  "textures": {
+    "bottom": "good-old-times:block/antimatter_relay_side",
+    "front": "good-old-times:block/antimatter_relay_front",
+    "side": "good-old-times:block/antimatter_relay_side",
+    "top": "good-old-times:block/antimatter_relay_top"
+  }
+}

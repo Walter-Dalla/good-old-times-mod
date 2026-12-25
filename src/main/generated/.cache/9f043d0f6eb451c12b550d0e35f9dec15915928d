@@ -1,0 +1,13 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Equivalent Exchange 2 energy recipes
+d513e6177f6e9652b29c1a4b873fd215403637cd data/good-old-times/advancement/recipes/misc/antimatter_relay.json
+1297e0048b0fb7ca59de3fc461618858ca8c628b data/good-old-times/advancement/recipes/misc/antimatter_relay_mk2.json
+7c5a78be3fb82b2442e35b072d52cae2400c8502 data/good-old-times/advancement/recipes/misc/antimatter_relay_mk3.json
+683bdd1469f2ee0bc36e2d564845c82d23843118 data/good-old-times/advancement/recipes/misc/energy_collector.json
+6910ac52d12669888ed60e96a9966f7abe79c35e data/good-old-times/advancement/recipes/misc/energy_collector_mk2.json
+8fa3f99975e8fedf363a066f650e56c25c8f2f6e data/good-old-times/advancement/recipes/misc/energy_collector_mk3.json
+e86e2ffc5e7537e915477149ab5bc3190cca4208 data/good-old-times/recipe/antimatter_relay.json
+8e259a11e557c1a4aa8246dc24b0bc6427c63e78 data/good-old-times/recipe/antimatter_relay_mk2.json
+4542fdfd62fb25130c90eb53d73d1e81d4e9c686 data/good-old-times/recipe/antimatter_relay_mk3.json
+0758a6d1267a09bbb0d5f45fd7c05527c5dda571 data/good-old-times/recipe/energy_collector.json
+37a68d486f6deffb9855acaac4f947bb6147c27c data/good-old-times/recipe/energy_collector_mk2.json
+5f01430b033cf73a437e763a643c8f3b7a37a366 data/good-old-times/recipe/energy_collector_mk3.json

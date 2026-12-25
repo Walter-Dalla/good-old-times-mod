@@ -136,3 +136,93 @@ A saída é a do nível × inverso do fator de tempo, sem a parte quebrada (`:47
 - *Saída:* só estrelas, com qualquer carga. Por cima sai a do último espaço; pelas outras faces, a do espaço 0.
 
 **Quem confere:** `tools/oracle/run.sh ee2-relay` monta redes sorteadas de até dois relés, quatro coletores e três vizinhos, com a ordem dos ticks sorteada e igual nos dois lados, e compara tudo a cada tick, com o estoque e os pontos das estrelas separados.
+
+## Os blocos
+
+Os seis são blocos de pedra que qualquer picareta quebra e que se dropam; o conteúdo cai junto.
+
+| | Coletores | Relés | Origem |
+|---|---|---|---|
+| Dureza | 1,5 | 5 | `BlockEEStone.java:58-87` |
+| Resistência a explosão | 1,5 | 5 | `BlockEEStone.java:207-209`: responde a dureza, que a explosão da 1.2.5 usa sem a conta de 3/5 (`Explosion.java:64-66`) |
+
+- **Frente.** Fica virada para quem coloca o bloco (`TileEE.java:177-198`). A face de baixo tem a mesma textura dos lados (`TileCollector.java:734-750`, `TileRelay2.java:641-657`).
+- **Agachado.** Um jogador agachado não abre a máquina (`BlockEEStone.java:158-165`). O alcance para usá-la é de 8 blocos (`TileCollector.java:713`, `TileRelay.java:620`).
+- **Receitas.** Coletores em `EEMaps.java:1185-1188`, relés em `EEMaps.java:1231-1233`.
+
+## A luz do coletor no mundo
+
+O coletor lê a luz bruta do bloco de cima e soma 1 (`TileCollector.java:380`). Ela é a maior entre a luz do céu, já escurecida pela hora e pelo tempo, e a luz de blocos.
+
+- **Luz própria.** O bloco emite 7, 11 ou 15 e clareia o ar de cima com 6, 10 ou 14. Por isso, à noite ou fechado numa caverna com ar por cima, ele produz 7, 33 ou 150 por tick. Ao meio-dia sob o céu são 16, 48 e 160.
+- **Bloco inteiro em cima.** Dentro dele a luz é 0, e a produção é a mínima: 1, 3 ou 10.
+- **Laje, escada ou terra arada em cima.** Vale a maior luz entre cinco vizinhos daquela posição: cima, +x, −x, +z e −z (`World.java:561-582`). A 1.2.5 fazia isso com a laje e as escadas que tinha; aqui vale para todas as de hoje, menos a laje dupla, que é um bloco inteiro.
+- **Nether.** Luz máxima, seja o que for que esteja em cima.
+- **End.** O End da 1.2.5 não tinha céu (`TheEndDimension.java:17`), e o chunk contava a luz do céu como 0 (`WorldChunk.java:506`). O de hoje tem luz de céu 15. Para dar o mesmo que o original, ali só conta a luz de blocos: 7, 33 ou 150.
+
+## Canos e funis
+
+O bloco do original responde aos canos do BuildCraft por `addItem` e `extractItem`, e só por eles. Aqui essa regra vale para `ItemStorage.SIDED` e para os funis. Sem face, vale a regra de uma face que não é a de cima.
+
+**Coletor** (`TileCollector.java:112-209`), igual em todas as faces:
+
+- *Entrada:* combustível em pilha igual ou no primeiro espaço livre, do 0 até o último da grade; uma estrela de Klein só no espaço 0 livre; nada mais.
+- *Saída:* a estrela do espaço 0; da grade e da saída, só Aeternalis Fuel e o item igual ao da trava. A trava nunca sai.
+
+**Relé** (`TileRelay.java:195-300`): a regra está na seção do relé, com uma peculiaridade mantida. Por cima, se o último espaço tem algo que não é estrela, sai a estrela do espaço 0.
+
+**Faixas do inventário por lado, ainda sem uso aqui.** Só os tubos do RedPower as leem (`MachineLib.java:49-56`, `TubeLib.java:143-147`):
+
+| | Face | Espaços |
+|---|---|---|
+| Coletor (`TileCollector.java:716-722`) | baixo | 0 |
+| | outras | 1 até a saída |
+| Relé (`TileRelay.java:623-629`) | cima | o último |
+| | outras | todos menos o último |
+
+**Baú do coletor.** O combustível pronto vai para o primeiro baú encontrado em cima, baixo, +x, −x, +z, −z, e só um baú comum ou alquímico serve (`TileEE.java:70-148`). A pilha vai inteira para a primeira pilha igual em que caiba toda, senão para o primeiro espaço vazio; se não há nenhum dos dois, fica na máquina, e o baú seguinte não é tentado. De um baú duplo conta só a metade encontrada, com os seus 27 espaços. Um baú em uso ou com a tampa bloqueada recebe do mesmo jeito.
+
+**Estoque do relé para outras máquinas.** `RelayBlockEntity.scaledEnergy()` diz o estoque e `takeScaled(quantidade)` tira dele tudo o que se pede ou nada, na mesma unidade escalada. O que chegou depois do último tick ainda não está no estoque.
+
+## As telas
+
+Todos os espaços das máquinas aceitam qualquer item. Posições em pixels, a partir do canto da tela.
+
+**Coletores** (`ContainerCollector.java`, `ContainerCollector2.java`, `ContainerCollector3.java`; `GuiCollector.java`, `GuiCollector2.java`, `GuiCollector3.java`). A tela não tem título.
+
+| | Mk1 | Mk2 | Mk3 |
+|---|---|---|---|
+| Tamanho | 176 × 166 | 200 × 165 | 218 × 165 |
+| Espaço 0 | 124, 58 | 140, 58 | 158, 58 |
+| Grade, de 18 em 18 | 2 × 4 em 20, 8, numerada por linhas | 3 × 4 em 18, 8, por colunas | 4 × 4 em 18, 8, por colunas |
+| Saída | 124, 13 | 140, 13 | 158, 13 |
+| Trava | 153, 36 | 169, 36 | 187, 36 |
+| Inventário | 8, 84 | 20, 84 | 30, 84 |
+
+- **Sol.** Cresce para cima com a luz, de 1 a 16. A figura tem 13 linhas, e acima delas a imagem é vazia: de 13 em diante o sol está inteiro.
+- **Medidores.** Progresso até 24, estoque e estrela até 48 (`TileCollector.java:390-405`). O do estoque é o do começo do tick.
+- **Números.** O estoque em EMC; os pontos da estrela só enquanto ela está no espaço 0 e a máquina trabalha.
+
+**Relés** (`ContainerRelay.java`, `ContainerRelay2.java`, `ContainerRelay3.java`; `GuiRelay.java`, `GuiRelay2.java`, `GuiRelay3.java`)
+
+| | Mk1 | Mk2 | Mk3 |
+|---|---|---|---|
+| Tamanho | 175 × 176 | 193 × 182 | 212 × 194 |
+| Espaço 0 | 67, 43 | 84, 44 | 104, 58 |
+| Grade, por colunas | 2 × 3 em 27, 17 | 3 × 4 em 26, 18 | 4 × 5 em 28, 18 |
+| Último espaço | 127, 43 | 144, 44 | 164, 58 |
+| Inventário | 8, 95 | 16, 101 | 26, 113 |
+
+- **Medidores** (`TileRelay.java:484-489`, `531-557`), todos do começo do tick: chama 12 ou 0, seta 24 com uma estrela no último espaço e 0 sem ela, as duas estrelas até 30 e o estoque até 102.
+
+**Shift-clique** (`ContainerCollector.java:146-206`, `ContainerRelay.java:161-229`):
+
+- *Coletor:* da máquina para o jogador, do fim para o começo. Combustível vai para a grade e o espaço 0, menos o último espaço da grade. Outro item vai do inventário para a barra, e da barra não sai.
+- *Relé:* um item com EMC vai para qualquer espaço menos o último. Os outros vão do inventário para a barra e da barra para o inventário.
+
+**Peculiaridades mantidas:**
+
+- O medidor da estrela no coletor só é refeito com uma estrela no espaço 0: ele fica desenhado depois que ela sai.
+- A conta desse medidor é de 32 bits. Acima de 44 739 242 pontos, numa estrela Omega, ela estoura e o medidor some.
+- A chama do relé fica apagada para um item gasto e para uma estrela com carga, embora os dois sejam consumidos: o original procura o valor também pelo desgaste.
+- Nenhum shift-clique alcança o último espaço da barra. Do último espaço de um relé Mk2, os dois anteriores também não.

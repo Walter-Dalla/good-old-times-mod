@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "D": "minecraft:diamond_block",
+    "F": "minecraft:furnace",
+    "G": "minecraft:glass",
+    "S": "minecraft:glowstone"
+  },
+  "pattern": [
+    "SGS",
+    "SDS",
+    "SFS"
+  ],
+  "result": {
+    "id": "good-old-times:energy_collector"
+  }
+}
