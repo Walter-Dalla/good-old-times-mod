@@ -796,9 +796,13 @@ public class RedPowerWireRedstoneGameTests {
 				.thenSucceed();
 	}
 
-	/** Every tick ends by hand, so that only this scene is counted. */
+	/**
+	 * A source that comes and goes in turn, tick by tick: the wire changes in each and is never tried. A slower beat, which
+	 * stays lit for two ticks or more, has it tried once for each time it lights, in the tick after, and nobody hears of
+	 * it. Every tick ends by hand, so that only this scene is counted.
+	 */
 	@GameTest
-	public void aBeatThroughDustAndWireIsNotSettledEachBeat(GameTestHelper helper) {
+	public void aBeatThroughDustAndWireIsNotSettledEachBeatOfOneTick(GameTestHelper helper) {
 		MinecraftServer server = helper.getLevel().getServer();
 		BlockPos behind = MIDDLE.west(2);
 		loop(helper, List.of(behind));
