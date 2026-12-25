@@ -1,7 +1,9 @@
 package com.goodoldtimes.gametest;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Queue;
 import java.util.Set;
 import java.util.TreeSet;
 import java.util.function.BiConsumer;
@@ -27,7 +29,9 @@ import com.goodoldtimes.ee2.pedestal.effect.StormEffect;
 import com.goodoldtimes.ee2.ring.GrimArrowEntity;
 import com.goodoldtimes.gametest.Ee2RingGameTests.Weather;
 
+import net.fabricmc.fabric.api.event.Event;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
@@ -36,6 +40,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
@@ -50,6 +55,7 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LightLayer;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -71,6 +77,24 @@ public class Ee2PedestalEffectGameTests {
 	private static final BlockPos PEDESTAL = new BlockPos(3, 1, 3);
 	/** The effects reach 10 blocks; the structures of other tests stay out of it. */
 	private static final int PADDING = 16;
+	/** Run once, at the end of the next tick of the Overworld, before and after every other listener. */
+	private static final Queue<Runnable> BEFORE_END_OF_TICK = new ArrayDeque<>();
+	private static final Queue<Runnable> AFTER_END_OF_TICK = new ArrayDeque<>();
+
+	static {
+		Identifier before = Identifier.fromNamespaceAndPath("good-old-times-gametest", "before");
+		Identifier after = Identifier.fromNamespaceAndPath("good-old-times-gametest", "after");
+		ServerTickEvents.END_LEVEL_TICK.addPhaseOrdering(before, Event.DEFAULT_PHASE);
+		ServerTickEvents.END_LEVEL_TICK.addPhaseOrdering(Event.DEFAULT_PHASE, after);
+		ServerTickEvents.END_LEVEL_TICK.register(before, level -> runAll(level, BEFORE_END_OF_TICK));
+		ServerTickEvents.END_LEVEL_TICK.register(after, level -> runAll(level, AFTER_END_OF_TICK));
+	}
+
+	private static void runAll(ServerLevel level, Queue<Runnable> steps) {
+		while (level.dimension() == Level.OVERWORLD && !steps.isEmpty()) {
+			steps.remove().run();
+		}
+	}
 
 	// Attraction.
 
@@ -543,27 +567,37 @@ public class Ee2PedestalEffectGameTests {
 
 	/**
 	 * The end of the tick forgets a pedestal that was switched off without a word: switched on again behind its back, it
-	 * does not count. In the Nether, where no other pedestal takes a number meanwhile.
+	 * does not count. It counts right before the mod's own listeners of that event and is looked at right after them, so
+	 * nothing else, as a server stop told by another test, can have forgotten it.
 	 */
-	@GameTest(padding = PADDING, dimension = "minecraft:the_nether")
+	@GameTest(padding = PADDING)
 	public void theEndOfTheTickForgetsAPedestal(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
 		ServerPlayer player = join(helper);
-		PedestalBlockEntity pedestal = watch(helper, player, PEDESTAL);
-		leave(player);
-		TimeFactor.setWatches(helper.getLevel(), 0);
-		factor(helper, 0.9, "with one");
-		CompoundTag on = pedestal.saveWithFullMetadata(helper.getLevel().registryAccess());
-		pedestal.clearContent();
-		pedestal.setChanged();
-		check(helper, !pedestal.isActivated(), "still on without its item");
-		helper.runAfterDelay(2, () -> {
+		PedestalBlockEntity pedestal = pedestal(helper, PEDESTAL, Ee2Devices.WATCH_OF_FLOWING_TIME);
+		CompoundTag[] on = new CompoundTag[1];
+		float[] factors = new float[2];
+		BEFORE_END_OF_TICK.add(() -> {
+			TimeFactor.setWatches(level, 0);
+			pedestal.activate(player);
+			run(helper, pedestal, 1);
+			factors[0] = TimeFactor.of(level);
+			on[0] = pedestal.saveWithFullMetadata(level.registryAccess());
+			pedestal.clearContent();
+			pedestal.setChanged();
+		});
+		AFTER_END_OF_TICK.add(() -> {
+			boolean off = !pedestal.isActivated();
 			PedestalBlockEntity back = new PedestalBlockEntity(pedestal.getBlockPos(), pedestal.getBlockState());
-			load(helper, back, on);
-			check(helper, back.isActivated(), "it came back off");
-			float factor = TimeFactor.of(helper.getLevel());
-			helper.setBlock(PEDESTAL, Blocks.AIR);
-			helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.getBounds()).forEach(Entity::discard);
-			check(helper, close(factor, 1.0), "still counted: " + 1 / factor);
+			load(helper, back, on[0]);
+			factors[1] = off && back.isActivated() ? TimeFactor.of(level) : Float.NaN;
+			back.clearContent();
+			back.setChanged();
+		});
+		helper.runAfterDelay(2, () -> {
+			leave(player);
+			check(helper, close(factors[0], 0.9), "before the end of the tick the factor is " + 1 / factors[0]);
+			check(helper, close(factors[1], 1.0), "after it the factor is " + 1 / factors[1]);
 			helper.succeed();
 		});
 	}
