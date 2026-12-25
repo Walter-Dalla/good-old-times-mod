@@ -38,5 +38,6 @@ public final class RedPowerWiring {
 		});
 		ServerLevelEvents.UNLOAD.register((server, level) -> WireWorld.forget(level));
 		RedPowerWires.register();
+		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, GoodOldTimes.id("redpower_jacket"), JacketRecipe.SERIALIZER);
 	}
 }

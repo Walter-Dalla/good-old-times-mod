@@ -45,7 +45,10 @@
       {"type": "shaped", "pattern": ["SWS", "WWW", "SWS"], "key": {"W": "red_insulated_wire", "S": "minecraft:string"}, "count": 2, "category": "redstone", "criterion": "has_insulated_wire", "id": "bundled_cable_from_red"},
       {"type": "shaped", "pattern": ["SWS", "WWW", "SWS"], "key": {"W": "black_insulated_wire", "S": "minecraft:string"}, "count": 2, "category": "redstone", "criterion": "has_insulated_wire", "id": "bundled_cable_from_black"}]},
     {"id": "{key}_bundled_cable", "family": "dye", "kind": "item", "en": "{en} Bundled Cable", "pt": "Cabo Agrupado {pt}", "tab": "REDPOWER_WIRING", "class": "WireItem", "args": ["com.goodoldtimes.redpower.wiring.WireKind.CABLE", "{colour}"], "model": "none", "recipe": {"type": "shapeless", "in": ["bundled_cable", "#c:dyes/{key}", "minecraft:paper"], "count": 1, "category": "redstone", "criterion": "has_bundled_cable"}},
-    {"id": "blue_alloy_wire", "kind": "item", "en": "Blue Alloy Wire", "pt": "Fio de Liga Azul", "tab": "REDPOWER_WIRING", "class": "WireItem", "args": ["com.goodoldtimes.redpower.wiring.WireKind.BLUE_ALLOY", "-1"], "model": "none", "recipe": {"type": "shaped", "pattern": ["WBW", "WBW", "WBW"], "key": {"B": "good-old-times:blue_alloy_ingot", "W": "#minecraft:wool"}, "count": 12, "category": "redstone", "criterion": "has_blue_alloy_ingot"}}
+    {"id": "blue_alloy_wire", "kind": "item", "en": "Blue Alloy Wire", "pt": "Fio de Liga Azul", "tab": "REDPOWER_WIRING", "class": "WireItem", "args": ["com.goodoldtimes.redpower.wiring.WireKind.BLUE_ALLOY", "-1"], "model": "none", "recipe": {"type": "shaped", "pattern": ["WBW", "WBW", "WBW"], "key": {"B": "good-old-times:blue_alloy_ingot", "W": "#minecraft:wool"}, "count": 12, "category": "redstone", "criterion": "has_blue_alloy_ingot"}},
+    {"id": "jacketed_wire", "kind": "item", "en": "Jacketed Wire", "pt": "Fio Encapado", "class": "JacketItem", "args": ["com.goodoldtimes.redpower.wiring.WireKind.RED_ALLOY"], "model": "none"},
+    {"id": "jacketed_cable", "kind": "item", "en": "Jacketed Cable", "pt": "Cabo Encapado", "class": "JacketItem", "args": ["com.goodoldtimes.redpower.wiring.WireKind.CABLE"], "model": "none"},
+    {"id": "jacketed_blue_alloy_wire", "kind": "item", "en": "Jacketed Blue Alloy Wire", "pt": "Fio de Liga Azul Encapado", "class": "JacketItem", "args": ["com.goodoldtimes.redpower.wiring.WireKind.BLUE_ALLOY"], "model": "none"}
   ],
   "machine_recipes": [
     {"type": "alloy_smelting", "id": "wire_melt_red_alloy_wire", "recipe": {"ingredients": [{"ingredient": "good-old-times:red_alloy_wire", "count": 4}], "result": {"id": "good-old-times:red_alloy_ingot"}}},
@@ -82,6 +85,9 @@
     {"type": "alloy_smelting", "id": "wire_melt_green_bundled_cable", "recipe": {"ingredients": [{"ingredient": "good-old-times:green_bundled_cable", "count": 8}], "result": {"id": "good-old-times:red_alloy_ingot", "count": 5}}},
     {"type": "alloy_smelting", "id": "wire_melt_red_bundled_cable", "recipe": {"ingredients": [{"ingredient": "good-old-times:red_bundled_cable", "count": 8}], "result": {"id": "good-old-times:red_alloy_ingot", "count": 5}}},
     {"type": "alloy_smelting", "id": "wire_melt_black_bundled_cable", "recipe": {"ingredients": [{"ingredient": "good-old-times:black_bundled_cable", "count": 8}], "result": {"id": "good-old-times:red_alloy_ingot", "count": 5}}},
-    {"type": "alloy_smelting", "id": "wire_melt_blue_alloy_wire", "recipe": {"ingredients": [{"ingredient": "good-old-times:blue_alloy_wire", "count": 4}], "result": {"id": "good-old-times:blue_alloy_ingot"}}}
+    {"type": "alloy_smelting", "id": "wire_melt_blue_alloy_wire", "recipe": {"ingredients": [{"ingredient": "good-old-times:blue_alloy_wire", "count": 4}], "result": {"id": "good-old-times:blue_alloy_ingot"}}},
+    {"type": "alloy_smelting", "id": "wire_melt_jacketed_wire", "recipe": {"ingredients": [{"ingredient": "good-old-times:jacketed_wire", "count": 4}], "result": {"id": "good-old-times:red_alloy_ingot"}}},
+    {"type": "alloy_smelting", "id": "wire_melt_jacketed_cable", "recipe": {"ingredients": [{"ingredient": "good-old-times:jacketed_cable", "count": 8}], "result": {"id": "good-old-times:red_alloy_ingot", "count": 5}}},
+    {"type": "alloy_smelting", "id": "wire_melt_jacketed_blue_alloy_wire", "recipe": {"ingredients": [{"ingredient": "good-old-times:jacketed_blue_alloy_wire", "count": 4}], "result": {"id": "good-old-times:blue_alloy_ingot"}}}
   ]
 }

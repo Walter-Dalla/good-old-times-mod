@@ -1829,5 +1829,11 @@
 	"item.good-old-times.green_bundled_cable": "Green Bundled Cable",
 	"item.good-old-times.red_bundled_cable": "Red Bundled Cable",
 	"item.good-old-times.black_bundled_cable": "Black Bundled Cable",
-	"item.good-old-times.blue_alloy_wire": "Blue Alloy Wire"
+	"item.good-old-times.blue_alloy_wire": "Blue Alloy Wire",
+	"item.good-old-times.jacketed_wire": "Jacketed Wire",
+	"item.good-old-times.jacketed_cable": "Jacketed Cable",
+	"item.good-old-times.jacketed_blue_alloy_wire": "Jacketed Blue Alloy Wire",
+	"item.good-old-times.jacketed_wire.of": "%s Jacketed Wire",
+	"item.good-old-times.jacketed_cable.of": "%s Jacketed Cable",
+	"item.good-old-times.jacketed_blue_alloy_wire.of": "%s Jacketed Blue Alloy Wire"
 }

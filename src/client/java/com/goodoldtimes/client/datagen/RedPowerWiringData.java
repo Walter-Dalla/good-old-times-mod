@@ -93,7 +93,8 @@ final class RedPowerWiringData {
 		}
 
 		private static Stream<Item> wires() {
-			return Stream.of(List.of(RedPowerWires.RED_ALLOY_WIRE, RedPowerWires.BUNDLED_CABLE, RedPowerWires.BLUE_ALLOY_WIRE),
+			return Stream.of(List.of(RedPowerWires.RED_ALLOY_WIRE, RedPowerWires.BUNDLED_CABLE, RedPowerWires.BLUE_ALLOY_WIRE,
+							RedPowerWires.JACKETED_WIRE, RedPowerWires.JACKETED_CABLE, RedPowerWires.JACKETED_BLUE_ALLOY_WIRE),
 					RedPowerWires.DYE_INSULATED_WIRE, RedPowerWires.DYE_BUNDLED_CABLE).flatMap(List::stream);
 		}
 

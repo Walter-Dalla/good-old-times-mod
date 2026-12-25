@@ -5,6 +5,7 @@ import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.redpower.AlloyRecipe;
+import com.goodoldtimes.redpower.JacketRecipe;
 import com.goodoldtimes.redpower.RedPowerMaterials;
 import com.goodoldtimes.redpower.RedPowerWires;
 import com.goodoldtimes.redpower.WireItem;
@@ -20,6 +21,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
+import net.minecraft.data.recipes.SpecialRecipeBuilder;
 import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.ItemTags;
@@ -30,7 +32,7 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 
-/** The recipes of the items of {@link RedPowerWires}. Spec: {@code RedPowerWiring-2.0pr5b2/RedPowerWiring.java:59-145}. */
+/** The recipes of the items of {@link RedPowerWires}. Spec: {@code RedPowerWiring-2.0pr5b2/RedPowerWiring.java:34-145}. */
 final class RedPowerWiresData {
 	private RedPowerWiresData() {
 	}
@@ -67,6 +69,11 @@ final class RedPowerWiresData {
 					melt(RedPowerWires.BUNDLED_CABLE, 8, RedPowerMaterials.RED_ALLOY_INGOT, 5);
 					RedPowerWires.DYE_BUNDLED_CABLE.forEach(cable -> melt(cable, 8, RedPowerMaterials.RED_ALLOY_INGOT, 5));
 					melt(RedPowerWires.BLUE_ALLOY_WIRE, 4, RedPowerMaterials.BLUE_ALLOY_INGOT, 1);
+
+					SpecialRecipeBuilder.special(() -> JacketRecipe.INSTANCE).save(output, key("redpower_jacket"));
+					melt(RedPowerWires.JACKETED_WIRE, 4, RedPowerMaterials.RED_ALLOY_INGOT, 1);
+					melt(RedPowerWires.JACKETED_CABLE, 8, RedPowerMaterials.RED_ALLOY_INGOT, 5);
+					melt(RedPowerWires.JACKETED_BLUE_ALLOY_WIRE, 4, RedPowerMaterials.BLUE_ALLOY_INGOT, 1);
 				}
 
 				/** The wire in wool of its colour, the plain cable from five of that wire, and the cable dyed. */

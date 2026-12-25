@@ -90,7 +90,8 @@ final class MicroHighlight {
 		if (context.level().getBlockEntity(hit.getBlockPos()) instanceof MicroHostBlockEntity host) {
 			outlineThePart(context, player, host, mining ? client.gameMode.getDestroyStage() : -1);
 		}
-		MicroPart held = player.getMainHandItem().get(RedPowerMicro.PART);
+		// A jacketed wire carries its material the same way, and shows no lines.
+		MicroPart held = player.getMainHandItem().is(RedPowerMicro.ITEM) ? player.getMainHandItem().get(RedPowerMicro.PART) : null;
 		if (!mining && held != null) {
 			showThePlacement(context.level(), player, hit, held, client.getWindow().getAppropriateLineWidth() * GRID_WIDTH);
 		}

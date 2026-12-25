@@ -68,7 +68,10 @@ class RedPowerWiresDataTest {
 				Arguments.of("item.good-old-times.green_bundled_cable", "Green Bundled Cable", "Cabo Agrupado Verde"),
 				Arguments.of("item.good-old-times.red_bundled_cable", "Red Bundled Cable", "Cabo Agrupado Vermelho"),
 				Arguments.of("item.good-old-times.black_bundled_cable", "Black Bundled Cable", "Cabo Agrupado Preto"),
-				Arguments.of("item.good-old-times.blue_alloy_wire", "Blue Alloy Wire", "Fio de Liga Azul"));
+				Arguments.of("item.good-old-times.blue_alloy_wire", "Blue Alloy Wire", "Fio de Liga Azul"),
+				Arguments.of("item.good-old-times.jacketed_wire", "Jacketed Wire", "Fio Encapado"),
+				Arguments.of("item.good-old-times.jacketed_cable", "Jacketed Cable", "Cabo Encapado"),
+				Arguments.of("item.good-old-times.jacketed_blue_alloy_wire", "Jacketed Blue Alloy Wire", "Fio de Liga Azul Encapado"));
 	}
 
 	@ParameterizedTest
@@ -150,6 +153,12 @@ class RedPowerWiresDataTest {
 		}
 	}
 
+	/** One recipe in code for every material: its file names only the type. */
+	@Test
+	void theJacketsAreOneRecipe() throws IOException {
+		assertEquals(json("{'type': 'good-old-times:redpower_jacket'}"), recipe("redpower_jacket"));
+	}
+
 	/** The indigo of RedPower dyes as the blue of the game does. */
 	@Test
 	void indigoIsABlueDye() throws IOException {
@@ -161,7 +170,10 @@ class RedPowerWiresDataTest {
 		Stream<Arguments> plain = Stream.of(
 				Arguments.of("red_alloy_wire", 4, "red_alloy_ingot", 1),
 				Arguments.of("bundled_cable", 8, "red_alloy_ingot", 5),
-				Arguments.of("blue_alloy_wire", 4, "blue_alloy_ingot", 1));
+				Arguments.of("blue_alloy_wire", 4, "blue_alloy_ingot", 1),
+				Arguments.of("jacketed_wire", 4, "red_alloy_ingot", 1),
+				Arguments.of("jacketed_cable", 8, "red_alloy_ingot", 5),
+				Arguments.of("jacketed_blue_alloy_wire", 4, "blue_alloy_ingot", 1));
 		return Stream.concat(plain, COLOURS.stream().flatMap(colour -> Stream.of(
 				Arguments.of(colour + "_insulated_wire", 4, "red_alloy_ingot", 1),
 				Arguments.of(colour + "_bundled_cable", 8, "red_alloy_ingot", 5))));

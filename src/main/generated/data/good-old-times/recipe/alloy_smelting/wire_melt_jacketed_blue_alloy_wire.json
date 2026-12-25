@@ -1,0 +1,12 @@
+{
+  "type": "good-old-times:alloy_smelting",
+  "ingredients": [
+    {
+      "count": 4,
+      "ingredient": "good-old-times:jacketed_blue_alloy_wire"
+    }
+  ],
+  "result": {
+    "id": "good-old-times:blue_alloy_ingot"
+  }
+}

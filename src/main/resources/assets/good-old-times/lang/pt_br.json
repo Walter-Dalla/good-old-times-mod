@@ -1829,5 +1829,11 @@
 	"item.good-old-times.green_bundled_cable": "Cabo Agrupado Verde",
 	"item.good-old-times.red_bundled_cable": "Cabo Agrupado Vermelho",
 	"item.good-old-times.black_bundled_cable": "Cabo Agrupado Preto",
-	"item.good-old-times.blue_alloy_wire": "Fio de Liga Azul"
+	"item.good-old-times.blue_alloy_wire": "Fio de Liga Azul",
+	"item.good-old-times.jacketed_wire": "Fio Encapado",
+	"item.good-old-times.jacketed_cable": "Cabo Encapado",
+	"item.good-old-times.jacketed_blue_alloy_wire": "Fio de Liga Azul Encapado",
+	"item.good-old-times.jacketed_wire.of": "Fio Encapado com %s",
+	"item.good-old-times.jacketed_cable.of": "Cabo Encapado com %s",
+	"item.good-old-times.jacketed_blue_alloy_wire.of": "Fio de Liga Azul Encapado com %s"
 }

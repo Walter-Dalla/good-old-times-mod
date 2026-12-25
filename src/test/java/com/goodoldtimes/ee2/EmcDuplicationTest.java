@@ -78,6 +78,8 @@ class EmcDuplicationTest {
 			"good-old-times:ee2_klein_merge", // gives a star: Ee2KleinDataTest compares its value with the four that make it
 			// Cuts and joins pieces of one block: RedPowerCuttingDataTest.nothingComesOutBiggerThanItWentIn.
 			"good-old-times:microblock_crafting",
+			// Has no value and melts into what went in its centre: four jackets are one ingot, one cable's is that cable.
+			"good-old-times:redpower_jacket",
 			// The same item, repaired: what it gains over a worn one is the original's.
 			"good-old-times:ee2_covalence_repair",
 			"good-old-times:ender_chest_dye",
