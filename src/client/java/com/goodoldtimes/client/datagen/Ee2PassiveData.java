@@ -128,7 +128,7 @@ final class Ee2PassiveData {
 		}
 
 		/** An item that shows its second texture while it is switched on. */
-		private static void switched(ItemModelGenerators generators, Item item) {
+		static void switched(ItemModelGenerators generators, Item item) {
 			ItemModel.Unbaked off = ItemModelUtils.plainModel(generators.createFlatItemModel(item, ModelTemplates.FLAT_ITEM));
 			ItemModel.Unbaked on = ItemModelUtils.plainModel(generators.createFlatItemModel(item, "_active", ModelTemplates.FLAT_ITEM));
 			generators.itemModelOutput.accept(item, ItemModelUtils.select(new ComponentContents<>(Ee2Components.ACTIVE), off,

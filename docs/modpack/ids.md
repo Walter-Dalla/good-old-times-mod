@@ -1756,6 +1756,7 @@ Tipo de entidade: `good-old-times:loot_ball` (`Ee2Bag.LOOT_BALL_ENTITY`). Compon
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:harvest_goddess_band` | item | `ee2` | ee2-finish |
 
 ### Equivalent Exchange 2: dispositivos
 
