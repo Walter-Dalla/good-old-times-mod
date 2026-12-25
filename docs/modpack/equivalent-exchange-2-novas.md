@@ -118,6 +118,18 @@ O pavio é sorteado na hora: sorteio de 0 a metade do inteiro, sem incluir a met
 - Explode no tick em que encontra o pavio em 0: com pavio *n*, no tick *n* + 1 (E:61-63).
 - Nada a fere. O jogador a mira, como na TNT (E:42-44).
 
+## Desenho da nova acesa
+
+`RenderNovaPrimed.java` e `RenderCataclysmPrimed.java` só diferem no bloco que desenham (registrados em `mod_EE.java:622-623`).
+
+| O que o original desenha | Aqui |
+|---|---|
+| o bloco da nova, em volta do meio da entidade, sombra de 0,5 | igual |
+| com menos de 10 ticks de pavio, cresce até 30%, pela quarta potência do que passou | igual (`TntRenderer.getSwellAmount`, mais 1) |
+| pisca de 5 em 5 ticks, com um cubo branco por cima; o branco vai de 0, com 100 ticks de pavio, a 80%, no fim | igual, com a camada branca do jogo, que para em 75% e tem 16 graus |
+
+Não desenhado: o brilho próprio do cubo branco. O original o desenha sem luz; aqui ele escurece com o lugar, como na TNT de hoje.
+
 ## Som e partículas
 
 - Som `nova` ou `kinesis`, volume 4, altura (1 + (sorteio − sorteio) × 0,2) × 0,7, e uma partícula `hugeexplosion` no centro (N:149-158, C:137-146).
