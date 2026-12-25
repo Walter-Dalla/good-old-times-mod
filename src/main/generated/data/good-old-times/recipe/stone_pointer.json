@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "good-old-times:stone_wafer",
+    "S": "minecraft:stone",
+    "T": "minecraft:redstone_torch"
+  },
+  "pattern": [
+    "S",
+    "T",
+    "B"
+  ],
+  "result": {
+    "id": "good-old-times:stone_pointer"
+  }
+}
