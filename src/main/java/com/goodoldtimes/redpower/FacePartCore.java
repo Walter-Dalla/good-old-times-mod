@@ -312,6 +312,14 @@ public abstract class FacePartCore implements HostCore, SignalNode {
 		return false;
 	}
 
+	/**
+	 * The part, or a chunk beside it, came back from disk, and what it reads there may not be what it saved: it looks as
+	 * at any notice. A kind that keeps what it saved overrides this.
+	 */
+	protected void besideArrived() {
+		neighbourChanged();
+	}
+
 	/** The game told of a change around: the inputs may be others. A part that lost its support reads nothing, and falls. */
 	@Override
 	public void neighbourChanged() {

@@ -5,11 +5,14 @@ import com.goodoldtimes.redpower.wiring.WireClass;
 import com.goodoldtimes.redpower.wiring.WireKind;
 import com.goodoldtimes.redpower.wiring.WireMask;
 import eloraam.core.Classes;
+import eloraam.core.ICoverable;
 import eloraam.core.IRedPowerConnectable;
 import eloraam.core.IRedPowerWiring;
 import eloraam.core.RedPowerLib;
 import eloraam.core.TileCovered;
 import eloraam.core.TileExtended;
+import eloraam.core.TileMultipart;
+import eloraam.logic.TileLogicSimple;
 import eloraam.wiring.TileBluewire;
 import eloraam.wiring.TileCable;
 import eloraam.wiring.TileInsulatedWire;
@@ -23,6 +26,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.SortedSet;
+import java.util.TreeSet;
 import net.minecraft.block.Block;
 import net.minecraft.world.World;
 
@@ -173,10 +178,10 @@ public final class Compare {
 		}
 	}
 
-	/** Our wire in the cell of one of the original's: the same faces and covers, its own strengths. */
 	/** The sides of a block in the order in which the game tells them, then and now. */
 	private static final int[] TOLD_IN_ORDER = {4, 5, 0, 1, 2, 3};
 
+	/** Our wire in the cell of one of the original's: the same faces and covers, its own strengths. */
 	private static final class OurWire implements SignalNode.Wire {
 		final TileWiring original;
 		final WireKind kind;
@@ -423,6 +428,40 @@ public final class Compare {
 			world.put(cell.x(), cell.y(), cell.z(), DEVICE, 0, device);
 			ours.nodes.put(cell, new OurDevice(device));
 			devices.add(cell);
+		}
+
+		/** Puts a cover in an empty block, as its item does: the block tells the 63 positions, and then the item. */
+		void putCover(SignalWorld.Cell cell, int place) {
+			if (!covers(cell).tryAddCover(place, 0)) {
+				throw new IllegalStateException("the cover was refused");
+			}
+			RedPowerLib.updateIndirectNeighbors(world, cell.x(), cell.y(), cell.z(), WIRE);
+			coversTold(cell);
+		}
+
+		/** Breaks a cover of a block with no wire, as a player does. */
+		void breakCover(SignalWorld.Cell cell, int place) {
+			TileCovered tile = (TileCovered) world.getBlockEntity(cell.x(), cell.y(), cell.z());
+			tile.onHarvestPart(null, place);
+			if (tile.CoverSides == 0) {
+				covers.remove(cell);
+				for (int side : TOLD_IN_ORDER) {
+					ours.tell(cell.at(side));
+				}
+			}
+			coversTold(cell);
+		}
+
+		/** What the mod tells when the covers of a block changed: everyone around, twice unless it has a gate. */
+		private void coversTold(SignalWorld.Cell cell) {
+			boolean wire = ours.nodes.get(cell) instanceof OurWire;
+			if (wire) {
+				SignalEngine.changed(ours, cell);
+			}
+			ours.around(cell);
+			if (wire || covers.contains(cell) || world.getBlockEntity(cell.x(), cell.y(), cell.z()) == null) {
+				ours.around(cell);
+			}
 		}
 
 		/** A wire with a stone behind each of its faces. */
@@ -848,6 +887,15 @@ public final class Compare {
 	/** At how many other places a world is built again, and how far apart: not a power of two, for the hash to change. */
 	private static final int PLACES = 32;
 	private static final int PLACE_APART = 37;
+	/**
+	 * World, event and cell of what is unlike ours here and as ours at another of those places: there is no one behaviour
+	 * to copy. By name, so that a new one is a difference.
+	 */
+	private static final List<String> SET_APART = List.of("6:0:0,3,1", "549:6:2,2,1", "549:6:3,2,2", "549:6:3,3,2");
+
+	/** What a cell holds on the two sides. */
+	private record Held(String original, String ours) {
+	}
 
 	/** Counts of the falling and breaking faces. */
 	private static final class Faces {
@@ -855,7 +903,6 @@ public final class Compare {
 		long after;
 		long afterNotice;
 		long behind;
-		long unsettled;
 
 		/** Compares after the event, and again when every wire has had a notice. */
 		void compare(Both both) {
@@ -869,8 +916,7 @@ public final class Compare {
 
 		void report(String name) {
 			Compare.report(name + ": events=" + events + " cells the original leaves as they were until a notice=" + behind
-					+ " unlike ours after the event=" + after + " after the notice=" + afterNotice
-					+ " known: cells that in the original hang on where the world stands=" + unsettled, after + afterNotice);
+					+ " unlike ours after the event=" + after + " after the notice=" + afterNotice, after + afterNotice);
 		}
 	}
 
@@ -938,6 +984,14 @@ public final class Compare {
 		OWN_FACE_FELL("its own face falls", 0),
 		CORNER_BROKEN("the cable around the corner broken by hand", 0),
 		COVER("a cover on the edge between them", 252),
+		CORNER_COVER("a cover put in the empty corner it turns around", 252),
+		COVER_PUT("the face beside it falls, and then a cover is put in an empty block near it", 252),
+		COVER_TAKEN("the face beside it falls, and then a cover near it, alone in its block, is broken", 252),
+		COVER_OF_TWO("the face beside it falls, and then one of two covers in a block near it is broken", 252),
+		COVER_PUT_ON_WIRE("the face beside it falls, and then a cover is put on a wire near it", 252),
+		COVER_TAKEN_FROM_WIRE("the face beside it falls, and then a cover is broken off a wire near it", 252),
+		COVER_PUT_ON_GATE("the face beside it falls, and then a cover is put on a gate near it", 0),
+		COVER_TAKEN_FROM_GATE("the face beside it falls, and then a cover is broken off a gate near it", 0),
 		WIRE_DARK("the insulated wire that feeds it goes dark", 252),
 		WIRE_GONE("the insulated wire that feeds it set to air", 0),
 		LINE_DARK("the cable that feeds it goes dark", 252),
@@ -960,7 +1014,8 @@ public final class Compare {
 			for (int axis = 2; axis < 6; axis++) {
 				boolean own = loss == Loss.OWN_FACE_BROKEN || loss == Loss.OWN_FACE_FELL;
 				boolean insulated = loss == Loss.WIRE_DARK || loss == Loss.WIRE_GONE;
-				boolean corner = loss == Loss.CORNER_BROKEN;
+				boolean corner = loss == Loss.CORNER_BROKEN || loss == Loss.CORNER_COVER;
+				boolean coverNear = loss.name().startsWith("COVER_");
 				int wall = axis < 4 ? 4 : 2;
 				Both both = new Both();
 				both.world.falls = true;
@@ -980,7 +1035,7 @@ public final class Compare {
 				int face = corner ? axis ^ 1 : 0;
 				int on = corner ? 0 : axis;
 				SignalWorld.Cell beside = corner ? cable.at(axis).at(0) : cable.at(axis);
-				boolean stays = loss == Loss.FACE_FELL || loss == Loss.FACE_BROKEN;
+				boolean stays = loss == Loss.FACE_FELL || loss == Loss.FACE_BROKEN || coverNear;
 				both.held(beside, insulated ? new TileInsulatedWire() : new TileCable(), stays ? 1 | 1 << wall : 1 << face, insulated ? COLOURS[0] : 0);
 				SignalWorld.Cell source = insulated ? beside : beside.at(on);
 				if (!insulated) {
@@ -990,6 +1045,29 @@ public final class Compare {
 				both.block(lever, LEVER);
 				if (loss == Loss.WITH_A_LINE) {
 					both.held(cable.at(wall ^ 1), new TileCable(), 1, 0);
+				}
+				// Two blocks over the cable, where a cover parts nothing.
+				SignalWorld.Cell above = cable.at(1).at(1);
+				if (loss == Loss.COVER_TAKEN || loss == Loss.COVER_OF_TWO) {
+					both.covers(above).tryAddCover(0, 0);
+					if (loss == Loss.COVER_OF_TWO) {
+						((TileCovered) both.world.getBlockEntity(above.x(), above.y(), above.z())).tryAddCover(1, 0);
+					}
+				}
+				boolean onWire = loss == Loss.COVER_PUT_ON_WIRE || loss == Loss.COVER_TAKEN_FROM_WIRE;
+				boolean onGate = loss == Loss.COVER_PUT_ON_GATE || loss == Loss.COVER_TAKEN_FROM_GATE;
+				if (onWire) {
+					// Lit, so that a notice that went on for ever would show.
+					both.held(above, new TileRedwire(), 1, 0);
+					both.block(above.at(axis), LEVER);
+				} else if (onGate) {
+					both.block(above.at(0), STONE);
+					both.world.put(above.x(), above.y(), above.z(), DEVICE, 0, new TileLogicSimple());
+				}
+				if (loss == Loss.COVER_TAKEN_FROM_WIRE || loss == Loss.COVER_TAKEN_FROM_GATE) {
+					if (!((ICoverable) both.world.getBlockEntity(above.x(), above.y(), above.z())).tryAddCover(1, 0)) {
+						throw new IllegalStateException("the cover was refused");
+					}
 				}
 				both.start();
 				both.levers.forEach(each -> both.level(each, 1));
@@ -1015,8 +1093,29 @@ public final class Compare {
 						}
 						// The item tells the 63 positions after the block did.
 						RedPowerLib.updateIndirectNeighbors(both.world, cable.x(), cable.y(), cable.z(), WIRE);
-						SignalEngine.changed(both.ours, cable);
-						both.ours.around(cable);
+						both.coversTold(cable);
+					}
+					case CORNER_COVER -> both.putCover(cable.at(axis), axis ^ 1);
+					case COVER_PUT -> {
+						both.takeStone(beside.at(0));
+						both.putCover(above, 0);
+					}
+					case COVER_TAKEN, COVER_OF_TWO -> {
+						both.takeStone(beside.at(0));
+						both.breakCover(above, 0);
+					}
+					case COVER_PUT_ON_WIRE, COVER_PUT_ON_GATE -> {
+						both.takeStone(beside.at(0));
+						if (!((ICoverable) both.world.getBlockEntity(above.x(), above.y(), above.z())).tryAddCover(1, 0)) {
+							throw new IllegalStateException("the cover was refused");
+						}
+						RedPowerLib.updateIndirectNeighbors(both.world, above.x(), above.y(), above.z(), WIRE);
+						both.coversTold(above);
+					}
+					case COVER_TAKEN_FROM_WIRE, COVER_TAKEN_FROM_GATE -> {
+						both.takeStone(beside.at(0));
+						((TileMultipart) both.world.getBlockEntity(above.x(), above.y(), above.z())).onHarvestPart(null, 1);
+						both.coversTold(above);
 					}
 					case WIRE_DARK, LINE_DARK -> both.level(lever, 0);
 				}
@@ -1045,45 +1144,56 @@ public final class Compare {
 		Faces falls = new Faces();
 		Faces broken = new Faces();
 		long[] differences = new long[1];
+		SortedSet<String> set = new TreeSet<>();
 		for (int i = 0; i < worlds; i++) {
 			long seed = SEED + i * 0x9E3779B97F4A7C15L;
-			List<Map<SignalWorld.Cell, String>> here = facesGo(seed, 0, falls, broken, differences);
+			List<Map<SignalWorld.Cell, Held>> here = facesGo(seed, 0, falls, broken, differences);
 			// What the two sides have unlike, event by event; empty for nearly every world.
 			if (here.stream().allMatch(Map::isEmpty)) {
 				continue;
 			}
-			// The original tells the 63 positions in the order of a hash of their coordinates: elsewhere it may end otherwise.
-			List<Set<SignalWorld.Cell>> unsettled = new ArrayList<>();
-			here.forEach(event -> unsettled.add(new LinkedHashSet<>()));
+			// The original tells the 63 positions in the order of a hash of their coordinates: elsewhere it may end otherwise,
+			// and a cell is set apart only when somewhere it ends as ours.
+			List<Set<SignalWorld.Cell>> apart = new ArrayList<>();
+			here.forEach(event -> apart.add(new LinkedHashSet<>()));
 			for (int place = 1; place <= PLACES; place++) {
-				List<Map<SignalWorld.Cell, String>> there = facesGo(seed, place * PLACE_APART, null, null, null);
+				List<Map<SignalWorld.Cell, Held>> there = facesGo(seed, place * PLACE_APART, null, null, null);
 				for (int event = 0; event < here.size(); event++) {
 					int at = event;
-					here.get(event).forEach((cell, original) -> {
-						if (!original.equals(there.get(at).get(cell))) {
-							unsettled.get(at).add(cell);
+					here.get(event).forEach((cell, held) -> {
+						Held other = there.get(at).get(cell);
+						if (other != null && held.ours.equals(other.original)) {
+							apart.get(at).add(cell);
 						}
 					});
 				}
 			}
 			for (int event = 0; event < here.size(); event++) {
-				Faces faces = event % 2 == 0 ? falls : broken;
-				faces.after -= unsettled.get(event).size();
-				faces.unsettled += unsettled.get(event).size();
+				(event % 2 == 0 ? falls : broken).after -= apart.get(event).size();
+				for (SignalWorld.Cell cell : apart.get(event)) {
+					set.add(i + ":" + event + ":" + cell.x() + "," + cell.y() + "," + cell.z());
+				}
 			}
 		}
 		falls.report("random walls, a stone goes and faces fall");
 		broken.report("random walls, a face is broken");
 		report("random walls, levers:", differences[0]);
+		SortedSet<String> pinned = new TreeSet<>(SET_APART.stream()
+				.filter(name -> Integer.parseInt(name.substring(0, name.indexOf(':'))) < worlds).toList());
+		if (!set.equals(pinned)) {
+			System.out.println("  NOT THE PINNED CELLS, now: " + set);
+		}
+		pinned.removeIf(set::remove);
+		report("random walls, cells that in the original hang on where the world stands, not as pinned:", set.size() + pinned.size());
 	}
 
 	/**
-	 * One world, so many blocks to the east. With counts to fill, what the original holds after each event in the cells
-	 * where ours is unlike it; without them, all that the original holds.
+	 * One world, so many blocks to the east. With counts to fill, what the two sides hold after each event in the cells
+	 * where they are unlike; without them, in all the cells. Nothing for an event that did not happen.
 	 */
-	private static List<Map<SignalWorld.Cell, String>> facesGo(long seed, int east, Faces falls, Faces broken, long[] differences) {
+	private static List<Map<SignalWorld.Cell, Held>> facesGo(long seed, int east, Faces falls, Faces broken, long[] differences) {
 		Random random = new Random(seed);
-		List<Map<SignalWorld.Cell, String>> events = new ArrayList<>();
+		List<Map<SignalWorld.Cell, Held>> events = new ArrayList<>();
 		Both both = new Both();
 		both.world.falls = true;
 		List<SignalWorld.Cell> stones = new ArrayList<>();
@@ -1149,13 +1259,15 @@ public final class Compare {
 					}
 				}
 			}
-			Map<SignalWorld.Cell, String> holds = new HashMap<>();
+			Map<SignalWorld.Cell, Held> holds = new HashMap<>();
 			Map<SignalWorld.Cell, String> ours = both.state(false);
-			both.state(true).forEach((cell, original) -> {
-				if (differences == null || !original.equals(ours.get(cell))) {
-					holds.put(cell(cell.x() - east, cell.y(), cell.z()), original);
-				}
-			});
+			if (went) {
+				both.state(true).forEach((cell, original) -> {
+					if (differences == null || !original.equals(ours.get(cell))) {
+						holds.put(cell(cell.x() - east, cell.y(), cell.z()), new Held(original, ours.get(cell)));
+					}
+				});
+			}
 			events.add(holds);
 			if (went && differences != null) {
 				(event % 2 == 0 ? falls : broken).compare(both);
