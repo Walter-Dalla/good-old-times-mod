@@ -34,7 +34,7 @@ class Ee2NovaDataTest {
 		assertEquals("Nova", portuguese.get("entity.good-old-times.nova_primed").getAsString());
 	}
 
-	/** EEMaps.java:1224-1225. */
+	/** EEMaps.java:1225-1226. */
 	@Test
 	void recipesAreTheOriginalOnes() throws IOException {
 		recipe("nova_catalyst", "minecraft:tnt", "good-old-times:mobius_fuel");

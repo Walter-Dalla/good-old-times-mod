@@ -93,7 +93,7 @@ A posição de um jogador, no original, era a dos olhos: pés + 1,62. A exposiç
 - Dureza e resistência 0 (B:80-83, B:207-209), luz 4 (T:196-199). Topo e fundo iguais nos dois; o lado é outro (T:182-189).
 - Quebrado sem acender, cai um, com qualquer ferramenta e **também no criativo** (B:195-205).
 - Guarda o nome de quem colocou (T:159-162, chave `player`). As outras chaves do original não têm uso aqui: `direction` não muda as faces, e `fuseLit` só vale no instante em que o bloco some.
-- Receitas: TNT + combustível de mobius → 2 catalisadores; catalisador + combustível aeternalis → 2 cataclismos (`EEMaps.java:1224-1225`).
+- Receitas: TNT + combustível de mobius → 2 catalisadores; catalisador + combustível aeternalis → 2 cataclismos (`EEMaps.java:1225-1226`).
 
 Ele acende, e o bloco some, com:
 
