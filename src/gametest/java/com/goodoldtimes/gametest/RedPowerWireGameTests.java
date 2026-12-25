@@ -33,6 +33,7 @@ import com.goodoldtimes.ic2.Ic2Explosives;
 import com.goodoldtimes.ic2.Ic2Foam;
 import com.goodoldtimes.ic2.energy.CableType;
 import com.goodoldtimes.portalgun.PortalGunFixtures;
+import com.goodoldtimes.redpower.AlloyRecipe;
 import com.goodoldtimes.redpower.JacketItem;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.MicroHostSwap;
@@ -1114,6 +1115,27 @@ public class RedPowerWireGameTests {
 				helper.assertTrue(found.stream().anyMatch(stack -> ItemStack.matches(stack, item.stack(material, 1))), item + " is not there in " + material);
 			}
 			helper.assertTrue(tab.getDisplayItems().stream().noneMatch(stack -> stack.is(item)), item + " is in the tab itself");
+		}
+		helper.succeed();
+	}
+
+	/** The alloy furnace adds up only one material, in any slots, and takes nothing of the others. */
+	@GameTest
+	public void theFurnaceMeltsOneMaterialOfJacketsAtATime(GameTestHelper helper) {
+		for (JacketItem item : List.of(RedPowerWires.JACKETED_WIRE, RedPowerWires.JACKETED_CABLE, RedPowerWires.JACKETED_BLUE_ALLOY_WIRE)) {
+			int half = item == RedPowerWires.JACKETED_CABLE ? 4 : 2;
+			ItemStack stone = item.stack("stone", half);
+			ItemStack planks = item.stack("planks", half);
+			AlloyRecipe.Input mixed = new AlloyRecipe.Input(List.of(stone, planks));
+			helper.assertTrue(AlloyRecipe.find(helper.getLevel(), mixed).isEmpty(), item + " of two materials melted");
+			AlloyRecipe.Input enough = new AlloyRecipe.Input(List.of(stone, planks, ItemStack.EMPTY, planks));
+			AlloyRecipe recipe = AlloyRecipe.find(helper.getLevel(), enough).orElseThrow(() -> helper.assertionException(item + " did not melt")).value();
+			ItemStack ingot = new ItemStack(item == RedPowerWires.JACKETED_BLUE_ALLOY_WIRE ? RedPowerMaterials.BLUE_ALLOY_INGOT
+					: RedPowerMaterials.RED_ALLOY_INGOT, item == RedPowerWires.JACKETED_CABLE ? 5 : 1);
+			helper.assertTrue(ItemStack.matches(recipe.assemble(enough), ingot), item + " gave " + recipe.assemble(enough));
+			List<ItemStack> left = recipe.consume(enough);
+			helper.assertTrue(ItemStack.matches(left.getFirst(), stone), "the stone ones changed: " + left);
+			helper.assertTrue(left.subList(1, 4).stream().allMatch(ItemStack::isEmpty), "the planks ones were not taken: " + left);
 		}
 		helper.succeed();
 	}
