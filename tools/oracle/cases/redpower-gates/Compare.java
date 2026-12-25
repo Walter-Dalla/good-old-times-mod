@@ -1629,7 +1629,7 @@ public class Compare {
 		}
 	}
 
-	/** A transceiver placed beside cables and inputs already lit, in each configuration. */
+	/** A transceiver placed beside cables and inputs already lit, for each set of them. */
 	private static void placedLast() {
 		for (int lit = 0; lit < 16; lit++) {
 			int levers = lit;
