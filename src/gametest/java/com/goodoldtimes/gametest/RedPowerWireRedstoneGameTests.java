@@ -626,7 +626,10 @@ public class RedPowerWireRedstoneGameTests {
 		loopAtABorder(helper, FAR_LOOP + 1000, 12, BORDER_TRAIL, false);
 	}
 
-	/** The loop leaves before the chunk beyond comes, and both come back from disk. */
+	/**
+	 * The loop leaves before the chunk beyond comes, and both come back from disk. Nothing in memory knows of its dust any
+	 * more, as after a restart: only the wire that is read again can put it out.
+	 */
 	@GameTest(maxTicks = WirelessEtherGameTests.CHUNK_TICKS * 2)
 	public void aLoopSavedLitWithoutItsSourceGoesDarkWhenItComesBack(GameTestHelper helper) {
 		loopAtABorder(helper, FAR_LOOP + 2000, 12, BORDER_TRAIL, true);
@@ -663,6 +666,9 @@ public class RedPowerWireRedstoneGameTests {
 		if (saved) {
 			sequence.thenExecute(() -> chunks.removeTicketWithRadius(RedPowerWireKit.HELD, own, 0))
 					.thenWaitUntil(() -> helper.assertTrue(host.isRemoved() && chunks.getChunkNow(own.x(), own.z()) == null, "the chunk of the loop is still loaded"))
+					// A chunk that comes while the dust is away has the dust that waits for one forgotten.
+					.thenExecuteFor(4, () -> level.getChunk(own.x() + 40, own.z()))
+					.thenExecute(() -> helper.assertTrue(chunks.getChunkNow(own.x(), own.z()) == null, "the chunk of the loop came back by itself"))
 					.thenExecute(() -> chunks.addTicketWithRadius(RedPowerWireKit.HELD, own, 0))
 					.thenExecuteFor(4, () -> level.getChunk(own.x(), own.z()));
 		}
