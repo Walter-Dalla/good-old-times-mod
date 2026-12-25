@@ -681,6 +681,29 @@ public class Ee2MachineGameTests {
 		container.getItem(slot).setCount(64);
 	}
 
+	/** The outputs pile up to 64 of any item, and the chest gets the pile whole. */
+	@GameTest
+	public void aChestTakesAStackAboveTheLimitOfItsItem(GameTestHelper helper) {
+		for (Block chestBlock : List.of(Blocks.CHEST, Ee2Chest.ALCHEMICAL_CHEST)) {
+			for (MatterFurnaceBlock block : FURNACES) {
+				for (Item item : List.of(Items.MINECART, Items.ENDER_PEARL)) {
+					helper.setBlock(MACHINE.above(), chestBlock);
+					BaseContainerBlockEntity chest = helper.getBlockEntity(MACHINE.above(), BaseContainerBlockEntity.class);
+					MatterFurnaceBlockEntity furnace = furnace(helper, block);
+					setWhole(furnace, block.furnaceLevel().firstOutput() + 1, item);
+					furnace.work(1);
+					String where = item + " from " + block + " in " + chestBlock + ": ";
+					check(helper, furnace.countItem(item) == 0 && chest.countItem(item) == 64, where + chest.countItem(item));
+					chest = reload(helper, chest, BaseContainerBlockEntity.class);
+					check(helper, chest.countItem(item) == 64, where + chest.countItem(item) + " after a reload");
+					chest.clearContent();
+					helper.setBlock(MACHINE.above(), Blocks.AIR);
+				}
+			}
+		}
+		helper.succeed();
+	}
+
 	private static MatterFurnaceMenu menu(GameTestHelper helper, MatterFurnaceBlockEntity furnace) {
 		Player player = helper.makeMockPlayer(GameType.SURVIVAL);
 		return (MatterFurnaceMenu) furnace.createMenu(1, player.getInventory(), player);
@@ -736,7 +759,7 @@ public class Ee2MachineGameTests {
 		BlockEntity loaded = machine.getType().create(machine.getBlockPos(), machine.getBlockState());
 		loaded.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, helper.getLevel().registryAccess(), saved));
 		helper.getLevel().setBlockEntity(loaded);
-		return helper.getBlockEntity(MACHINE, type);
+		return type.cast(loaded);
 	}
 
 	private static void check(GameTestHelper helper, boolean condition, String message) {
