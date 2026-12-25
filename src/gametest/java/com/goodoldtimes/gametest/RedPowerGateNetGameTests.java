@@ -1,9 +1,12 @@
 package com.goodoldtimes.gametest;
 
+import static com.goodoldtimes.gametest.RedPowerGateGameTests.configure;
 import static com.goodoldtimes.gametest.RedPowerGateGameTests.litIs;
 import static com.goodoldtimes.gametest.RedPowerGateGameTests.place;
 import static com.goodoldtimes.gametest.RedPowerGateGameTests.redAlloy;
 import static com.goodoldtimes.gametest.RedPowerGateGameTests.source;
+import static com.goodoldtimes.gametest.RedPowerMicroKit.host;
+import static com.goodoldtimes.gametest.RedPowerMicroKit.part;
 import static com.goodoldtimes.gametest.RedPowerWireKit.onStone;
 import static com.goodoldtimes.gametest.RedPowerWireKit.strengthIs;
 import static com.goodoldtimes.gametest.RedPowerWireKit.wireAt;
@@ -11,16 +14,23 @@ import static com.goodoldtimes.gametest.RedPowerWireKit.wireAt;
 import java.util.List;
 import java.util.stream.IntStream;
 
+import com.goodoldtimes.redpower.GateCore;
+import com.goodoldtimes.redpower.RedPowerClock;
 import com.goodoldtimes.redpower.RedPowerGates;
 import com.goodoldtimes.redpower.logic.FaceFrame;
+import com.goodoldtimes.redpower.logic.GateKind;
 import com.goodoldtimes.redpower.wiring.WireKind;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.gametest.framework.GameTestSequence;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.clock.WorldClock;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 
@@ -232,5 +242,119 @@ public class RedPowerGateNetGameTests {
 			cableIs(helper, POS.west(), List.of(), "behind, with both ways closed");
 			cableIs(helper, POS.east(), List.of(), "ahead, with both ways closed");
 		}).thenSucceed();
+	}
+
+	// ---- the light sensor ----
+
+	/** Ticks for the sensor to look at the light again, however long ago it last did. */
+	private static final int LOOK = 10;
+	/** A corridor of one block closed on all sides, with the sensor at its west end. */
+	private static final BlockPos SENSOR = new BlockPos(1, 3, 3);
+	private static final int CORRIDOR_END = 6;
+
+	private static void placeSensor(GameTestHelper helper) {
+		for (BlockPos pos : BlockPos.betweenClosed(SENSOR.offset(-1, -1, -1), new BlockPos(CORRIDOR_END + 1, 4, 4))) {
+			boolean inside = pos.getY() == SENSOR.getY() && pos.getZ() == SENSOR.getZ() && pos.getX() >= SENSOR.getX() && pos.getX() <= CORRIDOR_END;
+			helper.setBlock(pos, inside ? Blocks.AIR : Blocks.STONE);
+		}
+		place(helper, SENSOR, RedPowerGates.LIGHT_SENSOR);
+	}
+
+	/** Waits for the light in the block of the sensor to be this, and for the sensor to look at it. */
+	private static GameTestSequence lightSettles(GameTestHelper helper, GameTestSequence sequence, int light) {
+		return sequence.thenWaitUntil(() -> helper.assertValueEqual(helper.getLevel().getRawBrightness(helper.absolutePos(SENSOR), 0), light, "the light at the sensor"))
+				.thenIdle(LOOK);
+	}
+
+	/** One light, so many blocks from the sensor, which gives it this much. */
+	private record Lamp(Block block, int distance, int light) {
+	}
+
+	/** It takes more than 0, 4, 8 and 12, by its configuration, and lights FRONT. */
+	@GameTest(maxTicks = 600)
+	public void theSensorLightsAboveItsThreshold(GameTestHelper helper) {
+		placeSensor(helper);
+		List<Lamp> lamps = List.of(new Lamp(Blocks.TORCH, 1, 13), new Lamp(Blocks.TORCH, 2, 12), new Lamp(Blocks.TORCH, 5, 9),
+				new Lamp(Blocks.SOUL_TORCH, 2, 8), new Lamp(Blocks.REDSTONE_TORCH, 2, 5), new Lamp(Blocks.REDSTONE_TORCH, 3, 4),
+				new Lamp(Blocks.REDSTONE_TORCH, 5, 2), new Lamp(Blocks.AIR, 1, 0));
+		GameTestSequence sequence = helper.startSequence();
+		for (Lamp lamp : lamps) {
+			BlockPos at = SENSOR.east(lamp.distance());
+			sequence.thenExecute(() -> helper.setBlock(at, lamp.block()));
+			for (int config = 0; config < GateKind.LIGHT_SENSOR.configs(); config++) {
+				int chosen = config;
+				sequence.thenExecute(() -> configure(helper, SENSOR, chosen));
+				lightSettles(helper, sequence, lamp.light()).thenExecute(() -> litIs(helper, SENSOR, lamp.light() > 4 * chosen ? FRONT : 0,
+						"of the sensor in a light of " + lamp.light() + ", configuration " + chosen));
+			}
+			sequence.thenExecute(() -> helper.setBlock(at, Blocks.AIR));
+		}
+		sequence.thenSucceed();
+	}
+
+	@GameTest(maxTicks = 100)
+	public void aStoneCoverBlindsTheSensor(GameTestHelper helper) {
+		coverSensor(helper, "stone", 0);
+	}
+
+	@GameTest(maxTicks = 100)
+	public void aGlassCoverDoesNot(GameTestHelper helper) {
+		coverSensor(helper, "glass", FRONT);
+	}
+
+	private static void coverSensor(GameTestHelper helper, String material, int after) {
+		placeSensor(helper);
+		helper.setBlock(SENSOR.east(), Blocks.TORCH);
+		lightSettles(helper, helper.startSequence(), 13)
+				.thenExecute(() -> {
+					litIs(helper, SENSOR, FRONT, "of the sensor beside a torch");
+					helper.assertTrue(host(helper, SENSOR).add(1, part("cover_1", material)), "the cover was refused");
+				})
+				.thenExecuteAfter(LOOK, () -> litIs(helper, SENSOR, after, "of the sensor under a cover of " + material))
+				.thenSucceed();
+	}
+
+	/** The sky counts with the night taken off: at noon it is above every threshold, at midnight only above the first. */
+	@GameTest(maxTicks = 60)
+	public void theSensorTellsTheNightFromTheDay(GameTestHelper helper) {
+		GateCore sensor = place(helper, POS, RedPowerGates.LIGHT_SENSOR);
+		ServerLevel level = helper.getLevel();
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertValueEqual(level.getRawBrightness(helper.absolutePos(POS), 0), 15, "the light of the sky at the sensor"))
+				.thenExecuteAfter(LOOK, () -> {
+					float rain = level.getRainLevel(1);
+					level.setRainLevel(0);
+					try {
+						RedPowerGateClockGameTests.withClock(level, clock -> {
+							for (int config = 0; config < GateKind.LIGHT_SENSOR.configs(); config++) {
+								configure(helper, POS, config);
+								looksAt(sensor, level, clock, 6_000);
+								litIs(helper, POS, FRONT, "at noon, configuration " + config);
+								looksAt(sensor, level, clock, 18_000);
+								litIs(helper, POS, config == 0 ? FRONT : 0, "at midnight, configuration " + config);
+							}
+						});
+					} finally {
+						level.setRainLevel(rain);
+						refreshSky(level);
+					}
+				})
+				.thenSucceed();
+	}
+
+	/** Moves the day on to a time, a jump that makes the next look of the sensor due, and lets it look. */
+	private static void looksAt(GateCore sensor, ServerLevel level, Holder<WorldClock> clock, int time) {
+		int day = 24_000;
+		long now = RedPowerClock.dayTime(level);
+		level.clockManager().addTicks(clock, day + (int) Math.floorMod(time - now, (long) day));
+		RedPowerClock.observe(level.getServer());
+		refreshSky(level);
+		sensor.tick();
+	}
+
+	/** The level would work out the darkness of the sky only in its next tick. */
+	private static void refreshSky(ServerLevel level) {
+		level.environmentAttributes().invalidateTickCache();
+		level.updateSkyBrightness();
 	}
 }
