@@ -55,6 +55,13 @@ class Ee2ChestDataTest {
 		assertTrue(Files.isRegularFile(RESOURCES.resolve("textures/" + particle.substring(particle.indexOf(':') + 1) + ".png")), particle);
 	}
 
+	/** One model for every state: shining changes only the light. */
+	@Test
+	void theBlockStateDoesNotAskHowItIs() throws IOException {
+		assertEquals(JsonParser.parseString("{\"\": {\"model\": \"good-old-times:block/alchemical_chest\"}}"),
+				read(ASSETS.resolve("blockstates/alchemical_chest.json")).get("variants"));
+	}
+
 	/** The full cube of mod_EE.java:510-542, with the faces of TileAlchChest.java:812-818; the game's parent puts "side" on the other three. */
 	@Test
 	void theItemIsACubeWithTheSideUnderneath() throws IOException {

@@ -1,0 +1,7 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Equivalent Exchange 2 torch models
+23ee3e0dd70965a349fa0ce8072d22db13527701 assets/good-old-times/blockstates/interdiction_torch.json
+9fffd973cd97d013ca8c102ada185a422bf148ff assets/good-old-times/blockstates/interdiction_wall_torch.json
+8ca8154f439a75fad361b86cc594d5976fd6d253 assets/good-old-times/items/interdiction_torch.json
+8b45e7809d97a41fefc3674348261eaa242f197f assets/good-old-times/models/block/interdiction_torch.json
+d86392ac7b2056df0157df89e1260a6ae4ac3990 assets/good-old-times/models/block/interdiction_wall_torch.json
+c2eae8bdae7a446cbb755f10b0865122b0ea518e assets/good-old-times/models/item/interdiction_torch.json

@@ -1712,5 +1712,7 @@
 	"block.good-old-times.antimatter_relay": "Relé de Antimatéria",
 	"block.good-old-times.antimatter_relay_mk2": "Relé MK2",
 	"block.good-old-times.antimatter_relay_mk3": "Relé MK3",
-	"container.good-old-times.antimatter_relay": "Relé"
+	"container.good-old-times.antimatter_relay": "Relé",
+	"block.good-old-times.interdiction_torch": "Tocha de Interdição",
+	"block.good-old-times.interdiction_wall_torch": "Tocha de Interdição"
 }

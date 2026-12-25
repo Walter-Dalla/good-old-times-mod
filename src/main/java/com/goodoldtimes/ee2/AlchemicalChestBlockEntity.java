@@ -25,6 +25,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.entity.BaseContainerBlockEntity;
 import net.minecraft.world.level.block.entity.ContainerOpenersCounter;
 import net.minecraft.world.level.block.entity.LidBlockEntity;
@@ -158,7 +159,7 @@ public class AlchemicalChestBlockEntity extends BaseContainerBlockEntity impleme
 
 	private StorageEffects effects() {
 		if (effects == null) {
-			effects = StorageAdapter.effects(this, AlchemicalStorageGeometry.SLOTS);
+			effects = readContent();
 		}
 		return effects;
 	}
@@ -167,8 +168,19 @@ public class AlchemicalChestBlockEntity extends BaseContainerBlockEntity impleme
 	public void setChanged() {
 		super.setChanged();
 		if (level != null && !level.isClientSide()) {
-			effects = StorageAdapter.effects(this, AlchemicalStorageGeometry.SLOTS);
+			effects = readContent();
 		}
+	}
+
+	/** What the content does each tick; it also lights the block up or puts it out. */
+	private StorageEffects readContent() {
+		BlockState state = getBlockState();
+		boolean lit = hasAnyMatching(stack -> stack.is(Ee2Torch.INTERDICTION_TORCH_ITEM));
+		// The content also changes while the block is being removed, and setting the block then would bring it back.
+		if (level != null && state.getValue(AlchemicalChestBlock.LIT) != lit && level.getBlockState(worldPosition) == state) {
+			level.setBlock(worldPosition, state.setValue(AlchemicalChestBlock.LIT, lit), Block.UPDATE_CLIENTS);
+		}
+		return StorageAdapter.effects(this, AlchemicalStorageGeometry.SLOTS);
 	}
 
 	// The game changes the content in the ways below without calling setChanged: the next tick reads the effects again.

@@ -1712,5 +1712,7 @@
 	"block.good-old-times.antimatter_relay": "Anti-Matter Relay",
 	"block.good-old-times.antimatter_relay_mk2": "Relay MK2",
 	"block.good-old-times.antimatter_relay_mk3": "Relay MK3",
-	"container.good-old-times.antimatter_relay": "Relay"
+	"container.good-old-times.antimatter_relay": "Relay",
+	"block.good-old-times.interdiction_torch": "Interdiction Torch",
+	"block.good-old-times.interdiction_wall_torch": "Interdiction Torch"
 }
