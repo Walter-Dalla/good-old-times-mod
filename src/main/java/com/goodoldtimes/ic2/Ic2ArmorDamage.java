@@ -15,8 +15,8 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.ItemAttributeModifiers;
 
 /**
- * The armour step of a wearer of IndustrialCraft 2 pieces ({@code docs/modpack/industrialcraft-2-armaduras.md}
- * § Combinação das peças), in place of the game's own: every worn piece, {@link Absorbing} or common,
+ * The armour step of a wearer of IndustrialCraft 2 or matter pieces ({@code docs/modpack/industrialcraft-2-armaduras.md}
+ * § Combinação das peças; {@code equivalent-exchange-2-armaduras.md}), in place of the game's own: every worn piece, {@link Absorbing} or common,
  * goes through {@link ArmorRule#apply} together and pays for what it held. Called only from the
  * damage mixin on {@code LivingEntity}.
  */
