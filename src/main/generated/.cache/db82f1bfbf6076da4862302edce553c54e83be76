@@ -1,0 +1,7 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Equivalent Exchange 2 energy loot
+6c8b79f01ad2fc1e7bc799517ee3d3b9809f5e9c data/good-old-times/loot_table/blocks/antimatter_relay.json
+bfce9b1ab9ecd45185213139009fe44c55526cd2 data/good-old-times/loot_table/blocks/antimatter_relay_mk2.json
+aad6c1dddd69b690531d846f44a7f6ec420aa013 data/good-old-times/loot_table/blocks/antimatter_relay_mk3.json
+0ad9692b9e623403d340c09b2aeb5cd8bb25883d data/good-old-times/loot_table/blocks/energy_collector.json
+6e241ad3652bfdfed279bf8e062b104023e493c4 data/good-old-times/loot_table/blocks/energy_collector_mk2.json
+6e733cee9e99632445cf1c9ad4adbee2adbdd49b data/good-old-times/loot_table/blocks/energy_collector_mk3.json

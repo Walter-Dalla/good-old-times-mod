@@ -1,0 +1,25 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Equivalent Exchange 2 armor recipes
+d44b49f8f8c6b6b2b121fd38a08dad72fc4af3e7 data/good-old-times/advancement/recipes/tools/abyss_helmet.json
+1fc27c0ebdb6b6a6d7f7e0d9cf0792ce5a948947 data/good-old-times/advancement/recipes/tools/dark_matter_boots.json
+91a58e331065301917b2aaea903990e939192622 data/good-old-times/advancement/recipes/tools/dark_matter_chestplate.json
+c44a47c80bf9e6592f3a74824a57e63cd605b18f data/good-old-times/advancement/recipes/tools/dark_matter_helmet.json
+1ae58f6fa0281362b5c791e01ff155d390b608bb data/good-old-times/advancement/recipes/tools/dark_matter_leggings.json
+a8e229263a4625fea0d8dea5f90ef3ca5fc26aba data/good-old-times/advancement/recipes/tools/gravity_greaves.json
+7467b496e80d7dc6e1c98f79070f0d9819b549ea data/good-old-times/advancement/recipes/tools/hurricane_boots.json
+d26aad2a229f2fb0e98cdc7821b5c1cb08df3db6 data/good-old-times/advancement/recipes/tools/infernal_armor.json
+55ad98da22f59691268acb45f041f66a749f9b91 data/good-old-times/advancement/recipes/tools/red_matter_boots.json
+87a659954ac1fe07d9a169eef9c26b8a9c0105f0 data/good-old-times/advancement/recipes/tools/red_matter_chestplate.json
+4b7165269bb20e29f17648cce0eee4dcbf558c47 data/good-old-times/advancement/recipes/tools/red_matter_helmet.json
+707b272e825455bcd90d7dec58275206ad25ac38 data/good-old-times/advancement/recipes/tools/red_matter_leggings.json
+d538431584e659ac25c2014d903f794e28a4f97f data/good-old-times/recipe/abyss_helmet.json
+04674a8ae0f4f1107cd905bd44e238eab6ca1a11 data/good-old-times/recipe/dark_matter_boots.json
+dcfb43ae0db8883880e80aa3d60f8f0fb7a8cba6 data/good-old-times/recipe/dark_matter_chestplate.json
+480d75b6990120bc6e25e53490bf5b59e65c02ec data/good-old-times/recipe/dark_matter_helmet.json
+c09c3995cb74f46fa6ca7de67a0f272d1916f2d5 data/good-old-times/recipe/dark_matter_leggings.json
+2d8ca08315ca86b8322e80bfdda71464e730602b data/good-old-times/recipe/gravity_greaves.json
+31e08f2e6c44952370a458c154615793f2b7f1c5 data/good-old-times/recipe/hurricane_boots.json
+50e567cc20706abf3c6918eeadb0ca1ffd9fa82a data/good-old-times/recipe/infernal_armor.json
+6ac7256cec63e2f64f9a687efdf25a3df2b4bee3 data/good-old-times/recipe/red_matter_boots.json
+58a2858bdf6b67fbd94f29cb405375ac5e44cb1a data/good-old-times/recipe/red_matter_chestplate.json
+e304251453afa9ec1f51f02a21f39890d34c81a5 data/good-old-times/recipe/red_matter_helmet.json
+a7693b9f48b53bcd216e8b01178f2e53274566d5 data/good-old-times/recipe/red_matter_leggings.json

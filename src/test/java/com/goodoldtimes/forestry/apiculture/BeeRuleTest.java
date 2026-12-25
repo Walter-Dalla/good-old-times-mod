@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.goodoldtimes.forestry.ForestryError;
 import com.goodoldtimes.forestry.apiculture.BeeRule.Status;
+import com.goodoldtimes.forestry.apiculture.BeeTables.Ee2Block;
 import com.goodoldtimes.forestry.apiculture.BeeTables.Product;
 import com.goodoldtimes.forestry.apiculture.BreedingRuleTest.ScriptedRolls;
 import com.goodoldtimes.forestry.apiculture.ClimateRule.Humidity;
@@ -14,6 +15,7 @@ import com.goodoldtimes.forestry.apiculture.Genome.Gene;
 import com.goodoldtimes.forestry.apiculture.Genome.Pair;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
 
 class BeeRuleTest {
@@ -128,22 +130,43 @@ class BeeRuleTest {
 
 	@Test
 	void aSpeciesIsJubilantOnlyInItsOwnClimate() {
-		assertTrue(BeeRule.jubilant("modest", Temperature.HOT, Humidity.ARID));
+		assertTrue(BeeRule.jubilant("modest", Temperature.HOT, Humidity.ARID, on(null)));
 		// her tolerances let her work in these
-		assertFalse(BeeRule.jubilant("modest", Temperature.WARM, Humidity.ARID));
-		assertFalse(BeeRule.jubilant("modest", Temperature.HOT, Humidity.NORMAL));
-		assertFalse(BeeRule.jubilant("modest", null, null));
+		assertFalse(BeeRule.jubilant("modest", Temperature.WARM, Humidity.ARID, on(null)));
+		assertFalse(BeeRule.jubilant("modest", Temperature.HOT, Humidity.NORMAL, on(null)));
+		assertFalse(BeeRule.jubilant("modest", null, null, on(null)));
 	}
 
 	@Test
-	void theThreeOfEquivalentExchangeAreNeverJubilant() {
-		for (String species : List.of("darkened", "reddened", "omega")) {
+	void theThreeOfEquivalentExchangeAreJubilantOnTheirBlockInAnyClimate() {
+		Ee2Block dark = new Ee2Block("ee_stone", 8);
+		Ee2Block red = new Ee2Block("ee_stone", 9);
+		Map.of("darkened", dark, "reddened", red, "omega", red).forEach((species, block) -> {
 			for (Temperature temperature : Temperature.values()) {
 				for (Humidity humidity : Humidity.values()) {
-					assertFalse(BeeRule.jubilant(species, temperature, humidity), species);
+					assertTrue(BeeRule.jubilant(species, temperature, humidity, on(block)), species);
+					assertFalse(BeeRule.jubilant(species, temperature, humidity, on(block == dark ? red : dark)), species);
+					assertFalse(BeeRule.jubilant(species, temperature, humidity, on(null)), species);
 				}
 			}
-		}
+			assertTrue(BeeRule.jubilant(species, null, null, on(block)), species);
+		});
+		assertFalse(BeeRule.jubilant("modest", Temperature.WARM, Humidity.ARID, on(dark)), "the block is nothing to the others");
+	}
+
+	/** An apiary on this block, null for any other, without relays. */
+	private static BreedingRule.Ee2Site on(Ee2Block below) {
+		return new BreedingRule.Ee2Site() {
+			@Override
+			public boolean below(Ee2Block block) {
+				return block.equals(below);
+			}
+
+			@Override
+			public boolean take(int side, int relay, int scaled) {
+				return false;
+			}
+		};
 	}
 
 	@Test

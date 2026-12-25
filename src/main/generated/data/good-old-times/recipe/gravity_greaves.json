@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "good-old-times:red_matter_leggings",
+    {
+      "fabric:type": "fabric:components",
+      "base": "good-old-times:klein_star_omega",
+      "components": {
+        "good-old-times:ee2_klein_points": 51200000
+      }
+    },
+    {
+      "fabric:type": "fabric:components",
+      "base": "good-old-times:gem_of_eternal_density",
+      "components": {
+        "!good-old-times:ee2_active": {},
+        "!good-old-times:ee2_pushing": {}
+      }
+    },
+    "good-old-times:watch_of_flowing_time"
+  ],
+  "result": {
+    "id": "good-old-times:gravity_greaves"
+  }
+}

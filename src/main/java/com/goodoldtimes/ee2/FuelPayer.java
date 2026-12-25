@@ -3,20 +3,16 @@ package com.goodoldtimes.ee2;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 
 /**
  * Pays what the powers of Equivalent Exchange 2 cost, from a player's Klein stars and fuel items
  * ({@code docs/modpack/equivalent-exchange-2-materiais.md} § Como um custo é pago). Two price lists, each
- * tried in its order until one source pays the whole price: a price is never split between two sources, nor
+ * tried in its order until one source pays the whole price, and two prices of a single source: a price is never split between two sources, nor
  * between two stars. Pure: no game class.
  */
 public final class FuelPayer {
 	/** The Klein stars as a source, in place of an item id. */
 	private static final String KLEIN_STAR = "klein star";
-	private static final Set<String> KLEIN_STARS = Set.of("good-old-times:klein_star_ein", "good-old-times:klein_star_zwei",
-			"good-old-times:klein_star_drei", "good-old-times:klein_star_vier", "good-old-times:klein_star_sphere",
-			"good-old-times:klein_star_omega");
 
 	/** What one unit of essence costs in each source. */
 	private static final List<Price> ESSENCE = List.of(
@@ -40,6 +36,9 @@ public final class FuelPayer {
 			new Reagent(new Price("minecraft:redstone", 1), 8),
 			new Reagent(new Price("minecraft:charcoal", 1), 4));
 
+	/** Ticks of effect that go for one point of fuel when a purchase buys time. */
+	private static final int TICKS_PER_FUEL = 16;
+
 	private FuelPayer() {
 	}
 
@@ -54,10 +53,10 @@ public final class FuelPayer {
 	}
 
 	/**
-	 * What a purchase of a reagent leaves.
+	 * What a purchase leaves.
 	 *
 	 * @param slots the inventory afterwards, slot by slot
-	 * @param fuel  what to add to the item's meter
+	 * @param fuel  what it gave: fuel to add to the item's meter, or the ticks its effect lasts from now on
 	 */
 	public record Purchase(List<Slot> slots, int fuel) {
 	}
@@ -94,6 +93,28 @@ public final class FuelPayer {
 		return Optional.empty();
 	}
 
+	/** {@link #buyReagent} from the same sources in the same order, but what it gives is ticks of effect. */
+	public static Optional<Purchase> buyDuration(List<Slot> inventory) {
+		return buyReagent(inventory).map(bought -> new Purchase(bought.slots(), bought.fuel() * TICKS_PER_FUEL));
+	}
+
+	/** Pays {@code count}, 1 or more, of one item across the stacks in order, or empty when together they have fewer. */
+	public static Optional<List<Slot>> payItem(List<Slot> inventory, String id, int count) {
+		return payInItems(inventory, id, atLeastOne(count));
+	}
+
+	/** Pays {@code points}, 1 or more, from the first Klein star that holds them all, or empty when none does. */
+	public static Optional<List<Slot>> payStar(List<Slot> inventory, int points) {
+		return payFromOneStar(inventory, atLeastOne(points));
+	}
+
+	private static int atLeastOne(int amount) {
+		if (amount < 1) {
+			throw new IllegalArgumentException("amount " + amount);
+		}
+		return amount;
+	}
+
 	private static Optional<List<Slot>> pay(List<Slot> inventory, String source, long amount) {
 		return source.equals(KLEIN_STAR) ? payFromOneStar(inventory, amount) : payInItems(inventory, source, amount);
 	}
@@ -102,7 +123,7 @@ public final class FuelPayer {
 	private static Optional<List<Slot>> payFromOneStar(List<Slot> inventory, long amount) {
 		for (int at = 0; at < inventory.size(); at++) {
 			Slot slot = inventory.get(at);
-			if (!KLEIN_STARS.contains(slot.id())) {
+			if (KleinStarRule.levelOf(slot.id()) == 0) {
 				continue;
 			}
 			KleinStarRule.Change change = KleinStarRule.take(slot.points(), amount);

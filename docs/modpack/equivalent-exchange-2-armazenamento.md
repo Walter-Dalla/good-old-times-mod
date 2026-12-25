@@ -19,18 +19,18 @@ Um efeito fica ligado enquanto o item que o liga está num dos 104 espaços vis�
 
 ## Os quatro itens
 
-Por enquanto eles só agem dentro de um baú ou de uma bolsa; o que fazem na mão ou no inventário do jogador chega numa execução posterior. Não empilham. A gema, a Black Hole Band e o Void Ring têm uma segunda textura, que aparece enquanto estão ativos. A tabela que gera registro, nomes, receitas e testes é `tools/tables/ee2-passive.json`.
+Aqui está o que fazem dentro de um baú ou de uma bolsa; o que fazem no inventário do jogador, e como se ligam e desligam, está em `equivalent-exchange-2-aneis.md`. Não empilham. A gema, a Black Hole Band e o Void Ring têm uma segunda textura, que aparece enquanto estão ativos. A tabela que gera registro, nomes, receitas e testes é `tools/tables/ee2-passive.json`.
 
 | Resultado | Receita |
 |---|---|
 | Talisman of Repair | pós de covalência baixa, média e alta numa fileira; linha, papel, linha; os três pós na ordem inversa. A versão espelhada também vale |
 | Gem of Eternal Density | diamante nos quatro cantos; no meio, ou Dark Matter no centro e nos lados com obsidiana em cima e embaixo, ou diamante no centro com Dark Matter em cima e embaixo e obsidiana nos lados |
 | Black Hole Band | uma fileira de linha; Dark Matter, Iron Band, Dark Matter; outra fileira de linha |
-| Void Ring | sem forma: uma Black Hole Band, uma Gem of Eternal Density e duas Red Matter |
+| Void Ring | sem forma: uma Black Hole Band e uma Gem of Eternal Density, as duas desligadas, e duas Red Matter |
 
 Nenhum dos ingredientes fica na bancada. No original, só a pedra filosofal, o Evertide, o Volcanite e três anéis (Harvest, Zero e Arcane) ficam. O Void Ring, portanto, consome o anel e a gema, e o EMC guardado na gema se perde, como no original.
 
-A receita aceita a gema e o anel (Black Hole Band) ativos. O original só os aceitava inativos, e o jogador podia desligá-los. Aqui nada os desliga por enquanto, e exigir os inativos deixaria sem uso na receita um item que já passou por um baú.
+A receita só aceita a gema e o anel (Black Hole Band) desligados, como no original (`EEMaps.java:1296` e `1391`, sem um dano escrito, só aceitam o item de dano 0, que é o desligado). Uma gema desligada que ainda lembra o que faz também serve. Um item que saiu ativo de um baú precisa ser desligado antes: `equivalent-exchange-2-aneis.md`.
 
 ## Baú alquímico
 
@@ -46,7 +46,7 @@ O bloco `good-old-times:alchemical_chest` (`AlchemicalChestBlock`, `AlchemicalCh
 - **Salvar:** só os itens e a frente são salvos. Os efeitos são lidos de novo do conteúdo; o contador do reparo e a tampa recomeçam do zero.
 - **Canos e funis:** os 104 espaços estão abertos por todos os lados, para pôr e tirar, sem filtro. Isso vale também para o talismã, a gema e os anéis: um cano pode ligar ou desligar um efeito.
 
-No original, uma tocha de interdição dentro do baú o fazia brilhar, e o relógio (Watch of Flowing Time) só era anotado. Nenhum dos dois itens existe aqui ainda.
+Com uma **tocha de interdição** em qualquer espaço, o baú brilha com luz 15 (propriedade `lit`; `TileAlchChest.java:249-251`, `273-276` e `822`). É só luz: dentro do baú ela não empurra ninguém. O relógio (Watch of Flowing Time) o original só anota, sem fazer nada com ele (`211-213`, `255-257`); aqui também não faz nada.
 
 ## Reparo
 
@@ -142,7 +142,7 @@ O conteúdo só trabalha enquanto uma bolsa daquela cor está no inventário do 
 
 ## Bola de saque
 
-Uma bola de saque é uma trouxa de itens caídos: em vez de muitos itens no chão, uma entidade só (`LootBallEntity`), ou um item só (`LootBallItem`), com a lista das pilhas dentro. Nada a cria no jogo por enquanto; as ferramentas de uma execução posterior a criam. O item não aparece em nenhuma aba criativa, como no original.
+Uma bola de saque é uma trouxa de itens caídos: em vez de muitos itens no chão, uma entidade só (`LootBallEntity`), ou um item só (`LootBallItem`), com a lista das pilhas dentro. As ferramentas de matéria soltam o item (`equivalent-exchange-2-ferramentas.md`), e as explosões do mod, a entidade. O item não aparece em nenhuma aba criativa, como no original.
 
 **A entidade** (`EntityLootBall.java` do original):
 
@@ -153,7 +153,7 @@ Uma bola de saque é uma trouxa de itens caídos: em vez de muitos itens no chã
 - Um baú ou uma bolsa que atrai a puxa e, quando ela toca a caixa de recolher, guarda pilha por pilha, com a mesma regra dos itens caídos. Se os dois estão ao alcance, o baú esvazia as bolas antes de recolher os itens, e a bolsa faz o contrário, como no original.
 - Ela não se junta a outras nem passa pelas mochilas do Forestry.
 
-**O item** guarda a lista no componente `good-old-times:ee2_loot`. Ao entrar no inventário de um jogador ele se desfaz: cada pilha é oferecida às mochilas do Forestry, depois vai para o inventário, e o que não cabe cai no mundo. O jogo não avisa quando um item é pego, então isso acontece no primeiro tick do item no inventário. Uma mochila que receba a própria bola a guarda fechada; ela se desfaz quando for para o inventário, e nada se perde. Se a bola cai perto de um baú ou de uma bolsa que atrai, a lista entra no armazenamento pilha por pilha.
+**O item** guarda a lista no componente `good-old-times:ee2_loot`. Quando um jogador o toca ele se desfaz, haja ou não lugar no inventário (`core/PickupHandler.java:11-42`): cada pilha é oferecida às mochilas do Forestry, depois vai para o inventário, e o que não cabe cai ao lado do jogador. A própria bola não é oferecida às mochilas. Uma bola que chegue a um inventário por outro caminho, como um comando ou um baú, se desfaz do mesmo modo no primeiro tick ali. Se a bola cai perto de um baú ou de uma bolsa que atrai, a lista entra no armazenamento pilha por pilha.
 
 Três defeitos do original que apagavam ou prendiam itens foram corrigidos:
 

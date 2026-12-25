@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    "good-old-times:nova_catalyst",
+    "good-old-times:aeternalis_fuel"
+  ],
+  "result": {
+    "count": 2,
+    "id": "good-old-times:nova_cataclysm"
+  }
+}

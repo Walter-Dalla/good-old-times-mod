@@ -27,6 +27,9 @@ CRATES = REPO / "tools/extract/forestry-crates.py"
 CRATES_TABLE = REPO / "tools/tables/forestry-crates.json"
 EMC = REPO / "tools/extract/ee2-emc.py"
 EMC_CHECK = REPO / "tools/extract/ee2-emc-check.py"
+CHARM = REPO / "tools/extract/ee2-repair-charm.py"
+CHARM_TABLE = REPO / "src/main/resources/data/good-old-times/ee2/repair_charm.json"
+CHARM_SOURCE = "decompiled-named/EE2ClientV1.4.6.7/ee/ItemRepairCharm.java"
 COVERS = REPO / "tools/extract/redpower-covers.py"
 COVERS_BASE = "decompiled-named/RedPowerCore-2.0pr5b2/RedPowerBase.java"
 FORESTRY = "decompiled-named/forestry-client-A-1.4.4.5-FTB/forestry"
@@ -212,7 +215,33 @@ def covers(options, folder):
         expect(f"{change} fails", failed.returncode != 0 and complaint in failed.stderr, True)
 
 
-CASES = {"bees": bees, "covers": covers, "crates": crates, "emc": emc}
+def charm(options, folder):
+    without_reference(CHARM, folder)
+    if not options.reference.is_dir():
+        raise Skip(f"no reference at {options.reference}")
+    out = folder / "charm.json"
+    run(CHARM, "--reference", options.reference, out)
+    expect("the committed table", out.read_bytes() == CHARM_TABLE.read_bytes(), True)
+    rows = json.loads(out.read_text(encoding="utf-8"))
+    expect("rows of each dust", {dust: sum(row["dust"] == dust for row in rows.values()) for dust in ("low", "medium", "high")},
+           {"low": 16, "medium": 24, "high": 9})
+    expect("a few rows", [rows[f"minecraft:{name}"] for name in ("wooden_pickaxe", "bow", "diamond_shovel")],
+           [{"dust": "low", "wear": 20}, {"dust": "low", "wear": 128}, {"dust": "high", "wear": 1550}])
+
+    # a line, a condition or a row the parser does not know is an error and not a silent loss
+    changed = folder / "changed" / CHARM_SOURCE
+    changed.parent.mkdir(parents=True)
+    text = (options.reference / CHARM_SOURCE).read_text(encoding="utf-8")
+    for known, change, complaint in (("covalenceValueArray[0] = 20;", "covalenceValueArray[0] = 20;\n      unknownLine();", "unknownLine"),
+                                     ("covalenceValueArray[0] = 20;", "", "a row was not read"),
+                                     ("i == 46", "i != 46", "getCovalenceType")):
+        expect(f"places with {known}", text.count(known), 1)
+        changed.write_text(text.replace(known, change), encoding="utf-8")
+        failed = execute(CHARM, "--reference", folder / "changed", folder / "changed.json")
+        expect(f"{complaint} fails", failed.returncode != 0 and complaint in failed.stderr, True)
+
+
+CASES = {"bees": bees, "charm": charm, "covers": covers, "crates": crates, "emc": emc}
 
 
 def main(argv):

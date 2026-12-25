@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/orientable",
+  "textures": {
+    "front": "good-old-times:block/red_matter_furnace_front",
+    "side": "good-old-times:block/red_matter_block",
+    "top": "good-old-times:block/red_matter_block"
+  }
+}

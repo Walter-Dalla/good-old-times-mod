@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "D": "minecraft:diamond",
+    "M": "good-old-times:dark_matter"
+  },
+  "pattern": [
+    " M ",
+    " D ",
+    " D "
+  ],
+  "result": {
+    "id": "good-old-times:dark_matter_shovel"
+  }
+}

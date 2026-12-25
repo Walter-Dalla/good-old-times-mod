@@ -6,6 +6,8 @@ import java.util.Optional;
 
 import org.jspecify.annotations.Nullable;
 
+import com.goodoldtimes.ee2.pedestal.PedestalBlockEntity;
+import com.goodoldtimes.ee2.power.PowerPayer;
 import com.goodoldtimes.ee2.stone.MobTransmuteRule;
 import com.goodoldtimes.ee2.stone.MobTransmuteRule.Outcome;
 
@@ -40,12 +42,14 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
  * The projectile of the Philosopher's Stone ({@code docs/modpack/equivalent-exchange-2-pedra.md} § Projétil): it flies
- * straight and turns the mob it hits into another ({@link MobTransmuteRule}), paid by the one who fired it. The server
+ * straight and turns the mob it hits into another ({@link MobTransmuteRule}), paid by the one who fired it; a pedestal it hits
+ * is switched as by a click of that player. The server
  * decides every hit, the client only moves it for the renderer. Not saved with the world.
  */
 public class PhilosopherEssenceEntity extends Entity {
@@ -112,7 +116,13 @@ public class PhilosopherEssenceEntity extends Entity {
 				transmute(level, shooter, target);
 				ends = true;
 			} else {
-				ends |= blockAhead(level, from, to);
+				BlockHitResult block = blockAhead(level, from, to);
+				if (block.getType() != HitResult.Type.MISS) {
+					if (level.getBlockEntity(block.getBlockPos()) instanceof PedestalBlockEntity pedestal) {
+						pedestal.activate(shooter);
+					}
+					ends = true;
+				}
 			}
 		}
 		if (ends || age >= LIFE) {
@@ -120,9 +130,9 @@ public class PhilosopherEssenceEntity extends Entity {
 		}
 	}
 
-	/** Whether a block, or a source of water or lava, is in the way. */
-	private boolean blockAhead(ServerLevel level, Vec3 from, Vec3 to) {
-		return level.clip(new ClipContext(from, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.SOURCE_ONLY, this)).getType() != HitResult.Type.MISS;
+	/** The nearest block, or source of water or lava, in the way; a miss when there is none. */
+	private BlockHitResult blockAhead(ServerLevel level, Vec3 from, Vec3 to) {
+		return level.clip(new ClipContext(from, to, ClipContext.Block.OUTLINE, ClipContext.Fluid.SOURCE_ONLY, this));
 	}
 
 	/** The nearest entity in the way, also one behind a block nearer than it, as in the original. */
@@ -175,8 +185,7 @@ public class PhilosopherEssenceEntity extends Entity {
 		if (outcome == null) {
 			return;
 		}
-		List<ItemStack> inventory = payer.getInventory().getNonEquipmentItems();
-		Optional<List<FuelPayer.Slot>> paid = FuelPayer.payEssence(inventory.stream().map(PhilosopherEssenceEntity::slot).toList(), outcome.price());
+		Optional<List<FuelPayer.Slot>> paid = FuelPayer.payEssence(PowerPayer.slots(payer), outcome.price());
 		if (paid.isEmpty()) {
 			return;
 		}
@@ -193,8 +202,7 @@ public class PhilosopherEssenceEntity extends Entity {
 		leavePlaces(target);
 		dropBelongings(level, target);
 		target.discard();
-		take(inventory, paid.get());
-		payer.getInventory().setChanged();
+		PowerPayer.take(payer, paid.get());
 		level.playSound(null, at.x, at.y, at.z, Ee2Sounds.TRANSMUTE, SoundSource.NEUTRAL, 1.0F, pitch());
 		smoke(level, ParticleTypes.LARGE_SMOKE, at, new Vec3(0.0, 0.1, 0.0));
 	}
@@ -215,25 +223,6 @@ public class PhilosopherEssenceEntity extends Entity {
 			}
 		}
 		return made;
-	}
-
-	private static FuelPayer.Slot slot(ItemStack stack) {
-		return stack.isEmpty() ? FuelPayer.Slot.EMPTY : new FuelPayer.Slot(BuiltInRegistries.ITEM.getKey(stack.getItem()).toString(), stack.getCount(),
-				stack.getItem() instanceof KleinStarItem ? KleinStarItem.points(stack) : 0);
-	}
-
-	/** Leaves in {@code inventory} what the payment left. */
-	private static void take(List<ItemStack> inventory, List<FuelPayer.Slot> left) {
-		for (int i = 0; i < inventory.size(); i++) {
-			ItemStack stack = inventory.get(i);
-			FuelPayer.Slot slot = left.get(i);
-			if (stack.getCount() != slot.count()) {
-				stack.setCount(slot.count());
-			}
-			if (stack.getItem() instanceof KleinStarItem && KleinStarItem.points(stack) != slot.points()) {
-				KleinStarItem.setPoints(stack, slot.points());
-			}
-		}
 	}
 
 	/** Four particles at one point, all moving at {@code speed}. */

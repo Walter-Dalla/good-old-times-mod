@@ -154,7 +154,6 @@ O silvicultor se faz na bancada com diamante nos quatro cantos, vidro no meio de
 
 Continua em aberto:
 
-- **Três mutações de abelha e o seu júbilo** (`darkened`, `reddened` e `omega`): esperam os relés do Equivalent Exchange 2 (P-040); os blocos de matéria escura e vermelha sobre os quais o apiário fica já existem (`dark_matter_block` e `red_matter_block`). Ver `forestry-abelhas.md` § O que não se alcança.
 - **Segunda receita do silvicultor**, com o diamante industrial do IndustrialCraft 2, que não existe aqui.
 
 ## Abelhas, mochilas e o resto (partes 4 e 5)
@@ -179,7 +178,7 @@ Decididas pelo dono do projeto:
 - **Biomas novos com o clima mais próximo** (`forestry-colmeias.md`).
 - **Flor comum aceita toda flor pequena**, mas as abelhas só plantam papoula e dente-de-leão (`forestry-abelhas.md`).
 - **Queda da colmeia:** os itens dividem o mesmo genoma, podem sair duas princesas, e a cor da princesa segue o genoma dela (`forestry-abelhas-itens.md`).
-- **`darkened`, `reddened` e `omega` existem sem as suas mutações** (`forestry-abelhas.md` § O que não se alcança).
+- **`darkened`, `reddened` e `omega` nascem com um bloco de matéria e um relé do Equivalent Exchange 2**, como no original, desde a ee2-finish (`forestry-abelhas.md` § O que não se alcança).
 - **`vindictive`, `vengeful` e `avenging` existem e nada as produz**, como no original (mesma seção).
 - **`leporine` só de 6 a 15 de abril**, pela data do computador (mesma seção).
 - **Céu sempre aberto no Nether** (`forestry-apiario.md`).

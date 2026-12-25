@@ -49,33 +49,36 @@ public final class CondenseRule {
 	 * <p>The original could put a product in a slot past the visible ones, where it was lost. Here, with no
 	 * visible slot to take it, the product is not made and its EMC stays on the working item.
 	 *
-	 * @param working the slot of the working item, which is neither eaten nor added to
+	 * @param first the first slot of the storage proper: what lies before it counts in the sum that says whether a
+	 *     product can be paid, as the target of the energy condenser does, but not as the cheapest material, and is
+	 *     neither eaten nor added to
+	 * @param working the slot of the working item, which is neither eaten nor added to; it may lie before {@code first}
 	 * @param stored EMC on the working item
 	 * @param chain the products, dearest first
 	 */
-	public static Step step(List<Slot> slots, int working, long stored, int visible, List<Product> chain) {
+	public static Step step(List<Slot> slots, int first, int working, long stored, int visible, List<Product> chain) {
 		int size = Math.min(visible, slots.size());
 		List<Slot> materials = new ArrayList<>(slots.subList(0, size));
 		if (working >= 0 && working < size) {
 			materials.set(working, Slot.EMPTY);
 		}
-		int cheapest = cheapest(materials);
+		int cheapest = cheapest(materials.subList(Math.min(first, size), size));
 		for (Product product : chain) {
 			if (cheapest >= product.value()) {
 				break;
 			}
 			if (worth(materials, product.value()) + stored >= product.value()) {
-				return work(slots, materials, stored, product);
+				return work(slots, materials, first, stored, product);
 			}
 		}
 		return new Step(stored, List.of(), null, -1);
 	}
 
-	private static Step work(List<Slot> slots, List<Slot> materials, long stored, Product product) {
+	private static Step work(List<Slot> slots, List<Slot> materials, int first, long stored, Product product) {
 		int[] left = new int[materials.size()];
 		List<Eaten> eaten = new ArrayList<>();
 		int budget = EATEN_PER_STEP;
-		for (int i = 0; i < left.length; i++) {
+		for (int i = first; i < left.length; i++) {
 			Slot slot = materials.get(i);
 			left[i] = Math.max(0, slots.get(i).count());
 			if (budget > 0 && isMaterial(slot) && slot.value() < product.value()) {
@@ -87,7 +90,7 @@ public final class CondenseRule {
 			}
 		}
 		if (stored >= product.value()) {
-			for (int i = 0; i < left.length; i++) {
+			for (int i = first; i < left.length; i++) {
 				if (left[i] == 0 || materials.get(i).mergeKey().equals(product.id()) && left[i] < product.maxCount()) {
 					return new Step(stored - product.value(), eaten, product, i);
 				}

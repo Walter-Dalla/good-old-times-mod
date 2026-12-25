@@ -28,7 +28,7 @@ Tabela de todo id que o mod registra e as regras para dar nome a um id novo. Cad
    O RedPower 2 é dividido por área, como o IC2: os arquivos de registro `RedPowerMaterials`, `RedPowerOres`, `RedPowerStone`, `RedPowerPlants`, `RedPowerTools`, `RedPowerPaint`, `RedPowerAlloy`, `RedPowerLighting`, `RedPowerMicro`, `RedPowerCutting`, `RedPowerSaws`, `RedPowerHandTools` e `RedPowerBench` (chamados de `RedPower.register()`), os de datagen `RedPower<Área>Data` mais `RedPowerTweaksData` (chamados de `RedPowerData.addProviders`), os de cliente `RedPowerMicroClient` e `RedPowerBenchClient`, os gametests `RedPower<Área>GameTests` (dezenove classes, fixadas por `EntryPointsTest.REDPOWER_AREA_GAMETESTS`), a especificação em `redpower-2.md` e `redpower-2-<área>.md` e os sprites cortados por `tools/cut-sprites.py`.
    O Wireless Redstone é dividido por área: os arquivos de registro `WirelessItems`, `WirelessFrequency`, `WirelessWorld`, `WirelessDevices`, `WirelessSniffers`, `WirelessMaps` e `WirelessEntities` (chamados de `WirelessRedstone.register()`), os de cliente `Wireless<Área>Client`, os de datagen `Wireless<Área>Data` (chamados de `WirelessRedstoneData.addProviders`), treze classes de gametest `Wireless<Assunto>GameTests`, as regras em Java puro em `wirelessredstone.ether` e a especificação em `wireless-redstone.md`.
    O Logistics Pipes é dividido por área: os arquivos de registro `LogisticsBlocks`, `LogisticsItems`, `LogisticsRequesting`, `LogisticsCrafting`, `LogisticsSupplying`, `LogisticsChassis` e `LogisticsGates` (chamados de `LogisticsPipes.register()`), os de cliente `LogisticsCoreClient`, `LogisticsRequestingClient`, `LogisticsCraftingClient`, `LogisticsSupplyingClient` e `LogisticsChassisClient`, os de datagen `LogisticsBlocksData` e `LogisticsItemsData`, os gametests `LogisticsNetworkGameTests`, `LogisticsKitGameTests`, `LogisticsTransportGameTests`, `LogisticsRequestGameTests`, `LogisticsCraftGameTests`, `LogisticsSupplyGameTests`, `LogisticsChassisGameTests` e `LogisticsModuleGameTests`, e a especificação em `logistics-pipes.md` (índice) e `logistics-pipes-roteamento.md`, `-transporte.md`, `-pedidos.md`, `-telas.md` e `-chassis.md`.
-   O Equivalent Exchange 2 é dividido por área: os arquivos de registro `Ee2Materials`, `Ee2Emc`, `Ee2Klein`, `Ee2Power`, `Ee2Passive`, `Ee2Tablet`, `Ee2Stone`, `Ee2Chest` e `Ee2Bag` (chamados de `Ee2.register()`, depois de `Ee2Components` e `Ee2Sounds`), os de cliente `Ee2EmcClient`, `Ee2PowerClient`, `Ee2TabletClient`, `Ee2StoneClient`, `Ee2ChestClient` e `Ee2BagClient` (chamados de `Ee2Client.register()`), os de datagen `Ee2MaterialsData`, `Ee2EmcData`, `Ee2KleinData`, `Ee2PowerData`, `Ee2PassiveData`, `Ee2TabletData`, `Ee2StoneData`, `Ee2ChestData` e `Ee2BagData` (chamados de `Ee2Data.addProviders`), os gametests `Ee2EmcGameTests`, `Ee2KleinGameTests`, `Ee2PowerGameTests`, `Ee2TabletGameTests`, `Ee2StoneGameTests`, `Ee2ChestGameTests`, `Ee2BagGameTests` e `Ee2FlowGameTests` (nessa ordem, listados logo depois de `Ee2GameTests`) e a especificação em `equivalent-exchange-2.md` e `equivalent-exchange-2-<área>.md`.
+   O Equivalent Exchange 2 é dividido por área: os arquivos de registro `Ee2Materials`, `Ee2Emc`, `Ee2Klein`, `Ee2Power`, `Ee2Passive`, `Ee2Tablet`, `Ee2Stone`, `Ee2Chest` e `Ee2Bag` (chamados de `Ee2.register()`, depois de `Ee2Components` e `Ee2Sounds`), os de cliente `Ee2EmcClient`, `Ee2PowerClient`, `Ee2TabletClient`, `Ee2StoneClient`, `Ee2ChestClient` e `Ee2BagClient` (chamados de `Ee2Client.register()`), os de datagen `Ee2MaterialsData`, `Ee2EmcData`, `Ee2KleinData`, `Ee2PowerData`, `Ee2PassiveData`, `Ee2TabletData`, `Ee2StoneData`, `Ee2ChestData` e `Ee2BagData` (chamados de `Ee2Data.addProviders`), os gametests `Ee2EmcGameTests`, `Ee2KleinGameTests`, `Ee2PowerGameTests`, `Ee2TabletGameTests`, `Ee2StoneGameTests`, `Ee2ChestGameTests`, `Ee2BagGameTests` e `Ee2FlowGameTests` (nessa ordem, listados logo depois de `Ee2GameTests`) e a especificação em `equivalent-exchange-2.md` e `equivalent-exchange-2-<área>.md`. As máquinas e os itens de poder acrescentam os arquivos de registro `Ee2Energy`, `Ee2Machines`, `Ee2Pedestal`, `Ee2Torch`, `Ee2Nova`, `Ee2Tools`, `Ee2Armor`, `Ee2Elements`, `Ee2Rings` e `Ee2Devices` (depois de `Ee2Bag`, nessa ordem), os de cliente `Ee2<Área>Client` e os de datagen `Ee2<Área>Data` das mesmas áreas, e os gametests `Ee2EnergyGameTests`, `Ee2MachineGameTests`, `Ee2PedestalGameTests`, `Ee2TorchGameTests`, `Ee2NovaGameTests`, `Ee2ToolGameTests`, `Ee2ArmorGameTests`, `Ee2ElementGameTests`, `Ee2RingGameTests`, `Ee2DeviceGameTests`, `Ee2AreaGameTests`, `Ee2PedestalEffectGameTests` e `Ee2FinishFlowGameTests` (nessa ordem, depois de `Ee2FlowGameTests`), com os auxiliares comuns em `Ee2FinishKit`.
 9. **Cada execução acrescenta as suas linhas** na tabela abaixo, no mesmo commit do registro.
 
 ## Parte 2: tabela
@@ -1602,9 +1602,9 @@ Conquistas (avanços) não são um tipo desta tabela. A aba "RedPower 2" (redpow
 |---|---|---|---|
 | `good-old-times:ee2_covalence_repair` | tipo de receita | `ee2` | ee2-transmutation |
 
-Componentes de dados dos itens, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:ee2_klein_points` (o EMC guardado numa estrela de Klein; `Ee2Components.KLEIN_POINTS`), `good-old-times:ee2_stored_emc` (o que a Gem of Eternal Density e o Void Ring guardam entre condensações; `Ee2Components.STORED_EMC`), `good-old-times:ee2_charge` (o nível de carga de um item carregável, de 0 ao máximo dele; `Ee2Components.CHARGE`), `good-old-times:ee2_mode` (o modo de forma da pedra filosofal, 0 a 2; `Ee2Components.MODE`), `good-old-times:ee2_active` (se um item passivo está ligado; `Ee2Components.ACTIVE`), `good-old-times:ee2_charge_goal` (o nível até onde o item vai carregar; `Ee2Components.CHARGE_GOAL`) e `good-old-times:ee2_charge_ticks` (os ticks contados para o próximo nível; `Ee2Components.CHARGE_TICKS`); pacote `ee2`, execução ee2-transmutation.
+Componentes de dados dos itens, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:ee2_klein_points` (o EMC guardado numa estrela de Klein; `Ee2Components.KLEIN_POINTS`), `good-old-times:ee2_stored_emc` (o que a Gem of Eternal Density e o Void Ring guardam entre condensações; `Ee2Components.STORED_EMC`), `good-old-times:ee2_charge` (o nível de carga de um item carregável, de 0 ao máximo dele; `Ee2Components.CHARGE`), `good-old-times:ee2_mode` (o modo de forma da pedra filosofal, 0 a 2; `Ee2Components.MODE`), `good-old-times:ee2_active` (se um item passivo está ligado; `Ee2Components.ACTIVE`), `good-old-times:ee2_charge_goal` (o nível até onde o item vai carregar; `Ee2Components.CHARGE_GOAL`) e `good-old-times:ee2_charge_ticks` (os ticks contados para o próximo nível; `Ee2Components.CHARGE_TICKS`); pacote `ee2`, execução ee2-transmutation. Da execução ee2-finish, `good-old-times:ee2_fuel` (o combustível que resta num item de poder, em 16 bits, negativo quando ele deve; ausente = 0; `Ee2Components.FUEL`) e `good-old-times:ee2_density_target` (o id do item que a Gem of Eternal Density ou o Void Ring está consumindo na barra rápida; ausente = nenhum; `Ee2Passive.DENSITY_TARGET`), pacote `ee2`.
 
-Payload da área: `good-old-times:ee2_key` (uma das quatro teclas do Equivalent Exchange 2, do cliente para o servidor, um VarInt: 0 função extra, 1 carregar, 2 alternar, 3 liberar; `Ee2Power.KeyPayload`), pacote `ee2`, execução ee2-transmutation.
+Payloads da área: `good-old-times:ee2_key` (uma tecla do Equivalent Exchange 2 apertada, do cliente para o servidor, um VarInt: 0 função extra, 1 carregar, 2 alternar, 3 liberar, 4 botão de ataque; `Ee2Power.KeyPayload`), pacote `ee2`, execuções ee2-transmutation e ee2-finish; e `good-old-times:ee2_held` (as teclas de pulo e de agachar seguradas, do cliente para o servidor quando mudam, um byte: 1 pulo, 2 agachar; `Ee2Power.HeldPayload`), pacote `ee2`, execução ee2-finish; e `good-old-times:ee2_armor_moves` (os poderes da armadura que movem o jogador e estão ligados, do servidor para o cliente quando mudam, um byte: 1 botas, 2 mergulho das calças; `RedPlusPassives.MovesPayload`), pacote `ee2.armor`, execução ee2-finish.
 
 ### Equivalent Exchange 2: materiais
 
@@ -1697,10 +1697,152 @@ Entidade da área: `good-old-times:philosopher_essence` (o projétil que transmu
 | `good-old-times:red_alchemy_bag` | item | `ee2` | ee2-transmutation |
 | `good-old-times:black_alchemy_bag` | item | `ee2` | ee2-transmutation |
 | `good-old-times:loot_ball` | item | `ee2` | ee2-transmutation |
+| `good-old-times:combustion` | tipo de dano | `ee2` | ee2-finish |
 
 Dado salvo com o mundo, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:ee2_alchemy_bags` (o conteúdo das bolsas alquímicas, por jogador e cor; `AlchemyBagState`), pacote `ee2`, execução ee2-transmutation.
 
 Tipo de entidade: `good-old-times:loot_ball` (`Ee2Bag.LOOT_BALL_ENTITY`). Componente de dados do item `loot_ball`: `good-old-times:ee2_loot` (a lista das pilhas que ele carrega; `Ee2Bag.LOOT`). Ambos: pacote `ee2`, execução ee2-transmutation.
+
+### Equivalent Exchange 2: pedestal
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:dark_matter_pedestal` | bloco | `ee2` | ee2-finish |
+| `good-old-times:dark_matter_pedestal` | item | `ee2` | ee2-finish |
+| `good-old-times:dark_matter_pedestal` | entidade de bloco | `ee2` | ee2-finish |
+| `good-old-times:ee2_pedestal` | menu | `ee2` | ee2-finish |
+
+### Equivalent Exchange 2: energia
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:energy_collector` | bloco | `ee2` | ee2-finish |
+| `good-old-times:energy_collector` | item | `ee2` | ee2-finish |
+| `good-old-times:energy_collector_mk2` | bloco | `ee2` | ee2-finish |
+| `good-old-times:energy_collector_mk2` | item | `ee2` | ee2-finish |
+| `good-old-times:energy_collector_mk3` | bloco | `ee2` | ee2-finish |
+| `good-old-times:energy_collector_mk3` | item | `ee2` | ee2-finish |
+| `good-old-times:antimatter_relay` | bloco | `ee2` | ee2-finish |
+| `good-old-times:antimatter_relay` | item | `ee2` | ee2-finish |
+| `good-old-times:antimatter_relay_mk2` | bloco | `ee2` | ee2-finish |
+| `good-old-times:antimatter_relay_mk2` | item | `ee2` | ee2-finish |
+| `good-old-times:antimatter_relay_mk3` | bloco | `ee2` | ee2-finish |
+| `good-old-times:antimatter_relay_mk3` | item | `ee2` | ee2-finish |
+| `good-old-times:energy_collector` | entidade de bloco | `ee2` | ee2-finish |
+| `good-old-times:antimatter_relay` | entidade de bloco | `ee2` | ee2-finish |
+| `good-old-times:ee2_collector` | menu | `ee2` | ee2-finish |
+| `good-old-times:ee2_relay` | menu | `ee2` | ee2-finish |
+
+### Equivalent Exchange 2: máquinas
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:energy_condenser` | bloco | `ee2` | ee2-finish |
+| `good-old-times:energy_condenser` | item | `ee2` | ee2-finish |
+| `good-old-times:energy_condenser` | entidade de bloco | `ee2` | ee2-finish |
+| `good-old-times:ee2_condenser` | menu | `ee2` | ee2-finish |
+| `good-old-times:dark_matter_furnace` | bloco | `ee2` | ee2-finish |
+| `good-old-times:dark_matter_furnace` | item | `ee2` | ee2-finish |
+| `good-old-times:red_matter_furnace` | bloco | `ee2` | ee2-finish |
+| `good-old-times:red_matter_furnace` | item | `ee2` | ee2-finish |
+| `good-old-times:ee2_matter_furnace` | entidade de bloco | `ee2` | ee2-finish |
+| `good-old-times:ee2_matter_furnace` | menu | `ee2` | ee2-finish |
+
+### Equivalent Exchange 2: pedestal
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### Equivalent Exchange 2: tocha
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:interdiction_torch` | bloco | `ee2` | ee2-finish |
+| `good-old-times:interdiction_wall_torch` | bloco | `ee2` | ee2-finish |
+| `good-old-times:interdiction_torch` | item | `ee2` | ee2-finish |
+| `good-old-times:interdiction_torch` | entidade de bloco | `ee2` | ee2-finish |
+
+### Equivalent Exchange 2: novas
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:nova_catalyst` | bloco | `ee2` | ee2-finish |
+| `good-old-times:nova_catalyst` | item | `ee2` | ee2-finish |
+| `good-old-times:nova_cataclysm` | bloco | `ee2` | ee2-finish |
+| `good-old-times:nova_cataclysm` | item | `ee2` | ee2-finish |
+| `good-old-times:nova` | entidade de bloco | `ee2` | ee2-finish |
+
+Tipo de entidade: `good-old-times:nova_primed` (as duas novas acesas; chaves salvas `level`, `catalyst` ou `cataclysm`, `fuse` e `player`, o nome de quem colocou; `Ee2Nova.NOVA_PRIMED`), pacote `ee2`, execução ee2-finish.
+
+### Equivalent Exchange 2: ferramentas
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:dark_matter_pickaxe` | item | `ee2` | ee2-finish |
+| `good-old-times:dark_matter_axe` | item | `ee2` | ee2-finish |
+| `good-old-times:dark_matter_shovel` | item | `ee2` | ee2-finish |
+| `good-old-times:dark_matter_hoe` | item | `ee2` | ee2-finish |
+| `good-old-times:dark_matter_sword` | item | `ee2` | ee2-finish |
+| `good-old-times:dark_matter_shears` | item | `ee2` | ee2-finish |
+| `good-old-times:dark_matter_hammer` | item | `ee2` | ee2-finish |
+| `good-old-times:red_matter_pickaxe` | item | `ee2` | ee2-finish |
+| `good-old-times:red_matter_axe` | item | `ee2` | ee2-finish |
+| `good-old-times:red_matter_shovel` | item | `ee2` | ee2-finish |
+| `good-old-times:red_matter_hoe` | item | `ee2` | ee2-finish |
+| `good-old-times:red_matter_sword` | item | `ee2` | ee2-finish |
+| `good-old-times:red_matter_shears` | item | `ee2` | ee2-finish |
+| `good-old-times:red_matter_hammer` | item | `ee2` | ee2-finish |
+| `good-old-times:red_katar` | item | `ee2` | ee2-finish |
+| `good-old-times:red_morning_star` | item | `ee2` | ee2-finish |
+
+### Equivalent Exchange 2: armaduras
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:dark_matter_helmet` | item | `ee2` | ee2-finish |
+| `good-old-times:dark_matter_chestplate` | item | `ee2` | ee2-finish |
+| `good-old-times:dark_matter_leggings` | item | `ee2` | ee2-finish |
+| `good-old-times:dark_matter_boots` | item | `ee2` | ee2-finish |
+| `good-old-times:red_matter_helmet` | item | `ee2` | ee2-finish |
+| `good-old-times:red_matter_chestplate` | item | `ee2` | ee2-finish |
+| `good-old-times:red_matter_leggings` | item | `ee2` | ee2-finish |
+| `good-old-times:red_matter_boots` | item | `ee2` | ee2-finish |
+| `good-old-times:abyss_helmet` | item | `ee2` | ee2-finish |
+| `good-old-times:infernal_armor` | item | `ee2` | ee2-finish |
+| `good-old-times:gravity_greaves` | item | `ee2` | ee2-finish |
+| `good-old-times:hurricane_boots` | item | `ee2` | ee2-finish |
+
+### Equivalent Exchange 2: elementos
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:destruction_catalyst` | item | `ee2` | ee2-finish |
+| `good-old-times:hyperkinetic_lens` | item | `ee2` | ee2-finish |
+| `good-old-times:catalytic_lens` | item | `ee2` | ee2-finish |
+| `good-old-times:evertide_amulet` | item | `ee2` | ee2-finish |
+| `good-old-times:volcanite_amulet` | item | `ee2` | ee2-finish |
+| `good-old-times:swiftwolfs_rending_gale` | item | `ee2` | ee2-finish |
+| `good-old-times:ring_of_ignition` | item | `ee2` | ee2-finish |
+| `good-old-times:zero_ring` | item | `ee2` | ee2-finish |
+
+Tipos de entidade, os projéteis: `good-old-times:hyperkinesis` (`Ee2Elements.HYPERKINESIS`), `good-old-times:water_essence` (`Ee2Elements.WATER_ESSENCE`), `good-old-times:lava_essence` (`Ee2Elements.LAVA_ESSENCE`), `good-old-times:wind_essence` (`Ee2Elements.WIND_ESSENCE`) e `good-old-times:pyrokinesis` (`Ee2Elements.PYROKINESIS`). Componentes de dados dos itens: `good-old-times:ee2_catalyst_ready` (o tempo de jogo a partir do qual um catalisador cava de novo; ausente = agora; `ElementComponents.READY`) e `good-old-times:ee2_pushing` (se o Swiftwolf's Rending Gale empurra monstros; ausente = não; `ElementComponents.PUSHING`). Pacote `ee2`, execução ee2-finish.
+
+### Equivalent Exchange 2: anéis
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:harvest_goddess_band` | item | `ee2` | ee2-finish |
+| `good-old-times:archangels_smite` | item | `ee2` | ee2-finish |
+| `good-old-times:ring_of_arcana` | item | `ee2` | ee2-finish |
+
+Entidade da área: `good-old-times:grim_arrow` (a flecha do Archangel's Smite, salva com o mundo como as do jogo; `Ee2Rings.GRIM_ARROW`), pacote `ee2`, execução ee2-finish.
+
+Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:ee2_arcane_mode` (o elemento do Ring of Arcana: `ice`, `fire`, `wind` ou `earth`; ausente = um anel que nunca esteve num inventário; `Ee2Rings.ARCANE_MODE`), pacote `ee2`, execução ee2-finish. O anel reusa `good-old-times:ee2_catalyst_ready` para a espera do seu raio.
+
+### Equivalent Exchange 2: dispositivos
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
 
 ### RedPower 2: microblocos, serras e bancada
 
@@ -1763,3 +1905,22 @@ Payload da área, fora da tabela pelo mesmo motivo: `good-old-times:wireless_bol
 Dado salvo com o mundo, fora da tabela pelo mesmo motivo: `good-old-times:wireless_ether` (as frequências e os transmissores), pacote `wirelessredstone`, execução redpower-microblocks.
 
 Grupo de recarga, fora da tabela pelo mesmo motivo: `good-old-times:rep_throw` (o intervalo entre dois lançamentos do REP; `RepItem`). Tipo de modelo de item, no cliente: `good-old-times:moving` (o do rastreador, que se move também no inventário; `WirelessEntitiesClient`). Ambos: pacote `wirelessredstone`, execução redpower-microblocks.
+
+### Equivalent Exchange 2: pedras, relógio, olho e varas
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:body_stone` | item | `ee2` | ee2-finish |
+| `good-old-times:soul_stone` | item | `ee2` | ee2-finish |
+| `good-old-times:life_stone` | item | `ee2` | ee2-finish |
+| `good-old-times:mind_stone` | item | `ee2` | ee2-finish |
+| `good-old-times:watch_of_flowing_time` | item | `ee2` | ee2-finish |
+| `good-old-times:mercurial_eye` | item | `ee2` | ee2-finish |
+| `good-old-times:low_divining_rod` | item | `ee2` | ee2-finish |
+| `good-old-times:medium_divining_rod` | item | `ee2` | ee2-finish |
+| `good-old-times:high_divining_rod` | item | `ee2` | ee2-finish |
+| `good-old-times:mercurial_eye` | menu | `ee2` | ee2-finish |
+
+Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:ee2_stored_experience` (os pontos de experiência guardados na pedra da mente; ausente = 0; `Ee2Devices.STORED_EXPERIENCE`), pacote `ee2`, execução ee2-finish. As varas de adivinhação reusam `good-old-times:ee2_mode` (o alcance, 0 a 2) e `good-old-times:ee2_stone_ready` (o fim da espera).
+
+Dados salvos do mundo, fora da tabela: `good-old-times:ee2_mercurial_eye` (a estrela e o bloco alvo dos olhos mercuriais de cada jogador; `MercurialState`), pacote `ee2`, execução ee2-finish.

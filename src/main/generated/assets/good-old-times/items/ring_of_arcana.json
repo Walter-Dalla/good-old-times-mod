@@ -1,0 +1,90 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "cases": [
+      {
+        "model": {
+          "type": "minecraft:select",
+          "cases": [
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "good-old-times:item/ring_of_arcana_active_3"
+              },
+              "when": true
+            }
+          ],
+          "component": "good-old-times:ee2_active",
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "good-old-times:item/ring_of_arcana_active_2"
+          },
+          "property": "minecraft:component"
+        },
+        "when": "fire"
+      },
+      {
+        "model": {
+          "type": "minecraft:select",
+          "cases": [
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "good-old-times:item/ring_of_arcana_active_5"
+              },
+              "when": true
+            }
+          ],
+          "component": "good-old-times:ee2_active",
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "good-old-times:item/ring_of_arcana_active_4"
+          },
+          "property": "minecraft:component"
+        },
+        "when": "wind"
+      },
+      {
+        "model": {
+          "type": "minecraft:select",
+          "cases": [
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "good-old-times:item/ring_of_arcana_active_7"
+              },
+              "when": true
+            }
+          ],
+          "component": "good-old-times:ee2_active",
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "good-old-times:item/ring_of_arcana_active_6"
+          },
+          "property": "minecraft:component"
+        },
+        "when": "earth"
+      }
+    ],
+    "component": "good-old-times:ee2_arcane_mode",
+    "fallback": {
+      "type": "minecraft:select",
+      "cases": [
+        {
+          "model": {
+            "type": "minecraft:model",
+            "model": "good-old-times:item/ring_of_arcana_active"
+          },
+          "when": true
+        }
+      ],
+      "component": "good-old-times:ee2_active",
+      "fallback": {
+        "type": "minecraft:model",
+        "model": "good-old-times:item/ring_of_arcana"
+      },
+      "property": "minecraft:component"
+    },
+    "property": "minecraft:component"
+  }
+}

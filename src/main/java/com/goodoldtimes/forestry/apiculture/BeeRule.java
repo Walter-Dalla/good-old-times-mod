@@ -2,6 +2,7 @@ package com.goodoldtimes.forestry.apiculture;
 
 import com.goodoldtimes.forestry.apiculture.BeeTables.Product;
 import com.goodoldtimes.forestry.apiculture.BeeTables.Species;
+import com.goodoldtimes.forestry.apiculture.BreedingRule.Ee2Site;
 import com.goodoldtimes.forestry.apiculture.BreedingRule.Rolls;
 import com.goodoldtimes.forestry.apiculture.ClimateRule.Humidity;
 import com.goodoldtimes.forestry.apiculture.ClimateRule.Temperature;
@@ -91,12 +92,15 @@ public final class BeeRule {
 	}
 
 	/**
-	 * Whether a species is jubilant in this climate: its own levels, which no tolerance widens. The species that
-	 * ask for a block of Equivalent Exchange 2 below the apiary never are, as that block does not exist yet.
+	 * Whether a species is jubilant here. Most ask for their own climate, whose levels no tolerance widens. Those
+	 * with a {@code jubilanceBlock} ask only for that block of Equivalent Exchange 2 below the apiary, in any climate.
 	 */
-	public static boolean jubilant(String species, Temperature at, Humidity atHumidity) {
+	public static boolean jubilant(String species, Temperature at, Humidity atHumidity, Ee2Site site) {
 		Species row = BeeTables.SPECIES.get(species);
-		return row.jubilanceBlock() == null && Temperature.of(row.temperature()) == at && Humidity.of(row.humidity()) == atHumidity;
+		if (row.jubilanceBlock() != null) {
+			return site.below(row.jubilanceBlock());
+		}
+		return Temperature.of(row.temperature()) == at && Humidity.of(row.humidity()) == atHumidity;
 	}
 
 	/** The cycles a bee lives, which are also the health she is born with. */

@@ -1,0 +1,48 @@
+{
+  "model": {
+    "type": "minecraft:select",
+    "cases": [
+      {
+        "model": {
+          "type": "minecraft:select",
+          "cases": [
+            {
+              "model": {
+                "type": "minecraft:model",
+                "model": "good-old-times:item/swiftwolfs_rending_gale_active_3"
+              },
+              "when": true
+            }
+          ],
+          "component": "good-old-times:ee2_active",
+          "fallback": {
+            "type": "minecraft:model",
+            "model": "good-old-times:item/swiftwolfs_rending_gale_active_2"
+          },
+          "property": "minecraft:component"
+        },
+        "when": true
+      }
+    ],
+    "component": "good-old-times:ee2_pushing",
+    "fallback": {
+      "type": "minecraft:select",
+      "cases": [
+        {
+          "model": {
+            "type": "minecraft:model",
+            "model": "good-old-times:item/swiftwolfs_rending_gale_active"
+          },
+          "when": true
+        }
+      ],
+      "component": "good-old-times:ee2_active",
+      "fallback": {
+        "type": "minecraft:model",
+        "model": "good-old-times:item/swiftwolfs_rending_gale"
+      },
+      "property": "minecraft:component"
+    },
+    "property": "minecraft:component"
+  }
+}

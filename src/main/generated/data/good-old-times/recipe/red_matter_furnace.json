@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "F": "good-old-times:dark_matter_furnace",
+    "R": "good-old-times:red_matter_block"
+  },
+  "pattern": [
+    " R ",
+    "RFR"
+  ],
+  "result": {
+    "id": "good-old-times:red_matter_furnace"
+  }
+}

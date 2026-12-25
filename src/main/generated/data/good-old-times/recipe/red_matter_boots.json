@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "key": {
+    "A": "good-old-times:dark_matter_boots",
+    "X": "good-old-times:red_matter"
+  },
+  "pattern": [
+    "XAX",
+    "X X"
+  ],
+  "result": {
+    "id": "good-old-times:red_matter_boots"
+  }
+}

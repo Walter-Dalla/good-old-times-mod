@@ -4,8 +4,10 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import com.goodoldtimes.forestry.apiculture.BeeTables.Ee2Block;
 import com.goodoldtimes.forestry.apiculture.BeeTables.Mutation;
 import com.goodoldtimes.forestry.apiculture.BreedingRule.Conditions;
+import com.goodoldtimes.forestry.apiculture.BreedingRule.Ee2Site;
 import com.goodoldtimes.forestry.apiculture.Genome.Gene;
 import com.goodoldtimes.forestry.apiculture.Genome.Pair;
 import java.util.ArrayDeque;
@@ -15,6 +17,7 @@ import java.util.Deque;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 
 class BreedingRuleTest {
@@ -91,6 +94,33 @@ class BreedingRuleTest {
 
 	private Genome offspring(Genome queen, Genome mate, Conditions at, ScriptedRolls rolls) {
 		return BreedingRule.offspring(queen, mate, at, rolls, mutated::add);
+	}
+
+	/** An apiary on a matter block, by its metadata, with a relay on each side: its level, 0 for none, and its stock. */
+	private record Around(int metaBelow, int[]... relays) implements Ee2Site {
+		@Override
+		public boolean below(Ee2Block block) {
+			return block.equals(new Ee2Block("ee_stone", metaBelow));
+		}
+
+		@Override
+		public boolean take(int side, int relay, int scaled) {
+			if (relays[side][0] != relay || relays[side][1] < scaled) {
+				return false;
+			}
+			relays[side][1] -= scaled;
+			return true;
+		}
+
+		List<Integer> stocks() {
+			return Stream.of(relays).map(relay -> relay[1]).toList();
+		}
+	}
+
+	/** Every block and relay a mutation may ask for, with stock to spare. */
+	private static Around plenty(Mutation mutation) {
+		return new Around(mutation.ee2() == null ? 0 : mutation.ee2().blockBelow().meta(), new int[] {2, Integer.MAX_VALUE},
+				new int[] {3, Integer.MAX_VALUE}, new int[2], new int[2]);
 	}
 
 	/** The ids of the mutations that happened to one of the young of two pure parents. */
@@ -201,7 +231,7 @@ class BreedingRuleTest {
 				for (String biome : BeeTables.CLIMATE.keySet()) {
 					ScriptedRolls rolls = new ScriptedRolls().first(mutation.id()).numbers(0);
 					Mutation found = BreedingRule.mutation(Genome.template(mutation.a()), Genome.template(mutation.b()),
-							new Conditions(Set.of(biome), 1, 1), rolls);
+							new Conditions(Set.of(biome), 1, 1, plenty(mutation)), rolls);
 					assertEquals(mutation.biomes().contains(biome), mutation.equals(found), mutation.id() + " in " + biome);
 				}
 			}
@@ -210,13 +240,48 @@ class BreedingRuleTest {
 
 	@Test
 	void anUnregisteredMutationNeverHappens() {
-		Conditions everywhere = new Conditions(BeeTables.CLIMATE.keySet(), 10, 4);
 		for (Mutation row : BeeTables.MUTATIONS) {
+			Conditions everywhere = new Conditions(BeeTables.CLIMATE.keySet(), 10, 4, plenty(row));
 			if (!row.registered()) {
 				Mutation found = BreedingRule.mutation(Genome.template(row.a()), Genome.template(row.b()), everywhere, new ScriptedRolls().numbers(0));
 				assertTrue(found == null || found.registered() && !found.result().equals(row.result()), row.id());
 			}
 		}
+	}
+
+	private static final int DARKENED_COST = 11141120;
+
+	/** One of the young of modest and wintry there, darkened tried first; every roll that is asked for misses. */
+	private List<String> darkened(Around around) {
+		return tried("modest", "wintry", new Conditions(Set.of(), 1, 1, around), new ScriptedRolls().first("darkened_a").numbers(MISS, MISS));
+	}
+
+	@Test
+	void eachSideThatMutatesTakesTheCostFromTheFirstRelayThatHasIt() {
+		Around around = new Around(8, new int[] {3, DARKENED_COST}, new int[] {2, DARKENED_COST - 1}, new int[] {2, DARKENED_COST + 7},
+				new int[] {2, DARKENED_COST});
+		assertEquals(List.of("darkened_a", "darkened_a"), darkened(around), "a roll of 99 is below its chance");
+		assertEquals(List.of(DARKENED_COST, DARKENED_COST - 1, 7, 0), around.stocks());
+		assertEquals(List.of(), darkened(around), "no relay of level 2 has the cost any more");
+		assertEquals(List.of(DARKENED_COST, DARKENED_COST - 1, 7, 0), around.stocks());
+	}
+
+	@Test
+	void withoutItsBlockNoRelayPays() {
+		for (int meta : new int[] {0, 9}) {
+			Around around = new Around(meta, new int[] {2, DARKENED_COST}, new int[2], new int[2], new int[2]);
+			assertEquals(List.of(), darkened(around));
+			assertEquals(DARKENED_COST, around.stocks().getFirst());
+		}
+	}
+
+	/** The common of the same parents is rolled only after the relay was found short: one number a side, not two. */
+	@Test
+	void aShortRelayUsesNoRoll() {
+		ScriptedRolls rolls = new ScriptedRolls().first("darkened_a");
+		Around around = new Around(8, new int[] {2, DARKENED_COST - 1}, new int[2], new int[2], new int[2]);
+		assertEquals(List.of(), tried("modest", "wintry", new Conditions(Set.of(), 1, 1, around), rolls));
+		assertEquals(List.of(100, 100), rolls.bounds());
 	}
 
 	@Test

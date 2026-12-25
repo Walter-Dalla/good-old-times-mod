@@ -22,8 +22,8 @@ list of the project's items that have no value:
 tools/tables/ee2-emc.json (curated by hand, reviewed):
     lowered                 id -> [value of the pack, value here]; an error when the pack's value is another
     removed                 ids of the pack's table that ship without a value
-    ee2                     the original's own entries -> id of the project
-    awaiting                the original's own entries whose block the project does not have yet (printed, not written)
+    ee2                     the original's own entries -> id of the project; written once the project registers it, printed until then
+    awaiting                the original's own entries with no id in the project yet (printed, not written)
     derived                 raw materials the pack gives no value: they get the cost of their cheapest recipe
     planned_without_value   ids without a value that a later wave registers
 Anything the tool does not know is an error, never a guess. Python 3 standard library only.
@@ -250,7 +250,7 @@ def pack_table(reference, jar, table):
     if set(places) != set(values):
         raise TableError("no numeric id for: %s" % sorted(set(values) ^ set(places)))
 
-    entries, awaiting = {}, []
+    entries, awaiting, present = {}, [], registered()
     for item, value in values.items():
         # Two items of the pack may be one today (the tin ingots of IC2 and RedPower): the first the scan reaches.
         listed = [place for place in places[item] if place[1] <= metas.get(place[0], 0)]
@@ -262,6 +262,9 @@ def pack_table(reference, jar, table):
             if item not in table["ee2"]:
                 raise TableError("entry of the original with no id in the project: %s" % item)
             item = table["ee2"][item]
+            if item not in present:  # the block or item comes in a later run
+                awaiting.append(item)
+                continue
         if item in entries:
             raise TableError("two entries for %s" % item)
         entries[item] = entry
@@ -454,7 +457,8 @@ def main():
         print("ee2-emc-table: %s" % error, file=sys.stderr)
         return 1
 
-    print("waiting for a later run, not written: %s" % " ".join(awaiting))
+    if awaiting:
+        print("waiting for a later run, not written: %s" % " ".join(awaiting))
     differ = [path for path, text in files.items() if not path.is_file() or path.read_text(encoding="utf-8") != text]
     if options.check:
         for path in differ:

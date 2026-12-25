@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "#": "good-old-times:nova_catalyst",
+    "C": "good-old-times:mobius_fuel",
+    "F": "minecraft:flint_and_steel"
+  },
+  "pattern": [
+    "#C#",
+    "CFC",
+    "#C#"
+  ],
+  "result": {
+    "id": "good-old-times:destruction_catalyst"
+  }
+}

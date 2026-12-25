@@ -1,0 +1,25 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Equivalent Exchange 2 armor models
+ddfac1536139192c4bb8ab1e2b7a226d33a6b56e assets/good-old-times/items/abyss_helmet.json
+84161b5bc0ae568d4a97d682fd36d6c680c12a63 assets/good-old-times/items/dark_matter_boots.json
+7c2fa52473dd4b72a850257ad7cd95a9425b3417 assets/good-old-times/items/dark_matter_chestplate.json
+1a65d93622c3c62bf18e41fcbc69d6d9337ab93b assets/good-old-times/items/dark_matter_helmet.json
+fb41e342da60678e3cbfb0b8975842baaf9a38cc assets/good-old-times/items/dark_matter_leggings.json
+f1505ba5efddcac6530e6df4b790705d74c3ddcc assets/good-old-times/items/gravity_greaves.json
+ed91d1f6e159d771840bc1d170fa47eeb257e924 assets/good-old-times/items/hurricane_boots.json
+88938e2f66a35fa82348a08c13a05e0298ce5905 assets/good-old-times/items/infernal_armor.json
+50ef115743df87d9a752358182c38f93608c3c7d assets/good-old-times/items/red_matter_boots.json
+498bc3b5bada1b69619dd6b3c508cf84f45be378 assets/good-old-times/items/red_matter_chestplate.json
+badcbf28c38bbe8684f43c1a7419d9a6f5511085 assets/good-old-times/items/red_matter_helmet.json
+b0eb83ee4665f360f074e66669151044f62e7364 assets/good-old-times/items/red_matter_leggings.json
+30f12fd086abd17f54636a9587b48a8478ce3929 assets/good-old-times/models/item/abyss_helmet.json
+31362bc7b14a1f0b1e3ca337e9c5169832a9887c assets/good-old-times/models/item/dark_matter_boots.json
+b00c9e7fe01cd03f95c990ec3d5f96d8702611ec assets/good-old-times/models/item/dark_matter_chestplate.json
+a258cf2046c20d3ac8b150c4b660660389089a06 assets/good-old-times/models/item/dark_matter_helmet.json
+ec65c71f928898ce9d951c90dc6bb0b8bcb75da6 assets/good-old-times/models/item/dark_matter_leggings.json
+885846d5666fee42d09b8092200979aa3dd63f3b assets/good-old-times/models/item/gravity_greaves.json
+27570bf821e51bd888ac38ae1ad0c9f58540bee2 assets/good-old-times/models/item/hurricane_boots.json
+2921d782318f7a2a080fe1e68e0d173cbfefe378 assets/good-old-times/models/item/infernal_armor.json
+d38bd30d186ab929ad1780450dceff2bd6ff534a assets/good-old-times/models/item/red_matter_boots.json
+d8cb865ba42f72b72fb0eb5c3467fa2093dc6465 assets/good-old-times/models/item/red_matter_chestplate.json
+435fa351055324ab00ae915265b10f3021c6f30e assets/good-old-times/models/item/red_matter_helmet.json
+b141f41a837a9c90884c275a3fae8a06fbea2eaa assets/good-old-times/models/item/red_matter_leggings.json

@@ -794,6 +794,9 @@ public class ForestryApiaryGameTests {
 	public void habitatLocatorLoadsNoChunk(GameTestHelper helper) {
 		Player player = locatorUser(helper);
 		ServerLevel level = helper.getLevel();
+		// Asking the biome of a chunk that is still loading also applies the chunk requests that other tests left waiting.
+		while (level.getChunkSource().pollTask()) {
+		}
 		int loaded = level.getChunkSource().getLoadedChunksCount();
 		Set<ChunkPos> before = chunksAround(player);
 		ForestryBeeKit.check(helper, before.size() < 49 * 49, "every chunk near was loaded, so this proves nothing");

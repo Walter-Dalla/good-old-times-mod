@@ -55,7 +55,7 @@ class CondenseRuleTest {
 		}
 
 		Step step() {
-			Step step = CondenseRule.step(slots, 0, stored, visible, CHAIN);
+			Step step = CondenseRule.step(slots, 0, 0, stored, visible, CHAIN);
 			stored = step.stored();
 			for (Eaten eaten : step.eaten()) {
 				Slot slot = slots.get(eaten.slot());
@@ -202,6 +202,15 @@ class CondenseRuleTest {
 		Slot material = new Slot("minecraft:charcoal", "minecraft:charcoal", 8, 32, 0, 0, false);
 		assertEquals(new Step(0, List.of(new Eaten(1, 8)), IRON, 1), new Storage(2, 0, valued, material).step());
 		assertEquals(new Step(300, List.of(), null, -1), new Storage(2, 300, valued, junk()).step());
+	}
+
+	/** TileCondenser.java:190-219: 8 ingots of 256 as the target pay for gold in the sum, so 10 cobblestone go at once. */
+	@Test
+	void whatLiesBeforeTheFirstSlotCountsButIsNeitherEatenNorAddedTo() {
+		List<Slot> slots = List.of(of(IRON, 8), GEM, cobblestone(64), Slot.EMPTY);
+		assertEquals(new Step(10, List.of(new Eaten(2, 10)), null, -1), CondenseRule.step(slots, 1, 1, 0, 4, CHAIN));
+		assertEquals(new Step(0, List.of(), IRON, 3), CondenseRule.step(List.of(of(IRON, 8), GEM, junk(), Slot.EMPTY), 1, 1, 256, 4, List.of(IRON)));
+		assertEquals(new Step(0, List.of(), IRON, 2), CondenseRule.step(List.of(GEM, junk(), Slot.EMPTY), 1, 0, 256, 3, CHAIN));
 	}
 
 	@Test

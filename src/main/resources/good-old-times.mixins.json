@@ -12,7 +12,8 @@
 		"ItemOnCreatureMixin",
 		"ItemEntityPickupMixin",
 		"FallBootsCriticalMixin",
-		"SaberWeaknessMixin"
+		"SaberWeaknessMixin",
+		"ExperienceDebtMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1

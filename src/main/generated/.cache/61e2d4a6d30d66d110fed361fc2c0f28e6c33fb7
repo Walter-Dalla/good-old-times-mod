@@ -1,0 +1,15 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Equivalent Exchange 2 rings recipes
+57218a0ca962d7678ddde963aaa8b8d348ed971e data/good-old-times/advancement/recipes/building_blocks/harvest_goddess_band/grass_block.json
+5c0277b5120d08251b15f22d7e77a4cc39341505 data/good-old-times/advancement/recipes/building_blocks/ring_of_arcana/grass_block.json
+5d0b0a6ef63a9c860e7ad6fba0c4fe508b92e5de data/good-old-times/advancement/recipes/building_blocks/ring_of_arcana/ice.json
+72cba88304b6e177d3b89e2ba38422a187d43202 data/good-old-times/advancement/recipes/misc/archangels_smite.json
+0dea4338337bf91e263583825fffb9e5491169d9 data/good-old-times/advancement/recipes/misc/harvest_goddess_band.json
+7e8ba1a348ef6ad0a77dbbe63ddb24ab07574501 data/good-old-times/advancement/recipes/misc/harvest_goddess_band_turned.json
+c6d6cf7006759487a972b16e2953a487608af65a data/good-old-times/advancement/recipes/misc/ring_of_arcana.json
+0e0373d3926394749365d39e7580bfbe5bd46fbd data/good-old-times/recipe/archangels_smite.json
+8540214be34920bed09251b19982c960ade553df data/good-old-times/recipe/harvest_goddess_band.json
+f67f524ca89ab4f3c84f167eb498dd7c3480384b data/good-old-times/recipe/harvest_goddess_band/grass_block.json
+5999a48e3dedfa6d2f2e363792762198b8a4bc9b data/good-old-times/recipe/harvest_goddess_band_turned.json
+6eb7e88a24af5d1def099722013ac0dbaed6da0c data/good-old-times/recipe/ring_of_arcana.json
+0d60033de298df4c3f58ba79d54e5b42d713ffcd data/good-old-times/recipe/ring_of_arcana/grass_block.json
+b40f206fe710ec5822d64aeaa869e1021d47850d data/good-old-times/recipe/ring_of_arcana/ice.json

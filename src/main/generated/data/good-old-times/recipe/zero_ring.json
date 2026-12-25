@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "minecraft:snowball",
+    "D": "good-old-times:dark_matter",
+    "R": "good-old-times:iron_band",
+    "S": "minecraft:snow_block"
+  },
+  "pattern": [
+    "SBS",
+    "DRD",
+    "SBS"
+  ],
+  "result": {
+    "id": "good-old-times:zero_ring"
+  }
+}

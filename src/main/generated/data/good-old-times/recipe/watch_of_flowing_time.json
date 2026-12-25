@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "minecraft:clock",
+    "D": "good-old-times:dark_matter",
+    "G": "minecraft:glowstone",
+    "O": "minecraft:obsidian"
+  },
+  "pattern": [
+    "DOD",
+    "GCG",
+    "DOD"
+  ],
+  "result": {
+    "id": "good-old-times:watch_of_flowing_time"
+  }
+}

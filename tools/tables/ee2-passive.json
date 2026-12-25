@@ -6,20 +6,20 @@
   "run": "ee2-transmutation",
   "rows": [
     {"id": "talisman_of_repair", "kind": "item", "en": "Talisman of Repair", "pt": "Talismã de Reparo", "tab": "EQUIVALENT_EXCHANGE",
-     "properties": ["stacksTo(1)"],
+     "class": "com.goodoldtimes.ee2.ring.RepairTalismanItem", "properties": ["stacksTo(1)"],
      "recipes": [
        {"id": "talisman_of_repair", "type": "shaped", "count": 1, "pattern": ["LMH", "SPS", "HML"], "key": {"L": "good-old-times:low_covalence_dust", "M": "good-old-times:medium_covalence_dust", "H": "good-old-times:high_covalence_dust", "S": "minecraft:string", "P": "minecraft:paper"}},
        {"id": "talisman_of_repair_mirrored", "type": "shaped", "count": 1, "pattern": ["HML", "SPS", "LMH"], "key": {"L": "good-old-times:low_covalence_dust", "M": "good-old-times:medium_covalence_dust", "H": "good-old-times:high_covalence_dust", "S": "minecraft:string", "P": "minecraft:paper"}}]},
     {"id": "gem_of_eternal_density", "kind": "item", "en": "Gem of Eternal Density", "pt": "Gema da Densidade Eterna", "tab": "EQUIVALENT_EXCHANGE",
-     "properties": ["stacksTo(1)"], "model": "none",
+     "class": "com.goodoldtimes.ee2.ring.EternalDensityItem", "properties": ["stacksTo(1)"], "model": "none",
      "recipes": [
        {"id": "gem_of_eternal_density", "type": "shaped", "count": 1, "pattern": ["DOD", "MDM", "DOD"], "key": {"D": "minecraft:diamond", "O": "minecraft:obsidian", "M": "good-old-times:dark_matter"}},
        {"id": "gem_of_eternal_density_turned", "type": "shaped", "count": 1, "pattern": ["DMD", "ODO", "DMD"], "key": {"D": "minecraft:diamond", "O": "minecraft:obsidian", "M": "good-old-times:dark_matter"}}]},
     {"id": "black_hole_band", "kind": "item", "en": "Black Hole Band", "pt": "Anel do Buraco Negro", "tab": "EQUIVALENT_EXCHANGE",
-     "properties": ["stacksTo(1)"], "model": "none",
+     "class": "com.goodoldtimes.ee2.ring.BlackHoleBandItem", "properties": ["stacksTo(1)"], "model": "none",
      "recipe": {"type": "shaped", "count": 1, "pattern": ["SSS", "MBM", "SSS"], "key": {"S": "minecraft:string", "M": "good-old-times:dark_matter", "B": "good-old-times:iron_band"}}},
     {"id": "void_ring", "kind": "item", "en": "Void Ring", "pt": "Anel do Vácuo", "tab": "EQUIVALENT_EXCHANGE",
-     "properties": ["stacksTo(1)"], "model": "none",
+     "class": "com.goodoldtimes.ee2.ring.VoidRingItem", "properties": ["stacksTo(1)"], "model": "none",
      "recipe": {"type": "shapeless", "count": 1, "in": ["black_hole_band", "gem_of_eternal_density", "good-old-times:red_matter", "good-old-times:red_matter"]}}
   ]
 }

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "good-old-times:harvest_goddess_band",
+    "minecraft:dirt"
+  ],
+  "result": {
+    "id": "minecraft:grass_block"
+  }
+}
