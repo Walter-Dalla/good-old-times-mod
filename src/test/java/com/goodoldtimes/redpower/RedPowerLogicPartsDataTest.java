@@ -1,14 +1,17 @@
 package com.goodoldtimes.redpower;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 import java.util.Set;
+import java.util.TreeSet;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -17,6 +20,7 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.MethodSource;
 
+import com.goodoldtimes.redpower.logic.GateKind;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -86,9 +90,11 @@ class RedPowerLogicPartsDataTest {
 				Arguments.of("stone_anode", "{\"result\": {\"id\": \"good-old-times:stone_anode\", \"count\": 3}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\" R \", \"RRR\", \"BBB\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"R\": \"minecraft:redstone\"}}"),
 				Arguments.of("stone_cathode", "{\"result\": {\"id\": \"good-old-times:stone_cathode\"}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"T\", \"B\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"T\": \"minecraft:redstone_torch\"}}"),
 				Arguments.of("stone_pointer", "{\"result\": {\"id\": \"good-old-times:stone_pointer\"}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"S\", \"T\", \"B\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"S\": \"minecraft:stone\", \"T\": \"minecraft:redstone_torch\"}}"),
+				Arguments.of("stone_redwire", "{\"result\": {\"id\": \"good-old-times:stone_redwire\"}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"W\", \"B\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"W\": \"good-old-times:red_alloy_wire\"}}"),
 				Arguments.of("plate_assembly", "{\"result\": {\"id\": \"good-old-times:plate_assembly\"}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\" B \", \"SRS\", \"BCB\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"C\": \"good-old-times:stone_cathode\", \"R\": \"good-old-times:red_alloy_ingot\", \"S\": \"minecraft:stick\"}}"),
 				Arguments.of("silicon_chip", "{\"result\": {\"id\": \"good-old-times:silicon_chip\", \"count\": 3}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\" R \", \"BBB\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"R\": \"good-old-times:red_doped_wafer\"}}"),
-				Arguments.of("tainted_silicon_chip", "{\"result\": {\"id\": \"good-old-times:tainted_silicon_chip\"}, \"type\": \"minecraft:crafting_shapeless\", \"ingredients\": [\"good-old-times:silicon_chip\", \"minecraft:glowstone_dust\"]}"));
+				Arguments.of("tainted_silicon_chip", "{\"result\": {\"id\": \"good-old-times:tainted_silicon_chip\"}, \"type\": \"minecraft:crafting_shapeless\", \"ingredients\": [\"good-old-times:silicon_chip\", \"minecraft:glowstone_dust\"]}"),
+				Arguments.of("stone_bundle", "{\"result\": {\"id\": \"good-old-times:stone_bundle\"}, \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"W\", \"B\"], \"key\": {\"B\": \"good-old-times:stone_wafer\", \"W\": \"good-old-times:bundled_cable\"}}"));
 	}
 
 	@ParameterizedTest
@@ -97,24 +103,41 @@ class RedPowerLogicPartsDataTest {
 		assertEquals(JsonParser.parseString(json), read(DATA.resolve("good-old-times/recipe/" + id + ".json")), id);
 	}
 
-	/**
-	 * The original has ten recipes for these parts: eight shaped, one shapeless and one of the furnace. The two
-	 * shaped ones that take a wire (stone redwire, stone bundle) are not here yet.
-	 */
+	/** The original has ten recipes for these parts: eight shaped, one shapeless and one of the furnace. */
 	@Test
 	void oneFileForEachRecipeOfTheParts() throws IOException {
 		Set<String> parts = names().map(arguments -> (String) arguments.get()[0]).map(key -> NS + key.substring(key.lastIndexOf('.') + 1))
 				.collect(Collectors.toSet());
-		List<String> results = new ArrayList<>();
+		List<String> results = recipeFiles().stream().map(RedPowerLogicPartsDataTest::result).filter(parts::contains).toList();
+		assertEquals(10, results.size(), results.toString());
+	}
+
+	@Test
+	void everyPartAGateRecipeTakesCanBeMade() throws IOException {
+		Set<String> gates = Arrays.stream(GateKind.values()).map(kind -> NS + kind.id()).collect(Collectors.toSet());
+		List<JsonObject> recipes = recipeFiles();
+		Set<String> made = recipes.stream().map(RedPowerLogicPartsDataTest::result).collect(Collectors.toSet());
+		Set<String> taken = recipes.stream().filter(recipe -> gates.contains(result(recipe)))
+				.flatMap(recipe -> recipe.getAsJsonObject("key").asMap().values().stream()).map(JsonElement::getAsString)
+				.filter(id -> id.startsWith(NS)).collect(Collectors.toCollection(TreeSet::new));
+		assertFalse(taken.isEmpty(), "no gate recipe takes a part");
+		taken.removeAll(made);
+		assertEquals(Set.of(), taken, "taken by a gate and made by no recipe");
+	}
+
+	private static List<JsonObject> recipeFiles() throws IOException {
+		List<JsonObject> recipes = new ArrayList<>();
 		try (Stream<Path> files = Files.walk(DATA.resolve("good-old-times/recipe"))) {
 			for (Path file : files.filter(one -> one.toString().endsWith(".json")).toList()) {
-				JsonElement result = read(file).get("result");
-				if (result != null && result.isJsonObject() && result.getAsJsonObject().has("id") && parts.contains(result.getAsJsonObject().get("id").getAsString())) {
-					results.add(result.getAsJsonObject().get("id").getAsString());
-				}
+				recipes.add(read(file));
 			}
 		}
-		assertEquals(10 - 2, results.size(), results.toString());
+		return recipes;
+	}
+
+	/** The id of what a recipe makes; empty for a recipe that says it in another way. */
+	private static String result(JsonObject recipe) {
+		return recipe.get("result") instanceof JsonObject result && result.has("id") ? result.get("id").getAsString() : "";
 	}
 
 	private static JsonObject read(Path file) throws IOException {

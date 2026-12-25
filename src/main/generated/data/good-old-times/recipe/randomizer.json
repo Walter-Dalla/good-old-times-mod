@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "B": "good-old-times:stone_wafer",
+    "S": "good-old-times:tainted_silicon_chip",
+    "W": "good-old-times:stone_wire"
+  },
+  "pattern": [
+    "BSB",
+    "WWW",
+    "SWS"
+  ],
+  "result": {
+    "id": "good-old-times:randomizer"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "B": "good-old-times:stone_wafer",
+    "C": "good-old-times:stone_cathode",
+    "P": "good-old-times:plate_assembly",
+    "R": "good-old-times:stone_redwire"
+  },
+  "pattern": [
+    "BRB",
+    "RPR",
+    "BRC"
+  ],
+  "result": {
+    "id": "good-old-times:non_invert_cell"
+  }
+}

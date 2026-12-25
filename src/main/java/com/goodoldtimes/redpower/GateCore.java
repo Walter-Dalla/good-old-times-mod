@@ -144,10 +144,21 @@ public class GateCore extends FacePartCore {
 			return level().getRandom().nextInt(bound);
 		}
 
-		/** The light sensor does not see yet. */
+		/**
+		 * The light in the block of the gate itself, the night, the rain and the storm taken off the sky's
+		 * ({@code TileLogicSimple.java:443-455}, {@code World.java:557-603}); 0 under a cover that is not of glass.
+		 *
+		 * <p>The sky of the game darkens in a straight line and that of 1.2.5 in a curve ({@code World.java:1039-1056}):
+		 * while the night falls or ends each step comes up to 20 ticks sooner or later than it did, never more than one
+		 * level apart. By day, in the dead of night, in full rain and in a full storm the two are the same.
+		 */
 		@Override
 		public int light() {
-			return 0;
+			MicroPart cover = host().coverAt(face() ^ 1);
+			if (cover != null && (cover.knownMaterial() == null || !cover.knownMaterial().transparent())) {
+				return 0;
+			}
+			return FlaxBlock.lightAbove(level(), host().getBlockPos().below());
 		}
 	}
 
