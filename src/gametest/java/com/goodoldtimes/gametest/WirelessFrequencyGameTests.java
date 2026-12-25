@@ -14,7 +14,9 @@ import io.netty.buffer.Unpooled;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.fabricmc.fabric.api.networking.v1.PacketSender;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -27,12 +29,21 @@ import net.minecraft.resources.RegistryOps;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EntityBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * In-world checks of the requests of the frequency screen, each given to its receiver. The names and
@@ -41,6 +52,13 @@ import net.minecraft.world.level.GameType;
 public class WirelessFrequencyGameTests {
 	/** Stands in for the remote, the triangulator and the tracker, which a later lane makes. */
 	private static final Item DEVICE = device();
+
+	private static final BlockPos PART = new BlockPos(2, 1, 2);
+	/** Stands in for the wireless blocks, which a later lane makes. */
+	private static final Block TUNABLE = Registry.register(BuiltInRegistries.BLOCK, tunableKey(),
+			new TunableBlock(BlockBehaviour.Properties.of().noLootTable().setId(tunableKey())));
+	private static final BlockEntityType<TunableEntity> TUNABLE_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			tunableKey().identifier(), FabricBlockEntityTypeBuilder.create(TunableEntity::new, TUNABLE).build());
 
 	private static final int FIRST_NAMED = 4101;
 	private static final int SECOND_NAMED = 4102;
@@ -55,6 +73,42 @@ public class WirelessFrequencyGameTests {
 				new Item(new Item.Properties().setId(key).component(WirelessFrequency.FREQUENCY, Ether.NO_FREQUENCY)));
 	}
 
+	private static ResourceKey<Block> tunableKey() {
+		return ResourceKey.create(Registries.BLOCK, Identifier.fromNamespaceAndPath("good-old-times-gametest", "wireless_tunable"));
+	}
+
+	private static final class TunableBlock extends Block implements EntityBlock {
+		TunableBlock(BlockBehaviour.Properties properties) {
+			super(properties);
+		}
+
+		@Override
+		public BlockEntity newBlockEntity(BlockPos pos, BlockState state) {
+			return new TunableEntity(pos, state);
+		}
+	}
+
+	private static final class TunableEntity extends BlockEntity implements FrequencyPayloads.Tunable {
+		private int frequency = Ether.NO_FREQUENCY;
+		/** How many times it was tuned, to tell a refusal from a request for the same frequency. */
+		private int tuned;
+
+		TunableEntity(BlockPos pos, BlockState state) {
+			super(TUNABLE_ENTITY, pos, state);
+		}
+
+		@Override
+		public int frequency() {
+			return frequency;
+		}
+
+		@Override
+		public void tune(int frequency) {
+			this.frequency = frequency;
+			tuned++;
+		}
+	}
+
 	/** The device in either hand takes the frequency asked, 0 included. */
 	@GameTest
 	public void theRequestSetsTheFrequencyOfTheHeldDevice(GameTestHelper helper) {
@@ -67,6 +121,76 @@ public class WirelessFrequencyGameTests {
 					checkFrequency(helper, player, hand, frequency);
 				}
 			}
+		});
+	}
+
+	/** A block in reach takes the frequency asked, 0 included; out of range, or from a dead player, nothing changes. */
+	@GameTest
+	public void aBlockIsTunedByPosition(GameTestHelper helper) {
+		TunableEntity block = placeTunable(helper);
+		BlockPos pos = helper.absolutePos(PART);
+		withPlayer(helper, (player, context) -> {
+			player.snapTo(Vec3.atCenterOf(pos).add(2.0, 0.0, 0.0));
+			for (int frequency : new int[] {Ether.MAX_FREQUENCY, Ether.NO_FREQUENCY, 77}) {
+				FrequencyPayloads.setAt(new FrequencyPayloads.SetAt(pos, frequency), context);
+				check(helper, block.frequency == frequency, "the block is on " + block.frequency + ", not " + frequency);
+			}
+			check(helper, FrequencyPayloads.openAt(player, pos), "the screen of the block was refused");
+			int tuned = block.tuned;
+			for (int refused : new int[] {-1, Ether.MAX_FREQUENCY + 1}) {
+				FrequencyPayloads.setAt(new FrequencyPayloads.SetAt(pos, refused), context);
+			}
+			player.setHealth(0.0F);
+			FrequencyPayloads.setAt(new FrequencyPayloads.SetAt(pos, 78), context);
+			check(helper, block.tuned == tuned && block.frequency == 77, "a refused request put the block on " + block.frequency);
+			ByteBuf buffer = Unpooled.buffer();
+			FrequencyPayloads.SetAt set = new FrequencyPayloads.SetAt(pos, Ether.MAX_FREQUENCY);
+			FrequencyPayloads.SetAt.CODEC.encode(buffer, set);
+			check(helper, FrequencyPayloads.SetAt.CODEC.decode(buffer).equals(set), "the request changed on the way");
+			FrequencyPayloads.OpenAt open = new FrequencyPayloads.OpenAt(pos, 77);
+			FrequencyPayloads.OpenAt.CODEC.encode(buffer, open);
+			check(helper, FrequencyPayloads.OpenAt.CODEC.decode(buffer).equals(open), "the opening changed on the way");
+		});
+	}
+
+	/** Out of reach the block keeps its frequency; back in reach the same request counts. */
+	@GameTest
+	public void aFarPlayerCannotTuneABlock(GameTestHelper helper) {
+		TunableEntity block = placeTunable(helper);
+		BlockPos pos = helper.absolutePos(PART);
+		withPlayer(helper, (player, context) -> {
+			double reach = player.blockInteractionRange() + Container.DEFAULT_DISTANCE_BUFFER;
+			player.snapTo(Vec3.atCenterOf(pos).add(0.0, reach + 1.0, 0.0));
+			FrequencyPayloads.setAt(new FrequencyPayloads.SetAt(pos, 79), context);
+			check(helper, block.tuned == 0, "tuned from afar to " + block.frequency);
+			player.snapTo(Vec3.atCenterOf(pos).add(0.0, 2.0, 0.0));
+			FrequencyPayloads.setAt(new FrequencyPayloads.SetAt(pos, 79), context);
+			check(helper, block.frequency == 79, "in reach the block is on " + block.frequency);
+		});
+	}
+
+	/** A chest, a block with no block entity and a chunk that is not loaded: no screen, no change, no chunk loaded. */
+	@GameTest
+	public void aBlockThatIsNotTunableIsLeftAlone(GameTestHelper helper) {
+		BlockPos pos = helper.absolutePos(PART);
+		withPlayer(helper, (player, context) -> {
+			player.snapTo(Vec3.atCenterOf(pos).add(2.0, 0.0, 0.0));
+			for (Block other : List.of(Blocks.CHEST, Blocks.STONE)) {
+				helper.setBlock(PART, other);
+				BlockState before = helper.getLevel().getBlockState(pos);
+				BlockEntity entity = helper.getLevel().getBlockEntity(pos);
+				check(helper, !FrequencyPayloads.openAt(player, pos), "a screen for " + other);
+				FrequencyPayloads.setAt(new FrequencyPayloads.SetAt(pos, 80), context);
+				check(helper, helper.getLevel().getBlockState(pos) == before && helper.getLevel().getBlockEntity(pos) == entity, other + " changed");
+			}
+			BlockPos far = pos.offset(0, 0, 100_000);
+			check(helper, !helper.getLevel().hasChunkAt(far), "the far chunk is loaded");
+			player.snapTo(Vec3.atCenterOf(far));
+			check(helper, !FrequencyPayloads.openAt(player, far), "a screen in a chunk that is not loaded");
+			FrequencyPayloads.setAt(new FrequencyPayloads.SetAt(far, 80), context);
+			boolean loaded = helper.getLevel().hasChunkAt(far);
+			player.snapTo(Vec3.atCenterOf(pos));
+			check(helper, !loaded, "the request loaded the chunk");
 		});
 	}
 
@@ -212,6 +336,11 @@ public class WirelessFrequencyGameTests {
 			check(helper, FrequencyPayloads.table(context.server()).entries().stream().noneMatch(entry -> entry.frequency() == BROADCAST
 					|| entry.frequency() == BROADCAST + 1), "a frequency with neither is still in the table");
 		});
+	}
+
+	private static TunableEntity placeTunable(GameTestHelper helper) {
+		helper.setBlock(PART, TUNABLE);
+		return (TunableEntity) helper.getLevel().getBlockEntity(helper.absolutePos(PART));
 	}
 
 	private static ItemStack lumar(DyeColor colour, int count) {
