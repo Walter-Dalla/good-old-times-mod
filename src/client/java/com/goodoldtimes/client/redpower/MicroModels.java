@@ -107,11 +107,16 @@ public final class MicroModels {
 	}
 
 	/** The sprites of each material, by face, read once from the baked models of one load of the resources. */
-	private static final class Sprites {
+	static final class Sprites {
 		private final Map<String, Material.Baked[]> byMaterial = new ConcurrentHashMap<>();
 
 		Material.Baked of(MicroPart part, int face) {
 			return byMaterial.computeIfAbsent(part.material(), unused -> read(part.block()))[face];
+		}
+
+		/** As above, for a material that is of no part: the one of a jacket. */
+		Material.Baked of(String material, int face) {
+			return byMaterial.computeIfAbsent(material, id -> read(new MicroPart(new Micro.Shape(Micro.Family.COVER, 1), id).block()))[face];
 		}
 
 		private static Material.Baked[] read(@Nullable Block block) {
