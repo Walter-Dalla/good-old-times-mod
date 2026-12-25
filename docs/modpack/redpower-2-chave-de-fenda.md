@@ -66,3 +66,5 @@ Qualquer outro bloco gira se a sua block entity implementa `Rotatable` (no origi
 3. A rotação aumenta 1 e, passado o máximo, volta a 0; o giro gasta 1 uso.
 
 O máximo, a rotação e o giro recebem se o jogador está agachado (`S:28-31`): uma peça pode girar outra coisa nesse caso. A mira e o máximo são perguntados também no cliente, que por isso precisa conhecer a peça.
+
+**Portas lógicas.** De pé, a chave gira a placa um quarto de volta, em quatro posições. Agachado, ela passa à próxima configuração da porta, mirando a placa ou a cobertura fina que está sobre ela. Uma porta sem configurações recusa o clique agachado. As configurações de cada porta estão em `redpower-2-portas.md`; as regras, em `FacePartCore.maxRotation` e `GateCore.maxRotation`. As peças sem fio giram do mesmo jeito, de pé, e não têm configuração.
