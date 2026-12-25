@@ -73,7 +73,22 @@ As saídas são completadas até 64 (DM:390, DM:427; RM:380, RM:415), mesmo que 
 
 **Nada mais queima**, nem o que a fornalha do jogo aceita (bloco de carvão, vara de blaze, ferramentas de madeira) nem os combustíveis dos outros mods. O original pergunta pelos outros a `ModLoader.addAllFuel` (DM:520, RM:506), e no jogo do pacote esse método só devolve 0 (`minecraft-1.2.5-forge/ModLoader.java:54-56`). A consulta que funciona, `FMLCommonHandler.fuelLookup`, só é feita pela fornalha do jogo (`FurnaceBlockEntity.java:250`).
 
-"Bloco de madeira" é todo bloco de id abaixo de 256 com o material madeira (DM:505, RM:491). Na 1.2.5: tábuas, tronco, estante, baú, bancada, toca-discos, bloco musical, cerca, portão, alçapão, placa de pressão de madeira e os dois blocos de cogumelo gigante. Hoje: `#minecraft:planks`, `#minecraft:logs`, `#minecraft:wooden_fences`, `#minecraft:fence_gates`, `#minecraft:wooden_trapdoors`, `#minecraft:wooden_pressure_plates` e, por id, estante, baú, bancada, toca-discos, bloco musical e os dois blocos de cogumelo. A porta e a placa ficam de fora, porque o item delas tinha id acima de 255. A muda é `#minecraft:saplings`.
+"Bloco de madeira" é todo bloco de id abaixo de 256 com o material madeira (DM:505, RM:491). A lista, conferida contra todos os blocos da 1.2.5 (`Block.java`) e dos outros mods do pacote:
+
+| Na 1.2.5 | Hoje (tag ou id de item) |
+|---|---|
+| tábuas (5), tronco (17) | `#minecraft:planks`, `#minecraft:logs`, que já inclui `good-old-times:rubber_wood` (IndustrialCraft 2, 243; tronco do RedPower 2, 140) |
+| escada de tábuas (53: copia o material das tábuas, `StairsBlock.java:18`) | `#minecraft:wooden_stairs` |
+| cerca (85), portão (107) | `#minecraft:wooden_fences`, `#minecraft:fence_gates` |
+| alçapão (96), placa de pressão de madeira (72) | `#minecraft:wooden_trapdoors`, `#minecraft:wooden_pressure_plates` |
+| bloco musical (25), estante (47), baú (54), bancada (58), toca-discos (84) | `minecraft:note_block`, `minecraft:bookshelf`, `minecraft:chest`, `minecraft:crafting_table`, `minecraft:jukebox` |
+| os dois blocos de cogumelo gigante (99, 100) | `minecraft:brown_mushroom_block`, `minecraft:red_mushroom_block` |
+| andaime do IndustrialCraft 2 (220, `mod_IC2.java:390`) | `good-old-times:scaffold` |
+| bancada automática (152) e biblioteca de projetos (168) do BuildCraft (`BlockAutoWorkbench.java:19`, `BlockBlueprintLibrary.java:15`) | `good-old-times:auto_workbench`, `good-old-times:blueprint_library` |
+
+- **Não queimam, apesar de serem de madeira hoje:** a laje (o material era pedra, `StoneSlabBlock.java:17`) e a escada de mão (`LadderBlock.java:10`). A porta e a placa de texto também não: o item delas tinha id acima de 255. O mesmo vale para o barril do IndustrialCraft 2 (`good-old-times:booze_barrel`): o bloco era de madeira, mas o item que o jogador segurava era outro (29852).
+- **Carmesim e distorcida não queimam** (`#minecraft:non_flammable_wood`), mesmo dentro das tags acima. São materiais novos, sem par na 1.2.5, e seguem a fornalha do jogo. As outras madeiras novas queimam como o carvalho.
+- A muda é `#minecraft:saplings`.
 
 - A estrela de Klein com menos de 32 de EMC não é combustível.
 - A fornalha vermelha gastava 32 de EMC da estrela só para saber se ela era combustível, quando um cano a oferecia (RM:117, RM:487). Aqui a pergunta nunca gasta: decisão do dono.
