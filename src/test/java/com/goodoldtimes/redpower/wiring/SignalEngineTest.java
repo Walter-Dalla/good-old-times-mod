@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 /** The signal of the wires in a world of maps. */
 class SignalEngineTest {
 	private static final int DOWN = 0;
+	private static final int UP = 1;
 	private static final int NORTH = 2;
 	private static final int SOUTH = 3;
 	private static final int WEST = 4;
@@ -565,6 +566,36 @@ class SignalEngineTest {
 		for (int x = 2; x < 5; x++) {
 			assertEquals(0, world.strength(cell(x, 0), 0));
 		}
+	}
+
+	/** A wire on the floor and on the wall, lit through the wall; the floor one feeds a line and falls. */
+	@Test
+	void aLineFedByAFallenFaceStaysLitUntilItsOwnNotice() {
+		World world = line(3);
+		Cell cell = cell(0, 0);
+		world.nodes.put(cell, new Line(WireKind.RED_ALLOY, -1, 1 << DOWN | 1 << NORTH));
+		world.level(cell.at(UP), LEVER);
+		SignalEngine.changed(world, cell);
+		assertEquals(254, world.strength(cell(1, 0), 0));
+		Line left = new Line(WireKind.RED_ALLOY, -1, 1 << NORTH);
+		left.strength(0, 0, 255);
+		world.nodes.put(cell, left);
+		world.changed.clear();
+		SignalEngine.noticed(world, cell);
+		assertEquals(List.of(), world.changed, "the strength of the cell is the same, so nobody hears");
+		assertEquals(254, world.strength(cell(1, 0), 0));
+		SignalEngine.noticed(world, cell(1, 0));
+		assertEquals(0, world.strength(cell(1, 0), 0));
+		assertEquals(0, world.strength(cell(2, 0), 0), "the change of the first is told on");
+	}
+
+	@Test
+	void aNoticeToACellThatLostItsWireDarkensWhatItFed() {
+		World world = line(3);
+		world.level(cell(-1, 0), LEVER);
+		world.nodes.remove(cell(0, 0));
+		SignalEngine.noticed(world, cell(0, 0));
+		assertEquals(0, world.strength(cell(2, 0), 0));
 	}
 
 	@Test

@@ -245,12 +245,19 @@ public final class WireCore implements HostCore, SignalNode.Wire {
 
 	@Override
 	public void coverChanged() {
-		recheck();
+		fall();
+		if (stays()) {
+			rejoin();
+		}
 	}
 
 	@Override
 	public void neighbourChanged() {
-		recheck();
+		fall();
+		if (stays()) {
+			rejoinMasks();
+			SignalEngine.noticed(WireWorld.of(host.getLevel()), cell());
+		}
 	}
 
 	@Override
@@ -280,22 +287,21 @@ public final class WireCore implements HostCore, SignalNode.Wire {
 	}
 
 	/**
-	 * The wires that nothing holds fall; then the rest finds out what it is joined to. A face that falls while others stay
-	 * is not told around: the neighbours hear only if the strength changes, as in the original.
+	 * The wires that nothing holds fall. A face that falls while others stay is not told around: the neighbours hear only
+	 * if the strength changes, as in the original, so the one it fed may stay lit until something else tells it. When
+	 * nothing stays, the host asks next, takes the core out and tells everyone.
 	 */
-	private void recheck() {
+	private void fall() {
 		int falling = unheld();
 		if (falling != 0) {
 			List<ItemStack> items = faceItems(falling);
 			faces &= ~falling;
 			Level level = host.getLevel();
 			items.forEach(item -> Block.popResource(level, host.getBlockPos(), item));
-			if (!stays()) {
-				return; // The host asks next, takes the core out and tells everyone.
+			if (stays()) {
+				host.coreChanged();
 			}
-			host.coreChanged();
 		}
-		rejoin();
 	}
 
 	/** An opposite pair falls whole; one that this very notice leaves over waits for the next, a quirk of the original. */

@@ -26,7 +26,8 @@ final class Faults {
 			new Fault("the colour of a machine counts as redstone", "powers(meeting.spot.node, there, strand.channels & REDSTONE)",
 					"powers(meeting.spot.node, there, strand.channels)"),
 			new Fault("a cable is told of a cable that does not see it", "return meeting.feeds && !meeting.reads && !spot.wire.kind().tellsAround();",
-					"return false;"));
+					"return false;"),
+			new Fault("a notice makes the wires beside look too", "boolean alone = notice && here.wire != null;", "boolean alone = false;"));
 
 	private Faults() {
 	}

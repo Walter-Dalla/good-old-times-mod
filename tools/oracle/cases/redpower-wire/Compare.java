@@ -18,9 +18,11 @@ import eloraam.wiring.TileWiring;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.Set;
 import net.minecraft.block.Block;
 import net.minecraft.world.World;
 
@@ -76,6 +78,80 @@ public final class Compare {
 		}
 	}
 
+	/** A gate on one face that remembers whether a wire fed it when it last heard anything. */
+	public static final class Gate extends TileExtended implements IRedPowerConnectable {
+		final int face;
+		boolean fed;
+
+		Gate(int face) {
+			this.face = face;
+		}
+
+		public int getBlockID() {
+			return DEVICE;
+		}
+
+		public int getConnectableMask() {
+			return WireMask.edgesOn(face);
+		}
+
+		public int getConnectClass(int side) {
+			return WireClass.REDSTONE;
+		}
+
+		public int getCornerPowerMode() {
+			return 0;
+		}
+
+		public int getPoweringMask(int channel) {
+			return 0;
+		}
+
+		public void onBlockNeighborChange(int block) {
+			int wires = 0;
+			for (int side = 0; side < 6; side++) {
+				SignalWorld.Cell beside = cell(x, y, z).at(side);
+				if (world.getBlockEntity(beside.x(), beside.y(), beside.z()) instanceof TileWiring) {
+					wires |= WireMask.toward(side);
+				}
+			}
+			fed = RedPowerLib.getPowerState(world, x, y, z, WireMask.edgesOn(face) & wires, 0) != 0;
+		}
+	}
+
+	private static final class OurGate implements SignalNode {
+		final Ours ours;
+		final SignalWorld.Cell cell;
+		final Gate original;
+		boolean fed;
+
+		OurGate(Ours ours, SignalWorld.Cell cell, Gate original) {
+			this.ours = ours;
+			this.cell = cell;
+			this.original = original;
+		}
+
+		public int offered() {
+			return WireMask.edgesOn(original.face);
+		}
+
+		public int connectClass(int face) {
+			return WireClass.REDSTONE;
+		}
+
+		public int cornerMode() {
+			return 0;
+		}
+
+		public int powering(int channel) {
+			return 0;
+		}
+
+		public void inputChanged() {
+			fed = SignalEngine.powered(ours, cell, SignalEngine.joined(ours, cell), 0) > 0;
+		}
+	}
+
 	private record OurDevice(Device device) implements SignalNode {
 		public int offered() {
 			return 0b1111;
@@ -98,19 +174,25 @@ public final class Compare {
 	}
 
 	/** Our wire in the cell of one of the original's: the same faces and covers, its own strengths. */
+	/** The sides of a block in the order in which the game tells them, then and now. */
+	private static final int[] TOLD_IN_ORDER = {4, 5, 0, 1, 2, 3};
+
 	private static final class OurWire implements SignalNode.Wire {
 		final TileWiring original;
 		final WireKind kind;
 		final int[] strengths = new int[17];
+		/** Its own: a stone holds wires of several cells, and each falls at its own notice. */
+		int faces;
 
 		OurWire(TileWiring original) {
 			this.original = original;
+			this.faces = original.ConSides & FACE_COVERS;
 			this.kind = original instanceof TileRedwire ? WireKind.RED_ALLOY : original instanceof TileInsulatedWire ? WireKind.INSULATED
 					: original instanceof TileCable ? WireKind.CABLE : WireKind.BLUE_ALLOY;
 		}
 
 		int faces() {
-			return original.ConSides & FACE_COVERS;
+			return faces;
 		}
 
 		public WireKind kind() {
@@ -173,6 +255,9 @@ public final class Compare {
 		final Map<Cell, SignalNode> nodes = new LinkedHashMap<>();
 		/** Levels of the dust that answers to our wires, when the world has that kind. */
 		final Map<Cell, Integer> live = new HashMap<>();
+		/** Who is to be told once the engine is done, as the mod does it. */
+		private final Set<Cell> untold = new LinkedHashSet<>();
+		private final Runnable tellUntold = this::tellUntold;
 
 		Ours(World world) {
 			this.world = world;
@@ -214,25 +299,49 @@ public final class Compare {
 
 		public void changed(Cell cell) {
 			if (((OurWire) nodes.get(cell)).kind.tellsAround()) {
-				around(cell);
+				untold.addAll(near(cell));
+				SignalEngine.whenSettled(tellUntold);
 			}
 		}
 
+		private void tellUntold() {
+			List<Cell> told = new ArrayList<>(untold);
+			untold.clear();
+			told.forEach(this::tell);
+		}
+
 		void around(Cell cell) {
+			near(cell).forEach(this::tell);
+		}
+
+		/** The 63 positions up to three steps away. */
+		private static List<Cell> near(Cell cell) {
+			List<Cell> near = new ArrayList<>();
 			for (int x = -3; x <= 3; x++) {
 				for (int y = -3; y <= 3; y++) {
 					for (int z = -3; z <= 3; z++) {
 						if (Math.abs(x) + Math.abs(y) + Math.abs(z) <= 3) {
-							tell(new Cell(cell.x() + x, cell.y() + y, cell.z() + z));
+							near.add(new Cell(cell.x() + x, cell.y() + y, cell.z() + z));
 						}
 					}
 				}
 			}
+			return near;
 		}
 
 		void tell(Cell cell) {
-			if (nodes.containsKey(cell)) {
-				SignalEngine.changed(this, cell);
+			if (nodes.get(cell) instanceof OurGate gate) {
+				gate.inputChanged();
+			} else if (nodes.containsKey(cell)) {
+				if (world.falls && nodes.get(cell) instanceof OurWire wire) {
+					for (int face = 0; face < 6; face++) {
+						Cell holder = cell.at(face);
+						if (!world.isSolidBlock(holder.x(), holder.y(), holder.z())) {
+							wire.faces &= ~(1 << face);
+						}
+					}
+				}
+				SignalEngine.noticed(this, cell);
 			} else if (live.containsKey(cell) && settle(cell)) {
 				beside(cell);
 			}
@@ -310,6 +419,27 @@ public final class Compare {
 			devices.add(cell);
 		}
 
+		void gate(SignalWorld.Cell cell, int face) {
+			Gate gate = new Gate(face);
+			world.put(cell.x(), cell.y(), cell.z(), DEVICE, 0, gate);
+			ours.nodes.put(cell, new OurGate(ours, cell, gate));
+		}
+
+		/** Whether every wire that a stone holds keeps other faces, and not just an opposite pair. */
+		boolean canGo(SignalWorld.Cell stone) {
+			boolean holds = false;
+			for (int side = 0; side < 6; side++) {
+				if (ours.nodes.get(stone.at(side)) instanceof OurWire wire && (wire.faces() >> (side ^ 1) & 1) != 0) {
+					int left = wire.faces() & ~(1 << (side ^ 1));
+					if (left == 0 || onlyOpposite(left)) {
+						return false;
+					}
+					holds = true;
+				}
+			}
+			return holds;
+		}
+
 		TileCovered covers(SignalWorld.Cell cell) {
 			TileCovered tile = new TileCovered();
 			world.put(cell.x(), cell.y(), cell.z(), WIRE, 0, tile);
@@ -334,7 +464,91 @@ public final class Compare {
 
 		void near(SignalWorld.Cell cell) {
 			RedPowerLib.updateIndirectNeighbors(world, cell.x(), cell.y(), cell.z(), WIRE);
+			SignalEngine.changed(ours, cell);
 			ours.around(cell);
+		}
+
+		/** Takes the block of a cell away and tells the six cells beside it, as the game does. */
+		void takeStone(SignalWorld.Cell cell) {
+			world.setBlock(cell.x(), cell.y(), cell.z(), 0);
+			world.around(cell.x(), cell.y(), cell.z(), 0);
+			for (int side : TOLD_IN_ORDER) {
+				ours.tell(cell.at(side));
+			}
+		}
+
+		/** Breaks the wire of one face, as a player does. */
+		void breakFace(SignalWorld.Cell cell, int face) {
+			OurWire wire = (OurWire) ours.nodes.get(cell);
+			wire.original.onHarvestPart(null, face);
+			wire.faces &= ~(1 << face);
+			SignalEngine.changed(ours, cell);
+			ours.around(cell);
+		}
+
+		/** What every wire holds and every gate last read, on one side of the comparison. */
+		Map<SignalWorld.Cell, String> state(boolean original) {
+			Map<SignalWorld.Cell, String> state = new LinkedHashMap<>();
+			ours.nodes.forEach((cell, node) -> {
+				if (node instanceof OurWire wire) {
+					int[] strengths = new int[17];
+					for (int channel = 0; channel < strengths.length; channel++) {
+						strengths[channel] = original ? strength(wire.original, channel) : wire.strength(0, channel);
+					}
+					state.put(cell, java.util.Arrays.toString(strengths));
+				} else if (node instanceof OurGate gate) {
+					state.put(cell, "gate fed " + (original ? gate.original.fed : gate.fed));
+				}
+			});
+			return state;
+		}
+
+		/** The cells that hold other things on the two sides. */
+		long unlike() {
+			return unlike(state(true), state(false));
+		}
+
+		/**
+		 * Cables that lost their stronger feed and still have a weaker one. The original puts such a cable at 0 and, when
+		 * the cable is the one that got the notice and no neighbour changes, looks at it again only at its next notice.
+		 * Ours takes the weaker feed at once.
+		 */
+		Set<SignalWorld.Cell> droppedCables() {
+			Set<SignalWorld.Cell> dropped = new LinkedHashSet<>();
+			ours.nodes.forEach((cell, node) -> {
+				if (node instanceof OurWire wire && wire.kind == WireKind.CABLE) {
+					boolean unlike = false;
+					boolean dark = true;
+					for (int channel = 1; channel <= 16; channel++) {
+						int original = strength(wire.original, channel);
+						if (original != wire.strength(0, channel)) {
+							unlike = true;
+							dark &= original == 0 && isFed(cell, channel, wire.strength(0, channel));
+						}
+					}
+					if (unlike && dark) {
+						dropped.add(cell);
+					}
+				}
+			});
+			return dropped;
+		}
+
+		/** Whether a wire that ours joins to a cell really gives it that strength. */
+		private boolean isFed(SignalWorld.Cell cell, int channel, int strength) {
+			List<SignalWorld.Cell> joined = new ArrayList<>();
+			for (int places = SignalEngine.joined(ours, cell); places != 0; places &= places - 1) {
+				joined.add(cell.at(WireMask.towards(Integer.numberOfTrailingZeros(places))));
+			}
+			for (int places = SignalEngine.joinedAround(ours, cell); places != 0; places &= places - 1) {
+				int edge = Integer.numberOfTrailingZeros(places);
+				joined.add(cell.at(WireMask.towards(edge)).at(edge / 4));
+			}
+			return joined.stream().anyMatch(other -> ours.nodes.get(other) instanceof OurWire wire && wire.strength(0, channel) == strength + 1);
+		}
+
+		static long unlike(Map<SignalWorld.Cell, String> a, Map<SignalWorld.Cell, String> b) {
+			return a.entrySet().stream().filter(entry -> !entry.getValue().equals(b.get(entry.getKey()))).count();
 		}
 
 		/** Of every wire: its places, what it is joined to, its strengths and what it gives to the blocks around it. */
@@ -644,6 +858,260 @@ public final class Compare {
 		return both;
 	}
 
+	/** At how many other places a world is built again, and how far apart: not a power of two, for the hash to change. */
+	private static final int PLACES = 32;
+	private static final int PLACE_APART = 37;
+
+	/** Counts of the falling and breaking faces. */
+	private static final class Faces {
+		long events;
+		long after;
+		long afterNotice;
+		long behind;
+		long dropped;
+		long unsettled;
+
+		/** Compares after the event, and again when every wire has had a notice. */
+		void compare(Both both) {
+			events++;
+			long known = both.droppedCables().size();
+			dropped += known;
+			after += both.unlike() - known;
+			Map<SignalWorld.Cell, String> before = both.state(true);
+			both.start();
+			behind += Both.unlike(before, both.state(true));
+			afterNotice += both.unlike() + both.differences();
+		}
+
+		void report(String name) {
+			Compare.report(name + ": events=" + events + " cells the original leaves as they were until a notice=" + behind
+					+ " unlike ours after the event=" + after + " after the notice=" + afterNotice
+					+ " known: cells that in the original hang on where the world stands=" + unsettled + " cables the original drops to 0 beside a weaker feed=" + dropped, after + afterNotice);
+		}
+	}
+
+	/**
+	 * A cell with a wire on the floor and one on the wall, lit through the wall; the floor one feeds a neighbour, which is
+	 * a line of wire or a gate, and then falls or is broken.
+	 */
+	private static void oneFaceGoes() {
+		Faces falls = new Faces();
+		Faces broken = new Faces();
+		for (int kind = 0; kind < 3; kind++) {
+			for (boolean gate : new boolean[] {false, true}) {
+				for (boolean fall : new boolean[] {true, false}) {
+					if (kind == 2 && gate) {
+						continue;
+					}
+					Both both = new Both();
+					both.world.falls = true;
+					SignalWorld.Cell cell = cell(0, 5, 0);
+					both.block(cell.at(0), STONE);
+					both.block(cell.at(2), STONE);
+					both.wire(cell, kind(kind), 1 | 1 << 2, kind == 1 ? COLOURS[0] : 0);
+					// Above it, on the same wall, what lights it: a lever, or for a cable an insulated wire with one.
+					SignalWorld.Cell above = cell.at(1);
+					if (kind == 2) {
+						both.block(above.at(2), STONE);
+						both.wire(above, new TileInsulatedWire(), 1 << 2, COLOURS[0]);
+						above = above.at(1);
+					}
+					both.block(above, LEVER);
+					// To the south, which only the wire on the floor reaches.
+					SignalWorld.Cell next = cell;
+					for (int i = 0; i < 6; i++) {
+						next = next.at(3);
+						both.block(next.at(0), STONE);
+						if (gate) {
+							both.gate(next, 0);
+							break;
+						}
+						both.wire(next, kind(kind), 1, kind == 1 ? COLOURS[0] : 0);
+					}
+					both.start();
+					both.level(above, 1);
+					if (fall) {
+						both.takeStone(cell.at(0));
+					} else {
+						both.breakFace(cell, 0);
+					}
+					(fall ? falls : broken).compare(both);
+				}
+			}
+		}
+		falls.report("one face falls, the cell stays lit");
+		broken.report("one face is broken, the cell stays lit");
+	}
+
+	/**
+	 * A cable between two feeds, one a step farther; the nearer goes away with its whole cell. How often the original
+	 * leaves the cable at 0 is a number to know, not a comparison.
+	 */
+	private static void weakerFeed() {
+		int dark = 0;
+		int put = 0;
+		for (int axis = 2; axis < 6; axis++) {
+			Both both = new Both();
+			SignalWorld.Cell cable = cell(0, 1, 0);
+			SignalWorld.Cell nearer = cable.at(axis);
+			SignalWorld.Cell next = nearer;
+			both.wire(cable, new TileCable(), 1, 0);
+			both.wire(next, new TileCable(), 1, 0);
+			next = next.at(axis);
+			both.wire(next, new TileInsulatedWire(), 1, COLOURS[0]);
+			both.block(next.at(axis), LEVER);
+			next = cable;
+			for (int i = 0; i < 2; i++) {
+				next = next.at(axis ^ 1);
+				both.wire(next, new TileCable(), 1, 0);
+			}
+			next = next.at(axis ^ 1);
+			both.wire(next, new TileInsulatedWire(), 1, COLOURS[0]);
+			both.block(next.at(axis ^ 1), LEVER);
+			both.start();
+			both.levers.forEach(lever -> both.level(lever, 1));
+			TileWiring original = ((OurWire) both.ours.nodes.get(cable)).original;
+			both.ours.nodes.remove(nearer);
+			both.takeStone(nearer);
+			dark += Both.strength(original, COLOURS[0] + 1) == 0 ? 1 : 0;
+			original.onBlockNeighborChange(0);
+			put += Both.strength(original, COLOURS[0] + 1) == 252 && both.differences() == 0 ? 1 : 0;
+		}
+		report("a cable with a weaker feed left, its neighbour removed whole: cases=4 known: left at 0 by the original=" + dark
+				+ " put right by the next notice=" + put, 4 - put);
+	}
+
+	private static TileWiring kind(int kind) {
+		return kind == 0 ? new TileRedwire() : kind == 1 ? new TileInsulatedWire() : new TileCable();
+	}
+
+	/** Random blocks of stone with wires on them: levers go on and off, stones go away, faces are broken. */
+	private static void facesGo(int worlds) {
+		Faces falls = new Faces();
+		Faces broken = new Faces();
+		long[] differences = new long[1];
+		for (int i = 0; i < worlds; i++) {
+			long seed = SEED + i * 0x9E3779B97F4A7C15L;
+			List<Map<SignalWorld.Cell, String>> here = facesGo(seed, 0, falls, broken, differences);
+			// What the two sides have unlike, event by event; empty for nearly every world.
+			if (here.stream().allMatch(Map::isEmpty)) {
+				continue;
+			}
+			// The original tells the 63 positions in the order of a hash of their coordinates: elsewhere it may end otherwise.
+			List<Set<SignalWorld.Cell>> unsettled = new ArrayList<>();
+			here.forEach(event -> unsettled.add(new LinkedHashSet<>()));
+			for (int place = 1; place <= PLACES; place++) {
+				List<Map<SignalWorld.Cell, String>> there = facesGo(seed, place * PLACE_APART, null, null, null);
+				for (int event = 0; event < here.size(); event++) {
+					int at = event;
+					here.get(event).forEach((cell, original) -> {
+						if (!original.equals(there.get(at).get(cell))) {
+							unsettled.get(at).add(cell);
+						}
+					});
+				}
+			}
+			for (int event = 0; event < here.size(); event++) {
+				Faces faces = event % 2 == 0 ? falls : broken;
+				faces.after -= unsettled.get(event).size();
+				faces.unsettled += unsettled.get(event).size();
+			}
+		}
+		falls.report("random walls, a stone goes and faces fall");
+		broken.report("random walls, a face is broken");
+		report("random walls, levers:", differences[0]);
+	}
+
+	/**
+	 * One world, so many blocks to the east. With counts to fill, what the original holds after each event in the cells
+	 * where ours is unlike it, the dropped cables aside; without them, all that the original holds.
+	 */
+	private static List<Map<SignalWorld.Cell, String>> facesGo(long seed, int east, Faces falls, Faces broken, long[] differences) {
+		Random random = new Random(seed);
+		List<Map<SignalWorld.Cell, String>> events = new ArrayList<>();
+		Both both = new Both();
+		both.world.falls = true;
+		List<SignalWorld.Cell> stones = new ArrayList<>();
+		List<SignalWorld.Cell> free = new ArrayList<>();
+		for (int x = 0; x < 5; x++) {
+			for (int y = 1; y <= 4; y++) {
+				for (int z = 0; z < 5; z++) {
+					SignalWorld.Cell cell = cell(east + x, y, z);
+					if (random.nextInt(100) < 35) {
+						both.block(cell, STONE);
+						stones.add(cell);
+					} else {
+						free.add(cell);
+					}
+				}
+			}
+		}
+		for (SignalWorld.Cell cell : free) {
+			int held = 0;
+			for (int side = 0; side < 6; side++) {
+				held |= both.ours.id(cell.at(side)) == STONE ? 1 << side : 0;
+			}
+			int faces = held & (random.nextInt(64) | random.nextInt(64));
+			int what = random.nextInt(10);
+			if (what < 7 && faces != 0 && !onlyOpposite(faces)) {
+				TileWiring wire = kind(random.nextInt(3));
+				both.wire(cell, wire, faces, randomMetadata(random, wire));
+			} else if (what == 7 && held != 0) {
+				both.gate(cell, Integer.numberOfTrailingZeros(held));
+			} else if (what > 7) {
+				both.block(cell, LEVER);
+			}
+		}
+		both.start();
+		for (int event = 0; event < 12; event++) {
+			both.levers.forEach(lever -> {
+				if (random.nextInt(3) == 0) {
+					both.level(lever, 1 - both.ours.level(lever));
+				}
+			});
+			if (differences != null) {
+				differences[0] += both.unlike();
+			}
+			boolean went = false;
+			if (event % 2 == 0) {
+				List<SignalWorld.Cell> may = stones.stream().filter(both::canGo).toList();
+				if (!may.isEmpty()) {
+					SignalWorld.Cell stone = may.get(random.nextInt(may.size()));
+					stones.remove(stone);
+					both.takeStone(stone);
+					went = true;
+				}
+			} else {
+				List<SignalWorld.Cell> may = both.ours.nodes.keySet().stream()
+						.filter(cell -> both.ours.nodes.get(cell) instanceof OurWire wire && Integer.bitCount(wire.faces()) > 1).toList();
+				if (!may.isEmpty()) {
+					SignalWorld.Cell cell = may.get(random.nextInt(may.size()));
+					int faces = ((OurWire) both.ours.nodes.get(cell)).faces();
+					int face = Integer.numberOfTrailingZeros(faces);
+					if (!onlyOpposite(faces & ~(1 << face))) {
+						both.breakFace(cell, face);
+						went = true;
+					}
+				}
+			}
+			Map<SignalWorld.Cell, String> holds = new HashMap<>();
+			Map<SignalWorld.Cell, String> ours = both.state(false);
+			Set<SignalWorld.Cell> dropped = both.droppedCables();
+			both.state(true).forEach((cell, original) -> {
+				if (differences == null || !original.equals(ours.get(cell)) && !dropped.contains(cell)) {
+					holds.put(cell(cell.x() - east, cell.y(), cell.z()), original);
+				}
+			});
+			events.add(holds);
+			if (went && differences != null) {
+				(event % 2 == 0 ? falls : broken).compare(both);
+			} else if (went) {
+				both.start();
+			}
+		}
+		return events;
+	}
+
 	private static void event(Both both, Random random) {
 		int what = random.nextInt(10);
 		if (what < 2 && !both.dust.isEmpty()) {
@@ -797,6 +1265,9 @@ public final class Compare {
 		unheardCables();
 		chainAndLamp();
 		dustLoops();
+		oneFaceGoes();
+		weakerFeed();
+		facesGo(60 * size);
 		worlds("floors", 150 * size, true, false);
 		worlds("floors with covers", 150 * size, true, true);
 		worlds("wires on every face", 250 * size, false, false);
