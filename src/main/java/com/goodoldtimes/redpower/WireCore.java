@@ -63,6 +63,8 @@ public final class WireCore implements HostCore, SignalNode.Wire {
 	private int[] strengths;
 	private int connected;
 	private int connectedOutside;
+	/** Its last part was: it is on its way out. */
+	private boolean brokenByHand;
 	private @Nullable MicroHostBlockEntity host;
 
 	/**
@@ -256,7 +258,13 @@ public final class WireCore implements HostCore, SignalNode.Wire {
 		fall();
 		if (stays()) {
 			rejoinMasks();
-			SignalEngine.noticed(WireWorld.of(host.getLevel()), cell());
+			WireWorld world = WireWorld.of(host.getLevel());
+			if (world.unseen(cell(), offered()) == 0) {
+				SignalEngine.noticed(world, cell());
+			} else {
+				// What lies in a chunk that is not loaded is no feed that went away: the wire takes what is left at once.
+				SignalEngine.changed(world, cell());
+			}
 		}
 	}
 
@@ -276,13 +284,31 @@ public final class WireCore implements HostCore, SignalNode.Wire {
 
 	@Override
 	public void lifted() {
-		left();
-	}
-
-	/** The block is gone already: what was joined to it works its strength out again. */
-	private void left() {
 		if (host.getLevel() instanceof ServerLevel level) {
 			SignalEngine.changed(WireWorld.of(level), cell());
+		}
+	}
+
+	/**
+	 * The block is gone already: what was joined to it works its strength out again. One notice follows, whatever took the
+	 * block; in the original a hand gives two, to all around when covers stay and else to the six blocks beside, which
+	 * decides what a cable is left with ({@link SignalEngine#noticed}).
+	 */
+	private void left() {
+		if (host.getLevel() instanceof ServerLevel level) {
+			WireWorld world = WireWorld.of(level);
+			if (brokenByHand && !host.parts().isEmpty()) {
+				SignalEngine.changed(world, cell());
+				return;
+			}
+			SignalEngine.parted(world, cell());
+			if (brokenByHand) {
+				for (int side = 0; side < 6; side++) {
+					if (world.node(cell().at(side)) instanceof SignalNode.Wire) {
+						SignalEngine.noticed(world, cell().at(side));
+					}
+				}
+			}
 		}
 	}
 
@@ -568,9 +594,11 @@ public final class WireCore implements HostCore, SignalNode.Wire {
 			faces &= ~(1 << part);
 		}
 		if (!stays()) {
+			brokenByHand = true;
 			return true;
 		}
-		rejoin();
+		rejoinMasks();
+		SignalEngine.parted(WireWorld.of(host.getLevel()), cell());
 		return false;
 	}
 }

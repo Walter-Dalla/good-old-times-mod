@@ -34,6 +34,8 @@ change("net/minecraft/block/Block.java",
        ("int d){if(id==69)return w.getBlockMetadata(x,y,z)>0&&d==1;",
         "int d){if(id==55)return w.getBlockMetadata(x,y,z)>0;if(id==69)return w.getBlockMetadata(x,y,z)>0&&d==1;"),
        ("isSignalSource(){return id==69;}", "isSignalSource(){return id==69||id==55;}"))
+# A block that goes away tells the six beside it, as the setBlock of the game does; the stub only takes it out.
+change("eloraam/core/BlockMultipart.java", ("{w.setBlock(i,j,k,0);}", "{w.setBlock(i,j,k,0);w.around(i,j,k,0);}"))
 # Every wire keeps its support, but in the worlds of the falling faces: there only stone holds.
 change("net/minecraft/world/World.java",
        ("int s){return isSolidBlock(x,y,z);}", "int s){return !falls||isSolidBlock(x,y,z);}"),

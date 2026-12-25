@@ -27,7 +27,8 @@ final class Faults {
 					"powers(meeting.spot.node, there, strand.channels)"),
 			new Fault("a cable is told of a cable that does not see it", "return meeting.feeds && !meeting.reads && !spot.wire.kind().tellsAround();",
 					"return false;"),
-			new Fault("a notice makes the wires beside look too", "boolean alone = notice && here.wire != null;", "boolean alone = false;"));
+			new Fault("a notice makes the wires beside look too", "boolean alone = look == Look.NOTICED && here.wire != null;", "boolean alone = false;"),
+			new Fault("a cable takes the weaker feed at once", "strand.value = look == Look.NOTICED ? 0 : strand.before;", "strand.value = strand.value;"));
 
 	private Faults() {
 	}
