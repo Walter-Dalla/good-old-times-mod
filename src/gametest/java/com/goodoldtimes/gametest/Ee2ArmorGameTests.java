@@ -1,6 +1,9 @@
 package com.goodoldtimes.gametest;
 
 import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+import java.util.function.BiConsumer;
 import java.util.function.Consumer;
 
 import com.goodoldtimes.ee2.Ee2Armor;
@@ -16,14 +19,26 @@ import com.goodoldtimes.ee2.armor.RedPlusKeys;
 import com.goodoldtimes.ee2.armor.RedPlusPassives;
 import com.goodoldtimes.ee2.power.PowerState;
 
+import com.mojang.authlib.GameProfile;
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import io.netty.channel.embedded.EmbeddedChannel;
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.fabric.impl.networking.RegistrationPayload;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.Connection;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -42,6 +57,7 @@ import net.minecraft.world.item.component.ItemAttributeModifiers;
 import net.minecraft.world.item.crafting.CraftingInput;
 import net.minecraft.world.item.crafting.RecipeType;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
@@ -343,6 +359,150 @@ public class Ee2ArmorGameTests {
 		});
 		arrow.discard();
 		helper.succeed();
+	}
+
+	/** What the server tells the client of the boots: on, then off for each reason, and nothing while it stays the same. */
+	@GameTest
+	public void theClientIsToldOfTheBoots(GameTestHelper helper) {
+		told(helper, UUID.randomUUID(), (player, sent) -> {
+			expect(helper, player, sent, "nothing worn");
+			player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Ee2Armor.HURRICANE_BOOTS));
+			expect(helper, player, sent, "movement off");
+			Ee2Power.handle(player, Ee2Power.KEY_TOGGLE);
+			expect(helper, player, sent, "movement on", RedPlusPassives.BOOTS);
+			expect(helper, player, sent, "the same");
+
+			player.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
+			expect(helper, player, sent, "boots off", 0);
+			player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Ee2Armor.HURRICANE_BOOTS));
+			expect(helper, player, sent, "boots on again", RedPlusPassives.BOOTS);
+			player.setGameMode(GameType.SPECTATOR);
+			expect(helper, player, sent, "spectator", 0);
+			// The original does not look at the flight: the rise and the fall of the boots count there too.
+			player.setGameMode(GameType.CREATIVE);
+			player.getAbilities().flying = true;
+			expect(helper, player, sent, "creative flight", RedPlusPassives.BOOTS);
+			player.getAbilities().flying = false;
+			player.setGameMode(GameType.SURVIVAL);
+			PowerState.of(player.getUUID()).setToggleCooldown(0);
+			Ee2Power.handle(player, Ee2Power.KEY_TOGGLE);
+			expect(helper, player, sent, "movement off again", 0);
+		});
+		helper.succeed();
+	}
+
+	/** The dive is told only with the greaves, the attacks on and sneak held, all three. */
+	@GameTest
+	public void theClientIsToldOfTheDive(GameTestHelper helper) {
+		told(helper, UUID.randomUUID(), (player, sent) -> {
+			byte sneak = (byte) Ee2Power.heldBit(Ee2Power.KEY_SNEAK);
+			player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Ee2Armor.GRAVITY_GREAVES));
+			Ee2Power.hold(player, sneak);
+			expect(helper, player, sent, "attacks off");
+			attacksOn(player);
+			expect(helper, player, sent, "attacks on", RedPlusPassives.GREAVES);
+			Ee2Power.hold(player, (byte) 0);
+			expect(helper, player, sent, "sneak up", 0);
+			Ee2Power.hold(player, sneak);
+			expect(helper, player, sent, "sneak down", RedPlusPassives.GREAVES);
+			player.setItemSlot(EquipmentSlot.LEGS, new ItemStack(Ee2Armor.RED_MATTER_LEGGINGS));
+			expect(helper, player, sent, "plain red leggings", 0);
+		});
+		helper.succeed();
+	}
+
+	/** Another dimension keeps the powers on, as the client does; death puts them off until the boots are worn again, for the mode outlives it. */
+	@GameTest
+	public void theClientIsToldAfterDeathAndTravel(GameTestHelper helper) {
+		told(helper, UUID.randomUUID(), (player, sent) -> {
+			bootsOn(player);
+			expect(helper, player, sent, "movement on", RedPlusPassives.BOOTS);
+			player.teleportTo(helper.getLevel().getServer().getLevel(Level.NETHER), 0.5, 100.0, 0.5, Set.of(), 0.0F, 0.0F, false);
+			expect(helper, player, sent, "in the nether");
+			player.setItemSlot(EquipmentSlot.FEET, ItemStack.EMPTY);
+			expect(helper, player, sent, "boots off in the nether", 0);
+			bootsOn(player);
+			expect(helper, player, sent, "boots on in the nether", RedPlusPassives.BOOTS);
+			player.setHealth(0.0F);
+			expect(helper, player, sent, "dead", 0);
+
+			ServerPlayer again = player.level().getServer().getPlayerList().respawn(player, false, Entity.RemovalReason.KILLED);
+			expect(helper, again, sent, "alive without boots");
+			again.setItemSlot(EquipmentSlot.FEET, new ItemStack(Ee2Armor.HURRICANE_BOOTS));
+			expect(helper, again, sent, "boots on after death", RedPlusPassives.BOOTS);
+		});
+		helper.succeed();
+	}
+
+	/** Who leaves with the powers on and joins again is told again. */
+	@GameTest
+	public void theClientIsToldAgainAfterJoining(GameTestHelper helper) {
+		UUID id = UUID.randomUUID();
+		for (int visit = 0; visit < 2; visit++) {
+			told(helper, id, (player, sent) -> {
+				bootsOn(player);
+				expect(helper, player, sent, "just joined", RedPlusPassives.BOOTS);
+			});
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theMovesSurviveTheTrip(GameTestHelper helper) {
+		ByteBuf buffer = Unpooled.buffer();
+		for (int moves = 0; moves <= (RedPlusPassives.BOOTS | RedPlusPassives.GREAVES); moves++) {
+			var sent = new RedPlusPassives.MovesPayload((byte) moves);
+			RedPlusPassives.MovesPayload.CODEC.encode(buffer, sent);
+			check(helper, buffer.readableBytes() == 1, buffer.readableBytes() + " bytes");
+			check(helper, RedPlusPassives.MovesPayload.CODEC.decode(buffer).equals(sent), moves + " changed on the way");
+		}
+		buffer.release();
+		helper.succeed();
+	}
+
+	private static void bootsOn(ServerPlayer player) {
+		player.setItemSlot(EquipmentSlot.FEET, new ItemStack(Ee2Armor.HURRICANE_BOOTS));
+		PowerState state = PowerState.of(player.getUUID());
+		while (!state.isOn(PowerState.Mode.ARMOR_MOVEMENT)) {
+			state.next(PowerState.Mode.ARMOR_MOVEMENT);
+		}
+	}
+
+	/** One tick of the server for {@code player}, and the flags that reached the client in it. */
+	private static void expect(GameTestHelper helper, ServerPlayer player, EmbeddedChannel sent, String when, Integer... flags) {
+		sent.outboundMessages().clear();
+		RedPlusPassives.tick(player);
+		sent.flushOutbound();
+		List<Integer> told = sent.outboundMessages().stream().filter(ClientboundCustomPayloadPacket.class::isInstance)
+				.map(packet -> ((ClientboundCustomPayloadPacket) packet).payload())
+				.filter(RedPlusPassives.MovesPayload.class::isInstance).map(payload -> (int) ((RedPlusPassives.MovesPayload) payload).flags()).toList();
+		check(helper, told.equals(List.of(flags)), when + ": told " + told + ", not " + List.of(flags));
+	}
+
+	/** Runs {@code test} with a player whose client knows the payload and what the server sends it; the player leaves in the same tick. */
+	private static void told(GameTestHelper helper, UUID id, BiConsumer<ServerPlayer, EmbeddedChannel> test) {
+		MinecraftServer server = helper.getLevel().getServer();
+		CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(id, "armor-player"), false);
+		ServerPlayer player = new ServerPlayer(server, helper.getLevel(), cookie.gameProfile(), cookie.clientInformation());
+		Connection connection = new Connection(PacketFlow.SERVERBOUND);
+		EmbeddedChannel channel = new EmbeddedChannel();
+		channel.pipeline().addLast(connection);
+		channel.pipeline().fireChannelActive();
+		server.getPlayerList().placeNewPlayer(connection, player, cookie);
+		try {
+			player.getInventory().clearContent();
+			player.setGameMode(GameType.SURVIVAL);
+			player.snapTo(helper.absoluteVec(new Vec3(3.5, 2.0, 3.5)));
+			// What Fabric's client says when it joins; without it the server sends it nothing.
+			player.connection.handleCustomPayload(new ServerboundCustomPayloadPacket(
+					new RegistrationPayload(RegistrationPayload.REGISTER, List.of(RedPlusPassives.MovesPayload.TYPE.id()))));
+			test.accept(player, channel);
+		} finally {
+			// A death leaves another player in the place of this one.
+			ServerPlayer last = server.getPlayerList().getPlayer(id);
+			ServerPlayConnectionEvents.DISCONNECT.invoker().onPlayDisconnect(last.connection, server);
+			server.getPlayerList().remove(last);
+		}
 	}
 
 	private static void attacksOn(ServerPlayer player) {
