@@ -1,19 +1,26 @@
 package com.goodoldtimes.gametest;
 
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
+import static com.goodoldtimes.gametest.WirelessTestKit.boltsTo;
 import static com.goodoldtimes.gametest.WirelessTestKit.emits;
 import static com.goodoldtimes.gametest.WirelessTestKit.frequencyIs;
 import static com.goodoldtimes.gametest.WirelessTestKit.jammer;
+import static com.goodoldtimes.gametest.WirelessTestKit.jammerAt;
 import static com.goodoldtimes.gametest.WirelessTestKit.power;
 import static com.goodoldtimes.gametest.WirelessTestKit.receiver;
 import static com.goodoldtimes.gametest.WirelessTestKit.stopJammer;
 import static com.goodoldtimes.gametest.WirelessTestKit.transmitter;
 import static com.goodoldtimes.gametest.WirelessTestKit.unload;
+import static com.goodoldtimes.gametest.WirelessTestKit.watcher;
 
 import com.goodoldtimes.gametest.WirelessTestKit.TransmitterEntity;
+import java.util.List;
+
+import com.goodoldtimes.wirelessredstone.BoltServer.BoltPayload;
 import com.goodoldtimes.wirelessredstone.JamServer;
 import com.goodoldtimes.wirelessredstone.JamServer.InRange;
 
+import io.netty.channel.embedded.EmbeddedChannel;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
@@ -26,6 +33,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
@@ -46,6 +54,8 @@ public class WirelessJamGameTests {
 	private static final BlockPos NEAR = JAMMER.offset(0, 2, 0);
 	/** A term long enough to look inside it. */
 	private static final int TERM = 8;
+	/** A jammed creature in range is hit at each multiple of this. */
+	private static final int HIT_AGAIN = 200;
 	/** Runs from when the far chunk is let go: enough for it to be saved and gone. */
 	private static final int FAR_TERM = 400;
 	/** Holds a chunk loaded; those beside it are held a level lower, where they can no longer be reached and do not unload. */
@@ -299,6 +309,82 @@ public class WirelessJamGameTests {
 			check(helper, !JamServer.isJammed(level, at), "the term is over and the transmitter is still jammed");
 			frequencyIs(helper, frequency, true);
 		}).thenSucceed();
+	}
+
+	/**
+	 * A jammer goes on renewing a jam in an area that unloaded, with nothing drawn and no chunk loaded for
+	 * it. The original loaded the chunk instead.
+	 */
+	@GameTest(maxTicks = WirelessEtherGameTests.CHUNK_TICKS)
+	public void aFarJammedPartStaysJammedNearAWorkingJammer(GameTestHelper helper) {
+		int frequency = 4114;
+		ServerLevel level = helper.getLevel();
+		BlockPos far = WirelessEtherGameTests.far(helper, 6);
+		level.setBlockAndUpdate(far, WirelessTestKit.TRANSMITTER.defaultBlockState());
+		TransmitterEntity placed = (TransmitterEntity) level.getBlockEntity(far);
+		placed.setFrequency(frequency);
+		level.setBlockAndUpdate(far.above(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+		jammerAt(helper, far.above(3), Vec3.atCenterOf(far.above(3)));
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					if (WirelessEtherGameTests.chunkNow(level, far) != null) {
+						JamServer.jamNode(level, far, FAR_TERM);
+					}
+					WirelessEtherGameTests.isUnloaded(helper, placed);
+				})
+				.thenExecuteFor(FAR_TERM + 100, () -> {
+					check(helper, JamServer.isJammed(level, far), "the jam ended with the jammer near");
+					check(helper, WirelessEtherGameTests.chunkNow(level, far) == null, "the jam loaded the chunk");
+					frequencyIs(helper, frequency, false);
+				}).thenSucceed();
+	}
+
+	/** The focus is the point the jammer gave, off the middle of its block, and the bolt jams the part it is fired at. */
+	@GameTest(maxTicks = 100)
+	public void aJamNearAJammerDrawsABoltFromItsFocus(GameTestHelper helper) {
+		int frequency = 4115;
+		ServerLevel level = helper.getLevel();
+		BlockPos at = helper.absolutePos(NEAR);
+		Vec3 focus = Vec3.atCenterOf(helper.absolutePos(JAMMER)).add(0.3125, 0.24, 0.0);
+		transmitter(helper, NEAR, frequency);
+		EmbeddedChannel sent = new EmbeddedChannel();
+		watcher(helper, Vec3.atCenterOf(JAMMER.offset(2, 0, 0)), sent);
+		helper.startSequence().thenIdle(20).thenExecute(() -> {
+			jammerAt(helper, helper.absolutePos(JAMMER), focus);
+			JamServer.jamNode(level, at, TERM);
+		}).thenIdle(TERM + 40).thenExecute(() -> {
+			List<BoltPayload> bolts = boltsTo(sent, Vec3.atCenterOf(at));
+			check(helper, bolts.size() == 1, bolts.size() + " bolts at the transmitter");
+			check(helper, bolts.getFirst().from().equals(focus), "the bolt left from " + bolts.getFirst().from() + ", not from " + focus);
+			check(helper, JamServer.isJammed(level, at), "the bolt freed the transmitter");
+		}).thenSucceed();
+	}
+
+	/** The cow stands inside the block of a transmitter, which would be jammed if it were the target of the bolt. */
+	@GameTest(maxTicks = 100)
+	public void aBoltAtACreatureHasNoTargetNode(GameTestHelper helper) {
+		int frequency = 4116;
+		transmitter(helper, NEAR, frequency);
+		Mob cow = stillCow(helper, Vec3.atCenterOf(NEAR));
+		EmbeddedChannel sent = new EmbeddedChannel();
+		watcher(helper, Vec3.atCenterOf(JAMMER.offset(2, 0, 0)), sent);
+		helper.startSequence().thenIdle(20).thenExecute(() -> {
+			jammer(helper, JAMMER);
+			// One tick before a jammed creature is hit again.
+			JamServer.jamEntity(cow, HIT_AGAIN + 1);
+		}).thenWaitUntil(() -> check(helper, cow.getHealth() < cow.getMaxHealth(), "the bolt did not hurt the cow")).thenIdle(20).thenExecute(() -> {
+			check(helper, !boltsTo(sent, cow.position()).isEmpty(), "no bolt was fired at the feet of the cow");
+			check(helper, !JamServer.isJammed(helper.getLevel(), helper.absolutePos(NEAR)), "the bolt at the cow jammed the block it stands in");
+		}).thenSucceed();
+	}
+
+	/** A cow that stays where it is, in the air. */
+	private static Mob stillCow(GameTestHelper helper, Vec3 at) {
+		Mob cow = helper.spawnWithNoFreeWill(EntityTypes.COW, BlockPos.containing(at));
+		cow.setNoAi(true);
+		cow.setNoGravity(true);
+		cow.snapTo(helper.absoluteVec(at));
+		return cow;
 	}
 
 	@GameTest

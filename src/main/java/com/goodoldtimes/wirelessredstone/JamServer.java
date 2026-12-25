@@ -120,12 +120,15 @@ public final class JamServer {
 	 * Jams a wireless block. Where there is none, or it is tuned to nothing, a jam there is ended.
 	 *
 	 * <p>A jammed block tuned to another frequency calls this again after it left the old one: leaving
-	 * forgets the jam.
+	 * forgets the jam. One whose chunk is not loaded keeps the clock it has, see {@link #fireAt(MinecraftServer, Node)}.
 	 *
 	 * @param ticks how long; a bolt gives {@link JamRule#term}
 	 */
 	public static void jamNode(ServerLevel level, BlockPos pos, int ticks) {
 		Node node = EtherState.node(level, pos);
+		if (!WirelessWorld.isPresent(level, node)) {
+			return;
+		}
 		if (!(WirelessWorld.blockEntity(level, pos) instanceof Tuned tuned) || tuned.frequency() == Ether.NO_FREQUENCY) {
 			freeNode(level, pos);
 			return;
@@ -220,6 +223,9 @@ public final class JamServer {
 			JamRule.Step step = JamRule.BLOCK.tick(entry.getValue().clock(), () -> isJammerNear(node));
 			if (step.event() != JamRule.Event.FREE) {
 				NODES.put(node, new NodeClock(step.clock(), entry.getValue().isOut()));
+				if (step.event() == JamRule.Event.BOLT) {
+					fireAt(server, node);
+				}
 				continue;
 			}
 			NODES.remove(node);
@@ -235,6 +241,9 @@ public final class JamServer {
 				CREATURES.remove(entry.getKey());
 			} else {
 				CREATURES.put(entry.getKey(), new CreatureClock(rule, step.clock()));
+				if (step.event() == JamRule.Event.BOLT) {
+					fireAt(entity(server, entry.getKey()));
+				}
 			}
 		}
 	}
@@ -247,12 +256,47 @@ public final class JamServer {
 
 	/** Whether a working jammer has a wireless block in range: its jam is then renewed when the term is over. */
 	private static boolean isJammerNear(Node node) {
-		return nearestJammer(node.dimension(), new Vec3(node.x(), node.y(), node.z())) != null;
+		return nearestJammer(node) != null;
 	}
 
 	/** Whether a working jammer has a creature in range; one that is in no loaded place is near none. */
 	private static boolean isJammerNear(@Nullable LivingEntity entity) {
-		return entity != null && nearestJammer(entity.level().dimension().identifier().toString(), aim(entity)) != null;
+		return entity != null && nearestJammer(entity) != null;
+	}
+
+	/**
+	 * Fires a bolt from the nearest jammer at a wireless block, which it jams on arrival ({@code TileRPJammer.java:119-123}).
+	 *
+	 * <p>Nothing here loads a chunk, and that is a difference: in 1.2.5 the look at the block loaded it, and
+	 * the bolt flew with nobody near ({@code RedstoneEther.java:297-316}). Here no bolt flies at a block whose
+	 * chunk is not loaded. One already jammed stays so for another {@link JamRule#TIMEOUT}, as after a bolt;
+	 * one that still waits goes on waiting, and is hit only once its chunk is loaded.
+	 */
+	private static void fireAt(MinecraftServer server, Node node) {
+		ServerLevel level = EtherState.level(server, node);
+		Vec3 from = nearestJammer(node);
+		BlockPos pos = WirelessWorld.pos(node);
+		if (level != null && from != null && WirelessWorld.blockEntity(level, pos) instanceof Tuned tuned) {
+			BoltServer.fire(level, from, tuned.focus(pos), pos);
+		}
+	}
+
+	/** Fires a bolt from the nearest jammer at a creature, which it jams only by hurting it ({@code TileRPJammer.java:125-129}). */
+	private static void fireAt(@Nullable LivingEntity entity) {
+		if (entity != null && entity.level() instanceof ServerLevel level) {
+			Vec3 from = nearestJammer(entity);
+			if (from != null) {
+				BoltServer.fire(level, from, aim(entity), null);
+			}
+		}
+	}
+
+	private static @Nullable Vec3 nearestJammer(Node node) {
+		return nearestJammer(node.dimension(), new Vec3(node.x(), node.y(), node.z()));
+	}
+
+	private static @Nullable Vec3 nearestJammer(LivingEntity entity) {
+		return nearestJammer(entity.level().dimension().identifier().toString(), aim(entity));
 	}
 
 	/**

@@ -3,18 +3,23 @@ package com.goodoldtimes.gametest;
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 
 import java.lang.reflect.Field;
+import java.util.List;
 import java.util.UUID;
 import java.util.function.Function;
 
 import org.jspecify.annotations.Nullable;
 
+import com.goodoldtimes.wirelessredstone.BoltServer.BoltPayload;
 import com.goodoldtimes.wirelessredstone.EtherState;
 import com.goodoldtimes.wirelessredstone.JamServer;
 import com.goodoldtimes.wirelessredstone.WirelessNode;
 import com.goodoldtimes.wirelessredstone.ether.Ether.Node;
+import com.mojang.authlib.GameProfile;
 
+import io.netty.channel.embedded.EmbeddedChannel;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
+import net.fabricmc.fabric.impl.networking.RegistrationPayload;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -26,11 +31,16 @@ import net.minecraft.gametest.framework.GameTestInfo;
 import net.minecraft.gametest.framework.GameTestListener;
 import net.minecraft.gametest.framework.GameTestRunner;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.Connection;
+import net.minecraft.network.protocol.PacketFlow;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.GameType;
@@ -103,11 +113,12 @@ final class WirelessTestKit {
 	 * It is gone when the test is over: the structures stand about 15 blocks apart and it reaches 10.
 	 */
 	static void jammer(GameTestHelper helper, BlockPos pos) {
-		jammer(helper, pos, Vec3.atCenterOf(helper.absolutePos(pos)));
+		BlockPos at = helper.absolutePos(pos);
+		jammerAt(helper, at, Vec3.atCenterOf(at));
 	}
 
-	static void jammer(GameTestHelper helper, BlockPos pos, Vec3 focus) {
-		BlockPos at = helper.absolutePos(pos);
+	/** The same at a position of the world, with the point its bolts leave from. */
+	static void jammerAt(GameTestHelper helper, BlockPos at, Vec3 focus) {
 		afterTest(helper, () -> JamServer.removeJammer(helper.getLevel(), at));
 		JamServer.setJammer(helper.getLevel(), at, focus, true);
 	}
@@ -180,6 +191,35 @@ final class WirelessTestKit {
 		Vec3 place = helper.absoluteVec(at);
 		player.snapTo(place.x, place.y, place.z, -90.0F, 0.0F);
 		return player;
+	}
+
+	/**
+	 * A player who only watches, whose client draws bolts: a jammer and a bolt take no notice of a
+	 * spectator. What the server sends them stays in the channel.
+	 */
+	static void watcher(GameTestHelper helper, Vec3 at, EmbeddedChannel sent) {
+		ServerLevel level = helper.getLevel();
+		PlayerList players = level.getServer().getPlayerList();
+		CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "bolt-watcher"), false);
+		ServerPlayer player = new ServerPlayer(level.getServer(), level, cookie.gameProfile(), cookie.clientInformation());
+		Connection connection = new Connection(PacketFlow.SERVERBOUND);
+		sent.pipeline().addLast(connection);
+		sent.pipeline().fireChannelActive();
+		players.placeNewPlayer(connection, player, cookie);
+		afterTest(helper, () -> players.remove(player));
+		player.setGameMode(GameType.SPECTATOR);
+		player.snapTo(helper.absoluteVec(at));
+		// What Fabric's client says when it joins; without it the server sends it nothing.
+		player.connection.handleCustomPayload(new ServerboundCustomPayloadPacket(
+				new RegistrationPayload(RegistrationPayload.REGISTER, List.of(BoltPayload.TYPE.id()))));
+	}
+
+	/** The bolts a {@link #watcher} was told of that end at a point. */
+	static List<BoltPayload> boltsTo(EmbeddedChannel sent, Vec3 end) {
+		return sent.outboundMessages().stream().filter(ClientboundCustomPayloadPacket.class::isInstance)
+				.map(packet -> ((ClientboundCustomPayloadPacket) packet).payload())
+				.filter(BoltPayload.class::isInstance).map(BoltPayload.class::cast)
+				.filter(bolt -> bolt.to().equals(end)).toList();
 	}
 
 	/**
