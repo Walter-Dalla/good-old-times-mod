@@ -448,6 +448,7 @@ public class RedPowerGateGameTests {
 				.thenExecuteAfter(SETTLE, () -> {
 					drawn[0] = host(helper, POS).getRenderData();
 					pending[0] = gate(helper, POS).state().tickAt();
+					helper.getLevel().getChunkAt(helper.absolutePos(POS)).tryMarkSaved();
 				})
 				.thenExecuteAfter(4, () -> {
 					helper.assertTrue(gate(helper, POS).state().tickAt() > pending[0], "the latch asked for no other tick");
