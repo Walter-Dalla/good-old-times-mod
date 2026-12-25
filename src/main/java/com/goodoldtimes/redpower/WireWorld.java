@@ -17,6 +17,7 @@ import com.goodoldtimes.redpower.wiring.WireMask;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.SectionPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.ChunkPos;
@@ -36,11 +37,13 @@ public final class WireWorld implements SignalWorld {
 	private static final Map<ServerLevel, WireWorld> WORLDS = new HashMap<>();
 	private static final WireWorld CLIENT = new WireWorld(null);
 	private static final int LAST_IN_CHUNK = 15;
+	/** How far a node reads: a source on the other side of the solid block it lies on. */
+	private static final int REACH = 2;
 	/** How far a wire that changed is heard, in steps along the axes: 63 positions. */
 	private static final int NOTICE_STEPS = 3;
 
 	private final @Nullable ServerLevel level;
-	/** The cells at the border of their chunk that came from disk since the last tick ended. */
+	/** The cells near the border of their chunk that came from disk since the last tick ended. */
 	private final Set<BlockPos> loaded = new LinkedHashSet<>();
 	/** The chunks that arrived and whose surroundings were not looked at yet. */
 	private final Set<ChunkPos> arrived = new LinkedHashSet<>();
@@ -111,7 +114,7 @@ public final class WireWorld implements SignalWorld {
 		}
 	}
 
-	/** Takes note of the nodes that touch a chunk from the loaded chunks around it: what they read there may have changed. */
+	/** Takes note of the nodes that read a chunk from the loaded chunks around it: what they read there may have changed. */
 	private void noteAround(ChunkPos chunk) {
 		for (int x = chunk.x() - 1; x <= chunk.x() + 1; x++) {
 			for (int z = chunk.z() - 1; z <= chunk.z() + 1; z++) {
@@ -120,7 +123,7 @@ public final class WireWorld implements SignalWorld {
 					continue;
 				}
 				beside.getBlockEntities().forEach((pos, entity) -> {
-					if (entity instanceof MicroHostBlockEntity host && host.core() instanceof SignalNode && touches(pos, chunk)) {
+					if (entity instanceof MicroHostBlockEntity host && host.core() instanceof SignalNode && reads(pos, chunk)) {
 						loaded.add(pos);
 					}
 				});
@@ -128,15 +131,25 @@ public final class WireWorld implements SignalWorld {
 		}
 	}
 
-	private static boolean touches(BlockPos pos, ChunkPos chunk) {
+	private static boolean reads(BlockPos pos, ChunkPos chunk) {
 		int x = pos.getX() - chunk.getMinBlockX();
 		int z = pos.getZ() - chunk.getMinBlockZ();
-		return x >= -1 && x <= LAST_IN_CHUNK + 1 && z >= -1 && z <= LAST_IN_CHUNK + 1;
+		return x >= -REACH && x <= LAST_IN_CHUNK + REACH && z >= -REACH && z <= LAST_IN_CHUNK + REACH;
 	}
 
 	/** Null while the chunk is not there; never waits for it, as asking whether it has a ticket would make the next read do. */
 	private @Nullable LevelChunk chunkNow(int x, int z) {
 		return level.getChunkSource().getChunkNow(x, z);
+	}
+
+	private @Nullable LevelChunk chunkNow(BlockPos pos) {
+		return level == null ? null : chunkNow(SectionPos.blockToSectionCoord(pos.getX()), SectionPos.blockToSectionCoord(pos.getZ()));
+	}
+
+	/** The block at a position; null while its chunk is not there. Every reading of the world here goes this way. */
+	private @Nullable BlockState blockNow(BlockPos pos) {
+		LevelChunk chunk = chunkNow(pos);
+		return chunk == null ? null : chunk.getBlockState(pos);
 	}
 
 	/** The wires on both sides of a border see each other again, and then their strengths agree. */
@@ -159,11 +172,11 @@ public final class WireWorld implements SignalWorld {
 	private static boolean isAtBorder(BlockPos pos) {
 		int x = pos.getX() & LAST_IN_CHUNK;
 		int z = pos.getZ() & LAST_IN_CHUNK;
-		return x == 0 || x == LAST_IN_CHUNK || z == 0 || z == LAST_IN_CHUNK;
+		return x < REACH || x > LAST_IN_CHUNK - REACH || z < REACH || z > LAST_IN_CHUNK - REACH;
 	}
 
 	private @Nullable MicroHostBlockEntity host(BlockPos pos) {
-		return level != null && level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof MicroHostBlockEntity host ? host : null;
+		return chunkNow(pos) != null && level.getBlockEntity(pos) instanceof MicroHostBlockEntity host ? host : null;
 	}
 
 	@Override
@@ -180,17 +193,14 @@ public final class WireWorld implements SignalWorld {
 		if ((offeredByTheGame(pos, towards) & 1 << place) == 0) {
 			return 0;
 		}
-		BlockState state = level.getBlockState(pos);
+		BlockState state = blockNow(pos);
 		return !state.is(Blocks.REDSTONE_WIRE) && state.getSignal(level, pos, Direction.from3DDataValue(towards)) > 0 ? SignalEngine.FULL : 0;
 	}
 
 	/** The places, of those that leave a cell in a direction, on which the block of the game that is there joins a wire. */
 	private int offeredByTheGame(BlockPos pos, int towards) {
-		if (level == null || !level.hasChunkAt(pos)) {
-			return 0;
-		}
-		BlockState state = level.getBlockState(pos);
-		return state.isSignalSource() && !(state.getBlock() instanceof MicroHostBlock) ? WireMask.toward(towards) : 0;
+		BlockState state = blockNow(pos);
+		return state != null && state.isSignalSource() && !(state.getBlock() instanceof MicroHostBlock) ? WireMask.toward(towards) : 0;
 	}
 
 	/** The places on which a node is joined to blocks of the game; {@link SignalEngine#joined} has the ones joined to our nodes. */
@@ -209,15 +219,15 @@ public final class WireWorld implements SignalWorld {
 	@Override
 	public boolean cornerOpen(Cell cell, int face, int towards) {
 		BlockPos pos = pos(cell);
-		if (level == null || !level.hasChunkAt(pos)) {
+		BlockState state = blockNow(pos);
+		if (state == null) {
 			return false;
 		}
-		BlockState state = level.getBlockState(pos);
 		if (state.isAir() || state.is(Blocks.WATER)) {
 			return true;
 		}
-		return state.is(RedPowerMicro.BLOCK) && level.getBlockEntity(pos) instanceof MicroHostBlockEntity host
-				&& !WireMask.closesCorner(covers(host), face, towards);
+		MicroHostBlockEntity host = state.is(RedPowerMicro.BLOCK) ? host(pos) : null;
+		return host != null && !WireMask.closesCorner(covers(host), face, towards);
 	}
 
 	/** The places of a block taken by covers and smaller pieces, as a mask. */
@@ -256,7 +266,7 @@ public final class WireWorld implements SignalWorld {
 		Map<BlockPos, Block> told = new LinkedHashMap<>(untold);
 		untold.clear();
 		told.forEach((pos, source) -> {
-			if (level.hasChunkAt(pos)) {
+			if (chunkNow(pos) != null) {
 				level.neighborChanged(pos, source, null);
 			}
 		});
@@ -282,8 +292,8 @@ public final class WireWorld implements SignalWorld {
 		int unseen = 0;
 		for (int left = places; left != 0; left &= left - 1) {
 			int place = Integer.numberOfTrailingZeros(left);
-			if (!level.hasChunkAt(pos(cell.at(WireMask.towards(place))))
-					|| place < WireMask.CENTRES && !level.hasChunkAt(pos(around(cell, place)))) {
+			if (chunkNow(pos(cell.at(WireMask.towards(place)))) == null
+					|| place < WireMask.CENTRES && chunkNow(pos(around(cell, place))) == null) {
 				unseen |= 1 << place;
 			}
 		}
