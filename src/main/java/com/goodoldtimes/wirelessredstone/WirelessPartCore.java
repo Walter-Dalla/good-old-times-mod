@@ -58,6 +58,8 @@ public final class WirelessPartCore extends FacePartCore {
 	 * it lights may not match its saved light; a jammer still goes by its saved signal.
 	 */
 	private boolean unsettled = true;
+	/** While a jammed part is tuned: the jam that goes on is no new one. */
+	private boolean tuning;
 	/** While it is written for a client, which also gets what no disk keeps. */
 	private boolean sending;
 
@@ -288,6 +290,9 @@ public final class WirelessPartCore extends FacePartCore {
 	 * ({@code TileRPWireless.java:79-92}).
 	 */
 	private void jam(boolean jams) {
+		if (tuning) {
+			return;
+		}
 		if (jams || jammed) {
 			blink = PartRule.blinkStart(level().getRandom()::nextInt);
 			// A step that is still to come of an earlier blink is not put off ({@code TileExtended.java:55-61}).
@@ -331,17 +336,26 @@ public final class WirelessPartCore extends FacePartCore {
 		}
 	}
 
-	/** A jammed part stays jammed on the new frequency, for a new term ({@code TileRPTransmitter.java:113-125}, {@code TileRPReceiver.java:110-124}). */
+	/**
+	 * A jammed part stays jammed on the new frequency, for a new term, and blinks no more for it. A jammed receiver takes the
+	 * state of that frequency all the same, and keeps it when the frequency changes: a quirk of the original, which hears it
+	 * on the way out of the ether ({@code TileRPTransmitter.java:113-125}, {@code TileRPReceiver.java:110-124}).
+	 */
 	private void tune(int tuned) {
 		boolean wasJammed = jammed;
 		leave();
 		frequency = tuned;
 		enter();
 		if (wasJammed) {
+			tuning = true;
 			JamServer.jamNode(level(), pos(), JamRule.term(level().getRandom()::nextInt));
+			tuning = false;
 		}
-		if (type == PartRule.RECEIVER && tuned == Ether.NO_FREQUENCY && on) {
-			light(false);
+		if (type == PartRule.RECEIVER && (wasJammed || tuned == Ether.NO_FREQUENCY)) {
+			boolean lit = tuned != Ether.NO_FREQUENCY && WirelessNode.isOn(level().getServer(), tuned);
+			if (lit != on) {
+				light(lit);
+			}
 		}
 		changed();
 	}

@@ -308,34 +308,76 @@ public class WirelessPartGameTests {
 		helper.succeed();
 	}
 
+	/** A jammed receiver is jammed, on a term or not, and lit or not. */
+	private static void jammedIs(GameTestHelper helper, WirelessPartCore receiver, boolean onTerm, boolean lit, String when) {
+		View view = view(receiver);
+		check(helper, view.jammed() && view.on() == lit && JamServer.isJammed(helper.getLevel(), helper.absolutePos(RECEIVER)) == onTerm, when + ": " + view);
+		gives(helper, RECEIVER, back(receiver), lit);
+	}
+
+	/** As in 1.2.5, the state of the new frequency lights a jammed receiver; the jam, its blink and the pearl stay as they were. */
 	@GameTest
 	public void tuningAJammedPartKeepsItJammed(GameTestHelper helper) {
-		int before = 3809;
-		int after = 3810;
+		int active = 3809;
+		int inactive = 3810;
 		ServerLevel level = helper.getLevel();
-		WirelessPartCore transmitter = tuned(helper, TRANSMITTER, PartRule.TRANSMITTER, before);
-		WirelessPartCore receiver = tuned(helper, RECEIVER, PartRule.RECEIVER, before);
+		BlockPos receiverAt = helper.absolutePos(RECEIVER);
+		WirelessPartCore transmitter = tuned(helper, TRANSMITTER, PartRule.TRANSMITTER, active);
+		WirelessPartCore receiver = tuned(helper, RECEIVER, PartRule.RECEIVER, inactive);
 		power(helper, TRANSMITTER, transmitter, true);
-		JamServer.jamNode(level, helper.absolutePos(RECEIVER), LONG_TERM);
-		check(helper, view(receiver).jammed() && !view(receiver).on(), "jammed: " + view(receiver));
-		tune(helper, TRANSMITTER, after);
-		tune(helper, RECEIVER, after);
-		frequencyIs(helper, after, true);
-		check(helper, JamServer.isJammed(level, helper.absolutePos(RECEIVER)), "tuning freed the receiver");
-		check(helper, view(receiver).jammed() && !view(receiver).on(), "tuned while jammed: " + view(receiver));
+		JamServer.jamNode(level, receiverAt, LONG_TERM);
+		jammedIs(helper, receiver, true, false, "jammed");
+		View before = view(receiver);
+		tune(helper, RECEIVER, active);
+		jammedIs(helper, receiver, true, true, "tuned to a frequency that is on");
+		helper.assertValueEqual(view(receiver), new View(PartRule.RECEIVER, 0, 0, true, true, active, before.blink(), before.spinOffset()), "tuned");
+		tune(helper, RECEIVER, inactive);
+		jammedIs(helper, receiver, true, false, "tuned to a frequency that is off");
+		tune(helper, RECEIVER, active);
+		tune(helper, RECEIVER, 0);
+		jammedIs(helper, receiver, false, false, "tuned to nothing");
+		tune(helper, RECEIVER, active);
+		jammedIs(helper, receiver, true, true, "tuned again after nothing");
+		power(helper, TRANSMITTER, transmitter, false);
+		jammedIs(helper, receiver, true, true, "the frequency went off");
+		JamServer.freeNode(level, receiverAt);
+		check(helper, !view(receiver).jammed() && !view(receiver).on(), "freed with the frequency off: " + view(receiver));
+
+		power(helper, TRANSMITTER, transmitter, true);
+		JamServer.jamNode(level, receiverAt, LONG_TERM);
+		tune(helper, RECEIVER, active);
+		JamServer.jamNode(level, receiverAt, LONG_TERM);
+		jammedIs(helper, receiver, true, false, "another bolt came");
+		tune(helper, RECEIVER, active);
+		JamServer.freeNode(level, receiverAt);
+		check(helper, !view(receiver).jammed() && view(receiver).on(), "freed with the frequency on: " + view(receiver));
 
 		JamServer.jamNode(level, helper.absolutePos(TRANSMITTER), LONG_TERM);
-		tune(helper, TRANSMITTER, before);
-		frequencyIs(helper, after, false);
-		frequencyIs(helper, before, false);
-		check(helper, JamServer.isJammed(level, helper.absolutePos(TRANSMITTER)), "tuning freed the transmitter");
-		check(helper, view(transmitter).jammed(), "tuned while jammed: " + view(transmitter));
+		tune(helper, TRANSMITTER, inactive);
+		frequencyIs(helper, active, false);
+		frequencyIs(helper, inactive, false);
+		check(helper, JamServer.isJammed(level, helper.absolutePos(TRANSMITTER)) && view(transmitter).jammed(), "tuning freed the transmitter");
 		JamServer.freeNode(level, helper.absolutePos(TRANSMITTER));
-		frequencyIs(helper, before, true);
-		tune(helper, TRANSMITTER, after);
-		JamServer.freeNode(level, helper.absolutePos(RECEIVER));
-		check(helper, view(receiver).on() && !view(receiver).jammed(), "freed: " + view(receiver));
+		frequencyIs(helper, inactive, true);
 		helper.succeed();
+	}
+
+	/** The load forgets the jam and reads the light, and then the frequency counts. */
+	@GameTest
+	public void aReceiverLitWhileJammedFollowsItsFrequencyAfterALoad(GameTestHelper helper) {
+		int frequency = 3818;
+		WirelessPartCore transmitter = tuned(helper, TRANSMITTER, PartRule.TRANSMITTER, frequency);
+		WirelessPartCore receiver = tuned(helper, RECEIVER, PartRule.RECEIVER, 3819);
+		power(helper, TRANSMITTER, transmitter, true);
+		JamServer.jamNode(helper.getLevel(), helper.absolutePos(RECEIVER), LONG_TERM);
+		tune(helper, RECEIVER, frequency);
+		power(helper, TRANSMITTER, transmitter, false);
+		View loaded = view(unload(helper, RECEIVER));
+		check(helper, loaded.on() && !loaded.jammed(), "read again: " + loaded);
+		helper.startSequence()
+				.thenIdle(3)
+				.thenExecute(() -> gives(helper, RECEIVER, back(receiver), false))
+				.thenSucceed();
 	}
 
 	@GameTest
