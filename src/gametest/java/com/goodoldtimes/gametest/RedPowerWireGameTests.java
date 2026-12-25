@@ -232,7 +232,6 @@ public class RedPowerWireGameTests {
 		helper.succeed();
 	}
 
-	/** A wall wire, a floor wire and a jacket in one cell: without the floor, the other two stay. */
 	/** The cell stays lit through the wall, so the neighbour that the floor fed hears nothing; breaking the face tells it. */
 	@GameTest
 	public void aNeighbourOfAFallenFaceStaysLitUntilItsNextNotice(GameTestHelper helper) {
@@ -310,6 +309,37 @@ public class RedPowerWireGameTests {
 		helper.succeed();
 	}
 
+	/**
+	 * A cover in a block with no wire gives two notices, put or broken: the cable that turned around that corner goes on
+	 * to the feed that is left, and so does one that a fallen face left lit.
+	 */
+	@GameTest
+	public void aCoverInABlockWithNoWireTellsACableTwice(GameTestHelper helper) {
+		int white = 0;
+		int channel = 1 + white;
+		BlockPos cable = new BlockPos(4, 3, 3);
+		BlockPos corner = cable.east();
+		helper.setBlock(cable.west(3), Blocks.REDSTONE_BLOCK);
+		onStone(helper, cable.west(2), WireKind.INSULATED, white);
+		onStone(helper, cable.west(), WireKind.CABLE, NO_COLOUR);
+		onStone(helper, cable, WireKind.CABLE, NO_COLOUR);
+		wire(helper, corner.below(), WireKind.INSULATED, white, Direction.WEST);
+		helper.setBlock(corner.below(2), Blocks.REDSTONE_BLOCK);
+		strengthIs(helper, cable, channel, 254);
+		MicroHostBlockEntity cover = put(helper, corner, Direction.WEST.get3DDataValue(), part("cover_1", "stone"));
+		strengthIs(helper, cable, channel, 253);
+		// As a face that fell and told nobody leaves it.
+		wireAt(helper, cable).strength(0, channel, 254);
+		cover.add(Direction.UP.get3DDataValue(), part("cover_1", "stone"));
+		strengthIs(helper, cable, channel, 253);
+		wireAt(helper, cable).strength(0, channel, 254);
+		cover.remove(Direction.UP.get3DDataValue());
+		strengthIs(helper, cable, channel, 253);
+		cover.remove(Direction.WEST.get3DDataValue());
+		strengthIs(helper, cable, channel, 254);
+		helper.succeed();
+	}
+
 	/** The cable beyond the border comes back stronger than what is left to feed it, and is not sent dark for that. */
 	@GameTest
 	public void aCableAtAChunkBorderHealsToTheFeedThatIsLeft(GameTestHelper helper) {
@@ -332,6 +362,7 @@ public class RedPowerWireGameTests {
 				.thenSucceed();
 	}
 
+	/** A wall wire, a floor wire and a jacket in one cell: without the floor, the other two stay. */
 	@GameTest
 	public void removingTheFloorDropsOnlyTheFloorWire(GameTestHelper helper) {
 		helper.setBlock(WIRE.below(), Blocks.STONE);
