@@ -26,11 +26,11 @@ Aqui está o que fazem dentro de um baú ou de uma bolsa; o que fazem no invent�
 | Talisman of Repair | pós de covalência baixa, média e alta numa fileira; linha, papel, linha; os três pós na ordem inversa. A versão espelhada também vale |
 | Gem of Eternal Density | diamante nos quatro cantos; no meio, ou Dark Matter no centro e nos lados com obsidiana em cima e embaixo, ou diamante no centro com Dark Matter em cima e embaixo e obsidiana nos lados |
 | Black Hole Band | uma fileira de linha; Dark Matter, Iron Band, Dark Matter; outra fileira de linha |
-| Void Ring | sem forma: uma Black Hole Band, uma Gem of Eternal Density e duas Red Matter |
+| Void Ring | sem forma: uma Black Hole Band e uma Gem of Eternal Density, as duas desligadas, e duas Red Matter |
 
 Nenhum dos ingredientes fica na bancada. No original, só a pedra filosofal, o Evertide, o Volcanite e três anéis (Harvest, Zero e Arcane) ficam. O Void Ring, portanto, consome o anel e a gema, e o EMC guardado na gema se perde, como no original.
 
-A receita aceita a gema e o anel (Black Hole Band) ativos. O original só os aceitava inativos, e o jogador podia desligá-los. Aqui nada os desliga por enquanto, e exigir os inativos deixaria sem uso na receita um item que já passou por um baú.
+A receita só aceita a gema e o anel (Black Hole Band) desligados, como no original (`EEMaps.java:1296` e `1391`, sem um dano escrito, só aceitam o item de dano 0, que é o desligado). Uma gema desligada que ainda lembra o que faz também serve. Um item que saiu ativo de um baú precisa ser desligado antes: `equivalent-exchange-2-aneis.md`.
 
 ## Baú alquímico
 

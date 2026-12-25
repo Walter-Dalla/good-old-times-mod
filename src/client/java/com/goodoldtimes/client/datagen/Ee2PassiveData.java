@@ -10,6 +10,7 @@ import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
+import net.fabricmc.fabric.api.recipe.v1.ingredient.DefaultCustomIngredients;
 
 import net.minecraft.advancements.Advancement;
 import net.minecraft.client.data.models.BlockModelGenerators;
@@ -27,6 +28,7 @@ import net.minecraft.data.worldgen.BootstrapContext;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 
 /** Data of Equivalent Exchange 2 passive items: tags, recipes, loot and models of the plain blocks and items of {@link Ee2Passive}. */
@@ -37,6 +39,12 @@ final class Ee2PassiveData {
 	/** An item of the mod that another class registers. */
 	private static Item modItem(String id) {
 		return BuiltInRegistries.ITEM.getOptional(GoodOldTimes.id(id)).orElseThrow(() -> new IllegalStateException("no item " + id));
+	}
+
+	/** The item while it is not active, whatever else it carries: a gem that is off still remembers what it makes. */
+	private static Ingredient switchedOff(Item item) {
+		return DefaultCustomIngredients.difference(Ingredient.of(item),
+				DefaultCustomIngredients.components(Ingredient.of(item), components -> components.set(Ee2Components.ACTIVE, true)));
 	}
 
 	static void addProviders(FabricDataGenerator.Pack pack) {
@@ -90,8 +98,8 @@ final class Ee2PassiveData {
 							.unlockedBy("has_string", has(Items.STRING))
 							.save(output, key("black_hole_band"));
 					shapeless(RecipeCategory.MISC, Ee2Passive.VOID_RING, 1)
-							.requires(Ee2Passive.BLACK_HOLE_BAND)
-							.requires(Ee2Passive.GEM_OF_ETERNAL_DENSITY)
+							.requires(switchedOff(Ee2Passive.BLACK_HOLE_BAND))
+							.requires(switchedOff(Ee2Passive.GEM_OF_ETERNAL_DENSITY))
 							.requires(modItem("red_matter"))
 							.requires(modItem("red_matter"))
 							.unlockedBy("has_black_hole_band", has(Ee2Passive.BLACK_HOLE_BAND))

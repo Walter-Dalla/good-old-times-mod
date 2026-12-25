@@ -1,8 +1,28 @@
 {
   "type": "minecraft:crafting_shapeless",
   "ingredients": [
-    "good-old-times:black_hole_band",
-    "good-old-times:gem_of_eternal_density",
+    {
+      "fabric:type": "fabric:difference",
+      "base": "good-old-times:black_hole_band",
+      "subtracted": {
+        "fabric:type": "fabric:components",
+        "base": "good-old-times:black_hole_band",
+        "components": {
+          "good-old-times:ee2_active": true
+        }
+      }
+    },
+    {
+      "fabric:type": "fabric:difference",
+      "base": "good-old-times:gem_of_eternal_density",
+      "subtracted": {
+        "fabric:type": "fabric:components",
+        "base": "good-old-times:gem_of_eternal_density",
+        "components": {
+          "good-old-times:ee2_active": true
+        }
+      }
+    },
     "good-old-times:red_matter",
     "good-old-times:red_matter"
   ],

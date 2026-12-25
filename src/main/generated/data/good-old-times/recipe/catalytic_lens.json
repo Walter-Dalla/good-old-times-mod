@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "C": "good-old-times:destruction_catalyst",
+    "D": "good-old-times:dark_matter",
+    "L": "good-old-times:hyperkinetic_lens"
+  },
+  "pattern": [
+    "DDD",
+    "CDL",
+    "DDD"
+  ],
+  "result": {
+    "id": "good-old-times:catalytic_lens"
+  }
+}
