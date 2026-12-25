@@ -8,11 +8,13 @@ import com.goodoldtimes.client.redpower.GateGeometry.Quad;
 import com.goodoldtimes.client.redpower.GatePointer;
 import com.goodoldtimes.redpower.logic.ClockRules;
 import com.goodoldtimes.redpower.logic.CounterRule;
+import com.goodoldtimes.redpower.logic.EdgeRules;
 import com.goodoldtimes.redpower.logic.FaceFrame;
 import com.goodoldtimes.redpower.logic.GateKind;
 import com.goodoldtimes.redpower.logic.GateParts;
 import com.goodoldtimes.redpower.logic.GateState;
 import com.goodoldtimes.redpower.logic.GateTable;
+import com.goodoldtimes.redpower.logic.LatchRule;
 import eloraam.logic.Masks;
 import eloraam.logic.RenderLogic;
 import eloraam.logic.RenderLogicAdv;
@@ -56,10 +58,15 @@ public class Compare {
 	private static final int[][] COUNTS = {{0, 10}, {1, 10}, {7, 10}, {10, 10}, {0, 1}, {1, 1}, {0, 0}};
 	/** The order of the original's three families, and of the gates in each. */
 	private static final List<GateKind> POINTERS = List.of(GateKind.TIMER, GateKind.SEQUENCER, GateKind.STATE_CELL);
+	private static final List<ClockRules> CLOCKS = List.of(ClockRules.TIMER, ClockRules.SEQUENCER, ClockRules.STATE_CELL);
 	private static final List<GateKind> SIMPLE = List.of(GateKind.RS_LATCH, GateKind.NOR, GateKind.OR, GateKind.NAND, GateKind.AND, GateKind.XNOR,
 			GateKind.XOR, GateKind.PULSE_FORMER, GateKind.TOGGLE_LATCH, GateKind.NOT, GateKind.BUFFER, GateKind.MULTIPLEXER, GateKind.REPEATER,
 			GateKind.SYNCHRONIZER, GateKind.RANDOMIZER, GateKind.TRANSPARENT_LATCH, GateKind.LIGHT_SENSOR);
 	private static final List<GateKind> CELLS = List.of(GateKind.NULL_CELL, GateKind.INVERT_CELL, GateKind.NON_INVERT_CELL);
+	private static final Map<GateKind, GateState.Rule> RULES = Map.of(GateKind.TIMER, ClockRules.TIMER, GateKind.STATE_CELL, ClockRules.STATE_CELL,
+			GateKind.RS_LATCH, new LatchRule(), GateKind.PULSE_FORMER, EdgeRules.PULSE_FORMER, GateKind.TOGGLE_LATCH, EdgeRules.TOGGLE_LATCH,
+			GateKind.REPEATER, EdgeRules.REPEATER, GateKind.SYNCHRONIZER, EdgeRules.SYNCHRONISER, GateKind.RANDOMIZER, EdgeRules.RANDOMISER,
+			GateKind.COUNTER, new CounterRule());
 	private static final Map<String, Picture> SHEETS = Map.of("/eloraam/logic/logic1.png", Picture.LOGIC_1, "/eloraam/logic/logic2.png", Picture.LOGIC_2,
 			"/eloraam/logic/sensor1.png", Picture.SENSOR, "/eloraam/logic/array1.png", Picture.ARRAY);
 	/** The tiles of the game's own sheet. */
@@ -166,21 +173,13 @@ public class Compare {
 		}
 	}
 
-	/** The sides that may be lit in a state, by the original's own words where the drawing depends on them. */
+	/** The sides that are lit in a state, by the rule of the gate; all that may be, where the rule keeps what was lit. */
 	private static List<Integer> outputs(GateKind kind, int inputs, int flags, int config, int[] count) {
-		boolean powered = (flags & GateState.POWERED) != 0;
-		boolean disabled = (flags & GateState.DISABLED) != 0;
-		boolean active = (flags & GateState.ACTIVE) != 0;
 		GateState state = new GateState(inputs, 0, flags, config, -1, 0, 0, count[0], count[1], 0, 0, new int[0], new int[0]);
 		return switch (kind) {
 			case SEQUENCER -> List.of(1, 2, 4, 8);
-			case RS_LATCH -> config > 1 ? subsets(FaceFrame.BACK | FaceFrame.FRONT)
-					: List.of(new com.goodoldtimes.redpower.logic.LatchRule().lit(state));
-			case STATE_CELL -> List.of(ClockRules.STATE_CELL.lit(state));
-			case TIMER -> List.of(ClockRules.TIMER.lit(state));
-			case COUNTER -> List.of(new CounterRule().lit(state));
-			case RANDOMIZER -> List.of((active ? 1 : 0) | (powered ? 4 : 0) | (disabled ? 8 : 0));
-			default -> List.of(powered ? FaceFrame.FRONT : 0);
+			case RS_LATCH -> config > 1 ? subsets(FaceFrame.BACK | FaceFrame.FRONT) : List.of(RULES.get(kind).lit(state));
+			default -> List.of(RULES.get(kind).lit(state));
 		};
 	}
 
@@ -373,9 +372,7 @@ public class Compare {
 				float partial = random.nextFloat();
 				start();
 				renderer.render(tile, 0, 0, 0, partial);
-				boolean running = kind == GateKind.SEQUENCER || flags == (kind == GateKind.TIMER ? 0 : GateState.ACTIVE);
-				// A timer looks at two of the flags only.
-				running |= kind == GateKind.TIMER && flags == GateState.ACTIVE;
+				boolean running = CLOCKS.get(POINTERS.indexOf(kind)).runs(GateState.EMPTY.withFlags(flags));
 				double turns = GatePointer.turns(kind, flags, look.config(), tile.timestart, interval, running, world.time, world.time, partial);
 				compare("pointer", look + " turned " + turn + " at " + world.time + " since " + tile.timestart + " of " + interval, original(),
 						GateGeometry.pointer(kind, look.config(), turns, turn / 4, turn % 4));

@@ -210,7 +210,7 @@ public class GateCore extends FacePartCore {
 	protected View view() {
 		GateState state = machine.state();
 		return new View(kind, face(), rotation(), state.inputs(), state.outputs(), state.flags(), state.config(), state.count(),
-				state.max(), gameStart(), state.interval(), isRunning(state), list(state.strengths()), list(state.bus()));
+				state.max(), gameStart(), state.interval(), kind.family() == GateKind.Family.CLOCK && clock().runs(state), list(state.strengths()), list(state.bus()));
 	}
 
 	private static List<Integer> list(int[] values) {
@@ -223,16 +223,6 @@ public class GateCore extends FacePartCore {
 			return 0;
 		}
 		return host() != null && host().getLevel() instanceof ServerLevel level ? machine.state().start() - RedPowerClock.jumps(level) : gameStart;
-	}
-
-	/** {@code TileLogicPointer.java:302-350}. */
-	private boolean isRunning(GateState state) {
-		return switch (kind) {
-			case TIMER -> state.flags() == 0;
-			case SEQUENCER -> true;
-			case STATE_CELL -> state.flags() == GateState.ACTIVE;
-			default -> false;
-		};
 	}
 
 	// ---- notices ----

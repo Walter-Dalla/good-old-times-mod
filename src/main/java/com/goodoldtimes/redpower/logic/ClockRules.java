@@ -25,6 +25,11 @@ public enum ClockRules implements GateState.Rule {
 		}
 
 		@Override
+		public boolean runs(GateState state) {
+			return !state.is(POWERED) && !state.is(DISABLED);
+		}
+
+		@Override
 		public GateState onInput(GateState state, int inputs, long now) {
 			GateState next = state.withInputs(inputs);
 			if (state.is(DISABLED)) {
@@ -105,6 +110,11 @@ public enum ClockRules implements GateState.Rule {
 		}
 
 		@Override
+		public boolean runs(GateState state) {
+			return state.is(ACTIVE) && !state.is(POWERED) && !state.is(DISABLED);
+		}
+
+		@Override
 		public GateState onInput(GateState state, int inputs, long now) {
 			boolean held = (inputs & (BACK | (state.config() == 0 ? RIGHT : LEFT))) != 0;
 			GateState next = state.withInputs(inputs).with(DISABLED, held);
@@ -147,6 +157,11 @@ public enum ClockRules implements GateState.Rule {
 
 	/** What the pending tick does, but for the lit sides. */
 	abstract GateState tick(GateState state, int inputs, long now);
+
+	/** Whether the pointer moves, from one frame to the next ({@code TileLogicPointer.java:302-350}). */
+	public boolean runs(GateState state) {
+		return true;
+	}
 
 	/** The interval as the screen shows it. */
 	public int shown(GateState state) {
