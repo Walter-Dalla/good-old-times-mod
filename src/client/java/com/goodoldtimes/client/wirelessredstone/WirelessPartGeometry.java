@@ -2,15 +2,17 @@ package com.goodoldtimes.client.wirelessredstone;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.IntStream;
 
 import com.goodoldtimes.client.wirelessredstone.TrackerGeometry.Quad;
 import com.goodoldtimes.client.wirelessredstone.TrackerGeometry.Vertex;
 import com.goodoldtimes.redpower.logic.FaceFrame;
+import com.goodoldtimes.wirelessredstone.WirelessPartCore;
 import com.goodoldtimes.wirelessredstone.ether.PartRule;
 
 /**
  * The shapes of the wireless parts, with no game class: the plate, the rod under the pearl, the dish of a receiver, the
- * pearl and the two numbers.
+ * pearl and the two numbers; and what of them the state of a part shows in a frame.
  *
  * <p>Each is made for a part on the floor of its block, unturned, from the middle of that floor: x to its front, z to its
  * right. {@link #turned} puts it in the block, from 0 to 1, for a face and a rotation. A place on a texture is a fraction
@@ -20,6 +22,9 @@ import com.goodoldtimes.wirelessredstone.ether.PartRule;
  * the oracle case {@code wireless-parts-draw}.
  */
 final class WirelessPartGeometry {
+	/** How near the pearl and the numbers are drawn, in blocks, squared. */
+	private static final double NEAR = 64.0 * 64.0;
+
 	/** The size of one unit of the number's font, in blocks. */
 	static final double LETTER = 0.015;
 
@@ -56,7 +61,75 @@ final class WirelessPartGeometry {
 	private static final double NUMBER_SIDE = 0.4;
 	private static final double NUMBER_HEIGHT = 0.126;
 
+	/** By type: {@link PartRule#TRANSMITTER}, {@link PartRule#RECEIVER} and {@link PartRule#JAMMER} are 0, 1 and 2. */
+	private static final List<List<Quad>> PEARLS = IntStream.rangeClosed(PartRule.TRANSMITTER, PartRule.JAMMER)
+			.mapToObj(type -> TrackerGeometry.pearl(PartRule.pearlScale(type), corner -> corner)).toList();
+
 	private WirelessPartGeometry() {
+	}
+
+	/**
+	 * What is drawn of a part from one frame to the next, besides what stands still in its chunk.
+	 *
+	 * @param rod     the rod of a transmitter or a jammer, from any distance
+	 * @param pearl   whether the pearl is near enough
+	 * @param numbers the two numbers of a transmitter or a receiver, as near as the pearl
+	 */
+	record Seen(boolean rod, boolean pearl, boolean numbers) {
+	}
+
+	/** The pearl in one frame: the radians it has turned, how far it is from its place, and its light. */
+	record Pearl(float angle, double bob, float light) {
+	}
+
+	/** @param distance from the eye to the middle of the block, squared */
+	static Seen seen(int type, double distance) {
+		boolean near = distance < NEAR;
+		return new Seen(type != PartRule.RECEIVER, near, near && type != PartRule.JAMMER);
+	}
+
+	/**
+	 * The pearl of a part in one frame. That of a jammer turns and glows while the part has no signal, which is when it works.
+	 *
+	 * @param jammerFrequency the one a jammer turns at now, by {@link PartRule#jammerFrequency}; of no use to the others
+	 * @param brightness      of the place, 0 to 1
+	 * @param time            the time of the level
+	 */
+	static Pearl pearlNow(WirelessPartCore.View part, int jammerFrequency, float brightness, int x, int y, int z, long time, float partial) {
+		double bob = PartRule.bob(time, x, y, z, partial, PartRule.bobAmplitude(part.type()));
+		if (part.type() == PartRule.JAMMER) {
+			boolean working = !part.on();
+			return new Pearl(working ? PartRule.rotation(time, jammerFrequency, partial) : 0.0F, bob, PartRule.jammerLight(brightness, working));
+		}
+		return new Pearl(PartRule.pearlAngle(part.spinOffset(), time, part.frequency(), partial), bob,
+				PartRule.pearlLight(brightness, part.blink(), part.jammed(), part.on(), part.frequency()));
+	}
+
+	/** The shapes that do not change, each made once for every face and rotation. */
+	enum Shape {
+		/** On a tile of obsidian. */
+		OBSIDIAN_ROD(obsidianRod()),
+		/** On the skin of a blaze. */
+		BLAZE_ROD(blazeRod()),
+		/** On a tile of obsidian. */
+		DISH_RODS(dishRods()),
+		/** On the sheet of the parts. */
+		DISH(dish());
+
+		private final List<List<Quad>> placed = new ArrayList<>();
+
+		Shape(List<Quad> quads) {
+			for (int place = 0; place < 24; place++) {
+				int face = place / 4;
+				int rotation = place % 4;
+				placed.add(quads.stream().map(quad -> turned(quad, face, rotation)).toList());
+			}
+		}
+
+		/** In the block of a part that lies on {@code face} turned by {@code rotation}. */
+		List<Quad> placed(int face, int rotation) {
+			return placed.get(face * 4 + rotation);
+		}
 	}
 
 	/** A face of the plate: which way it looks, 0-5, and its light. */
@@ -107,7 +180,7 @@ final class WirelessPartGeometry {
 	}
 
 	/** The rod of a transmitter, on a tile of obsidian. */
-	static List<Quad> obsidianRod() {
+	private static List<Quad> obsidianRod() {
 		return standing(OBSIDIAN_U, OBSIDIAN_U + 0.125F, 0.0F, 0.625F, 0.125F, 0.25F);
 	}
 
@@ -115,7 +188,7 @@ final class WirelessPartGeometry {
 	 * The rod of a jammer, on the game's skin of a blaze, 64 by 32. The original shows two columns of it from row 16 to row
 	 * 26. In today's skin rows 16 and 17 of them are empty, so the eight below are stretched over the whole rod.
 	 */
-	static List<Quad> blazeRod() {
+	private static List<Quad> blazeRod() {
 		return standing(0.0F, 2 / 64.0F, 18 / 32.0F, 26 / 32.0F, 18 / 32.0F, 20 / 32.0F);
 	}
 
@@ -129,7 +202,7 @@ final class WirelessPartGeometry {
 	}
 
 	/** What holds the dish of a receiver, on a tile of obsidian: the leaning rod that goes through it, and the foot. */
-	static List<Quad> dishRods() {
+	private static List<Quad> dishRods() {
 		float u0 = OBSIDIAN_U;
 		float u1 = OBSIDIAN_U + 0.1248F;
 		double[] front = {0.165, 0.748};
@@ -172,7 +245,7 @@ final class WirelessPartGeometry {
 	}
 
 	/** The dish of a receiver, on the sheet of the parts: both of its faces, and the edge between them, all of one point of the sheet. */
-	static List<Quad> dish() {
+	private static List<Quad> dish() {
 		List<Quad> quads = new ArrayList<>();
 		for (int i = 0; i < RIM; i++) {
 			quads.add(slice(FRONT_MIDDLE, onRim(FRONT_RIM, i), onRim(FRONT_RIM, i + 1), i));
@@ -201,18 +274,17 @@ final class WirelessPartGeometry {
 		return new Vertex(corner.x(), corner.y(), corner.z(), (float) (place[0] * HALF_TILE), (float) (place[1] * HALF_TILE));
 	}
 
-	/**
-	 * The pearl, on its own texture.
-	 *
-	 * @param type  of {@link PartRule}
-	 * @param angle it has turned, in radians
-	 * @param bob   how far it is from its place, by {@link PartRule#bob}
-	 */
-	static List<Quad> pearl(int type, float angle, double bob) {
+	/** The pearl of a type of {@link PartRule}, on its own texture, around the origin and with one corner on top. */
+	static List<Quad> pearl(int type) {
+		return PEARLS.get(type);
+	}
+
+	/** Where a point of {@link #pearl} is in one frame. */
+	static Vertex onPearl(int type, Pearl now, Vertex point) {
 		double[] place = PartRule.pearlOffset(type);
 		double tilt = PartRule.pearlTilt(type);
-		Vertex middle = new Vertex(0.0, bob, 0.0, 0.0F, 0.0F).leaning(tilt).moved(place[0], place[1], place[2]);
-		return TrackerGeometry.pearl(PartRule.pearlScale(type), corner -> corner.turned(angle).leaning(tilt).moved(middle.x(), middle.y(), middle.z()));
+		Vertex middle = new Vertex(0.0, now.bob, 0.0, 0.0F, 0.0F).leaning(tilt).moved(place[0], place[1], place[2]);
+		return point.turned(now.angle).leaning(tilt).moved(middle.x(), middle.y(), middle.z());
 	}
 
 	/**
@@ -238,10 +310,6 @@ final class WirelessPartGeometry {
 
 	static Quad turned(Quad quad, int face, int rotation) {
 		return new Quad(turned(quad.a(), face, rotation), turned(quad.b(), face, rotation), turned(quad.c(), face, rotation), turned(quad.d(), face, rotation));
-	}
-
-	static List<Quad> turned(List<Quad> quads, int face, int rotation) {
-		return quads.stream().map(quad -> turned(quad, face, rotation)).toList();
 	}
 
 	static Side turned(Side side, int face, int rotation) {

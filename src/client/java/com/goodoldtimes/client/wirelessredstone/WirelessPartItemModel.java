@@ -109,7 +109,7 @@ final class WirelessPartItemModel {
 			double bob = level == null ? 0.0 : PartRule.bob(level.getGameTime(), 0, 0, 0,
 					minecraft.getDeltaTracker().getGameTimeDeltaPartialTick(false), PartRule.bobAmplitude(standing.type));
 			WirelessPartRenderer.submitStanding(poseStack, collector, standing.type, standing.rotation, light);
-			WirelessPartRenderer.submitPearl(poseStack, collector, standing.type, 0.0F, bob, 0, standing.rotation, 1.0F, light);
+			WirelessPartRenderer.submitPearl(poseStack, collector, standing.type, new WirelessPartGeometry.Pearl(0.0F, bob, 1.0F), 0, standing.rotation, light);
 		}
 
 		/** The whole plate below, up to over the pearl. */
