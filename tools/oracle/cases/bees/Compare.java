@@ -1,10 +1,13 @@
 import com.goodoldtimes.forestry.apiculture.BeeRule;
 import com.goodoldtimes.forestry.apiculture.BeeRule.Status;
 import com.goodoldtimes.forestry.apiculture.BeeTables;
+import com.goodoldtimes.forestry.apiculture.BeeTables.Ee2Block;
+import com.goodoldtimes.forestry.apiculture.BeeTables.Ee2Requirement;
 import com.goodoldtimes.forestry.apiculture.BeeTables.Mutation;
 import com.goodoldtimes.forestry.apiculture.BeeTables.Product;
 import com.goodoldtimes.forestry.apiculture.BreedingRule;
 import com.goodoldtimes.forestry.apiculture.BreedingRule.Conditions;
+import com.goodoldtimes.forestry.apiculture.BreedingRule.Ee2Site;
 import com.goodoldtimes.forestry.apiculture.BreedingRule.Rolls;
 import com.goodoldtimes.forestry.apiculture.ClimateRule;
 import com.goodoldtimes.forestry.apiculture.ClimateRule.Humidity;
@@ -19,6 +22,7 @@ import java.util.Collections;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
 import java.util.TreeMap;
@@ -41,7 +45,7 @@ public class Compare {
 	/** The areas are few, so not every case walks one. */
 	private static final int CASES_PER_SCAN = 100;
 	private static final int LONGEST_SIDE = 15;
-	private static final int FAULTS = 8;
+	private static final int FAULTS = 11;
 	/** The answers a bee can give; the other statuses are of the apiary. */
 	private static final int ANSWERS = 6;
 	/** Metadata of 1.2.5 goes up to this. */
@@ -51,6 +55,28 @@ public class Compare {
 
 	private record Place(boolean raining, boolean rainExempt, boolean day, int light, boolean openSky, Temperature temperature,
 			Humidity humidity) implements BeeRule.World {
+	}
+
+	/** A matter block below, by its metadata, and on each side the level of a relay, 0 for none, and its stock. */
+	private record Around(int metaBelow, List<int[]> relays) implements Ee2Site {
+		@Override
+		public boolean below(Ee2Block block) {
+			return block.meta() == metaBelow;
+		}
+
+		@Override
+		public boolean take(int side, int relay, int scaled) {
+			int[] there = relays.get(side);
+			if (there[0] != relay || there[1] < scaled) {
+				return false;
+			}
+			there[1] -= scaled;
+			return true;
+		}
+
+		List<Integer> stocks() {
+			return relays.stream().map(relay -> relay[1]).toList();
+		}
 	}
 
 	/** Draws as the original does from the random source of its world. */
@@ -75,6 +101,7 @@ public class Compare {
 	private final Random random = new Random(18);
 	private final Map<Gene, List<String>> alleles = new EnumMap<>(Gene.class);
 	private final List<Mutation> registered = BeeTables.MUTATIONS.stream().filter(Mutation::registered).toList();
+	private final List<Ee2Requirement> ee2 = registered.stream().map(Mutation::ee2).filter(Objects::nonNull).toList();
 	private final List<String> biomes = List.copyOf(BeeTables.CLIMATE.keySet());
 	private final Map<String, Integer> differences = new TreeMap<>();
 	private final Set<String> happened = new TreeSet<>();
@@ -171,10 +198,17 @@ public class Compare {
 		long seed = random.nextLong();
 
 		Random ourRandom = new Random(seed);
-		Conditions at = new Conditions(Set.of(biome), day, month);
+		Around around = around();
+		original.surround(around.metaBelow(), around.relays());
+		Conditions at = new Conditions(Set.of(biome), day, month, fault == 10 ? Faults.aHigherRelayServes(around) : around);
 		List<String> ourMutations = new ArrayList<>();
-		Genome ours = fault == 2 ? Faults.onlyTheSpeciesMutates(queen, mate, at, new Seeded(ourRandom), ourMutations::add)
-				: BreedingRule.offspring(queen, mate, at, new Seeded(ourRandom), ourMutations::add);
+		Rolls rolls = new Seeded(ourRandom);
+		Genome ours = switch (fault) {
+			case 2 -> Faults.onlyTheSpeciesMutates(queen, mate, at, rolls, ourMutations::add);
+			case 9 -> Faults.rolledBeforeTheRelayPays(queen, mate, at, rolls, ourMutations::add);
+			case 11 -> Faults.onlyOneSidePays(queen, mate, at, rolls, ourMutations::add);
+			default -> BreedingRule.offspring(queen, mate, at, rolls, ourMutations::add);
+		};
 
 		Random theirRandom = new Random(seed);
 		List<String> theirMutations = new ArrayList<>();
@@ -182,9 +216,20 @@ public class Compare {
 
 		String about = biome + " " + day + "/" + month + " " + queen.pair(Gene.SPECIES) + " x " + mate.pair(Gene.SPECIES);
 		compare("mutation", about, ourMutations, theirMutations);
+		compare("relays", about, around.stocks(), original.stocks());
 		compare("offspring", about, ours.pairs(), theirs);
 		compare("rolls used", about, ourRandom.nextLong(), theirRandom.nextLong());
 		happened.addAll(theirMutations);
+	}
+
+	/** Relays of any level with the cost of one of the mutations, once or twice, or one short of it. */
+	private Around around() {
+		List<int[]> relays = new ArrayList<>();
+		for (int side = 0; side < Ee2Site.SIDES; side++) {
+			int level = random.nextInt(4);
+			relays.add(new int[] {level, level == 0 ? 0 : pick(ee2).relayCharge() * (1 + random.nextInt(2)) - random.nextInt(2)});
+		}
+		return new Around(pick(List.of(0, 8, 9)), relays);
 	}
 
 	private void compareClimate(Genome bee) {
@@ -208,8 +253,8 @@ public class Compare {
 				original.working(bee, biome, place.raining(), place.day(), place.light(), place.openSky()));
 	}
 
-	private boolean jubilant(String species, Temperature temperature, Humidity humidity) {
-		return fault == 6 ? Faults.jubilantWhereSheWorks(species, temperature, humidity) : BeeRule.jubilant(species, temperature, humidity);
+	private boolean jubilant(String species, Temperature temperature, Humidity humidity, Ee2Site site) {
+		return fault == 6 ? Faults.jubilantWhereSheWorks(species, temperature, humidity) : BeeRule.jubilant(species, temperature, humidity, site);
 	}
 
 	private void compareProducts(Genome bee) {
@@ -219,9 +264,11 @@ public class Compare {
 		boolean home = random.nextBoolean();
 		Temperature temperature = home ? Temperature.of(BeeTables.SPECIES.get(species).temperature()) : pick(List.of(Temperature.values()));
 		Humidity humidity = home ? Humidity.of(BeeTables.SPECIES.get(species).humidity()) : pick(List.of(Humidity.values()));
-		boolean first = jubilant(species, temperature, humidity);
-		boolean second = jubilant(other, temperature, humidity);
-		String about = bee.pair(Gene.SPECIES) + " " + bee.speed() + " " + temperature + " " + humidity;
+		Around around = around();
+		original.surround(around.metaBelow(), around.relays());
+		boolean first = jubilant(species, temperature, humidity, around);
+		boolean second = jubilant(other, temperature, humidity, around);
+		String about = bee.pair(Gene.SPECIES) + " " + bee.speed() + " " + temperature + " " + humidity + " on " + around.metaBelow();
 		compare("jubilant", about, List.of(first, second),
 				List.of(original.jubilant(species, temperature, humidity), original.jubilant(other, temperature, humidity)));
 

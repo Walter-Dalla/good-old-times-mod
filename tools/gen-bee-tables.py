@@ -254,7 +254,7 @@ def mutation(row, live):
         raise TableError("%s: a date that is not from and to" % row["id"])
     return "new Mutation(%s, %s, %s, %s, %s, %s, new int[] {%s}, %s, %s, %s)" % (
         quote(row["id"]), quote(row["a"]), quote(row["b"]), quote(row["result"]), whole(row["chance"]), strings(row["biomes"]),
-        ", ".join(dates), boolean(live and not asks), boolean(row["secret"]), ee2)
+        ", ".join(dates), boolean(live), boolean(row["secret"]), ee2)
 
 
 def hive(name, drops):

@@ -21,7 +21,7 @@ A ferramenta roda `tools/extract/forestry-bees.py` e para em qualquer linha, cha
 |---|---|
 | Espécies | 32: 10 dominantes, 27 secretas, 25 contadas no total do apicultor, 10 com brilho |
 | Alelos, fora as espécies | 66, dos quais 24 dominantes |
-| Mutações | 45: 37 podem acontecer, 8 não |
+| Mutações | 45: 40 podem acontecer, 5 não |
 | Mutações presas a biomas | 12 |
 | Mutações presas a uma data | 1 |
 | Colmeias | 6 |
@@ -32,7 +32,7 @@ Quatro pares de pais têm dois resultados possíveis:
 | Pais | Resultados (chance em 100) | No original |
 |---|---|---|
 | `forest` e `meadows` | `common` 15, `leporine` 10 | `SpeciesTemplates.java:11` e `52-60` |
-| `modest` e `wintry` | `common` 15, `darkened` 100 (ainda não acontece) | `SpeciesTemplates.java:16` e `PluginEE.java:52-61` |
+| `modest` e `wintry` | `common` 15, `darkened` 100 | `SpeciesTemplates.java:16` e `PluginEE.java:52-61` |
 | `common` e `cultivated` | `noble` 8, `diligent` 8 | `SpeciesTemplates.java:26` e `29` |
 | `modest` e `sinister` | `fiendish` 25, `frugal` 8 | `SpeciesTemplates.java:38` e `41` |
 
@@ -84,13 +84,13 @@ A partir das colmeias e da abelha `steadfast` das masmorras, cruzando:
 |---|---|
 | só o que acontece em qualquer dia | 25, as mesmas do total do apicultor |
 | também a data da `leporine` | 26 |
-| também o Equivalent Exchange 2, como no original | 29 |
+| também o Equivalent Exchange 2 | 29 |
 
 **A `leporine`** nasce de `meadows` com `forest`, só de 6 a 15 de abril, os dois dias incluídos, pela data do computador (`SpeciesTemplates.java:52-60`, `MutationTimeLimited.java`). Decisão do dono, 2026-12-22: fica assim.
 
 **`vindictive`, `vengeful` e `avenging`** existem, mas nada as produz, nem no original. As cinco mutações que dariam a `vindictive` só são registradas quando uma conferência do ambiente falha (`SpeciesTemplates.java:480-485`), e ela nunca falha (`ClimateHelper.java:109`). As outras duas dependem dela.
 
-**`darkened`, `reddened` e `omega`** existem, mas as suas três mutações esperam os relés do Equivalent Exchange 2 (P-040). Estão em `BeeTables`, marcadas como não registradas, com o que vão pedir. Os blocos (`dark_matter_block` e `red_matter_block`, que já existem) estão em `PluginEE.java:36-37`, os relés em `38-41` e as três mutações, com o custo de cada uma, em `52-61`, `62-71` e `72-83`. O bloco é conferido em `MutationReqRes.java:26-28`, o relé em `MutationEMC.java:35-64`, e o fator 80 está em `MutationEMC.java:53` e `57`:
+**`darkened`, `reddened` e `omega`** nascem só com a ajuda do Equivalent Exchange 2: além dos pais, pedem um bloco de matéria embaixo do apiário e um relé de antimatéria ao lado dele, que paga em EMC. Os blocos (metadado 8 = `dark_matter_block`, 9 = `red_matter_block`) estão em `PluginEE.java:36-37`, os relés em `38-41` e as três mutações, com o custo de cada uma, em `52-61`, `62-71` e `72-83`. O bloco é conferido em `MutationReqRes.java:26-28`, o relé em `MutationEMC.java:35-64`, e o fator 80 está em `MutationEMC.java:53` e `57`:
 
 | Resultado | Pais | Bloco embaixo do apiário (`eeStone`) | Relé encostado num dos quatro lados | Carga que o relé precisa ter, e perde |
 |---|---|---|---|---|
@@ -98,7 +98,14 @@ A partir das colmeias e da abelha `steadfast` das masmorras, cruzando:
 | `reddened` | `darkened` e `tropical` | metadado 9 | nível 3 | 466.944 × 80 = 37.355.520 |
 | `omega` | `darkened` e `reddened` | metadado 9 | nível 3 | 933.888 × 80 = 74.711.040 |
 
-A `omega` pede ainda um bioma: o Nether ou o deserto (`PluginEE.java:82-83`). A chance das três é 100 em 100 (`PluginEE.java:56`, `66` e `76`). O produto especial delas pede o mesmo bloco embaixo do apiário (`PluginEE.java:47-51`), e por isso também espera.
+A `omega` pede ainda um bioma: o Nether ou o deserto (`PluginEE.java:82-83`). A chance das três é 100 em 100 (`PluginEE.java:56`, `66` e `76`). O produto especial delas pede o mesmo bloco embaixo do apiário (`PluginEE.java:47-51`).
+
+Como o relé paga:
+
+- A ordem é: bioma e pais, depois o bloco, depois o relé e só então o sorteio da chance (`MutationReqRes.java:17-28`, `MutationEMC.java:26-35`; `Bee.java:473`). O relé perde a carga **antes** do sorteio; com a chance 100 ele nunca falha, então a carga nunca se perde à toa.
+- Os lados são olhados nesta ordem: leste, oeste, sul, norte (`MutationEMC.java:35`). Paga o primeiro relé que tem a carga inteira (`53`); as cargas de dois relés não se somam.
+- O nível tem de ser exatamente o pedido: um relé de nível 3 não serve à `darkened` (`41`).
+- Cada lado que muta paga a sua vez. Um filhote com os dois lados mutados custa o dobro, e a ninhada inteira, a princesa e cada zangão, paga lado a lado, até o relé não ter mais. Sem carga, a mutação não acontece e o par segue com as outras que tiver.
 
 ## Herança e mutação
 
@@ -152,7 +159,7 @@ Exemplo: `imperial` pura, velocidade 0,6. O favo de chance 20 sai com sorteio ab
 
 O original guarda os produtos num mapa sem ordem (`AlleleBeeSpecies.java:21-22`). Aqui a ordem é a da tabela; as chances não mudam.
 
-**Júbilo** (`JubilanceDefault.java:10-12`): a temperatura e a umidade do bioma são exatamente as da **espécie**. As tolerâncias não contam: uma abelha pode trabalhar num bioma e não dar especialidade nele. As três espécies que pedem um bloco do Equivalent Exchange 2 embaixo do apiário nunca estão em júbilo, até ele existir (P-040).
+**Júbilo** (`JubilanceDefault.java:10-12`): a temperatura e a umidade do bioma são exatamente as da **espécie**. As tolerâncias não contam: uma abelha pode trabalhar num bioma e não dar especialidade nele. As três espécies do Equivalent Exchange 2 não olham o clima: estão em júbilo quando o seu bloco está embaixo do apiário, e só então (`JubilanceReqRes.java:16-25`).
 
 **Vida:**
 

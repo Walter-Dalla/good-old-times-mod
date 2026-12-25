@@ -113,10 +113,10 @@ class BeeTablesTest {
 	}
 
 	@Test
-	void fortyFiveMutationsOfWhichThirtySevenCanHappen() {
+	void fortyFiveMutationsOfWhichFortyCanHappen() {
 		assertEquals(45, BeeTables.MUTATIONS.size());
-		assertEquals(37, mutations(Mutation::registered).size());
-		assertEquals(Set.of("vindictive_a", "vindictive_b", "vindictive_c", "vindictive_d", "vindictive_e", "darkened_a", "reddened_a", "omega_a"),
+		assertEquals(40, mutations(Mutation::registered).size());
+		assertEquals(Set.of("vindictive_a", "vindictive_b", "vindictive_c", "vindictive_d", "vindictive_e"),
 				mutations(mutation -> !mutation.registered()));
 		assertEquals(Set.of("leporine_a", "vengeful_a", "vindictive_a", "vindictive_b", "vindictive_c", "vindictive_d", "vindictive_e"),
 				mutations(Mutation::secret));
@@ -166,7 +166,7 @@ class BeeTablesTest {
 	void fourPairsOfParentsHaveTwoResults() {
 		Map<Set<String>, Map<String, Integer>> results = new HashMap<>();
 		for (Mutation mutation : BeeTables.MUTATIONS) {
-			if (mutation.registered() || mutation.ee2() != null) {
+			if (mutation.registered()) {
 				results.computeIfAbsent(Set.of(mutation.a(), mutation.b()), pair -> new TreeMap<>()).put(mutation.result(), mutation.chance());
 			}
 		}
@@ -238,8 +238,9 @@ class BeeTablesTest {
 	}
 
 	@Test
-	void twentyFiveSpeciesAreReachableOnAnyDay() {
-		assertEquals(species(Species::counted), reachable(mutation -> mutation.registered() && mutation.fromToDayMonth().length == 0));
+	void twentyFiveSpeciesAreReachableOnAnyDayWithoutEquivalentExchange() {
+		assertEquals(species(Species::counted),
+				reachable(mutation -> mutation.registered() && mutation.ee2() == null && mutation.fromToDayMonth().length == 0));
 	}
 
 	@Test
@@ -247,14 +248,14 @@ class BeeTablesTest {
 		Set<String> expected = species(Species::counted);
 		expected.add("leporine");
 		assertEquals(26, expected.size());
-		assertEquals(expected, reachable(Mutation::registered));
+		assertEquals(expected, reachable(mutation -> mutation.registered() && mutation.ee2() == null));
 	}
 
 	@Test
-	void twentyNineSpeciesWereReachableInTheOriginalWithTheDateAndEquivalentExchange() {
+	void twentyNineSpeciesAreReachableWithTheDateAndEquivalentExchange() {
 		Set<String> expected = new HashSet<>(BeeTables.SPECIES.keySet());
 		expected.removeAll(Set.of("vindictive", "vengeful", "avenging"));
 		assertEquals(29, expected.size());
-		assertEquals(expected, reachable(mutation -> mutation.registered() || mutation.ee2() != null));
+		assertEquals(expected, reachable(Mutation::registered));
 	}
 }

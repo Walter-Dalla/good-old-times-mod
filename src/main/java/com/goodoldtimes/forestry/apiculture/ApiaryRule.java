@@ -4,6 +4,7 @@ import com.goodoldtimes.forestry.BeeData;
 import com.goodoldtimes.forestry.apiculture.BeeRule.Status;
 import com.goodoldtimes.forestry.apiculture.BeeTables.Product;
 import com.goodoldtimes.forestry.apiculture.BreedingRule.Conditions;
+import com.goodoldtimes.forestry.apiculture.BreedingRule.Ee2Site;
 import com.goodoldtimes.forestry.apiculture.BreedingRule.Rolls;
 import com.goodoldtimes.forestry.apiculture.ClimateRule.Humidity;
 import com.goodoldtimes.forestry.apiculture.ClimateRule.Temperature;
@@ -173,8 +174,9 @@ public final class ApiaryRule {
 		status = Status.OK;
 		Temperature temperature = host.world().temperature();
 		Humidity humidity = host.world().humidity();
-		for (Product product : BeeRule.produce(genome, BeeRule.jubilant(genome.species(), temperature, humidity),
-				BeeRule.jubilant(genome.inactive(Gene.SPECIES), temperature, humidity), host.rolls())) {
+		Ee2Site site = host.conditions().ee2();
+		for (Product product : BeeRule.produce(genome, BeeRule.jubilant(genome.species(), temperature, humidity, site),
+				BeeRule.jubilant(genome.inactive(Gene.SPECIES), temperature, humidity, site), host.rolls())) {
 			addProduct(product.item(), product.count());
 		}
 		host.growFlower(genome);

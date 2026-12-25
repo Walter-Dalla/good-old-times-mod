@@ -217,7 +217,7 @@ class BeealyzerGeometryTest {
 	void unregisteredMutationsAreNotListed() {
 		Map<String, Integer> results = new HashMap<>();
 		BeealyzerGeometry.combinations(hybrid("modest", "wintry"), mutation -> true).forEach(combination -> results.merge(combination.result(), 1, Integer::sum));
-		assertEquals(null, results.get("darkened"));
+		assertEquals(1, results.get("darkened"), "registered, whatever it asks for");
 		assertEquals(null, results.get("vindictive"));
 	}
 }

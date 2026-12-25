@@ -31,7 +31,8 @@ def cut(path, heads):
 for name in ["EnumTemperature", "EnumHumidity", "EnumTolerance", "IAllele", "IAlleleFlowers", "IFlowerProvider", "IMutation"]:
     whole(f"api/apiculture/{name}.java")
 for name in ["EnumChromosome", "Chromosome", "ClimateHelper", "Mutation", "AlleleTolerance", "AlleleArea", "AlleleFlowers",
-             "AlleleBoolean", "AlleleInteger", "AlleleFloat", "IJubilanceProvider", "JubilanceDefault", "JubilanceReqRes"]:
+             "AlleleBoolean", "AlleleInteger", "AlleleFloat", "IJubilanceProvider", "JubilanceDefault", "JubilanceReqRes",
+             "MutationReqRes", "MutationEMC"]:
     whole(f"apiculture/genetics/{name}.java")
 for name in ["FlowerProviderNetherwart", "FlowerProviderWheat"]:
     whole(f"apiculture/{name}.java")
@@ -140,7 +141,9 @@ put(out, "net/minecraft/world/World.java", """package net.minecraft.world;
 public class World {
   public java.util.Random random;
   public boolean raining, sunny = true, sky;
-  public int light, block, metadata;
+  public int light, block, metadata, blockBelow, metadataBelow;
+  /** What stands on the four sides, by the offsets in x and z. */
+  public java.util.Map<java.util.List<Integer>, net.minecraft.block.entity.BlockEntity> beside = new java.util.HashMap<>();
   public boolean isRaining() { return raining; }
   public boolean isSunny() { return sunny; }
   public boolean hasSkyAccess(int x, int y, int z) { return sky; }
@@ -149,9 +152,25 @@ public class World {
     if (x != 0 || y != 1 || z != 0) throw new IllegalArgumentException(x + " " + y + " " + z);
     return light;
   }
-  public int getBlock(int x, int y, int z) { return block; }
-  public int getBlockMetadata(int x, int y, int z) { return metadata; }
+  /** The apiary stands at 0, 0, 0. */
+  public int getBlock(int x, int y, int z) { return y == -1 ? blockBelow : block; }
+  public int getBlockMetadata(int x, int y, int z) { return y == -1 ? metadataBelow : metadata; }
+  public boolean isChunkLoaded(int x, int y, int z) { return true; }
+  public net.minecraft.block.entity.BlockEntity getBlockEntity(int x, int y, int z) {
+    return y == 0 ? beside.get(java.util.List.of(x, z)) : null;
+  }
   public void setBlockMetadata(int x, int y, int z, int value) { metadata = value; }
+}""")
+put(out, "net/minecraft/block/entity/BlockEntity.java", "package net.minecraft.block.entity; public class BlockEntity { }")
+# The mutations find the stock of the three relays by reflection.
+for relay in ["TileRelay", "TileRelay2", "TileRelay3"]:
+    put(out, f"ee/{relay}.java", f"""package ee;
+public class {relay} extends net.minecraft.block.entity.BlockEntity {{ public int scaledEnergy; }}""")
+put(out, "forestry/apiculture/genetics/ModLoader.java", """package forestry.apiculture.genetics;
+class ModLoader {
+  static final java.util.logging.Logger LOGGER = java.util.logging.Logger.getAnonymousLogger();
+  static { LOGGER.setLevel(java.util.logging.Level.OFF); }
+  static java.util.logging.Logger getLogger() { return LOGGER; }
 }""")
 put(out, "net/minecraft/world/biome/Biome.java", """package net.minecraft.world.biome;
 public class Biome { public int id; public static final Biome DESERT = new Biome(), DESERT_HILLS = new Biome(); }""")
