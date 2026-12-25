@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "f": "good-old-times:stone_wafer",
+    "s": "#c:rods/obsidian",
+    "t": "good-old-times:receiver_dish",
+    "w": "good-old-times:stone_wire"
+  },
+  "pattern": [
+    "t  ",
+    "s  ",
+    "fww"
+  ],
+  "result": {
+    "id": "good-old-times:wireless_receiver"
+  }
+}

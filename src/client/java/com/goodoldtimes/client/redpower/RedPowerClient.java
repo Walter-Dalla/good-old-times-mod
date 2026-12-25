@@ -16,5 +16,7 @@ public final class RedPowerClient {
 		MenuScreens.register(screens, RedPowerAlloy.ALLOY_FURNACE_MENU, AlloyFurnaceScreen::new);
 		RedPowerMicroClient.register();
 		RedPowerBenchClient.register();
+		RedPowerLogicClient.register();
+		RedPowerWiringClient.register();
 	}
 }

@@ -1,0 +1,6 @@
+src/main/java/com/goodoldtimes/redpower/wiring/SignalEngine.java
+src/main/java/com/goodoldtimes/redpower/wiring/WireMask.java
+src/main/java/com/goodoldtimes/redpower/wiring/WireClass.java
+src/main/java/com/goodoldtimes/redpower/wiring/WireKind.java
+src/main/java/com/goodoldtimes/redpower/wiring/SignalNode.java
+src/main/java/com/goodoldtimes/redpower/wiring/SignalWorld.java

@@ -3,11 +3,13 @@ package com.goodoldtimes.redpower;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
+import java.util.function.BiPredicate;
 
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.redpower.base.AlloyMatch;
+import com.goodoldtimes.redpower.micro.MicroMaterials;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
@@ -121,12 +123,12 @@ public final class AlloyRecipe implements Recipe<AlloyRecipe.Input> {
 
 	@Override
 	public boolean matches(Input input, Level level) {
-		return AlloyMatch.matches(needs, slots(input), AlloyRecipe::accepts);
+		return AlloyMatch.matches(needs, slots(input), accepting(input));
 	}
 
 	/** The input slots after one operation, in the same order; the input is not touched. */
 	public List<ItemStack> consume(Input input) {
-		return AlloyMatch.consume(needs, slots(input), AlloyRecipe::accepts, AlloyRecipe::container).stream()
+		return AlloyMatch.consume(needs, slots(input), accepting(input), AlloyRecipe::container).stream()
 				.map(slot -> slot == null ? ItemStack.EMPTY : slot.kind().copyWithCount(slot.count()))
 				.toList();
 	}
@@ -137,9 +139,23 @@ public final class AlloyRecipe implements Recipe<AlloyRecipe.Input> {
 		return result.create();
 	}
 
-	/** Tools and armour melt only without any damage. */
-	private static boolean accepts(Ingredient ingredient, ItemStack stack) {
-		return ingredient.test(stack) && !stack.isDamaged();
+	/** Jacketed wires melt only with others of their material: the first of the materials' table that has enough. */
+	private BiPredicate<Ingredient, ItemStack> accepting(Input input) {
+		return JacketItem.materials().stream().map(MicroMaterials.Material::id).filter(material -> holds(input, material))
+				.map(AlloyRecipe::accepting).filter(accepts -> AlloyMatch.matches(needs, slots(input), accepts)).findFirst().orElse(accepting(""));
+	}
+
+	private static boolean holds(Input input, String material) {
+		return slots(input).stream().anyMatch(slot -> slot != null && slot.kind().get(RedPowerMicro.PART) instanceof MicroPart part
+				&& part.material().equals(material));
+	}
+
+	/** Tools and armour melt only without any damage; what carries a material, only when it is this one. */
+	private static BiPredicate<Ingredient, ItemStack> accepting(String material) {
+		return (ingredient, stack) -> {
+			MicroPart part = stack.get(RedPowerMicro.PART);
+			return ingredient.test(stack) && !stack.isDamaged() && (part == null || part.material().equals(material));
+		};
 	}
 
 	private static List<AlloyMatch.Slot<ItemStack>> slots(Input input) {

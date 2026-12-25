@@ -3,6 +3,8 @@ package com.goodoldtimes.client.wirelessredstone;
 import java.util.Arrays;
 import java.util.List;
 import java.util.OptionalInt;
+import java.util.function.IntFunction;
+import java.util.function.Predicate;
 
 import org.jspecify.annotations.Nullable;
 
@@ -16,6 +18,7 @@ import com.goodoldtimes.wirelessredstone.ether.Ether;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
@@ -27,15 +30,18 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.sounds.SoundManager;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
 
 /**
- * The frequency screen of a wireless device in hand ({@code docs/modpack/wireless-redstone.md} § Tela
+ * The frequency screen of a wireless device in hand or of a wireless block ({@code docs/modpack/wireless-redstone.md} § Tela
  * da frequência). The simple mode only steps the frequency; the advanced one also types it, names it,
  * picks it by name and colours it. The names and the colours shown are those the server sent, and every
  * change is a request to it. Escape and the {@code x} go back to the game, which runs on behind.
@@ -56,7 +62,10 @@ public final class FrequencyScreen extends Screen {
 	private static Runnable onRightClick = () -> {
 	};
 
-	private final InteractionHand hand;
+	/** What asks the server for a frequency, for the device or for the block. */
+	private final IntFunction<CustomPacketPayload> request;
+	/** Whether there is still something to set. */
+	private final Predicate<Minecraft> present;
 	/** The frequency last asked for, shown without waiting for the server so that quick clicks add up. */
 	private int frequency;
 	private boolean advanced;
@@ -70,8 +79,19 @@ public final class FrequencyScreen extends Screen {
 
 	FrequencyScreen(InteractionHand hand, ItemStack device) {
 		super(device.getHoverName());
-		this.hand = hand;
+		this.request = chosen -> new FrequencyPayloads.SetFrequency(hand, chosen);
+		this.present = client -> client.player != null && WirelessFrequency.isDevice(client.player.getItemInHand(hand));
 		this.frequency = WirelessFrequency.of(device);
+	}
+
+	/** The screen of the block at {@code pos} of the client's level, which the server says is on {@code frequency}. */
+	FrequencyScreen(BlockPos pos, int frequency) {
+		super(Minecraft.getInstance().level.getBlockState(pos).getBlock().getName());
+		BlockEntity block = Minecraft.getInstance().level.getBlockEntity(pos);
+		this.request = chosen -> new FrequencyPayloads.SetAt(pos, chosen);
+		this.present = client -> client.level != null && client.level.getBlockEntity(pos) == block
+				&& client.player != null && client.player.isWithinBlockInteractionRange(pos, Container.DEFAULT_DISTANCE_BUFFER);
+		this.frequency = frequency;
 	}
 
 	/** Sets what a right click in this screen does, in place of what was set before. */
@@ -139,11 +159,11 @@ public final class FrequencyScreen extends Screen {
 		return addRenderableWidget(new LabelButton(font, place.in(width, height), label, action));
 	}
 
-	/** The device may leave the hand while the screen is open: there is nothing left to set. */
+	/** The device may leave the hand, or the block its place, while the screen is open: there is nothing left to set. */
 	@Override
 	public void tick() {
 		super.tick();
-		if (minecraft.player == null || !WirelessFrequency.isDevice(minecraft.player.getItemInHand(hand))) {
+		if (!present.test(minecraft)) {
 			onClose();
 			return;
 		}
@@ -174,7 +194,7 @@ public final class FrequencyScreen extends Screen {
 	/** Asks for the frequency and shows its name. */
 	private void choose(int chosen) {
 		frequency = chosen;
-		send(new FrequencyPayloads.SetFrequency(hand, chosen));
+		send(request.apply(chosen));
 		if (widgets != null) {
 			widgets.name().setValue(WirelessFrequencyClient.name(chosen));
 			refresh();

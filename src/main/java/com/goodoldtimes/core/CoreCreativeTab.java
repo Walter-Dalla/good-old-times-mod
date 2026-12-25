@@ -46,6 +46,8 @@ public final class CoreCreativeTab {
 		REDPOWER_CORE("redpower_core"),
 		REDPOWER_WORLD("redpower_world"),
 		REDPOWER_LIGHTING("redpower_lighting"),
+		REDPOWER_WIRING("redpower_wiring"),
+		REDPOWER_LOGIC("redpower_logic"),
 		WIRELESS_REDSTONE("wireless_redstone"),
 		ENDER_STORAGE("enderstorage"),
 		PORTAL_GUN("portalgun"),

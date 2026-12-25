@@ -57,6 +57,8 @@ public class MicroHostBlockEntity extends BlockEntity implements Rotatable {
 
 	private final SortedMap<Integer, MicroPart> parts = new TreeMap<>();
 	private @Nullable HostCore core;
+	/** Where the signal of the core came from; {@link WireWorld} alone fills it. */
+	@Nullable Feeds feeds;
 	/** The whole box of each part, by place, and the ones to aim at of the core. */
 	private SortedMap<Integer, MicroGeometry.Box> boxes = Collections.emptySortedMap();
 	private VoxelShape shape = Shapes.empty();
@@ -286,7 +288,7 @@ public class MicroHostBlockEntity extends BlockEntity implements Rotatable {
 		redraw();
 		if (level != null && !level.isClientSide()) {
 			if (isEmpty()) {
-				level.removeBlock(worldPosition, false);
+				MicroHostSwap.remove(level, worldPosition);
 			} else if (core != null) {
 				core.coverChanged();
 				if (leaveUnlessItStays()) {
@@ -295,6 +297,11 @@ public class MicroHostBlockEntity extends BlockEntity implements Rotatable {
 			}
 		}
 		notifyAround();
+		if (core == null || core instanceof WireCore) {
+			// Covers alone or on a wire give a second round, put or broken, and on a gate they do not, as in the original:
+			// a cable told once that its stronger feed went stays dark.
+			notifyAround();
+		}
 	}
 
 	/**
@@ -310,6 +317,17 @@ public class MicroHostBlockEntity extends BlockEntity implements Rotatable {
 		setChanged();
 		relight();
 		redraw();
+	}
+
+	/**
+	 * Only marks the chunk to be saved. The game's own goes on to tell the comparators around, which these blocks give
+	 * nothing to, and looks for one behind each solid block beside without asking whether that chunk is loaded.
+	 */
+	@Override
+	public void setChanged() {
+		if (level != null) {
+			level.blockEntityChanged(worldPosition);
+		}
 	}
 
 	/** Puts the light of the core in the state of the block, on the server. */
@@ -459,9 +477,7 @@ public class MicroHostBlockEntity extends BlockEntity implements Rotatable {
 
 	static void notifyAround(Level level, BlockPos centre, Block source) {
 		for (BlockPos pos : BlockPos.withinManhattan(centre, NOTICE_STEPS)) {
-			if (level.hasChunkAt(pos)) {
-				level.neighborChanged(pos.immutable(), source, null);
-			}
+			WireWorld.of(level).tell(pos, source);
 		}
 	}
 
@@ -550,6 +566,8 @@ public class MicroHostBlockEntity extends BlockEntity implements Rotatable {
 		// A command writes over a block that is in the level.
 		boolean live = level != null && !level.isClientSide() && !landing && !isRemoved();
 		HostCore before = live ? core : null;
+		boolean seen = level != null && level.isClientSide();
+		Object drawn = seen ? getRenderData() : null;
 		if (before != null && saved.isPresent()) {
 			before.unloaded();
 		}
@@ -568,7 +586,8 @@ public class MicroHostBlockEntity extends BlockEntity implements Rotatable {
 		}
 		loadCore(saved.orElse(null));
 		measure();
-		if (level != null && level.isClientSide()) {
+		// Most of what a cable or a lit wire sends changes nothing that is drawn, and a redraw builds the whole section.
+		if (seen && !getRenderData().equals(drawn)) {
 			redraw();
 		}
 		if (live) {

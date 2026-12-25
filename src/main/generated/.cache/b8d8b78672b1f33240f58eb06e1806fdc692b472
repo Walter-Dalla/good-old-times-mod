@@ -1,0 +1,7 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Wireless Redstone parts recipes
+a66a78c43a7b82901bb548afc72e101a4d35efc7 data/good-old-times/advancement/recipes/misc/wireless_jammer.json
+9253137a809ef25a01d9ecfa29f31161ed2d236f data/good-old-times/advancement/recipes/misc/wireless_receiver.json
+b22a9a0abeabda3aaf6a1b8302d6ecadea4761fb data/good-old-times/advancement/recipes/misc/wireless_transmitter.json
+ed7ff6916fce111a865835363b2aea79cbe83db7 data/good-old-times/recipe/wireless_jammer.json
+24de2bd84179ebd0716fa62e8956a12cec5f450a data/good-old-times/recipe/wireless_receiver.json
+6b0c1786a39e51d2cfd0c5db3f358822090652f8 data/good-old-times/recipe/wireless_transmitter.json

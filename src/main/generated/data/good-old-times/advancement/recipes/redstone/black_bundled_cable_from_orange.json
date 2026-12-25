@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_orange_bundled_cable": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:orange_bundled_cable"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "good-old-times:black_bundled_cable_from_orange"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_orange_bundled_cable"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "good-old-times:black_bundled_cable_from_orange"
+    ]
+  }
+}

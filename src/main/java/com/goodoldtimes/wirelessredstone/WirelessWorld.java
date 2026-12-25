@@ -143,6 +143,7 @@ public final class WirelessWorld {
 		loaded.stream().filter(entry -> entry.getKey().receiver()).forEach(entry -> confirm(server, entry));
 	}
 
+	/** A load forgets the jam, and a wait a jammer that loaded before it had started; near a working jammer the wait begins again. */
 	private static void confirm(MinecraftServer server, Map.Entry<LoadedNode, Integer> entry) {
 		Node node = entry.getKey().node();
 		int frequency = entry.getKey().frequency();
@@ -155,9 +156,11 @@ public final class WirelessWorld {
 			waitMore(LOADED_NODES, entry);
 		} else if (blockEntity instanceof Transmitter transmitter && transmitter.frequency() == frequency) {
 			JamServer.forget(node);
+			JamServer.entered(level, node);
 			EtherState.get(server).setTransmitter(frequency, node, transmitter.transmits());
 		} else if (blockEntity instanceof Receiver receiver && receiver.frequency() == frequency) {
 			JamServer.forget(node);
+			JamServer.entered(level, node);
 			Ether ether = EtherState.get(server).ether();
 			registering = node;
 			try {

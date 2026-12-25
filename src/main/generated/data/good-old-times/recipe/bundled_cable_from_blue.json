@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "S": "minecraft:string",
+    "W": "good-old-times:blue_insulated_wire"
+  },
+  "pattern": [
+    "SWS",
+    "WWW",
+    "SWS"
+  ],
+  "result": {
+    "count": 2,
+    "id": "good-old-times:bundled_cable"
+  }
+}

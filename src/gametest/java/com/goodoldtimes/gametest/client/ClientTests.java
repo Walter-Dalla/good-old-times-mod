@@ -32,7 +32,10 @@ public class ClientTests implements FabricClientGameTest {
 			// It uses the helpers of the class before it, and the frame counter that only that class registers.
 			new ClientTest(PortalViewCostClientTest.class, PortalViewCostClientTest::new, PortalViewClientTest.class),
 			new ClientTest(PortalViewCasesClientTest.class, PortalViewCasesClientTest::new, null),
-			new ClientTest(MicroDrawClientTest.class, MicroDrawClientTest::new, null));
+			new ClientTest(MicroDrawClientTest.class, MicroDrawClientTest::new, null),
+			new ClientTest(WirelessPartDrawClientTest.class, WirelessPartDrawClientTest::new, null),
+			new ClientTest(GateDrawClientTest.class, GateDrawClientTest::new, null),
+			new ClientTest(WirelessPartScreenClientTest.class, WirelessPartScreenClientTest::new, null));
 
 	@Override
 	public void runTest(ClientGameTestContext context) {

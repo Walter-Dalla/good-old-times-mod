@@ -10,6 +10,7 @@ import org.joml.Vector3f;
 import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 
+import com.goodoldtimes.redpower.LoadedLevel;
 import com.goodoldtimes.wirelessredstone.ether.Ether;
 import com.goodoldtimes.wirelessredstone.ether.FrequencyRule;
 import com.goodoldtimes.wirelessredstone.ether.TrackerRule;
@@ -319,7 +320,7 @@ public class TrackerEntity extends Entity implements TriangulatorItem.Attached {
 		BlockPos cell = BlockPos.containing(getBoundingBox().getCenter());
 		for (Direction side : Direction.values()) {
 			BlockPos pos = cell.relative(side, TrackerRule.PISTON_DISTANCE);
-			if (level.hasChunkAt(pos) && level.getBlockEntity(pos) instanceof PistonMovingBlockEntity piston && !piston.isExtending()
+			if (LoadedLevel.isThere(level, pos) && level.getBlockEntity(pos) instanceof PistonMovingBlockEntity piston && !piston.isExtending()
 					&& piston.getMovedState().is(Blocks.STICKY_PISTON)) {
 				Direction facing = piston.getDirection();
 				if (TrackerRule.isPulledBy(pos.getX() - cell.getX(), pos.getY() - cell.getY(), pos.getZ() - cell.getZ(),
@@ -361,7 +362,7 @@ public class TrackerEntity extends Entity implements TriangulatorItem.Attached {
 	private void leaveBlock(ServerLevel level) {
 		Vec3 centre = getBoundingBox().getCenter();
 		BlockPos cell = BlockPos.containing(centre);
-		if (level.hasChunkAt(cell) && level.getBlockState(cell).isCollisionShapeFullBlock(level, cell)) {
+		if (LoadedLevel.isThere(level, cell) && level.getBlockState(cell).isCollisionShapeFullBlock(level, cell)) {
 			moveTowardsClosestSpace(centre.x, centre.y, centre.z);
 		}
 	}

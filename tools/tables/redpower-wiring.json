@@ -1,0 +1,37 @@
+{
+  "class": "RedPowerWires",
+  "package": "redpower",
+  "label": "RedPower wires",
+  "section": "### RedPower 2: fios",
+  "run": "redpower-signals",
+  "families": {
+    "dye": [
+      {"key": "white", "en": "White", "pt": "Branco"},
+      {"key": "orange", "en": "Orange", "pt": "Laranja"},
+      {"key": "magenta", "en": "Magenta", "pt": "Magenta"},
+      {"key": "light_blue", "en": "Light Blue", "pt": "Azul-Claro"},
+      {"key": "yellow", "en": "Yellow", "pt": "Amarelo"},
+      {"key": "lime", "en": "Lime", "pt": "Verde-Limão"},
+      {"key": "pink", "en": "Pink", "pt": "Rosa"},
+      {"key": "gray", "en": "Gray", "pt": "Cinza"},
+      {"key": "light_gray", "en": "Light Gray", "pt": "Cinza-Claro"},
+      {"key": "cyan", "en": "Cyan", "pt": "Ciano"},
+      {"key": "purple", "en": "Purple", "pt": "Roxo"},
+      {"key": "blue", "en": "Blue", "pt": "Azul"},
+      {"key": "brown", "en": "Brown", "pt": "Marrom"},
+      {"key": "green", "en": "Green", "pt": "Verde"},
+      {"key": "red", "en": "Red", "pt": "Vermelho"},
+      {"key": "black", "en": "Black", "pt": "Preto"}
+    ]
+  },
+  "rows": [
+    {"id": "red_alloy_wire", "kind": "item", "en": "Red Alloy Wire", "pt": "Fio de Liga Vermelha"},
+    {"id": "{key}_insulated_wire", "family": "dye", "kind": "item", "en": "{en} Insulated Wire", "pt": "Fio Isolado {pt}"},
+    {"id": "bundled_cable", "kind": "item", "en": "Bundled Cable", "pt": "Cabo Agrupado"},
+    {"id": "{key}_bundled_cable", "family": "dye", "kind": "item", "en": "{en} Bundled Cable", "pt": "Cabo Agrupado {pt}"},
+    {"id": "blue_alloy_wire", "kind": "item", "en": "Blue Alloy Wire", "pt": "Fio de Liga Azul"},
+    {"id": "jacketed_wire", "kind": "item", "en": "Jacketed Wire", "pt": "Fio Encapado"},
+    {"id": "jacketed_cable", "kind": "item", "en": "Jacketed Cable", "pt": "Cabo Encapado"},
+    {"id": "jacketed_blue_alloy_wire", "kind": "item", "en": "Jacketed Blue Alloy Wire", "pt": "Fio de Liga Azul Encapado"}
+  ]
+}

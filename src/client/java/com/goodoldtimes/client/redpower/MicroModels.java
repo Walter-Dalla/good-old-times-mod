@@ -72,6 +72,11 @@ public final class MicroModels {
 		/** Draws the core: {@code data} has {@link HostCore#renderData} and which faces are closed, hollow and free. */
 		void emit(QuadEmitter out, MicroHostBlockEntity.CoreRenderData data);
 
+		/** As above, for a core whose drawing also depends on the {@code getBlockEntityRenderData} of the blocks that touch its own. */
+		default void emit(QuadEmitter out, MicroHostBlockEntity.CoreRenderData data, BlockAndTintGetter level, BlockPos pos) {
+			emit(out, data);
+		}
+
 		/** The dust of a block with no cover. */
 		Material.Baked particleMaterial(MicroHostBlockEntity.CoreRenderData data);
 
@@ -107,11 +112,16 @@ public final class MicroModels {
 	}
 
 	/** The sprites of each material, by face, read once from the baked models of one load of the resources. */
-	private static final class Sprites {
+	static final class Sprites {
 		private final Map<String, Material.Baked[]> byMaterial = new ConcurrentHashMap<>();
 
 		Material.Baked of(MicroPart part, int face) {
 			return byMaterial.computeIfAbsent(part.material(), unused -> read(part.block()))[face];
+		}
+
+		/** As above, for a material that is of no part: the one of a jacket. */
+		Material.Baked of(String material, int face) {
+			return byMaterial.computeIfAbsent(material, id -> read(new MicroPart(new Micro.Shape(Micro.Family.COVER, 1), id).block()))[face];
 		}
 
 		private static Material.Baked[] read(@Nullable Block block) {
@@ -244,7 +254,7 @@ public final class MicroModels {
 				emitCovers(out, withCore.parts());
 				CoreGenerator generator = CORES.get(state.getBlock());
 				if (generator != null) {
-					generator.emit(out, withCore);
+					generator.emit(out, withCore, level, pos);
 				}
 			}
 		}

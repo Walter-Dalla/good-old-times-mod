@@ -1,0 +1,6 @@
+{
+  "block/redpower/logic1.png": {"from": ["RedPowerLogic-2.0pr5b2.zip", "eloraam/logic/logic1.png"], "whole": true},
+  "block/redpower/logic2.png": {"from": ["RedPowerLogic-2.0pr5b2.zip", "eloraam/logic/logic2.png"], "whole": true},
+  "block/redpower/sensor.png": {"from": ["RedPowerLogic-2.0pr5b2.zip", "eloraam/logic/sensor1.png"], "whole": true},
+  "block/redpower/array.png": {"from": ["RedPowerLogic-2.0pr5b2.zip", "eloraam/logic/array1.png"], "whole": true}
+}

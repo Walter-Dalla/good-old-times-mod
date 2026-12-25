@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "A": "good-old-times:stone_anode",
+    "B": "good-old-times:stone_wafer",
+    "C": "good-old-times:stone_cathode",
+    "W": "good-old-times:stone_wire"
+  },
+  "pattern": [
+    "BAB",
+    "ACA",
+    "BWB"
+  ],
+  "result": {
+    "id": "good-old-times:not_gate"
+  }
+}

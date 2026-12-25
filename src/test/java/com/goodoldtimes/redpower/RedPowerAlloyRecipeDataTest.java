@@ -39,7 +39,7 @@ class RedPowerAlloyRecipeDataTest {
 	private record Row(List<String> ingredients, String result) {
 	}
 
-	/** Every recipe of the furnace by file name; one more or one less file fails. */
+	/** Every recipe of the furnace by file name, without the wires melted back; one more or one less file fails. */
 	private static Map<String, Row> table() {
 		Map<String, Row> table = new TreeMap<>();
 		row(table, "red_alloy_ingot_from_iron_ingot", 1, NS + "red_alloy_ingot", REDSTONE, "1 " + IRON);
@@ -92,11 +92,12 @@ class RedPowerAlloyRecipeDataTest {
 	}
 
 	@Test
-	void theFolderHoldsExactlyThe39Recipes() throws IOException {
+	void theFolderHoldsExactlyThe39RecipesBesideTheWires() throws IOException {
 		assertEquals(39, table().size());
 		Map<String, Row> written = new TreeMap<>();
 		try (Stream<Path> files = Files.list(RECIPES)) {
-			for (Path file : files.toList()) {
+			// The wires melted back are in RedPowerWiresDataTest, which counts them too.
+			for (Path file : files.filter(one -> !one.getFileName().toString().startsWith("wire_melt_")).toList()) {
 				JsonObject recipe = read(file);
 				assertEquals(NS + "alloy_smelting", recipe.get("type").getAsString(), file.toString());
 				List<String> ingredients = recipe.getAsJsonArray("ingredients").asList().stream()

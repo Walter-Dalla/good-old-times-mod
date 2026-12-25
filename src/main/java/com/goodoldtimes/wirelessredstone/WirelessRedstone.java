@@ -14,5 +14,6 @@ public final class WirelessRedstone {
 		WirelessSniffers.register();
 		WirelessMaps.register();
 		WirelessEntities.register();
+		WirelessParts.register();
 	}
 }

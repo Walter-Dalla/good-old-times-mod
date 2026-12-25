@@ -18,6 +18,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import zipfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent.parent
@@ -32,6 +33,15 @@ CHARM_TABLE = REPO / "src/main/resources/data/good-old-times/ee2/repair_charm.js
 CHARM_SOURCE = "decompiled-named/EE2ClientV1.4.6.7/ee/ItemRepairCharm.java"
 COVERS = REPO / "tools/extract/redpower-covers.py"
 COVERS_BASE = "decompiled-named/RedPowerCore-2.0pr5b2/RedPowerBase.java"
+GATES = REPO / "tools/extract/redpower-gate-index.py"
+GATE_STATES = REPO / "build/gate-index.tsv"
+GATE_MODELS = REPO / "tools/extract/redpower-gate-models.py"
+GATE_ARCHIVE = "original/mods/RedPowerLogic-2.0pr5b2.zip"
+GATES_SOURCE = "decompiled-named/RedPowerLogic-2.0pr5b2/eloraam/logic/RenderLogicSimple.java"
+LOGIC_RECIPES = REPO / "tools/extract/redpower-logic-recipes.py"
+LOGIC_TABLE = REPO / "tools/tables/redpower-logic.json"
+LOGIC_PARTS_TABLE = REPO / "tools/tables/redpower-logic-parts.json"
+LOGIC_SOURCE = "decompiled-named/RedPowerLogic-2.0pr5b2/RedPowerLogic.java"
 FORESTRY = "decompiled-named/forestry-client-A-1.4.4.5-FTB/forestry"
 
 
@@ -241,7 +251,127 @@ def charm(options, folder):
         expect(f"{complaint} fails", failed.returncode != 0 and complaint in failed.stderr, True)
 
 
-CASES = {"bees": bees, "charm": charm, "covers": covers, "crates": crates, "emc": emc}
+def gates(options, folder):
+    printed = run(GATES, "--reference", folder / "absent", "--check")
+    expect("lines without a reference", len(printed.splitlines()), 1)
+    if not options.reference.is_dir():
+        raise Skip(f"no reference at {options.reference}")
+    expect("the tiles", run(GATES, "--reference", options.reference).splitlines()[-1], "446 tiles: 197 of sheet 0, 247 of sheet 1, 2 of sheet 2")
+    expect("the committed pieces", run(GATES, "--reference", options.reference, "--parts", "--check").startswith("redpower gate parts OK"), True)
+
+    # a call the stand-ins do not have is an error, not a silent loss
+    for module in ("RedPowerCore-2.0pr5b2", "RedPowerLogic-2.0pr5b2"):
+        shutil.copytree(options.reference / "decompiled-named" / module, folder / "changed/decompiled-named" / module)
+    source = folder / "changed" / GATES_SOURCE
+    text = source.read_text(encoding="utf-8")
+    for known, change, complaint, arguments in (("this.renderWafer(tx);", "this.renderWafer(tx); this.unknownCall();", "unknownCall", ()),
+                                                ("(0.28, -0.25, 0.0, 0.7)", "(0.28, -0.25, 0.1, 0.7)", "table of GateParts.java differs", ("--parts", "--check"))):
+        expect(f"places with {known}", text.count(known), 1)
+        source.write_text(text.replace(known, change), encoding="utf-8")
+        failed = execute(GATES, "--reference", folder / "changed", *arguments)
+        expect(f"{change} fails", failed.returncode != 0 and complaint in failed.stderr, True)
+
+    # a wrong tile, a wrong lit piece and a state left out are caught, each named
+    if not GATE_STATES.is_file():
+        raise Skip(f"the planted faults: no {GATE_STATES.relative_to(REPO)}, run GateIndexTest first")
+    rows = GATE_STATES.read_text(encoding="utf-8").splitlines()
+    states = folder / "states.tsv"
+    against = ("--reference", options.reference, "--check", "--states", states)
+    states.write_text("\n".join(rows), encoding="utf-8")
+    expect("the states as written", run(GATES, *against), "redpower gate index OK: 2390 states, 446 tiles\n")
+    at = next(n for n, row in enumerate(rows) if row.startswith("nor_gate\t"))
+    *state, tile, lit = rows[at].split("\t")
+    for planted, complaint in ((["\t".join((*state, str(int(tile) + 1), lit))], ": tile "),
+                               (["\t".join((*state, tile, str(int(lit) ^ 1)))], ": pieces lit "), ([], ": not compared")):
+        states.write_text("\n".join(rows[:at] + planted + rows[at + 1:]), encoding="utf-8")
+        failed = execute(GATES, *against)
+        expect(f"the fault '{complaint}' is caught alone", (failed.returncode, "1 differences" in failed.stderr, complaint in failed.stderr), (1, True, True))
+
+
+def gate_models(options, folder):
+    printed = run(GATE_MODELS, "--reference", folder / "absent", "--check")
+    expect("lines without a reference", len(printed.splitlines()), 1)
+    if not options.reference.is_dir():
+        raise Skip(f"no reference at {options.reference}")
+    expect("the committed models", run(GATE_MODELS, "--reference", options.reference, "--check"),
+           "redpower gate models OK: arraycells 16 groups, 95 faces, busxcvr 136 groups, 224 faces, 4 items\n")
+
+    # an unknown line, a shade that is not the face's and a moved corner are errors, not a silent loss
+    names = [f"eloraam/logic/{name}.obj" for name in ("arraycells", "busxcvr")]
+    with zipfile.ZipFile(options.reference / GATE_ARCHIVE) as archive:
+        texts = {name: archive.read(name).decode("ascii") for name in names}
+    first = next(line for line in texts[names[0]].splitlines() if line.startswith("vtc"))
+    changed = folder / "changed" / GATE_ARCHIVE
+    changed.parent.mkdir(parents=True)
+    for module in ("RedPowerCore-2.0pr5b2", "RedPowerLogic-2.0pr5b2"):
+        shutil.copytree(options.reference / "decompiled-named" / module, folder / "changed/decompiled-named" / module)
+    for known, change, complaint in ((first, "vn 0 0 1", "unknown line"), (first, first[:-8] + "0.300000", "a shade"),
+                                     ("0.187500", "0.187000", "gate_models.json differs")):
+        with zipfile.ZipFile(changed, "w") as archive:
+            for name in names:
+                archive.writestr(name, texts[name].replace(known, change, 1 if known == first else -1) if name == names[0] else texts[name])
+        failed = execute(GATE_MODELS, "--reference", folder / "changed", "--check")
+        expect(f"{change} fails", failed.returncode != 0 and complaint in failed.stderr, True)
+
+
+def gate_items(options, folder):
+    if not options.reference.is_dir():
+        raise Skip(f"no reference at {options.reference}")
+    expect("the committed items", run(GATES, "--reference", options.reference, "--items", "--check"), "redpower gate items OK: 25 items\n")
+
+    # an item with other torches lit, or with the torches of another gate, is caught
+    for module in ("RedPowerCore-2.0pr5b2", "RedPowerLogic-2.0pr5b2"):
+        shutil.copytree(options.reference / "decompiled-named" / module, folder / "changed/decompiled-named" / module)
+    source = folder / "changed" / GATES_SOURCE
+    text = source.read_text(encoding="utf-8")
+    for method, known, change, complaint in (("int getInvTorchState(", "return 7;", "return 5;", "differs from the reference (--items)"),
+                                             ("[] getInvTorchVectors(", "return torchMapOr;", "return torchMapNor;", "are not those of the gate just placed")):
+        expect(f"places with {method}", text.count(method), 1)
+        at = text.index(known, text.index(method))
+        source.write_text(text[:at] + change + text[at + len(known):], encoding="utf-8")
+        failed = execute(GATES, "--reference", folder / "changed", "--items", "--check")
+        expect(f"{change} fails", failed.returncode != 0 and complaint in failed.stderr, True)
+
+
+def logic_recipes(options, folder):
+    printed = run(LOGIC_RECIPES, "--reference", folder / "absent", "--check")
+    expect("lines without a reference", len(printed.splitlines()), 1)
+    if not options.reference.is_dir():
+        raise Skip(f"no reference at {options.reference}")
+    expect("the committed tables", run(LOGIC_RECIPES, "--reference", options.reference, "--check"), "redpower logic recipes OK: 25 gates, 9 parts\n")
+
+    # a wrong cell, a wrong count and a recipe left out of a table are caught, each named alone
+    for option, name, known, change in (("--gates", "redpower_timer", '"BWB", "WPW", "ACA"', '"BWB", "WPW", "CAC"'),
+                                        ("--gates", "bus_transceiver", '"W": "good-old-times:red_doped_wafer"', '"W": "good-old-times:blue_doped_wafer"'),
+                                        ("--parts", "stone_redwire", '"count": 1', '"count": 2'),
+                                        ("--parts", "stone_bundle", '"recipe": ', '"was": ')):
+        rows = (LOGIC_TABLE if option == "--gates" else LOGIC_PARTS_TABLE).read_text(encoding="utf-8").splitlines()
+        at = next(n for n, row in enumerate(rows) if f'"id": "{name}"' in row)
+        expect(f"places in {name} with {known}", rows[at].count(known), 1)
+        rows[at] = rows[at].replace(known, change)
+        planted = folder / "planted.json"
+        planted.write_text("\n".join(rows), encoding="utf-8")
+        failed = execute(LOGIC_RECIPES, "--reference", options.reference, "--check", option, planted)
+        expect(f"the wrong {name} is caught alone", (failed.returncode, len(failed.stderr.splitlines()), f": {name} is " in failed.stderr), (1, 1, True))
+
+    # a statement, an ingredient or a recipe the parser does not know is an error, not a silent loss
+    changed = folder / "changed" / LOGIC_SOURCE
+    changed.parent.mkdir(parents=True)
+    text = (options.reference / LOGIC_SOURCE).read_text(encoding="utf-8")
+    known = "ModLoader.addShapelessRecipe("
+    for change, complaint in (("ModLoader.addUnknownRecipe(", "unknown statement"), (f"ModLoader.addRecipe(unknownForm());\n{known}", "unknown statement"),
+                              ("// ", "no recipe for ['tainted_silicon_chip']")):
+        expect(f"places with {known}", text.count(known), 1)
+        changed.write_text(text.replace(known, change), encoding="utf-8")
+        failed = execute(LOGIC_RECIPES, "--reference", folder / "changed", "--check")
+        expect(f"{change} fails", failed.returncode != 0 and complaint in failed.stderr, True)
+    changed.write_text(text.replace("Item.STICK", "Item.BOWL"), encoding="utf-8")
+    failed = execute(LOGIC_RECIPES, "--reference", folder / "changed", "--check")
+    expect("an unknown ingredient fails", failed.returncode != 0 and "no item of today for Item.BOWL" in failed.stderr, True)
+
+
+CASES = {"bees": bees, "charm": charm, "covers": covers, "crates": crates, "emc": emc, "gate-items": gate_items, "gate-models": gate_models,
+         "gates": gates, "logic-recipes": logic_recipes}
 
 
 def main(argv):

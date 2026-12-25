@@ -6,6 +6,7 @@ import java.util.List;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.redpower.LoadedLevel;
 import com.goodoldtimes.wirelessredstone.ether.BoltRule;
 import com.goodoldtimes.wirelessredstone.ether.BoltRule.Bolt;
 import com.goodoldtimes.wirelessredstone.ether.BoltRule.Obstacle;
@@ -118,7 +119,7 @@ public final class BoltServer {
 		BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
 		return (x, y, z) -> {
 			pos.set(x, y, z);
-			return level.hasChunkAt(pos) ? obstacle(level, pos, from) : null;
+			return LoadedLevel.isThere(level, pos) ? obstacle(level, pos, from) : null;
 		};
 	}
 

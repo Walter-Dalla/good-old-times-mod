@@ -13,5 +13,6 @@ public final class WirelessRedstoneClient {
 		WirelessSniffersClient.register();
 		WirelessMapsClient.register();
 		WirelessEntitiesClient.register();
+		WirelessPartsClient.register();
 	}
 }

@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "B": "good-old-times:stone_wafer",
+    "R": "good-old-times:stone_redwire"
+  },
+  "pattern": [
+    "BRB",
+    "RRR",
+    "BRB"
+  ],
+  "result": {
+    "id": "good-old-times:null_cell"
+  }
+}

@@ -22,6 +22,7 @@ import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.fabricmc.loader.api.FabricLoader;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.core.BlockPos;
 import net.minecraft.world.InteractionHand;
 
 /**
@@ -42,6 +43,7 @@ public final class WirelessFrequencyClient {
 
 	public static void register() {
 		ClientPlayNetworking.registerGlobalReceiver(FrequencyPayloads.Open.TYPE, (payload, context) -> open(payload.hand()));
+		ClientPlayNetworking.registerGlobalReceiver(FrequencyPayloads.OpenAt.TYPE, (payload, context) -> openAt(payload.pos(), payload.frequency()));
 		ClientPlayNetworking.registerGlobalReceiver(FrequencyPayloads.Table.TYPE, (payload, context) -> receive(payload));
 		ClientPlayConnectionEvents.DISCONNECT.register((handler, client) -> entries = Map.of());
 	}
@@ -51,6 +53,14 @@ public final class WirelessFrequencyClient {
 		Minecraft client = Minecraft.getInstance();
 		if (client.player != null && WirelessFrequency.isDevice(client.player.getItemInHand(hand))) {
 			client.setScreenAndShow(new FrequencyScreen(hand, client.player.getItemInHand(hand)));
+		}
+	}
+
+	/** Opens the frequency screen of the block at {@code pos}; does nothing when the block there takes no frequency. */
+	private static void openAt(BlockPos pos, int frequency) {
+		Minecraft client = Minecraft.getInstance();
+		if (client.level != null && client.level.getBlockEntity(pos) instanceof FrequencyPayloads.Tunable) {
+			client.setScreenAndShow(new FrequencyScreen(pos, frequency));
 		}
 	}
 

@@ -8,6 +8,7 @@ import java.util.OptionalInt;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.redpower.LoadedLevel;
 import com.goodoldtimes.redpower.RedPowerMaterials;
 import com.goodoldtimes.wirelessredstone.ether.Ether;
 import com.goodoldtimes.wirelessredstone.ether.FrequencyRule;
@@ -18,12 +19,14 @@ import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.NonNullList;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.DyeColor;
@@ -67,6 +70,45 @@ public final class FrequencyPayloads {
 
 		@Override
 		public Type<SetFrequency> type() {
+			return TYPE;
+		}
+	}
+
+	/** A block entity whose frequency the screen changes by position. */
+	public interface Tunable {
+		/** The frequency it is on, 0 for none. */
+		int frequency();
+
+		/** Puts it on {@code frequency}, 0 to {@link Ether#MAX_FREQUENCY}; called on the server only. */
+		void tune(int frequency);
+	}
+
+	/**
+	 * Open the frequency screen of the block at {@code pos}, which is on {@code frequency}; id
+	 * {@code good-old-times:wireless_part_open}, server to client.
+	 */
+	public record OpenAt(BlockPos pos, int frequency) implements CustomPacketPayload {
+		public static final Type<OpenAt> TYPE = new Type<>(GoodOldTimes.id("wireless_part_open"));
+		public static final StreamCodec<ByteBuf, OpenAt> CODEC = StreamCodec.composite(
+				BlockPos.STREAM_CODEC, OpenAt::pos, ByteBufCodecs.VAR_INT, OpenAt::frequency, OpenAt::new);
+
+		@Override
+		public Type<OpenAt> type() {
+			return TYPE;
+		}
+	}
+
+	/**
+	 * Set the block at {@code pos} to {@code frequency}, 0 for none; id {@code good-old-times:wireless_part_set},
+	 * client to server.
+	 */
+	public record SetAt(BlockPos pos, int frequency) implements CustomPacketPayload {
+		public static final Type<SetAt> TYPE = new Type<>(GoodOldTimes.id("wireless_part_set"));
+		public static final StreamCodec<ByteBuf, SetAt> CODEC = StreamCodec.composite(
+				BlockPos.STREAM_CODEC, SetAt::pos, ByteBufCodecs.VAR_INT, SetAt::frequency, SetAt::new);
+
+		@Override
+		public Type<SetAt> type() {
 			return TYPE;
 		}
 	}
@@ -136,12 +178,15 @@ public final class FrequencyPayloads {
 
 	static void register() {
 		PayloadTypeRegistry.clientboundPlay().register(Open.TYPE, Open.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(OpenAt.TYPE, OpenAt.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(Table.TYPE, Table.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SetFrequency.TYPE, SetFrequency.CODEC);
+		PayloadTypeRegistry.serverboundPlay().register(SetAt.TYPE, SetAt.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SetName.TYPE, SetName.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(RemoveName.TYPE, RemoveName.CODEC);
 		PayloadTypeRegistry.serverboundPlay().register(SetColour.TYPE, SetColour.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(SetFrequency.TYPE, FrequencyPayloads::setFrequency);
+		ServerPlayNetworking.registerGlobalReceiver(SetAt.TYPE, FrequencyPayloads::setAt);
 		ServerPlayNetworking.registerGlobalReceiver(SetName.TYPE, FrequencyPayloads::setName);
 		ServerPlayNetworking.registerGlobalReceiver(RemoveName.TYPE, FrequencyPayloads::removeName);
 		ServerPlayNetworking.registerGlobalReceiver(SetColour.TYPE, FrequencyPayloads::setColour);
@@ -153,11 +198,41 @@ public final class FrequencyPayloads {
 		send(player, new Open(hand));
 	}
 
+	/**
+	 * Opens the frequency screen of the block at {@code pos}, when the connection of {@code player} accepts it.
+	 * False, sending nothing, when the block entity there is not {@link Tunable}.
+	 */
+	public static boolean openAt(ServerPlayer player, BlockPos pos) {
+		Tunable block = tunable(player, pos);
+		if (block == null) {
+			return false;
+		}
+		send(player, new OpenAt(pos, block.frequency()));
+		return true;
+	}
+
 	/** Receiver of {@link SetFrequency}: refused when the item in hand carries no frequency by default. */
 	public static void setFrequency(SetFrequency payload, ServerPlayNetworking.Context context) {
 		ItemStack device = context.player().getItemInHand(payload.hand());
 		if (canAsk(context.player()) && FrequencyRule.isSettable(payload.frequency()) && WirelessFrequency.isDevice(device)) {
 			WirelessFrequency.set(device, payload.frequency());
+		}
+	}
+
+	/**
+	 * Receiver of {@link SetAt}: refused for a block that is not {@link Tunable}, one in a chunk that is not
+	 * loaded and one out of reach, with the slack the game gives to the screen of a chest. It costs nothing,
+	 * as in the original ({@code codechicken/wirelessredstone/redpower/TileRPWireless.java:33-40}).
+	 */
+	public static void setAt(SetAt payload, ServerPlayNetworking.Context context) {
+		ServerPlayer player = context.player();
+		if (!canAsk(player) || !FrequencyRule.isSettable(payload.frequency())
+				|| !player.isWithinBlockInteractionRange(payload.pos(), Container.DEFAULT_DISTANCE_BUFFER)) {
+			return;
+		}
+		Tunable block = tunable(player, payload.pos());
+		if (block != null) {
+			block.tune(payload.frequency());
 		}
 	}
 
@@ -243,6 +318,11 @@ public final class FrequencyPayloads {
 	/** Whether a request of the player counts: alive and not a spectator. */
 	public static boolean canAsk(Player player) {
 		return player.isAlive() && !player.isSpectator();
+	}
+
+	/** The block at {@code pos} in the level of the player, or null when it takes no frequency or its chunk is not loaded. */
+	private static @Nullable Tunable tunable(ServerPlayer player, BlockPos pos) {
+		return LoadedLevel.isThere(player.level(), pos) && player.level().getBlockEntity(pos) instanceof Tunable block ? block : null;
 	}
 
 	private static void send(ServerPlayer player, CustomPacketPayload payload) {

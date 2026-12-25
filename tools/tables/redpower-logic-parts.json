@@ -1,0 +1,19 @@
+{
+  "class": "RedPowerLogicParts",
+  "package": "redpower",
+  "label": "RedPower logic parts",
+  "section": "### RedPower 2: lógica",
+  "run": "redpower-signals",
+  "rows": [
+    {"id": "stone_wafer", "kind": "item", "en": "Stone Wafer", "pt": "Pastilha de Pedra", "tab": "REDPOWER_LOGIC", "sprite": {"from": "RP_BASE_ITEMS", "tile": 0}, "recipe": {"type": "smelting", "in": "minecraft:smooth_stone", "ticks": 200, "xp": 0.0}},
+    {"id": "stone_wire", "kind": "item", "en": "Stone Wire", "pt": "Fio de Pedra", "tab": "REDPOWER_LOGIC", "sprite": {"from": "RP_BASE_ITEMS", "tile": 1}, "recipe": {"type": "shaped", "pattern": ["R", "B"], "key": {"B": "stone_wafer", "R": "minecraft:redstone"}, "count": 1}},
+    {"id": "stone_anode", "kind": "item", "en": "Stone Anode", "pt": "Ânodo de Pedra", "tab": "REDPOWER_LOGIC", "sprite": {"from": "RP_BASE_ITEMS", "tile": 2}, "recipe": {"type": "shaped", "pattern": [" R ", "RRR", "BBB"], "key": {"B": "stone_wafer", "R": "minecraft:redstone"}, "count": 3}},
+    {"id": "stone_cathode", "kind": "item", "en": "Stone Cathode", "pt": "Cátodo de Pedra", "tab": "REDPOWER_LOGIC", "sprite": {"from": "RP_BASE_ITEMS", "tile": 3}, "recipe": {"type": "shaped", "pattern": ["T", "B"], "key": {"B": "stone_wafer", "T": "minecraft:redstone_torch"}, "count": 1}},
+    {"id": "stone_pointer", "kind": "item", "en": "Stone Pointer", "pt": "Ponteiro de Pedra", "tab": "REDPOWER_LOGIC", "sprite": {"from": "RP_BASE_ITEMS", "tile": 4}, "recipe": {"type": "shaped", "pattern": ["S", "T", "B"], "key": {"B": "stone_wafer", "S": "minecraft:stone", "T": "minecraft:redstone_torch"}, "count": 1}},
+    {"id": "stone_redwire", "kind": "item", "en": "Stone Redwire", "pt": "Fio Vermelho de Pedra", "tab": "REDPOWER_LOGIC", "sprite": {"from": "RP_BASE_ITEMS", "tile": 5}, "recipe": {"type": "shaped", "pattern": ["W", "B"], "key": {"B": "stone_wafer", "W": "good-old-times:red_alloy_wire"}, "count": 1}},
+    {"id": "plate_assembly", "kind": "item", "en": "Plate Assembly", "pt": "Conjunto de Placas", "tab": "REDPOWER_LOGIC", "sprite": {"from": "RP_BASE_ITEMS", "tile": 6}, "recipe": {"type": "shaped", "pattern": [" B ", "SRS", "BCB"], "key": {"B": "stone_wafer", "C": "stone_cathode", "R": "good-old-times:red_alloy_ingot", "S": "minecraft:stick"}, "count": 1}},
+    {"id": "silicon_chip", "kind": "item", "en": "Silicon Chip", "pt": "Chip de Silício", "tab": "REDPOWER_LOGIC", "sprite": {"from": "RP_BASE_ITEMS", "tile": 7}, "recipe": {"type": "shaped", "pattern": [" R ", "BBB"], "key": {"B": "stone_wafer", "R": "good-old-times:red_doped_wafer"}, "count": 3}},
+    {"id": "tainted_silicon_chip", "kind": "item", "en": "Tainted Silicon Chip", "pt": "Chip de Silício Contaminado", "tab": "REDPOWER_LOGIC", "sprite": {"from": "RP_BASE_ITEMS", "tile": 8}, "recipe": {"type": "shapeless", "in": ["silicon_chip", "minecraft:glowstone_dust"], "count": 1}},
+    {"id": "stone_bundle", "kind": "item", "en": "Stone Bundle", "pt": "Feixe de Pedra", "tab": "REDPOWER_LOGIC", "sprite": {"from": "RP_BASE_ITEMS", "tile": 9}, "recipe": {"type": "shaped", "pattern": ["W", "B"], "key": {"B": "stone_wafer", "W": "good-old-times:bundled_cable"}, "count": 1}}
+  ]
+}

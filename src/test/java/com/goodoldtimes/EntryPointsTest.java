@@ -111,13 +111,17 @@ class EntryPointsTest {
 			"RedPowerLightingGameTests",
 			"RedPowerMicroGameTests", "RedPowerMicroPlaceGameTests", "RedPowerMicroBreakGameTests", "RedPowerMicroBlastGameTests",
 			"RedPowerSawGameTests", "RedPowerScrewdriverGameTests", "RedPowerBenchGameTests", "RedPowerHostGameTests",
-			"RedPowerHostMoveGameTests", "RedPowerMicroFlowGameTests");
+			"RedPowerHostMoveGameTests", "RedPowerMicroFlowGameTests",
+			"RedPowerWireGameTests", "RedPowerWireRedstoneGameTests", "RedPowerVisitGameTests", "RedPowerBorderGameTests", "RedPowerFloorGameTests",
+			"RedPowerFaceGameTests",
+			"RedPowerGateGameTests", "RedPowerGateClockGameTests", "RedPowerGateNetGameTests", "RedPowerSignalFlowGameTests");
 
 	/** Wireless Redstone's gametests split by area, listed right after {@code WirelessRedstoneGameTests}. */
 	private static final List<String> WIRELESS_AREA_GAMETESTS = List.of(
 			"WirelessEtherGameTests", "WirelessJamGameTests", "WirelessBoltGameTests", "WirelessItemsGameTests",
 			"WirelessFrequencyGameTests", "WirelessRemoteGameTests", "WirelessTriangulatorGameTests", "WirelessSnifferGameTests",
-			"WirelessMapGameTests", "WirelessTrackerGameTests", "WirelessRepGameTests", "WirelessFlowGameTests");
+			"WirelessMapGameTests", "WirelessTrackerGameTests", "WirelessRepGameTests", "WirelessFlowGameTests",
+			"WirelessPartGameTests");
 
 	/** Logistics Pipes' gametests split by area, listed right after {@code LogisticsPipesGameTests}. */
 	private static final List<String> LOGISTICS_AREA_GAMETESTS = List.of(

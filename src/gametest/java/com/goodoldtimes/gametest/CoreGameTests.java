@@ -61,7 +61,8 @@ public class CoreGameTests {
 	private static final int EATING_TICKS = 40;
 	private static final List<String> TAB_IDS = List.of("ironchests", "ic2", "advancedmachines", "compactsolars", "buildcraft_core",
 			"buildcraft_builders", "buildcraft_energy", "buildcraft_factory", "buildcraft_transport", "buildcraft_silicon",
-			"logisticspipes", "forestry", "redpower_core", "redpower_world", "redpower_lighting", "wireless_redstone", "enderstorage", "portalgun",
+			"logisticspipes", "forestry", "redpower_core", "redpower_world", "redpower_lighting", "redpower_wiring",
+			"redpower_logic", "wireless_redstone", "enderstorage", "portalgun",
 			"musicbox", "equivalentexchange");
 
 	/** The tin ore resists like the game's iron ore (1.2.5 gave both 5, on the old scale). */
@@ -130,7 +131,9 @@ public class CoreGameTests {
 		helper.succeed();
 	}
 
-	/** Every tab shows at least one item, and the single tab the whole mod once had is not registered. */
+	/**
+	 * Every tab shows at least one item; the single tab the whole mod once had is not registered.
+	 */
 	@GameTest
 	public void noTabIsEmptyAndTheOldOneIsGone(GameTestHelper helper) {
 		for (CoreCreativeTab.Tab tab : CoreCreativeTab.Tab.values()) {

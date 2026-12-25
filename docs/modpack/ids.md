@@ -52,6 +52,8 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 | `good-old-times:redpower_core` | aba criativa | `core` | technical-fixes |
 | `good-old-times:redpower_world` | aba criativa | `core` | technical-fixes |
 | `good-old-times:redpower_lighting` | aba criativa | `core` | technical-fixes |
+| `good-old-times:redpower_wiring` | aba criativa | `core` | redpower-signals |
+| `good-old-times:redpower_logic` | aba criativa | `core` | redpower-signals |
 | `good-old-times:wireless_redstone` | aba criativa | `core` | redpower-microblocks |
 | `good-old-times:enderstorage` | aba criativa | `core` | technical-fixes |
 | `good-old-times:portalgun` | aba criativa | `core` | technical-fixes |
@@ -1865,6 +1867,94 @@ Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `go
 
 Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:microblock` (o que o item de microbloco carrega), pacote `redpower`, execução redpower-microblocks.
 
+### RedPower 2: fios
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:redpower_wire` | bloco | `redpower` | redpower-signals |
+| `good-old-times:redpower_wire` | entidade de bloco | `redpower` | redpower-signals |
+| `good-old-times:red_alloy_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:white_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:orange_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:magenta_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:light_blue_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:yellow_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:lime_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:pink_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:gray_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:light_gray_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:cyan_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:purple_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:blue_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:brown_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:green_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:red_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:black_insulated_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:white_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:orange_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:magenta_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:light_blue_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:yellow_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:lime_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:pink_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:gray_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:light_gray_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:cyan_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:purple_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:blue_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:brown_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:green_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:red_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:black_bundled_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:blue_alloy_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:jacketed_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:jacketed_cable` | item | `redpower` | redpower-signals |
+| `good-old-times:jacketed_blue_alloy_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:redpower_jacket` | tipo de receita | `redpower` | redpower-signals |
+
+### RedPower 2: lógica
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:stone_wafer` | item | `redpower` | redpower-signals |
+| `good-old-times:stone_wire` | item | `redpower` | redpower-signals |
+| `good-old-times:stone_anode` | item | `redpower` | redpower-signals |
+| `good-old-times:stone_cathode` | item | `redpower` | redpower-signals |
+| `good-old-times:stone_pointer` | item | `redpower` | redpower-signals |
+| `good-old-times:stone_redwire` | item | `redpower` | redpower-signals |
+| `good-old-times:plate_assembly` | item | `redpower` | redpower-signals |
+| `good-old-times:silicon_chip` | item | `redpower` | redpower-signals |
+| `good-old-times:tainted_silicon_chip` | item | `redpower` | redpower-signals |
+| `good-old-times:stone_bundle` | item | `redpower` | redpower-signals |
+| `good-old-times:redpower_gate` | bloco | `redpower` | redpower-signals |
+| `good-old-times:redpower_gate` | entidade de bloco | `redpower` | redpower-signals |
+| `good-old-times:redpower_timer` | item | `redpower` | redpower-signals |
+| `good-old-times:sequencer` | item | `redpower` | redpower-signals |
+| `good-old-times:state_cell` | item | `redpower` | redpower-signals |
+| `good-old-times:rs_latch` | item | `redpower` | redpower-signals |
+| `good-old-times:nor_gate` | item | `redpower` | redpower-signals |
+| `good-old-times:redpower_or_gate` | item | `redpower` | redpower-signals |
+| `good-old-times:nand_gate` | item | `redpower` | redpower-signals |
+| `good-old-times:redpower_and_gate` | item | `redpower` | redpower-signals |
+| `good-old-times:xnor_gate` | item | `redpower` | redpower-signals |
+| `good-old-times:xor_gate` | item | `redpower` | redpower-signals |
+| `good-old-times:pulse_former` | item | `redpower` | redpower-signals |
+| `good-old-times:toggle_latch` | item | `redpower` | redpower-signals |
+| `good-old-times:not_gate` | item | `redpower` | redpower-signals |
+| `good-old-times:buffer_gate` | item | `redpower` | redpower-signals |
+| `good-old-times:multiplexer` | item | `redpower` | redpower-signals |
+| `good-old-times:redpower_repeater` | item | `redpower` | redpower-signals |
+| `good-old-times:synchronizer` | item | `redpower` | redpower-signals |
+| `good-old-times:randomizer` | item | `redpower` | redpower-signals |
+| `good-old-times:transparent_latch` | item | `redpower` | redpower-signals |
+| `good-old-times:light_sensor` | item | `redpower` | redpower-signals |
+| `good-old-times:null_cell` | item | `redpower` | redpower-signals |
+| `good-old-times:invert_cell` | item | `redpower` | redpower-signals |
+| `good-old-times:non_invert_cell` | item | `redpower` | redpower-signals |
+| `good-old-times:redpower_counter` | item | `redpower` | redpower-signals |
+| `good-old-times:bus_transceiver` | item | `redpower` | redpower-signals |
+
 ### Wireless Redstone
 
 | Id | Tipo | Pacote | Execução |
@@ -1885,12 +1975,21 @@ Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `go
 | `good-old-times:rep` | item | `wirelessredstone` | redpower-microblocks |
 | `good-old-times:bolt` | tipo de dano | `wirelessredstone` | redpower-microblocks |
 | `good-old-times:wireless_wake` | tipo de ticket | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:wireless_transmitter` | bloco | `wirelessredstone` | redpower-signals |
+| `good-old-times:wireless_transmitter` | entidade de bloco | `wirelessredstone` | redpower-signals |
+| `good-old-times:wireless_receiver` | bloco | `wirelessredstone` | redpower-signals |
+| `good-old-times:wireless_receiver` | entidade de bloco | `wirelessredstone` | redpower-signals |
+| `good-old-times:wireless_jammer` | bloco | `wirelessredstone` | redpower-signals |
+| `good-old-times:wireless_jammer` | entidade de bloco | `wirelessredstone` | redpower-signals |
+| `good-old-times:wireless_transmitter` | item | `wirelessredstone` | redpower-signals |
+| `good-old-times:wireless_receiver` | item | `wirelessredstone` | redpower-signals |
+| `good-old-times:wireless_jammer` | item | `wirelessredstone` | redpower-signals |
 
 Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:wireless_frequency` (a frequência guardada no item), pacote `wirelessredstone`, execução redpower-microblocks.
 
 Componente de dados da área, fora da tabela pelo mesmo motivo: `good-old-times:wireless_remote_on` (o controle remoto ligado, uma marca sem conteúdo; salvo com a pilha e enviado ao cliente; `RemoteItem.LIT`), pacote `wirelessredstone`, execução redpower-microblocks.
 
-Payloads da área: do servidor para o cliente, `good-old-times:wireless_frequency_open` (abrir a tela da frequência, a mão) e `good-old-times:wireless_names` (a tabela de nomes e cores); do cliente para o servidor, `good-old-times:wireless_frequency_set` (mão e frequência), `good-old-times:wireless_name_set` (frequência e nome), `good-old-times:wireless_name_remove` (frequência) e `good-old-times:wireless_colour_set` (frequência e lugar do lumar no inventário). Classe `FrequencyPayloads`, pacote `wirelessredstone`, execução redpower-microblocks.
+Payloads da área: do servidor para o cliente, `good-old-times:wireless_frequency_open` (abrir a tela da frequência, a mão) e `good-old-times:wireless_names` (a tabela de nomes e cores); do cliente para o servidor, `good-old-times:wireless_frequency_set` (mão e frequência), `good-old-times:wireless_name_set` (frequência e nome), `good-old-times:wireless_name_remove` (frequência) e `good-old-times:wireless_colour_set` (frequência e lugar do lumar no inventário). Classe `FrequencyPayloads`, pacote `wirelessredstone`, execução redpower-microblocks. Os da peça sem fio colocada, na mesma classe, execução redpower-signals: do servidor para o cliente, `good-old-times:wireless_part_open` (abrir a tela da frequência do bloco: posição e frequência); do cliente para o servidor, `good-old-times:wireless_part_set` (posição e frequência). Id só do cliente: o tipo de modelo de item `good-old-times:wireless_part` (a peça desenhada em código; `WirelessPartItemModel`).
 
 Payloads dos farejadores: do servidor para o cliente, `good-old-times:wireless_sniffer_open` (abrir a tela, e se é a do Farejador Privado), `good-old-times:wireless_sniffer_state` (o estado de todas as frequências, um bit para cada), `good-old-times:wireless_sniffer_change` (uma frequência que ligou ou desligou) e `good-old-times:wireless_sniffer_jammed` (o jogador está bloqueado); do cliente para o servidor, `good-old-times:wireless_sniffer_closed` (a tela fechou). Classe `SnifferPayloads`, pacote `wirelessredstone`, execução redpower-microblocks.
 
