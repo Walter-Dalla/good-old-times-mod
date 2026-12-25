@@ -238,6 +238,8 @@ public final class SignalEngine {
 		int own;
 		boolean fed;
 		boolean readsDust;
+		/** Read dust when the flood began, whatever became of it. */
+		boolean besideDust;
 		boolean hasSource;
 		boolean collected;
 
@@ -465,6 +467,7 @@ public final class SignalEngine {
 			if (heldOnlyByDust(network)) {
 				letDustFall(network);
 				spread(network);
+				letDustRise(network);
 			}
 			for (Strand strand : network) {
 				strand.write(strand.value);
@@ -533,18 +536,59 @@ public final class SignalEngine {
 					cells.add(strand.spot.cell);
 				}
 			}
+			settle(cells);
+			for (Strand strand : network) {
+				if (strand.readsDust) {
+					strand.besideDust = true;
+					readAgain(strand);
+				}
+			}
+		}
+
+		/**
+		 * The dust that fell beside a wire that ends as it was: nobody will be told of that wire, so its dust computes its
+		 * level again here. What rises may feed the network in its turn, hence the rounds; each settles new cells or is
+		 * the last.
+		 */
+		private void letDustRise(List<Strand> network) {
+			Set<Cell> settled = new LinkedHashSet<>();
+			boolean rose = true;
+			while (rose) {
+				Set<Cell> cells = new LinkedHashSet<>();
+				for (Strand strand : network) {
+					strand.write(strand.value);
+					if (strand.value > 0 && strand.value == strand.before && settled.add(strand.spot.cell)) {
+						cells.add(strand.spot.cell);
+					}
+				}
+				settle(cells);
+				rose = false;
+				for (Strand strand : network) {
+					if (strand.besideDust && !cells.isEmpty()) {
+						int own = strand.own;
+						readAgain(strand);
+						rose |= strand.own > own;
+					}
+				}
+				if (rose) {
+					spread(network);
+				}
+			}
+		}
+
+		/** Lets the dust near some wires compute its level from the strengths as written. */
+		private void settle(Set<Cell> cells) {
 			run.searching = false;
 			for (Cell cell : cells) {
 				world.settleDust(cell);
 			}
 			run.searching = true;
-			for (Strand strand : network) {
-				if (strand.readsDust) {
-					strand.fed = false;
-					strand.readsDust = false;
-					feed(strand);
-				}
-			}
+		}
+
+		private void readAgain(Strand strand) {
+			strand.fed = false;
+			strand.readsDust = false;
+			feed(strand);
 		}
 
 		/** The nodes joined to a cell; for one with no node, those beside it that offer a place toward it. */

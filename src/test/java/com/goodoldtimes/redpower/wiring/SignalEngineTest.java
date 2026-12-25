@@ -378,6 +378,56 @@ class SignalEngineTest {
 		assertEquals(List.of(), world.changed, "nobody is told when the wire keeps its strength");
 	}
 
+	/** Dust with a source of its own at each end, and dust that only the wire near the first end lights. */
+	private static World betweenTwoDusts(Cell output) {
+		World world = line(6);
+		world.dust.add(new Dust(cell(-1, 0), cell(9, 9), true));
+		world.dust.add(new Dust(cell(6, 0), cell(9, 9), true));
+		world.dust.add(new Dust(output, cell(0, 0), false));
+		world.dust.forEach(world::compute);
+		for (int round = 0; round < 2; round++) {
+			for (int x = 0; x < 6; x++) {
+				SignalEngine.changed(world, cell(x, 0));
+			}
+			world.dust.forEach(world::compute);
+		}
+		world.changed.clear();
+		world.seen.clear();
+		return world;
+	}
+
+	private static void putOut(World world, int dust) {
+		world.dust.get(dust).ownSource = false;
+		world.compute(world.dust.get(dust));
+		SignalEngine.changed(world, cell(5, 0));
+	}
+
+	@Test
+	void dustBesideAWireThatEndsAsItWasIsLitAgain() {
+		Cell output = new Cell(0, 5, 0);
+		World world = betweenTwoDusts(output);
+		assertEquals(15, world.levels.get(output));
+		putOut(world, 1);
+		for (int x = 0; x < 6; x++) {
+			assertEquals(14 - x, world.strength(cell(x, 0), 0));
+		}
+		assertFalse(world.changed.contains(cell(0, 0)));
+		assertEquals(15, world.levels.get(output), "lit by a wire that nobody was told about");
+	}
+
+	@Test
+	void dustLitAgainFeedsTheNetworkBeforeAnyoneIsTold() {
+		// The dust the first wire lights is read by the fourth: it holds 14 before and after.
+		World world = betweenTwoDusts(cell(3, 1));
+		assertEquals(14, world.strength(cell(3, 0), 0));
+		putOut(world, 1);
+		assertEquals(14, world.strength(cell(3, 0), 0));
+		assertEquals(12, world.strength(cell(5, 0), 0));
+		assertEquals(15, world.levels.get(cell(3, 1)));
+		assertEquals(List.of(cell(5, 0)), world.changed);
+		assertEquals(List.of(12), world.seen);
+	}
+
 	@Test
 	void anInsulatedWireIsOneNodeOnBothChannels() {
 		World world = new World();
