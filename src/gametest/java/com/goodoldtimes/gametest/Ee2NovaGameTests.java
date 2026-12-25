@@ -3,11 +3,17 @@ package com.goodoldtimes.gametest;
 import java.util.List;
 import java.util.UUID;
 
+import com.goodoldtimes.ee2.Ee2Materials;
 import com.goodoldtimes.ee2.Ee2Nova;
+import com.goodoldtimes.ee2.LootBallEntity;
 import com.goodoldtimes.ee2.NovaBlock;
 import com.goodoldtimes.ee2.NovaBlockEntity;
 import com.goodoldtimes.ee2.NovaLevel;
 import com.goodoldtimes.ee2.NovaPrimedEntity;
+import com.goodoldtimes.ee2.nova.BlastBinding;
+import com.goodoldtimes.ee2.nova.BlastRule;
+import com.goodoldtimes.ee2.nova.BlastRule.Hit;
+import com.goodoldtimes.ee2.nova.BlastRule.Point;
 import com.mojang.authlib.GameProfile;
 
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -28,9 +34,13 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.Difficulty;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.animal.cow.Cow;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.Explosion;
@@ -187,6 +197,168 @@ public class Ee2NovaGameTests {
 		check(helper, save(helper, loaded).getStringOr("player", "").equals("nova-saver"), "the lit nova forgot its placer");
 		lit.discard();
 		helper.succeed();
+	}
+
+	/** Everything weak in reach is gone and in one ball at the centre, with the first block of dark matter; the obsidian stays and the cow is unhurt. */
+	@GameTest(maxTicks = 120)
+	public void aCatalystTakesWhatIsAroundItAndHurtsNobody(GameTestHelper helper) {
+		box(helper);
+		List<BlockPos> stones = List.of(new BlockPos(1, 2, 1), new BlockPos(3, 5, 3), new BlockPos(5, 1, 5));
+		stones.forEach(pos -> helper.setBlock(pos, Blocks.STONE));
+		helper.setBlock(new BlockPos(1, 2, 5), Ee2Materials.DARK_MATTER_BLOCK);
+		Cow cow = helper.spawnWithNoFreeWill(EntityTypes.COW, new BlockPos(5, 1, 2));
+		helper.setBlock(SPOT, Ee2Nova.NOVA_CATALYST);
+		helper.setBlock(SPOT.below(), Blocks.REDSTONE_BLOCK);
+		check(helper, onlyLit(helper).getDeltaMovement().equals(Vec3.ZERO), "without a placer it hops");
+		helper.succeedWhen(() -> {
+			List<LootBallEntity> balls = balls(helper);
+			check(helper, balls.size() == 1, balls.size() + " loot balls");
+			check(helper, lit(helper).isEmpty() && items(helper).isEmpty(), "a lit nova or an item is left");
+			for (BlockPos pos : BlockPos.betweenClosed(BlockPos.ZERO, new BlockPos(7, 7, 7))) {
+				helper.assertBlockPresent(inside(pos) ? Blocks.AIR : Blocks.OBSIDIAN, pos);
+			}
+			List<ItemStack> held = balls.getFirst().items();
+			check(helper, held.size() == 3 && count(held, Items.COBBLESTONE) == 3 && count(held, Ee2Materials.DARK_MATTER_BLOCK_ITEM) == 1
+					&& count(held, Items.REDSTONE_BLOCK) == 1, "the ball holds " + held);
+			check(helper, cow.getHealth() == cow.getMaxHealth() && cow.getLastDamageSource() == null, "the cow was hurt by " + cow.getLastDamageSource());
+			balls.getFirst().discard();
+			cow.discard();
+		});
+	}
+
+	/** It explodes in the tick after its last one of fuse. The placer is left alone and gets the ball; another player is pushed, told so, and not hurt. */
+	@GameTest
+	public void thePlacerGetsTheBall(GameTestHelper helper) {
+		box(helper);
+		ServerPlayer owner = player(helper, "nova-owner", GameType.SURVIVAL);
+		ServerPlayer other = player(helper, "nova-other", GameType.SURVIVAL);
+		owner.snapTo(helper.absoluteVec(new Vec3(1.5, 1, 1.5)));
+		other.snapTo(helper.absoluteVec(new Vec3(5.5, 1, 5.5)));
+		helper.setBlock(new BlockPos(5, 3, 1), Blocks.STONE);
+		place(helper, owner, Ee2Nova.NOVA_CATALYST);
+		owner.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.FLINT_AND_STEEL));
+		leftClick(helper, owner);
+		NovaPrimedEntity lit = onlyLit(helper);
+		for (int left = lit.getFuse(); left > 0; left--) {
+			lit.tick();
+		}
+		check(helper, lit.isAlive() && lit.getFuse() == 0, "it did not last its fuse");
+		Vec3 before = owner.getDeltaMovement();
+		owner.syncVelocity = false;
+		other.syncVelocity = false;
+		lit.tick();
+
+		check(helper, !lit.isAlive(), "it did not explode");
+		check(helper, owner.getDeltaMovement().equals(before) && !owner.syncVelocity, "the placer was pushed");
+		check(helper, other.getDeltaMovement().horizontalDistance() > 0.1 && other.syncVelocity, "the other player was not: " + other.getDeltaMovement());
+		check(helper, owner.getLastDamageSource() == null && other.getLastDamageSource() == null, "someone was hurt");
+		List<LootBallEntity> balls = balls(helper);
+		check(helper, balls.size() == 1 && count(balls.getFirst().items(), Items.COBBLESTONE) == 1, "loot balls " + balls);
+		Vec3 corner = Vec3.atLowerCornerOf(BlockPos.containing(owner.getX(), owner.getY() + 1.62, owner.getZ()));
+		check(helper, balls.getFirst().getBoundingBox().getCenter().distanceTo(corner) < 1.0E-3, "the ball is at " + balls.getFirst().position());
+		balls.getFirst().discard();
+		helper.succeed();
+	}
+
+	/** A nova lights the next one, which explodes in its next tick and still knows its placer; neither leaves an item. */
+	@GameTest
+	public void oneNovaLightsAnother(GameTestHelper helper) {
+		box(helper);
+		ServerPlayer owner = player(helper, "nova-chain", GameType.SURVIVAL);
+		place(helper, owner, Ee2Nova.NOVA_CATALYST);
+		BlastBinding.explode(helper.getLevel(), BlastRule.NOVA, BlastRule.CATALYST_SIZE, helper.absoluteVec(new Vec3(5.5, 2.5, 3.5)), null);
+		helper.assertBlockPresent(Blocks.AIR, SPOT);
+		NovaPrimedEntity second = onlyLit(helper);
+		check(helper, second.getFuse() == 0, "a fuse of " + second.getFuse());
+		helper.setBlock(new BlockPos(5, 3, 1), Blocks.STONE);
+		second.tick();
+		check(helper, !second.isAlive() && lit(helper).isEmpty(), "the second one did not explode");
+		List<LootBallEntity> balls = balls(helper);
+		check(helper, balls.size() == 1 && balls.getFirst().items().size() == 1 && count(balls.getFirst().items(), Items.COBBLESTONE) == 1,
+				"loot balls " + balls);
+		check(helper, balls.getFirst().distanceTo(owner) < 2.5, "the ball is not with the placer");
+		balls.getFirst().discard();
+		helper.succeed();
+	}
+
+	/** A combustion lights a nova too. */
+	@GameTest
+	public void aCombustionLightsANova(GameTestHelper helper) {
+		box(helper);
+		helper.setBlock(SPOT, Ee2Nova.NOVA_CATACLYSM);
+		BlastBinding.explode(helper.getLevel(), BlastRule.COMBUSTION, BlastRule.ARMOR_SIZE, helper.absoluteVec(new Vec3(5.5, 2.5, 3.5)), null);
+		helper.assertBlockPresent(Blocks.AIR, SPOT);
+		NovaPrimedEntity lit = onlyLit(helper);
+		check(helper, lit.nova() == NovaLevel.CATACLYSM && lit.getFuse() == 0, lit.nova() + " with a fuse of " + lit.getFuse());
+		lit.discard();
+		check(helper, balls(helper).isEmpty() && items(helper).isEmpty(), "it dropped something");
+		helper.succeed();
+	}
+
+	/** A lit nova beside another explosion is pushed by what the rule gives for the middle of its box. */
+	@GameTest
+	public void aLitNovaIsPushedFromItsMiddle(GameTestHelper helper) {
+		box(helper);
+		helper.setBlock(SPOT, Ee2Nova.NOVA_CATALYST);
+		helper.setBlock(SPOT.below(), Blocks.REDSTONE_BLOCK);
+		NovaPrimedEntity lit = onlyLit(helper);
+		Vec3 centre = helper.absoluteVec(new Vec3(5.5, 4, 3.5));
+		Vec3 middle = lit.getBoundingBox().getCenter();
+		Hit hit = BlastRule.hit(BlastRule.NOVA, BlastRule.ARMOR_SIZE, new Point(centre.x, centre.y, centre.z), new Point(middle.x, middle.y, middle.z),
+				ServerExplosion.getSeenPercent(centre, lit));
+		BlastBinding.explode(helper.getLevel(), BlastRule.NOVA, BlastRule.ARMOR_SIZE, centre, null);
+		Vec3 pushed = lit.getDeltaMovement();
+		lit.discard();
+		balls(helper).forEach(Entity::discard);
+		check(helper, hit.y() < -0.1 && pushed.distanceTo(new Vec3(hit.x(), hit.y(), hit.z())) < 1.0E-6, "pushed " + pushed + " and not " + hit);
+		helper.succeed();
+	}
+
+	/** The damage of a combustion does not depend on the difficulty, not even in peaceful, and is of its own type. */
+	@GameTest
+	public void aCombustionHurtsTheSameAtEveryDifficulty(GameTestHelper helper) {
+		box(helper);
+		ServerLevel level = helper.getLevel();
+		MinecraftServer server = level.getServer();
+		Difficulty before = level.getDifficulty();
+		Vec3 feet = helper.absoluteVec(new Vec3(3.5, 1, 3.5));
+		Vec3 centre = feet.add(1, 1.62, 0);
+		try {
+			for (Difficulty difficulty : Difficulty.values()) {
+				server.setDifficulty(difficulty, true);
+				ServerPlayer player = player(helper, "nova-" + difficulty.getSerializedName(), GameType.SURVIVAL);
+				player.snapTo(feet);
+				int damage = BlastRule.hit(BlastRule.COMBUSTION, 1, new Point(0, 0, 0), new Point(-1, 0, 0), ServerExplosion.getSeenPercent(centre, player)).damage();
+				BlastBinding.explode(level, BlastRule.COMBUSTION, 1, centre, null);
+				check(helper, damage > 1 && player.getHealth() == player.getMaxHealth() - damage,
+						difficulty + ": health " + player.getHealth() + " after a damage of " + damage);
+				check(helper, player.getLastDamageSource() != null && player.getLastDamageSource().is(BlastBinding.COMBUSTION_DAMAGE),
+						"hurt by " + player.getLastDamageSource());
+				server.getPlayerList().remove(player);
+			}
+		} finally {
+			server.setDifficulty(before, true);
+		}
+		helper.succeed();
+	}
+
+	/** Obsidian on the edges of the structure, so that no explosion leaves it, and nothing inside. */
+	private static void box(GameTestHelper helper) {
+		for (BlockPos pos : BlockPos.betweenClosed(BlockPos.ZERO, new BlockPos(7, 7, 7))) {
+			helper.setBlock(pos, inside(pos) ? Blocks.AIR : Blocks.OBSIDIAN);
+		}
+	}
+
+	private static boolean inside(BlockPos pos) {
+		return Math.min(Math.min(pos.getX(), pos.getY()), pos.getZ()) > 0 && Math.max(Math.max(pos.getX(), pos.getY()), pos.getZ()) < 7;
+	}
+
+	private static List<LootBallEntity> balls(GameTestHelper helper) {
+		return helper.getLevel().getEntitiesOfClass(LootBallEntity.class, helper.getBounds().inflate(1), Entity::isAlive);
+	}
+
+	private static int count(List<ItemStack> stacks, Item item) {
+		return stacks.stream().filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
 	}
 
 	private static CompoundTag save(GameTestHelper helper, NovaPrimedEntity lit) {

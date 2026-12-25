@@ -12,6 +12,7 @@ import org.jspecify.annotations.Nullable;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ee2.Ee2Sounds;
 import com.goodoldtimes.ee2.LootBallEntity;
+import com.goodoldtimes.ee2.NovaPrimedEntity;
 import com.goodoldtimes.ee2.nova.BlastRule.Cell;
 import com.goodoldtimes.ee2.nova.BlastRule.Drop;
 import com.goodoldtimes.ee2.nova.BlastRule.Hit;
@@ -129,8 +130,8 @@ public final class BlastBinding {
 	private static Point position(Entity entity) {
 		double y = switch (entity) {
 			case Player player -> player.getY() + EYES;
-			case ItemEntity _, LootBallEntity _, ExperienceOrb _, PrimedTnt _, FallingBlockEntity _, EndCrystal _, VehicleEntity _ ->
-					entity.getBoundingBox().getCenter().y;
+			case ItemEntity _, LootBallEntity _, ExperienceOrb _, PrimedTnt _, NovaPrimedEntity _, FallingBlockEntity _, EndCrystal _,
+					VehicleEntity _ -> entity.getBoundingBox().getCenter().y;
 			default -> entity.getY();
 		};
 		return new Point(entity.getX(), y, entity.getZ());

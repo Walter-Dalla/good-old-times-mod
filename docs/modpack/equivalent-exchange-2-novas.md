@@ -84,7 +84,7 @@ A posição de um jogador, no original, era a dos olhos: pés + 1,62. A exposiç
 - Um bloco `BlastBinding.Ignitable`, como as novas, não solta nada e é avisado **antes** de sair, com a entidade de bloco ainda lá. É dela que sai o nome do dono (`TileNovaCatalyst.java:239-250`).
 - Ninguém leva a culpa pelo dano, nem o dono (C:106).
 - O dano é uma explosão para as proteções (`#minecraft:is_explosion`) e não muda com a dificuldade: na 1.2.5 só mudava o de monstros e flechas (`PlayerEntity.java:624-640`). O dano de explosão do jogo de hoje muda, por isso o tipo é próprio.
-- A posição de itens, bolas de saque, orbes, TNT acesa, blocos caindo, cristais, barcos e carrinhos é o meio da caixa; a de um jogador, os olhos; a do resto, os pés.
+- A posição de itens, bolas de saque, orbes, TNT acesa, novas acesas, blocos caindo, cristais, barcos e carrinhos é o meio da caixa; a de um jogador, os olhos; a do resto, os pés.
 
 ## Os blocos
 
