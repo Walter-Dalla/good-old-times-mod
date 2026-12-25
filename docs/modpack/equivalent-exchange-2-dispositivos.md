@@ -137,3 +137,10 @@ Diferenças:
 Diferenças:
 
 - Blocos em partes do mundo não carregadas não são lidos.
+
+## Diferenças do original
+
+As de cada aparelho estão na seção dele. Esta vale para o olho e para as varas:
+
+- **Todo estado de um bloco tem o valor do bloco.** O original pergunta o valor pelo número e pelo metadado do bloco no mundo, sem recuar para o metadado 0 (`EEMaps.java:328-334`; `ItemMercurialEye.java:463-465`; `ItemDiviningRod.java:74`). O metadado também guardava a posição, e por isso muitos blocos colocados não valiam nada: tochas, escadas de mão, alavancas, baús e fornalhas sempre; escadas, trilhos, alçapões e portões, menos numa posição. O olho não os transmutava e a vara não os contava. Aqui eles valem o mesmo em qualquer posição.
+- **As espécies de um bloco têm o valor delas.** Pela mesma conta, as tábuas de abeto, bétula e selva, o arenito cinzelado e o liso, a grama e a samambaia tinham valor como item e nenhum como bloco: o olho os punha de graça, devolvia o valor inteiro do bloco que trocava por eles (`ItemMercurialEye.java:22-26,51-58`) e não os transmutava. Aqui eles custam e valem o que o item vale.
