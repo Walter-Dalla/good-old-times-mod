@@ -1637,6 +1637,15 @@ public class Compare {
 		ticks = beforeTicks;
 	}
 
+	/** What is counted apart may not grow: the seeds are fixed, so more than the pin is a change of ours to explain. */
+	private static void pinned(String what, long count, long pin) {
+		System.out.println("known, " + what + ": " + count + ", pinned at " + pin);
+		if (count > pin) {
+			System.out.println("  MORE THAN THE PIN");
+			differences += count - pin;
+		}
+	}
+
 	private static void nets(boolean sample) {
 		part("latch in modes 0 and 1 between wires", Compare::latchBetweenWires);
 		part("timer and 20 wires, cells in a row, transceiver, null cell", Compare::named);
@@ -1649,8 +1658,8 @@ public class Compare {
 		part("floors at random", () -> floors(sample ? 50 : 3000, false, 120));
 		part("floors at random, with cables", () -> floors(sample ? 50 : 3000, true, 120));
 		aloneInTheGame();
-		System.out.println("known, worlds in which the original does as ours when the same build is turned or moved: " + asTurned);
-		System.out.println("known, worlds in which the original takes every step of ours, each in some place: " + byStep);
+		pinned("worlds in which the original does as ours when the same build is turned or moved", asTurned, sample ? 13 : 581);
+		pinned("worlds in which the original takes every step of ours, each in some place", byStep, sample ? 0 : 19);
 		System.out.println("known, not of the machine: readings of a side turned off, lit by a wire or gate beside it: "
 				+ turnedOffShown);
 	}
