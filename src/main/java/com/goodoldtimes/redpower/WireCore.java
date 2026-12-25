@@ -34,7 +34,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * them are one node of the signal, also those on faces that do not touch.
  *
  * <p>A wire on a face is held by the neighbour there ({@link WireSupport}) and falls alone; two opposite faces with
- * nothing between them do not stay. A jacketed wire needs nothing to hold it.
+ * nothing between them fall at the first notice that finds them so. A jacketed wire needs nothing to hold it.
  */
 public final class WireCore implements HostCore, SignalNode.Wire {
 	private static final String KIND = "kind";
@@ -279,7 +279,10 @@ public final class WireCore implements HostCore, SignalNode.Wire {
 		}
 	}
 
-	/** The wires that nothing holds fall; then the rest finds out what it is joined to. */
+	/**
+	 * The wires that nothing holds fall; then the rest finds out what it is joined to. A face that falls while others stay
+	 * is not told around: the neighbours hear only if the strength changes, as in the original.
+	 */
 	private void recheck() {
 		int falling = unheld();
 		if (falling != 0) {
@@ -293,19 +296,20 @@ public final class WireCore implements HostCore, SignalNode.Wire {
 			host.coreChanged();
 		}
 		rejoin();
-		if (falling != 0) {
-			host.notifyAround();
-		}
 	}
 
+	/** An opposite pair falls whole; one that this very notice leaves over waits for the next, a quirk of the original. */
 	private int unheld() {
+		if (isOppositePair(faces)) {
+			return faces;
+		}
 		int unheld = 0;
 		for (int face = 0; face < 6; face++) {
 			if ((faces >> face & 1) != 0 && !WireSupport.holds(host.getLevel(), host.getBlockPos(), Direction.from3DDataValue(face))) {
 				unheld |= 1 << face;
 			}
 		}
-		return isOppositePair(faces & ~unheld) ? faces : unheld;
+		return unheld;
 	}
 
 	/** After anything that may change a connection or a source. */

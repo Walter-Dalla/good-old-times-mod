@@ -158,9 +158,9 @@ public class RedPowerWireGameTests {
 		helper.succeed();
 	}
 
-	/** With the wall gone only the two opposite faces are left, and nothing between them: every wire falls, the cover stays. */
+	/** With the wall gone only the two opposite faces are left: they stay until the next notice, and then both fall. The cover stays. */
 	@GameTest
-	public void aWireOnTwoOppositeFacesFalls(GameTestHelper helper) {
+	public void aWireOnTwoOppositeFacesFallsAtTheNextNotice(GameTestHelper helper) {
 		helper.setBlock(WIRE.below(), Blocks.STONE);
 		helper.setBlock(WIRE.above(), Blocks.STONE);
 		helper.setBlock(WIRE.north(), Blocks.STONE);
@@ -168,8 +168,42 @@ public class RedPowerWireGameTests {
 		helper.assertTrue(host(helper, WIRE).add(Direction.SOUTH.get3DDataValue(), part("cover_1", "stone")), "the cover was refused");
 		helper.assertValueEqual(wireAt(helper, WIRE).wires(), mask(Direction.DOWN, Direction.UP, Direction.NORTH), "the faces before");
 		helper.setBlock(WIRE.north(), Blocks.AIR);
-		helper.assertFalse(isWire(helper, WIRE), "wires on two opposite faces stayed");
+		helper.assertTrue(isWire(helper, WIRE), "the pair fell with the wall wire");
+		helper.assertValueEqual(wireAt(helper, WIRE).wires(), mask(Direction.DOWN, Direction.UP), "the faces after the wall went");
+		helper.setBlock(WIRE.east(), Blocks.STONE);
+		helper.assertFalse(isWire(helper, WIRE), "wires on two opposite faces stayed through a notice");
 		helper.assertTrue(isHost(helper, WIRE) && host(helper, WIRE).parts().size() == 1, "the cover left with the wires");
+		helper.succeed();
+	}
+
+	/** The wall was the source too: the change of strength is itself the next notice, and the pair falls at once. */
+	@GameTest
+	public void aLitPairFallsWithItsSource(GameTestHelper helper) {
+		helper.setBlock(WIRE.below(), Blocks.STONE);
+		helper.setBlock(WIRE.above(), Blocks.STONE);
+		helper.setBlock(WIRE.north(), Blocks.REDSTONE_BLOCK);
+		WireCore core = wire(helper, WIRE, WireKind.RED_ALLOY, NO_COLOUR, Direction.DOWN, Direction.UP, Direction.NORTH);
+		helper.assertValueEqual(core.strength(0, 0), 255, "the wire on its source");
+		helper.setBlock(WIRE.north(), Blocks.AIR);
+		helper.assertFalse(isWire(helper, WIRE), "the pair stayed");
+		helper.succeed();
+	}
+
+	/** A face that falls tells nobody by itself; only a change of strength is told around. */
+	@GameTest
+	public void aFallenFaceIsToldOnlyByTheStrength(GameTestHelper helper) {
+		BlockPos counter = WIRE.above().east();
+		for (boolean source : new boolean[] {false, true}) {
+			helper.setBlock(WIRE.below(), Blocks.STONE);
+			helper.setBlock(WIRE.north(), source ? Blocks.REDSTONE_BLOCK : Blocks.STONE);
+			wire(helper, WIRE, WireKind.RED_ALLOY, NO_COLOUR, Direction.DOWN, Direction.NORTH);
+			helper.setBlock(counter, RedPowerWireKit.COUNTER);
+			RedPowerWireKit.notices(helper.absolutePos(counter));
+			helper.setBlock(WIRE.north(), Blocks.AIR);
+			helper.assertValueEqual(wireAt(helper, WIRE).wires(), mask(Direction.DOWN), "the faces left");
+			helper.assertValueEqual(RedPowerWireKit.notices(helper.absolutePos(counter)), source ? 1 : 0, "the notices of the fall, lit " + source);
+			helper.setBlock(WIRE, Blocks.AIR);
+		}
 		helper.succeed();
 	}
 
