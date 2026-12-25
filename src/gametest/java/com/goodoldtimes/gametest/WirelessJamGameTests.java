@@ -9,6 +9,7 @@ import static com.goodoldtimes.gametest.WirelessTestKit.jammerAt;
 import static com.goodoldtimes.gametest.WirelessTestKit.player;
 import static com.goodoldtimes.gametest.WirelessTestKit.power;
 import static com.goodoldtimes.gametest.WirelessTestKit.receiver;
+import static com.goodoldtimes.gametest.WirelessTestKit.sees;
 import static com.goodoldtimes.gametest.WirelessTestKit.stopJammer;
 import static com.goodoldtimes.gametest.WirelessTestKit.transmitter;
 import static com.goodoldtimes.gametest.WirelessTestKit.unload;
@@ -67,6 +68,8 @@ public class WirelessJamGameTests {
 	/** The wait of a part from its draw to its jam: 201 to 400 ticks, and the flight of a bolt two blocks long. */
 	private static final int SOONEST = 201;
 	private static final int LATEST = 400 + 20;
+	/** Enough for a watcher to be sent the chunk they are in, with the whole build beside, and to see a bolt. */
+	private static final int WATCHED_TICKS = 1000;
 	/** The ticks of the world at which the creatures in range are drawn again. */
 	private static final int DRAWN_AGAIN = 10;
 	/**
@@ -491,7 +494,7 @@ public class WirelessJamGameTests {
 	}
 
 	/** The focus is the point the jammer gave, off the middle of its block, and the bolt jams the part it is fired at. */
-	@GameTest(maxTicks = 100)
+	@GameTest(maxTicks = WATCHED_TICKS)
 	public void aJamNearAJammerDrawsABoltFromItsFocus(GameTestHelper helper) {
 		int frequency = 4115;
 		ServerLevel level = helper.getLevel();
@@ -499,8 +502,8 @@ public class WirelessJamGameTests {
 		Vec3 focus = Vec3.atCenterOf(helper.absolutePos(JAMMER)).add(0.3125, 0.24, 0.0);
 		transmitter(helper, NEAR, frequency);
 		EmbeddedChannel sent = new EmbeddedChannel();
-		watcher(helper, Vec3.atCenterOf(JAMMER.offset(2, 0, 0)), sent);
-		helper.startSequence().thenIdle(20).thenExecute(() -> {
+		ServerPlayer watcher = watcher(helper, Vec3.atCenterOf(JAMMER.offset(2, 0, 0)), sent);
+		helper.startSequence().thenWaitUntil(() -> sees(helper, watcher, sent, JAMMER)).thenExecute(() -> {
 			jammerAt(helper, helper.absolutePos(JAMMER), focus);
 			JamServer.jamNode(level, at, TERM);
 		}).thenIdle(TERM + 40).thenExecute(() -> {
@@ -512,14 +515,14 @@ public class WirelessJamGameTests {
 	}
 
 	/** The cow stands inside the block of a transmitter, which would be jammed if it were the target of the bolt. */
-	@GameTest(maxTicks = 100)
+	@GameTest(maxTicks = WATCHED_TICKS)
 	public void aBoltAtACreatureHasNoTargetNode(GameTestHelper helper) {
 		int frequency = 4116;
 		transmitter(helper, BELOW, frequency);
 		Mob cow = stillCow(helper, Vec3.atCenterOf(BELOW));
 		EmbeddedChannel sent = new EmbeddedChannel();
-		watcher(helper, Vec3.atCenterOf(JAMMER.offset(2, 0, 0)), sent);
-		helper.startSequence().thenIdle(20).thenExecute(() -> {
+		ServerPlayer watcher = watcher(helper, Vec3.atCenterOf(JAMMER.offset(2, 0, 0)), sent);
+		helper.startSequence().thenWaitUntil(() -> sees(helper, watcher, sent, JAMMER)).thenExecute(() -> {
 			jammer(helper, JAMMER);
 			// One tick before a jammed creature is hit again.
 			JamServer.jamEntity(cow, HIT_AGAIN + 1);

@@ -18,6 +18,7 @@ import com.mojang.authlib.GameProfile;
 
 import io.netty.channel.embedded.EmbeddedChannel;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerBlockEntityEvents;
+import net.fabricmc.fabric.api.networking.v1.PlayerLookup;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.fabricmc.fabric.impl.networking.RegistrationPayload;
 
@@ -35,12 +36,15 @@ import net.minecraft.network.Connection;
 import net.minecraft.network.protocol.PacketFlow;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
+import net.minecraft.network.protocol.game.ClientboundChunkBatchFinishedPacket;
+import net.minecraft.network.protocol.game.ServerboundChunkBatchReceivedPacket;
 import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.CommonListenerCookie;
+import net.minecraft.server.network.PlayerChunkSender;
 import net.minecraft.server.players.PlayerList;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.GameType;
@@ -197,7 +201,7 @@ final class WirelessTestKit {
 	 * A player who only watches, whose client draws bolts: a jammer and a bolt take no notice of a
 	 * spectator. What the server sends them stays in the channel.
 	 */
-	static void watcher(GameTestHelper helper, Vec3 at, EmbeddedChannel sent) {
+	static ServerPlayer watcher(GameTestHelper helper, Vec3 at, EmbeddedChannel sent) {
 		ServerLevel level = helper.getLevel();
 		PlayerList players = level.getServer().getPlayerList();
 		CommonListenerCookie cookie = CommonListenerCookie.createInitial(new GameProfile(UUID.randomUUID(), "bolt-watcher"), false);
@@ -212,6 +216,23 @@ final class WirelessTestKit {
 		// What Fabric's client says when it joins; without it the server sends it nothing.
 		player.connection.handleCustomPayload(new ServerboundCustomPayloadPacket(
 				new RegistrationPayload(RegistrationPayload.REGISTER, List.of(BoltPayload.TYPE.id()))));
+		return player;
+	}
+
+	/**
+	 * Fails until the chunk of a place was sent to a {@link #watcher}: only then are they told of its bolts.
+	 * The server stops sending chunks to a client that does not answer, so this answers for it; how long
+	 * it takes is up to how many tests run beside.
+	 */
+	static void sees(GameTestHelper helper, ServerPlayer watcher, EmbeddedChannel sent, BlockPos pos) {
+		sent.outboundMessages().removeIf(packet -> {
+			boolean batch = packet instanceof ClientboundChunkBatchFinishedPacket;
+			if (batch) {
+				watcher.connection.handleChunkBatchReceived(new ServerboundChunkBatchReceivedPacket(PlayerChunkSender.MAX_CHUNKS_PER_TICK));
+			}
+			return batch;
+		});
+		check(helper, PlayerLookup.tracking(helper.getLevel(), helper.absolutePos(pos)).contains(watcher), "the watcher does not see " + pos);
 	}
 
 	/** The bolts a {@link #watcher} was told of that end at a point. */
