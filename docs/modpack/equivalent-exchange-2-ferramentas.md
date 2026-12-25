@@ -103,6 +103,7 @@ Trabalha com folhas, trepadeira, teia, grama, samambaia e arbusto morto. "Inteir
   - **Com carga:** paga 10 unidades por nível, até onde der. Sem pagar nenhum, nada acontece. Pagando, a lã ganha mais c/8 na escura e c/4 na vermelha, em divisão inteira, o que nas duas dá 0 com a carga que elas têm.
   - **Com carga, a coguvaca não dá cogumelos:** o original os cria e nunca os põe no mundo (`ItemDarkShears.java:281-286`).
   - **Mais um animal:** chance de 1% (escura) ou 2% (vermelha) por nível pago. O novo é adulto, tem a cor do outro e aparece à mesma distância do animal que o jogador, sempre para leste e sul, no primeiro chão livre entre 5 blocos abaixo e 5 acima; sem chão, não aparece.
+  - **Um animal morto pelo golpe** também é tosquiado, uma vez só: a 1.2.5 chama o ataque do item depois do dano, com o alvo vivo ou não (`minecraft-1.2.5-forge/net/minecraft/entity/mob/player/PlayerEntity.java:846-848`). A ovelha dá a lã da tosquia além do que solta ao morrer. A coguvaca solta o que solta ao morrer e vira uma vaca sem vida, que tomba, some em um segundo e não dá mais nada.
   - A coguvaca marrom, que não existia, dá os cogumelos da sua cor. Um filhote também é tosquiado, e a vaca que sai é adulta; nome e corda passam para ela.
 
 ## Katar

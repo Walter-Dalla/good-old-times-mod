@@ -690,6 +690,40 @@ public class Ee2ToolGameTests {
 		helper.succeed();
 	}
 
+	@GameTest(maxTicks = 60)
+	public void anAnimalKilledByTheHitIsStillShearedOnce(GameTestHelper helper) {
+		for (BlockPos pos : BlockPos.betweenClosed(new BlockPos(0, 2, 0), new BlockPos(7, 2, 7))) {
+			fill(helper, Blocks.STONE, pos);
+		}
+		AABB around = new AABB(helper.absolutePos(MIDDLE)).inflate(7.0);
+		try (Wielder wielder = new Wielder(helper, Ee2Tools.DARK_MATTER_SHEARS, 0, 0).at(2.5, 3.0, 1.5)) {
+			Sheep sheep = helper.spawnWithNoFreeWill(EntityTypes.SHEEP, new Vec3(3.5, 3.0, 3.5));
+			sheep.setColor(DyeColor.LIME);
+			sheep.setHealth(1.0F);
+			MushroomCow mooshroom = helper.spawnWithNoFreeWill(EntityTypes.MOOSHROOM, new Vec3(5.5, 3.0, 3.5));
+			mooshroom.setHealth(1.0F);
+			for (int hit = 0; hit < 2; hit++) {
+				sheep.damageCooldownTime = 0;
+				wielder.player.attack(sheep);
+				wielder.player.attack(mooshroom);
+			}
+			check(helper, sheep.isDeadOrDying() && sheep.isSheared(), "the sheep is not sheared");
+			List<Cow> cows = helper.getLevel().getEntitiesOfClass(Cow.class, around);
+			check(helper, mooshroom.isRemoved() && cows.size() == 1 && cows.getFirst().isDeadOrDying(), "cows " + cows);
+		}
+		// The one wool of its death besides the three or four of the shears.
+		int wool = fallen(helper, Items.WOOL.pick(DyeColor.LIME));
+		int beef = fallen(helper, Items.BEEF);
+		check(helper, wool == 4 || wool == 5, wool + " wool");
+		check(helper, fallen(helper, Items.RED_MUSHROOM) == 5, fallen(helper, Items.RED_MUSHROOM) + " mushrooms");
+		helper.runAfterDelay(30, () -> {
+			check(helper, helper.getLevel().getEntitiesOfClass(Cow.class, around).isEmpty() && helper.getLevel().getEntitiesOfClass(Sheep.class, around).isEmpty(),
+					"an animal is still there");
+			check(helper, fallen(helper, Items.RED_MUSHROOM) == 5 && fallen(helper, Items.BEEF) == beef, "the cow gave something more");
+			helper.succeed();
+		});
+	}
+
 	/** How many of {@code item} lie outside the loot balls. */
 	private static int fallen(GameTestHelper helper, Item item) {
 		return dropped(helper).stream().map(ItemEntity::getItem).filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();

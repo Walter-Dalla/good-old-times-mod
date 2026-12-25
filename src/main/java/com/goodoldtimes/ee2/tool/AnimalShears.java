@@ -47,9 +47,9 @@ record AnimalShears(int clonePercent, int chargePerWool) {
 		return 1.0F - damage;
 	}
 
-	/** After a hit on {@code target}. */
+	/** After a hit on {@code target}, which may have killed it: a dying animal is shorn like any other. */
 	void hit(ToolUse use, LivingEntity target) {
-		if (!shears(target) || !target.isAlive()) {
+		if (!shears(target) || target.isRemoved()) {
 			return;
 		}
 		if (target instanceof Sheep sheep) {
@@ -80,6 +80,7 @@ record AnimalShears(int clonePercent, int chargePerWool) {
 		float health = mooshroom.getHealth();
 		ItemStack mushroom = new ItemStack(mooshroom.getVariant().getBlockState().getBlock());
 		mooshroom.convertTo(EntityTypes.COW, ConversionParams.single(mooshroom, false, false), cow -> {
+			// That of a mooshroom killed by the hit is 0: the cow falls over dying, and gives nothing more.
 			cow.setHealth(health);
 			cow.setAge(0);
 		});
