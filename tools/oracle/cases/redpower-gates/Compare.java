@@ -560,6 +560,27 @@ public class Compare {
 		FEEDS_BOTH
 	}
 
+	private static final java.lang.reflect.Field DUE = field(TileExtended.class, "timeSched");
+	private static final java.lang.reflect.Field STARTED = field(TileLogicPointer.class, "timestart");
+
+	private static java.lang.reflect.Field field(Class<?> owner, String name) {
+		try {
+			java.lang.reflect.Field field = owner.getDeclaredField(name);
+			field.setAccessible(true);
+			return field;
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
+	private static long hidden(java.lang.reflect.Field field, Object owner) {
+		try {
+			return field.getLong(owner);
+		} catch (ReflectiveOperationException e) {
+			throw new IllegalStateException(e);
+		}
+	}
+
 	/** Set while a wrong host is being run on purpose. */
 	private static Wrong wrong;
 
@@ -581,11 +602,12 @@ public class Compare {
 		/** Quarter turns and steps east at which the original's side stands. */
 		final int turn;
 		final int shift;
-		/** What the original did at every check. */
-		final List<String> theirs = new ArrayList<>();
-		int firstAt;
+		/** What the original did at every check, and ours: one text for each gate and wire, in the order of the nodes. */
+		final List<List<String>> theirs = new ArrayList<>();
+		final List<List<String>> own = new ArrayList<>();
 		/** The first difference, in words. */
 		String first;
+		int firstAt;
 		int found;
 		int ticked;
 
@@ -608,7 +630,7 @@ public class Compare {
 				z = x;
 				x = east;
 			}
-			return at(x + shift, cell.y(), z);
+			return at(x + shift, cell.y(), z + 7 * shift);
 		}
 
 		int sideThere(int side) {
@@ -700,8 +722,9 @@ public class Compare {
 		Gate star(Cell cell, GateKind kind, int rotation, int length) {
 			Gate gate = gate(cell, kind, 0, rotation);
 			for (int local = RIGHT; local <= FRONT; local <<= 1) {
-				if (gate.machine.sideClass(local) >= 0) {
-					line(cell, FaceFrame.worldFace(0, rotation, local), length, gate.machine.sideClass(local) == WireClass.CABLE);
+				if ((gate.joins() & local) != 0) {
+					line(cell, FaceFrame.worldFace(0, rotation, local), length,
+							kind == GateKind.BUS_TRANSCEIVER && (local & (FRONT | BACK)) != 0);
 				}
 			}
 			return gate;
@@ -845,71 +868,98 @@ public class Compare {
 
 		private void check(String event) {
 			told.append(event.equals("tick") ? " ." : " [" + event + "]");
-			StringBuilder all = new StringBuilder();
-			String expected = null;
-			String got = null;
-			for (Map.Entry<Cell, SignalNode> entry : nodes.entrySet()) {
-				String theirs = entry.getValue() instanceof Gate gate ? gate.original() : ((Wire) entry.getValue()).original();
-				String own = entry.getValue() instanceof Gate gate ? gate.ours() : ((Wire) entry.getValue()).ours();
-				all.append(theirs).append('\n');
-				if (expected == null && !theirs.equals(own)) {
-					expected = entry.getKey() + " " + theirs;
-					got = own;
-				}
+			List<String> all = new ArrayList<>();
+			List<String> mine = new ArrayList<>();
+			for (SignalNode node : nodes.values()) {
+				all.add(node instanceof Gate gate ? gate.original() : ((Wire) node).original());
+				mine.add(node instanceof Gate gate ? gate.ours() : ((Wire) node).ours());
 			}
-			this.theirs.add(all.toString());
-			if (expected == null) {
+			theirs.add(all);
+			own.add(mine);
+			if (all.equals(mine)) {
 				return;
 			}
 			found++;
 			if (first == null) {
-				firstAt = this.theirs.size();
-				first = "  " + told + "\n    original " + expected + "\n    ours     " + got;
+				firstAt = theirs.size() - 1;
+				first = "  " + told + differing(this);
 			}
 		}
 	}
 
-	/** Worlds that differ, but not from the original in the same build facing another way or standing elsewhere. */
+	/** Worlds that differ, but not from the whole run of the original in some other place. */
 	private static int asTurned;
-	/** Worlds that differ in every place, where the original did not do the same in all of them either. */
-	private static int noOneWay;
+	/** Worlds that differ, but whose every step the original takes from the same state in some place. */
+	private static int byStep;
 	/** Whether no wire changes elsewhere in the original's world, so that its search keeps what a transceiver left in it. */
 	private static boolean quiet;
-	/** How many worlds of each name were printed. */
-	private static final Map<String, Integer> shown = new TreeMap<>();
+	/** How many places a world that differs is played in, at most. */
+	private static final int PLACES = 512;
 
 	/**
 	 * Plays one world on both sides. The original tells the places around a change by their coordinates and keeps those a
 	 * flood changed in a hash set, so what a gate reads inside one change can hang on where the build stands and which way
-	 * it faces. A world that differs is played again with the original's side turned and moved, and is counted apart only
-	 * when the original does there what ours does, or did not do one same thing in all places up to the difference.
+	 * it faces. A world that differs is played again with the original's side turned and moved. It is set apart only when
+	 * the original does all that ours does in one of those places, or when it takes each step of ours in one of them: from
+	 * the same state of every gate and wire, by the same event, to the same state. A step it takes nowhere is a difference.
 	 */
 	private static void play(String name, long seed, Consumer<Net> world) {
+		if (wrong != null && differences > 0) {
+			return; // Seen already; the run has no other difference to add to, or it has failed.
+		}
 		Net net = new Net(name, seed, 0, 0);
 		world.accept(net);
 		ticks += net.ticked;
 		if (net.first == null) {
 			return;
 		}
-		boolean same = false;
-		boolean one = true;
-		for (int place = 1; place < 12 && !same; place++) {
-			Net other = new Net(name, seed, place & 3, 5 * (place >> 2));
-			world.accept(other);
-			same = other.first == null;
-			one &= other.theirs.subList(0, net.firstAt).equals(net.theirs.subList(0, net.firstAt));
-		}
-		if (same) {
-			asTurned++;
-		} else if (!one) {
-			noOneWay++;
-		} else {
+		if (quiet) {
 			differences += net.found;
+			return;
 		}
-		if (reports && shown.merge(name.split(" ")[0] + same + one, 1, Integer::sum) <= (!same && one ? 99 : 1)) {
-			System.out.println(same ? "  not when turned or moved:" : one ? "  DIFFERENT: " + net.found + " ticks" : "  the original has no one way:");
-			System.out.println(net.first);
+		java.util.BitSet unseen = new java.util.BitSet();
+		unseen.set(0, net.own.size());
+		clearSeen(unseen, net, net);
+		for (int place = 1; place < PLACES && (place < 12 || !unseen.isEmpty()); place++) {
+			Net other = new Net(name, seed, place & 3, place >> 2);
+			world.accept(other);
+			if (other.first == null) {
+				asTurned++;
+				return;
+			}
+			clearSeen(unseen, net, other);
 		}
+		if (unseen.isEmpty()) {
+			byStep++;
+			System.out.println("  set apart step by step:\n" + net.first);
+			return;
+		}
+		differences += unseen.cardinality();
+		System.out.println("  DIFFERENT, a step the original takes nowhere, number " + unseen.nextSetBit(0) + ":\n" + net.first);
+	}
+
+	/** Strikes out the steps of ours that the original took in one place. */
+	private static void clearSeen(java.util.BitSet unseen, Net ours, Net other) {
+		for (int step = unseen.nextSetBit(0); step >= 0; step = unseen.nextSetBit(step + 1)) {
+			if (ours.own.get(step).equals(other.theirs.get(step))
+					&& (step == 0 || ours.own.get(step - 1).equals(other.theirs.get(step - 1)))) {
+				unseen.clear(step);
+			}
+		}
+	}
+
+	/** Every gate and wire that is not as the original's at the first difference. */
+	private static String differing(Net net) {
+		StringBuilder text = new StringBuilder();
+		int entry = 0;
+		for (SignalWorld.Cell cell : net.nodes.keySet()) {
+			String theirs = net.theirs.get(net.firstAt).get(entry);
+			String own = net.own.get(net.firstAt).get(entry++);
+			if (!theirs.equals(own)) {
+				text.append("\n    ").append(cell).append("\n      original ").append(theirs).append("\n      ours     ").append(own);
+			}
+		}
+		return text.toString();
 	}
 
 	/** A wire that changes far away, between any two gates of a tick: the original has one queue for the whole game. */
@@ -1072,20 +1122,25 @@ public class Compare {
 				case RS_LATCH -> tile.PowerState & 5;
 				case SEQUENCER -> 0;
 				case INVERT_CELL, NON_INVERT_CELL -> tile.PowerState != 0 ? FRONT | BACK : 0;
-				case NULL_CELL -> machine.state().inputs();
 				default -> tile.PowerState;
 			};
+			int joins = joins();
 			for (int local = RIGHT; local <= FRONT; local <<= 1) {
 				// The engine gives a gate nothing on a side that joins nothing.
-				if (machine.sideClass(local) < 0 && (inputs & local) != 0 && net.nodes.containsKey(cell.at(FaceFrame.worldFace(face, rotation, local)))) {
+				if ((joins & local) == 0 && (inputs & local) != 0 && net.nodes.containsKey(cell.at(FaceFrame.worldFace(face, rotation, local)))) {
 					inputs &= ~local;
 					turnedOffShown++;
 				}
 			}
 			text.append(" flags=").append(kind.family() == GateKind.Family.TABLE ? tile.Powered ? 1 : 0
 					: (tile.Powered ? GateState.POWERED : 0) | (tile.Disabled ? GateState.DISABLED : 0) | (tile.Active ? GateState.ACTIVE : 0));
-			text.append(" inputs=").append(sides(inputs)).append(" pending=").append(tile.isTickScheduled());
+			text.append(" inputs=").append(sides(inputs)).append(" joins=").append(sides(joins));
+			text.append(" due=").append(tile.isTickScheduled() ? hidden(DUE, tile) - net.world.time : "no");
 			text.append(" count=").append(kind == GateKind.COUNTER ? counter().Count : 0);
+			if (tile instanceof TileLogicPointer pointer) {
+				text.append(" interval=").append(pointer.interval);
+				text.append(" since=").append(kind == GateKind.SEQUENCER ? 0 : net.world.time - hidden(STARTED, tile));
+			}
 			if (tile instanceof TileLogicArray array) {
 				text.append(" nets=").append(array.PowerVal1).append(' ').append(array.PowerVal2);
 			} else if (tile instanceof TileLogicAdv) {
@@ -1096,6 +1151,19 @@ public class Compare {
 			return text.toString();
 		}
 
+		/** The sides on which the original's tile joins anything. */
+		int joins() {
+			return RedPowerLib.mapConToRot(tile.getConnectableMask(), tile.Rotation);
+		}
+
+		private int ourJoins() {
+			int joins = 0;
+			for (int local = RIGHT; local <= FRONT; local <<= 1) {
+				joins |= machine.sideClass(local) < 0 ? 0 : local;
+			}
+			return joins;
+		}
+
 		private int lit(int channel) {
 			return RedPowerLib.mapConToRot(tile.getPoweringMask(channel), tile.Rotation);
 		}
@@ -1104,8 +1172,13 @@ public class Compare {
 			GateState state = machine.state();
 			StringBuilder text = new StringBuilder(kind.id()).append(' ').append(sides(machine.outputs()));
 			text.append(" flags=").append(kind.family() == GateKind.Family.TABLE ? machine.outputs() != 0 ? 1 : 0 : state.flags());
-			text.append(" inputs=").append(sides(state.inputs())).append(" pending=").append(state.tickAt() != GateState.NO_TICK);
+			text.append(" inputs=").append(sides(state.inputs())).append(" joins=").append(sides(ourJoins()));
+			text.append(" due=").append(state.tickAt() != GateState.NO_TICK ? state.tickAt() - net.world.time : "no");
 			text.append(" count=").append(state.count());
+			if (tile instanceof TileLogicPointer) {
+				text.append(" interval=").append(state.interval());
+				text.append(" since=").append(kind == GateKind.SEQUENCER ? 0 : net.world.time - state.start());
+			}
 			if (tile instanceof TileLogicArray) {
 				text.append(" nets=").append(machine.strength(0, 0)).append(' ').append(machine.strength(1, 0));
 			} else if (tile instanceof TileLogicAdv) {
@@ -1494,7 +1567,6 @@ public class Compare {
 			play((cables ? "floor-cables " : "floor ") + floor, floor, net -> {
 				Random draw = new Random(number * 7L + (cables ? 1 : 0));
 				int size = 3 + draw.nextInt(3);
-				List<Runnable> wires = new ArrayList<>();
 				for (int x = 0; x < size; x++) {
 					for (int z = 0; z < size; z++) {
 						SignalWorld.Cell cell = at(x, 1, z);
@@ -1503,15 +1575,12 @@ public class Compare {
 							net.gate(cell, GateKind.values()[draw.nextInt(cables ? 25 : 24)], 0, draw.nextInt(4));
 						} else if (what < 7) {
 							int wire = draw.nextInt(cables ? 4 : 1);
-							// After the gates: see transceiverPlacedLast.
-							wires.add(() -> net.wire(cell, wire == 0 ? new TileRedwire()
-									: wire == 1 ? new TileInsulatedWire() : new TileCable(), 0));
+							net.wire(cell, wire == 0 ? new TileRedwire() : wire == 1 ? new TileInsulatedWire() : new TileCable(), 0);
 						} else if (what < 9) {
 							net.lever(cell);
 						}
 					}
 				}
-				wires.forEach(Runnable::run);
 				if (!net.gates.isEmpty()) {
 					net.start();
 					walk(net, draw, length);
@@ -1520,28 +1589,36 @@ public class Compare {
 		}
 	}
 
-	/**
-	 * The one difference kept: a transceiver placed beside a cable already lit reads it at once; the original's waits for
-	 * the first tick of its own or for a cable to change.
-	 */
-	private static void transceiverPlacedLast() {
-		Net net = new Net("placed-last", 0, 0, 0);
-		net.lever(at(-3, 1, 0));
-		net.lever(at(0, 1, 1));
-		net.wire(at(-2, 1, 0), new TileInsulatedWire(), 0);
-		net.wire(at(-1, 1, 0), new TileCable(), 0);
-		net.set(net.levers.get(0), true);
-		net.set(net.levers.get(1), true);
-		Gate gate = net.gate(at(0, 1, 0), GateKind.BUS_TRANSCEIVER, 0, 0);
-		int original = -1;
-		int ours = -1;
-		for (int tick = 0; tick < 12; tick++) {
-			original = original < 0 && gate.lit(COLOUR + 1) != 0 ? tick : original;
-			ours = ours < 0 && gate.machine.powering(COLOUR + 1) != 0 ? tick : ours;
-			net.tick();
+	/** A transceiver placed beside cables and inputs already lit, in each configuration. */
+	private static void placedLast() {
+		for (int lit = 0; lit < 16; lit++) {
+			int levers = lit;
+			play("placed-last " + lit, 0, net -> {
+				for (int side = 2; side < 6; side++) {
+					if (side < 4) {
+						net.lever(at(0, 1, 0).at(side));
+					} else {
+						net.line(at(0, 1, 0), side, 1, true);
+					}
+				}
+				for (int i = 0; i < 4; i++) {
+					if ((levers >> i & 1) != 0) {
+						net.set(net.levers.get(i), true);
+					}
+				}
+				Gate gate = net.gate(at(0, 1, 0), GateKind.BUS_TRANSCEIVER, 0, 0);
+				int after = 0;
+				for (int tick = 1; tick <= 20; tick++) {
+					net.tick();
+					after = after == 0 && gate.lit(COLOUR + 1) != 0 ? tick : after;
+				}
+				if (levers == 15 && net.turn == 0 && net.shift == 0) {
+					System.out.println("  placed beside lit cables with both inputs lit, the original feeds after " + after + " ticks");
+				}
+				net.reload();
+				net.run(10);
+			});
 		}
-		System.out.println("known, a transceiver placed beside a lit cable and a lit input: the original feeds after " + original
-				+ " ticks, ours after " + ours + (gate.original().equals(gate.ours()) ? "; the same from then on" : "; NOT the same later"));
 	}
 
 	/**
@@ -1551,19 +1628,13 @@ public class Compare {
 	private static void aloneInTheGame() {
 		long before = differences;
 		long beforeTicks = ticks;
-		int beforeTurned = asTurned;
-		int beforeNone = noOneWay;
-		reports = false;
 		quiet = true;
 		alone(40, 200, 3, GateKind.BUS_TRANSCEIVER);
 		quiet = false;
-		reports = true;
 		System.out.println("known, a transceiver with no other wire changing in the whole game: apart in " + (differences - before)
 				+ " of " + (ticks - beforeTicks) + " ticks");
 		differences = before;
 		ticks = beforeTicks;
-		asTurned = beforeTurned;
-		noOneWay = beforeNone;
 	}
 
 	private static void nets(boolean sample) {
@@ -1573,13 +1644,13 @@ public class Compare {
 		part("every gate, a wire on each side", () -> alone(sample ? 4 : 40, 200, 1, GateKind.values()));
 		part("every gate, three wires on each side", () -> alone(sample ? 4 : 40, 200, 3, GateKind.values()));
 		part("gates that touch", () -> touching(sample ? 10 : 80));
+		part("a transceiver placed last", Compare::placedLast);
 		part("other faces, and through stone", Compare::otherFaces);
 		part("floors at random", () -> floors(sample ? 50 : 3000, false, 120));
 		part("floors at random, with cables", () -> floors(sample ? 50 : 3000, true, 120));
-		transceiverPlacedLast();
 		aloneInTheGame();
 		System.out.println("known, worlds in which the original does as ours when the same build is turned or moved: " + asTurned);
-		System.out.println("known, worlds in which the original does not do one same thing in every place, nor as ours: " + noOneWay);
+		System.out.println("known, worlds in which the original takes every step of ours, each in some place: " + byStep);
 		System.out.println("known, not of the machine: readings of a side turned off, lit by a wire or gate beside it: "
 				+ turnedOffShown);
 	}
