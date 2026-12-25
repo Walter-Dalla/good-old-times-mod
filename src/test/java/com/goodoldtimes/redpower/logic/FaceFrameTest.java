@@ -91,6 +91,13 @@ class FaceFrameTest {
 		assertNull(GateKind.byId(""));
 	}
 
+	@Test
+	void everyKindHasItsFamily() {
+		assertEquals(List.of("CLOCK", "CLOCK", "CLOCK", "EDGE", "TABLE", "TABLE", "TABLE", "TABLE", "TABLE", "TABLE", "EDGE", "EDGE",
+				"TABLE", "TABLE", "TABLE", "EDGE", "EDGE", "EDGE", "TABLE", "TABLE", "ARRAY", "ARRAY", "ARRAY", "COUNTER", "BUS"),
+				Arrays.stream(GateKind.values()).map(kind -> kind.family().name()).toList());
+	}
+
 	/** Where each world face goes in the turn of the cube that takes down to {@code face} and east to {@code front}. */
 	private static int[] turn(int face, int front) {
 		int[] turned = new int[6];
