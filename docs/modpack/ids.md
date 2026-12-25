@@ -1751,6 +1751,16 @@ Tipo de entidade: `good-old-times:loot_ball` (`Ee2Bag.LOOT_BALL_ENTITY`). Compon
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:destruction_catalyst` | item | `ee2` | ee2-finish |
+| `good-old-times:hyperkinetic_lens` | item | `ee2` | ee2-finish |
+| `good-old-times:catalytic_lens` | item | `ee2` | ee2-finish |
+| `good-old-times:evertide_amulet` | item | `ee2` | ee2-finish |
+| `good-old-times:volcanite_amulet` | item | `ee2` | ee2-finish |
+| `good-old-times:swiftwolfs_rending_gale` | item | `ee2` | ee2-finish |
+| `good-old-times:ring_of_ignition` | item | `ee2` | ee2-finish |
+| `good-old-times:zero_ring` | item | `ee2` | ee2-finish |
+
+Tipos de entidade, os projéteis: `good-old-times:hyperkinesis` (`Ee2Elements.HYPERKINESIS`). Componentes de dados dos itens: `good-old-times:ee2_catalyst_ready` (o tempo de jogo a partir do qual um catalisador cava de novo; ausente = agora; `ElementComponents.READY`) e `good-old-times:ee2_pushing` (se o Swiftwolf's Rending Gale empurra monstros; ausente = não; `ElementComponents.PUSHING`). Pacote `ee2`, execução ee2-finish.
 
 ### Equivalent Exchange 2: anéis
 

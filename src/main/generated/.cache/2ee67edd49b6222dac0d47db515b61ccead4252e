@@ -1,0 +1,11 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Equivalent Exchange 2 elemental items recipes
+f643d47e56c423725ec12e5cbc47e4c7e29d98e1 data/good-old-times/advancement/recipes/misc/evertide_amulet.json
+378746b91d1eaeb4dc76498811302954fe26f32a data/good-old-times/advancement/recipes/misc/ring_of_ignition.json
+c8644301dd7a390d70d3587325c6a0cd38f91a53 data/good-old-times/advancement/recipes/misc/swiftwolfs_rending_gale.json
+c07bafd5e836a3d5fe20de53623b515392aa060e data/good-old-times/advancement/recipes/misc/volcanite_amulet.json
+9a4cd2814c7d0ff10067d0613c296140885a4390 data/good-old-times/advancement/recipes/misc/zero_ring.json
+3bc1199ec1964c43cbfcbd8b8a7446f53fb555df data/good-old-times/recipe/evertide_amulet.json
+2000ac7103755567dc2bbedc95cc01a3fd95ba24 data/good-old-times/recipe/ring_of_ignition.json
+f38cec646a4e229571c1033e65d5589ef97d7d4e data/good-old-times/recipe/swiftwolfs_rending_gale.json
+1c1f3d7c6662c7fea065da1d68ddab82b50b7192 data/good-old-times/recipe/volcanite_amulet.json
+349c67aa41833d62d6c23f049f5d3adfbf669777 data/good-old-times/recipe/zero_ring.json
