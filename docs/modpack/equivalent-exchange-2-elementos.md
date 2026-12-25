@@ -120,6 +120,7 @@ O que um item faz só por estar entre os nove da barra rápida, ligado ou não (
 
 - Evertide com água em volta, ou vulcanita com lava: o jogador **está** voando, queira ou não. "Em volta" é a caixa do jogador com 0,2 a mais para baixo.
 - Vendaval: o jogador pode voar. No ar, o primeiro da barra rápida se liga sozinho; no chão, todos se desligam. Com um amuleto levantando o jogador, o vendaval não se liga; se já estava ligado, continua pago, e desliga quando o tempo acaba.
+- Só o amuleto na barra rápida atualiza se há água ou lava em volta. Tirado dali dentro do líquido, o último "sim" fica, também depois da morte, até o amuleto voltar à barra ou o jogador sair do jogo (`EEBase.java:951-973`). O efeito aparece no vendaval: desligá-lo não derruba mais o jogador, e sem combustível no ar ele continua voando, com os sons de ligar e desligar a cada tick. É do original, mantido.
 - O voo é o do modo criativo. Só se tira a permissão que foi dada aqui: a de outro item ou mod fica. O original tirava qualquer uma.
 - Quem saiu do jogo no ar volta voando.
 
