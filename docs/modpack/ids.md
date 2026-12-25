@@ -1804,6 +1804,16 @@ Tipo de entidade: `good-old-times:nova_primed` (as duas novas acesas; chaves sal
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:destruction_catalyst` | item | `ee2` | ee2-finish |
+| `good-old-times:hyperkinetic_lens` | item | `ee2` | ee2-finish |
+| `good-old-times:catalytic_lens` | item | `ee2` | ee2-finish |
+| `good-old-times:evertide_amulet` | item | `ee2` | ee2-finish |
+| `good-old-times:volcanite_amulet` | item | `ee2` | ee2-finish |
+| `good-old-times:swiftwolfs_rending_gale` | item | `ee2` | ee2-finish |
+| `good-old-times:ring_of_ignition` | item | `ee2` | ee2-finish |
+| `good-old-times:zero_ring` | item | `ee2` | ee2-finish |
+
+Tipos de entidade, os projéteis: `good-old-times:hyperkinesis` (`Ee2Elements.HYPERKINESIS`), `good-old-times:water_essence` (`Ee2Elements.WATER_ESSENCE`), `good-old-times:lava_essence` (`Ee2Elements.LAVA_ESSENCE`), `good-old-times:wind_essence` (`Ee2Elements.WIND_ESSENCE`) e `good-old-times:pyrokinesis` (`Ee2Elements.PYROKINESIS`). Componentes de dados dos itens: `good-old-times:ee2_catalyst_ready` (o tempo de jogo a partir do qual um catalisador cava de novo; ausente = agora; `ElementComponents.READY`) e `good-old-times:ee2_pushing` (se o Swiftwolf's Rending Gale empurra monstros; ausente = não; `ElementComponents.PUSHING`). Pacote `ee2`, execução ee2-finish.
 
 ### Equivalent Exchange 2: anéis
 

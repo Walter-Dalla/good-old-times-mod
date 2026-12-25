@@ -1733,5 +1733,18 @@
 	"item.good-old-times.red_morning_star": "Red Morning Star",
 	"item.good-old-times.harvest_goddess_band": "Harvest Goddess Band",
 	"item.good-old-times.archangels_smite": "Archangel's Smite",
-	"entity.good-old-times.grim_arrow": "Archangel's Arrow"
+	"entity.good-old-times.grim_arrow": "Archangel's Arrow",
+	"item.good-old-times.destruction_catalyst": "Destruction Catalyst",
+	"item.good-old-times.hyperkinetic_lens": "Hyperkinetic Lens",
+	"item.good-old-times.catalytic_lens": "Catalytic Lens",
+	"item.good-old-times.evertide_amulet": "Evertide Amulet",
+	"item.good-old-times.volcanite_amulet": "Volcanite Amulet",
+	"item.good-old-times.swiftwolfs_rending_gale": "Swiftwolf's Rending Gale",
+	"item.good-old-times.ring_of_ignition": "Ring of Ignition",
+	"item.good-old-times.zero_ring": "Zero Ring",
+	"entity.good-old-times.hyperkinesis": "Hyperkinesis",
+	"entity.good-old-times.water_essence": "Water Essence",
+	"entity.good-old-times.lava_essence": "Lava Essence",
+	"entity.good-old-times.wind_essence": "Wind Essence",
+	"entity.good-old-times.pyrokinesis": "Pyrokinesis"
 }

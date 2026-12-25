@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "D": "good-old-times:dark_matter",
+    "L": "minecraft:lava_bucket"
+  },
+  "pattern": [
+    "LLL",
+    "DDD",
+    "LLL"
+  ],
+  "result": {
+    "id": "good-old-times:volcanite_amulet"
+  }
+}

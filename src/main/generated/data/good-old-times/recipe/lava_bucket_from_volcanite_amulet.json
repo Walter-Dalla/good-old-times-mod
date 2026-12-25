@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "good-old-times:volcanite_amulet",
+    "minecraft:bucket",
+    "minecraft:redstone"
+  ],
+  "result": {
+    "id": "minecraft:lava_bucket"
+  }
+}

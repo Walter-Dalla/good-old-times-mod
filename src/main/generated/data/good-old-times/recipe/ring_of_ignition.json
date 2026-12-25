@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "good-old-times:iron_band",
+    "D": "good-old-times:dark_matter",
+    "F": "good-old-times:mobius_fuel",
+    "S": "minecraft:flint_and_steel"
+  },
+  "pattern": [
+    "SFS",
+    "DBD",
+    "SFS"
+  ],
+  "result": {
+    "id": "good-old-times:ring_of_ignition"
+  }
+}

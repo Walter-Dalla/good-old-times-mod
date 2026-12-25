@@ -1,0 +1,22 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Equivalent Exchange 2 elemental items models
+a25ceec96a1ccc7a14aa0a00821010e28b121755 assets/good-old-times/items/catalytic_lens.json
+8c6612765ab4c7c97b0c1fcdff38f5048057f767 assets/good-old-times/items/destruction_catalyst.json
+8bbb92b826c8a1b925e148e269e1ad75d834f0ee assets/good-old-times/items/evertide_amulet.json
+ccec8581fd07ca1e212f0712cdde8795cc26e1b3 assets/good-old-times/items/hyperkinetic_lens.json
+253ea4d93baacca51e6e00a29541ae59164fddef assets/good-old-times/items/ring_of_ignition.json
+6d909d244a8cf367c771d5ededbe43619ec838da assets/good-old-times/items/swiftwolfs_rending_gale.json
+fa604b3bd365cd3d2ab8c6e27849a265d3d61a7d assets/good-old-times/items/volcanite_amulet.json
+a276d7b3064c15b8a56893521f880ddb2e2fd168 assets/good-old-times/items/zero_ring.json
+e2b0f68c5e74088419c4e93110ff5ce8716b7e6f assets/good-old-times/models/item/catalytic_lens.json
+e04c1d4dd691c455740168a8529362254b4ec2b8 assets/good-old-times/models/item/destruction_catalyst.json
+f2c4afa6519088062555990dde484b17f828e0e6 assets/good-old-times/models/item/evertide_amulet.json
+a2c9200063709e902bd055a8c257220c0237cedb assets/good-old-times/models/item/hyperkinetic_lens.json
+c983ee3e21f4d40900cd3efd596e5fa0fba6020c assets/good-old-times/models/item/ring_of_ignition.json
+f29344b40dec0f42cb1c8e0e4517f42af2c90590 assets/good-old-times/models/item/ring_of_ignition_active.json
+fe51ce6fa158633780c177824ccf28659ef01d32 assets/good-old-times/models/item/swiftwolfs_rending_gale.json
+e69c4cc5d32a76cd9f241dc6e4a88d16b5145c8d assets/good-old-times/models/item/swiftwolfs_rending_gale_active.json
+7209dfb042fe86ee8786641f2b602d9c22c697ce assets/good-old-times/models/item/swiftwolfs_rending_gale_active_2.json
+6a49b84d53f6309967337ecbcdac74fc58d8bffc assets/good-old-times/models/item/swiftwolfs_rending_gale_active_3.json
+783994797e4c1e6234249cd7bef55eabbbf8d29d assets/good-old-times/models/item/volcanite_amulet.json
+2f76c18a01baa095f112827518b368014b42eca5 assets/good-old-times/models/item/zero_ring.json
+a2dad3a1fca16be7e8c8352ea6ece627a24fd925 assets/good-old-times/models/item/zero_ring_active.json

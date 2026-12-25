@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "good-old-times:iron_band",
+    "D": "good-old-times:dark_matter",
+    "F": "minecraft:feather"
+  },
+  "pattern": [
+    "DFD",
+    "FBF",
+    "DFD"
+  ],
+  "result": {
+    "id": "good-old-times:swiftwolfs_rending_gale"
+  }
+}
