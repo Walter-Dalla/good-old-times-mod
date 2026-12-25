@@ -74,3 +74,56 @@ Os espaços: 0 é o de trabalho; do 1 ao antepenúltimo, a grade; o penúltimo �
 **O que se salva** (`:216-254`): os espaços, o estoque (`sunTime`), o que chegou e ainda não foi somado (`accumulate`), a última luz lida (`sunStatus`) e o fator de tempo (`timeFactor`). Os dois últimos são recalculados em cada tick antes de serem usados.
 
 **Quem confere:** `tools/oracle/run.sh ee2-collector` põe a regra ao lado do original em redes sorteadas de coletores, baús e vizinhos que recebem, e compara estoque, espaços, pontos das estrelas e cada entrega.
+
+## Relé
+
+`RelayRule` e `RelayLevel`. Os três níveis têm o mesmo código e diferem nestes números e num detalhe da automação (`TileRelay.java`, `TileRelay2.java`, `TileRelay3.java`, mesmas linhas):
+
+| | Mk1 | Mk2 | Mk3 | Linha |
+|---|---|---|---|---|
+| Espaços | 8 | 14 | 22 | `:17` |
+| Bônus por pacote de um coletor | 4 | 12 | 40 | `:461` |
+| Saída por tick, escalada | 64 | 192 | 640 | `:465` |
+| Estoque máximo, em EMC | 100 000 | 1 000 000 | 10 000 000 | `:469` |
+| Ticks entre dois itens queimados | 20 | 5 | 1 | `:504` |
+| Luz do bloco | 7 | 11 | 15 | `:661` |
+
+Os espaços: 0 é o que se queima ou se drena; o último guarda a estrela a carregar; os do meio reabastecem o 0.
+
+**Receber** (`:362-404`). O pacote passa direto aos vizinhos que não são relés, com o bônus já somado:
+
+- Todos são perguntados se aceitam o pacote inteiro. Se alguém aceita, o pacote é dividido pelos que aceitaram e a parte é oferecida aos seis lados, como no coletor: um pacote de 20 entre vizinhos com espaço enorme, 10 e enorme entrega 10, 10 e 10.
+- Se ninguém aceita, ou se a parte fica abaixo de 1, o relé guarda o pacote quando o estoque é no máximo o limite menos o pacote. Senão recusa.
+- O que chega só entra no estoque no tick seguinte do relé, e o teste do limite não o conta (`:367`). Seis coletores Mk3 em volta de um Mk1 quase cheio o deixam acima do máximo.
+
+Um relé nunca entrega nada a outro relé (`:406-430`).
+
+**Ordem do tick** (`:480-521`):
+
+1. O que chegou entra no estoque.
+2. Uma estrela de Klein no espaço 0 é drenada: até saída × nível da estrela pontos, cada um 80 no estoque, enquanto o estoque em EMC estiver abaixo do máximo (`:495-501`).
+3. Com o contador em 0 e algo que queime, o contador volta ao intervalo e um item é queimado.
+4. Se o estoque é pelo menos a saída, ela é enviada; depois, ainda dentro desse teste e só com mais de 80 no estoque, a estrela do último espaço recebe até saída × nível pontos, cada um exigindo 80 (`:509-517`).
+5. O contador diminui 1.
+
+A saída é a do nível × inverso do fator de tempo, sem a parte quebrada (`:476-478`).
+
+**Enviar do estoque** (`:432-456`). Pergunta-se com a saída inteira e divide-se pelos que aceitaram. Na entrega, lado a lado, a rodada acaba assim que pagar a parte deixaria o estoque em 0; só se desconta o que um lado aceitou. Assim, com 64 no estoque de um Mk1, um vizinho não recebe nada, dois recebem 32 e 0, e três recebem 21 cada, sobrando 1. Vizinhos com espaço enorme, 63 e enorme recebem 32 cada: saem 96 de uma saída de 64. O que sai do estoque não leva bônus.
+
+**Queimar** (`:559-593`). O espaço 0 vazio é reabastecido pela última pilha do meio que tenha EMC, também uma estrela de Klein. Um item queima só se o estoque em EMC mais o valor dele não passar do máximo. O valor é o da pilha como está: um item gasto vale a fração que lhe resta (`EEMaps.java:308-322`).
+
+**Peculiaridades mantidas:**
+
+- A Dark Matter vale 139 264, mais que o máximo do Mk1: nele ela nunca queima e fica no espaço 0, à frente do resto.
+- Uma estrela no espaço 0 conta como algo que queima e reinicia o contador, mas só é drenada. Vazia, fica ali e segura as outras pilhas.
+- Queimar um item com recipiente, como o balde de lava, não devolve o recipiente.
+
+**O que se salva** (`:303-339`): os espaços, o estoque (`scaledEnergy`), o contador (`arrayCounter`) e o fator de tempo, que é recalculado em cada tick antes do uso. O que chegou desde o último tick não é salvo e se perde.
+
+**Automação por face.** Para quem usa os lados do inventário, a face de cima alcança só o último espaço, e as outras alcançam todos menos ele (`:623-629`). Os canos do BuildCraft seguem outra regra (`:195-300`):
+
+- *Entrada de um item comum:* completa uma pilha igual ou ocupa o primeiro espaço livre, por qualquer face. No Mk1 a busca inclui o último espaço; no Mk2 e no Mk3, não (`:208`).
+- *Entrada de uma estrela:* pelas faces que não são a de cima, uma com carga vai ao espaço 0 se ele estiver livre. Por cima, uma que não está cheia vai ao último espaço livre, mas só no Mk1, porque a busca dos outros não chega a ele.
+- *Saída:* só estrelas, com qualquer carga. Por cima sai a do último espaço; pelas outras faces, a do espaço 0.
+
+**Quem confere:** `tools/oracle/run.sh ee2-relay` monta redes sorteadas de até dois relés, quatro coletores e três vizinhos, com a ordem dos ticks sorteada e igual nos dois lados, e compara tudo a cada tick, com o estoque e os pontos das estrelas separados.
