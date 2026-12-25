@@ -9,6 +9,7 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNull;
 
+import com.goodoldtimes.redpower.wiring.WireMask;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.List;
@@ -76,6 +77,20 @@ class FaceFrameTest {
 		}
 		assertEquals(1 << 3, FaceFrame.places(DOWN, 0, FRONT));
 		assertEquals(1 << 1 | 1 << 2, FaceFrame.places(DOWN, 0, RIGHT | BACK));
+	}
+
+	@Test
+	void placesAgreeWithWireMaskOnEveryFaceAndRotation() {
+		for (int face = 0; face < 6; face++) {
+			for (int rotation = 0; rotation < 4; rotation++) {
+				for (int local : LOCALS) {
+					int place = Integer.numberOfTrailingZeros(FaceFrame.places(face, rotation, local));
+					assertEquals(face, place / 4);
+					assertEquals(FaceFrame.worldFace(face, rotation, local), WireMask.TOWARDS[face][place % 4]);
+				}
+				assertEquals(WireMask.edgesOn(face), FaceFrame.places(face, rotation, ALL));
+			}
+		}
 	}
 
 	@Test

@@ -28,17 +28,17 @@ public record GateState(int inputs, int outputs, int flags, int config, long tic
 	public static final int ACTIVE = 4;
 
 	/** No tick is pending. */
-	public static final long NO_TICK = -1;
+	public static final long NO_TICK = GateSchedule.NONE;
 
 	/** A gate with nothing lit, chosen, counted or pending. */
 	public static final GateState EMPTY =
 			new GateState(0, 0, 0, 0, NO_TICK, 0, 0, 0, 0, 0, 0, new int[0], new int[0]);
 
 	/** The local sides of a gate, as bits. */
-	static final int RIGHT = 1;
-	static final int BACK = 2;
-	static final int LEFT = 4;
-	static final int FRONT = 8;
+	static final int RIGHT = FaceFrame.RIGHT;
+	static final int BACK = FaceFrame.BACK;
+	static final int LEFT = FaceFrame.LEFT;
+	static final int FRONT = FaceFrame.FRONT;
 
 	/** The arrays are copied, so that a state shares nothing with whoever made it. */
 	public GateState {
@@ -65,13 +65,13 @@ public record GateState(int inputs, int outputs, int flags, int config, long tic
 
 	/** Whether the pending tick is due: from now until it runs, most gates take no notice of a change. */
 	public boolean isDue(long now) {
-		return tickAt != NO_TICK && tickAt <= now;
+		return GateSchedule.due(tickAt, now);
 	}
 
 	/** Asks a tick that many ticks ahead. Only one is pending: the earlier of the two stays. */
 	GateState ask(long now, int delay) {
-		long at = now + delay;
-		return tickAt == NO_TICK || tickAt > at ? withTickAt(at) : this;
+		long at = GateSchedule.request(tickAt, now, delay);
+		return at == tickAt ? this : withTickAt(at);
 	}
 
 	/** Turns a flag on or off. */
@@ -140,8 +140,10 @@ public record GateState(int inputs, int outputs, int flags, int config, long tic
 	 * <p>Whoever hosts the gate, each tick: when the pending tick is due, reads the inputs and calls {@link #onTick},
 	 * tells the change, and calls {@link #afterTick} with the inputs read anew; then, due or not, {@link #eachTick}.
 	 * After any call that changed the lit sides or the flags, and always after {@link #onConfig} and
-	 * {@link #onClick}, it tells the neighbours, reads the inputs again and calls {@link #onInput}: a gate may read
-	 * back the wire it lights. Reading again when nothing changed is harmless.
+	 * {@link #onClick}, it reads the inputs again and calls {@link #onInput}: a gate may read back the wire it lights.
+	 * Reading again when nothing changed is harmless. The neighbours are told, before that reading, only when the lit
+	 * sides changed and always after {@link #onConfig} and {@link #onClick}; a change of flags alone tells nobody.
+	 * {@link GateMachine} is that host, with what a few kinds do otherwise.
 	 *
 	 * <p>{@code inputs} are always the sides of {@link #inputSides} that are lit now.
 	 */
