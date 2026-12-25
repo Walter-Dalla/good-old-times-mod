@@ -26,9 +26,9 @@ class WirelessPartGeometryTest {
 				for (WirelessPartGeometry.Side side : WirelessPartGeometry.plate(true, true)) {
 					quads.add(WirelessPartGeometry.turned(side, face, rotation).quad());
 				}
-				quads.addAll(WirelessPartGeometry.turned(WirelessPartGeometry.obsidianRod(), face, rotation));
-				quads.addAll(WirelessPartGeometry.turned(WirelessPartGeometry.dishRods(), face, rotation));
-				quads.addAll(WirelessPartGeometry.turned(WirelessPartGeometry.dish(), face, rotation));
+				quads.addAll(WirelessPartGeometry.Shape.OBSIDIAN_ROD.placed(face, rotation));
+				quads.addAll(WirelessPartGeometry.Shape.DISH_RODS.placed(face, rotation));
+				quads.addAll(WirelessPartGeometry.Shape.DISH.placed(face, rotation));
 				for (Quad quad : quads) {
 					for (Vertex corner : quad.vertices()) {
 						for (double place : new double[] {corner.x(), corner.y(), corner.z()}) {
@@ -54,8 +54,9 @@ class WirelessPartGeometryTest {
 		for (int type : new int[] {PartRule.TRANSMITTER, PartRule.RECEIVER, PartRule.JAMMER}) {
 			double[] place = PartRule.pearlOffset(type);
 			double radius = PartRule.pearlScale(type) * Math.sqrt(1.0 + 1.618034 * 1.618034);
-			for (Quad face : WirelessPartGeometry.pearl(type, 1.3F, 0.0)) {
-				for (Vertex corner : face.vertices()) {
+			for (Quad face : WirelessPartGeometry.pearl(type)) {
+				for (Vertex point : face.vertices()) {
+					Vertex corner = WirelessPartGeometry.onPearl(type, new WirelessPartGeometry.Pearl(1.3F, 0.0, 1.0F), point);
 					double x = corner.x() - place[0];
 					double y = corner.y() - place[1];
 					double z = corner.z() - place[2];

@@ -4,15 +4,20 @@ import java.util.List;
 import java.util.Map;
 import java.util.WeakHashMap;
 import java.util.function.Function;
+import java.util.function.UnaryOperator;
+import java.util.stream.IntStream;
 
 import org.joml.Matrix3f;
 import org.joml.Matrix4f;
+import org.joml.Matrix4fc;
 import org.joml.Vector3f;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.client.wirelessredstone.TrackerGeometry.Quad;
 import com.goodoldtimes.client.wirelessredstone.TrackerGeometry.Vertex;
+import com.goodoldtimes.client.wirelessredstone.WirelessPartGeometry.Pearl;
+import com.goodoldtimes.client.wirelessredstone.WirelessPartGeometry.Shape;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.wirelessredstone.WirelessPartCore;
 import com.goodoldtimes.wirelessredstone.ether.Ether;
@@ -75,6 +80,9 @@ final class WirelessPartRenderer implements BlockEntityRenderer<MicroHostBlockEn
 			RenderSetup.nonOitBuilder(RenderPipelines.entity(new RenderPipelines.EntityParameters(UNSHADED, null))).withTexture("Sampler0", texture)
 					.useLightmap().createRenderSetup()));
 
+	/** Where the two numbers are, by face, rotation and which of the two. */
+	private static final List<Matrix4fc> NUMBERS = IntStream.range(0, 48).mapToObj(i -> onNumber(i % 2 == 1, i / 8, i / 2 % 4)).toList();
+
 	private final Font font;
 	/** The made-up frequency at which the pearl of each jammer turns now, as {@link PartRule#jammerFrequency} draws it. */
 	private final Map<MicroHostBlockEntity, Integer> jammers = new WeakHashMap<>();
@@ -91,7 +99,7 @@ final class WirelessPartRenderer implements BlockEntityRenderer<MicroHostBlockEn
 		float brightness;
 		WirelessPartGeometry.Seen seen = new WirelessPartGeometry.Seen(false, false, false);
 		/** Of a part whose pearl is seen. */
-		WirelessPartGeometry.Pearl pearl = new WirelessPartGeometry.Pearl(0.0F, 0.0, 0.0F);
+		Pearl pearl = new Pearl(0.0F, 0.0, 0.0F);
 	}
 
 	@Override
@@ -136,8 +144,7 @@ final class WirelessPartRenderer implements BlockEntityRenderer<MicroHostBlockEn
 			submitRod(poseStack, collector, part.type(), part.face(), part.rotation(), state.brightness, state.lightCoords);
 		}
 		if (state.seen.pearl()) {
-			submitPearl(poseStack, collector, part.type(), state.pearl.angle(), state.pearl.bob(), part.face(), part.rotation(), state.pearl.light(),
-					state.lightCoords);
+			submitPearl(poseStack, collector, part.type(), state.pearl, part.face(), part.rotation(), state.lightCoords);
 		}
 		if (state.seen.numbers()) {
 			FormattedCharSequence number = Component.literal(Integer.toString(part.frequency())).getVisualOrderText();
@@ -149,8 +156,8 @@ final class WirelessPartRenderer implements BlockEntityRenderer<MicroHostBlockEn
 	/** What stands on the plate of an item, under the pearl: the rod of its type, or the dish of a receiver. */
 	static void submitStanding(PoseStack poseStack, SubmitNodeCollector collector, int type, int rotation, int light) {
 		if (type == PartRule.RECEIVER) {
-			submit(poseStack, collector, TextureAtlas.LOCATION_BLOCKS, WirelessPartDraw.obsidian(), WirelessPartGeometry.dishRods(), 0, rotation, 1.0F, light);
-			submit(poseStack, collector, SHEET_TEXTURE, null, WirelessPartGeometry.dish(), 0, rotation, 1.0F, light);
+			submit(poseStack, collector, TextureAtlas.LOCATION_BLOCKS, WirelessPartDraw.obsidian(), Shape.DISH_RODS.placed(0, rotation), 1.0F, light);
+			submit(poseStack, collector, SHEET_TEXTURE, null, Shape.DISH.placed(0, rotation), 1.0F, light);
 		} else {
 			submitRod(poseStack, collector, type, 0, rotation, 1.0F, light);
 		}
@@ -158,32 +165,49 @@ final class WirelessPartRenderer implements BlockEntityRenderer<MicroHostBlockEn
 
 	private static void submitRod(PoseStack poseStack, SubmitNodeCollector collector, int type, int face, int rotation, float brightness, int light) {
 		if (type == PartRule.JAMMER) {
-			submit(poseStack, collector, BLAZE_TEXTURE, null, WirelessPartGeometry.blazeRod(), face, rotation, brightness, light);
+			submit(poseStack, collector, BLAZE_TEXTURE, null, Shape.BLAZE_ROD.placed(face, rotation), brightness, light);
 		} else {
-			submit(poseStack, collector, TextureAtlas.LOCATION_BLOCKS, WirelessPartDraw.obsidian(), WirelessPartGeometry.obsidianRod(), face, rotation,
-					brightness, light);
+			submit(poseStack, collector, TextureAtlas.LOCATION_BLOCKS, WirelessPartDraw.obsidian(), Shape.OBSIDIAN_ROD.placed(face, rotation), brightness, light);
 		}
 	}
 
-	static void submitPearl(PoseStack poseStack, SubmitNodeCollector collector, int type, float angle, double bob, int face, int rotation, float shine,
-			int light) {
-		submit(poseStack, collector, PEARL_TEXTURE, null, WirelessPartGeometry.pearl(type, angle, bob), face, rotation, shine, light);
+	static void submitPearl(PoseStack poseStack, SubmitNodeCollector collector, int type, Pearl now, int face, int rotation, int light) {
+		poseStack.pushPose();
+		poseStack.mulPose(matrix(point -> WirelessPartGeometry.turned(WirelessPartGeometry.onPearl(type, now, point), face, rotation)));
+		submit(poseStack, collector, PEARL_TEXTURE, null, WirelessPartGeometry.pearl(type), now.light(), light);
+		poseStack.popPose();
+	}
+
+	/** The matrix that does the same to every point: where the origin and the ends of the three axes go says it all. */
+	private static Matrix4f matrix(UnaryOperator<Vertex> move) {
+		Vertex from = move.apply(new Vertex(0.0, 0.0, 0.0, 0.0F, 0.0F));
+		return new Matrix4f(new Matrix3f(
+				between(from, move.apply(new Vertex(1.0, 0.0, 0.0, 0.0F, 0.0F))),
+				between(from, move.apply(new Vertex(0.0, 1.0, 0.0, 0.0F, 0.0F))),
+				between(from, move.apply(new Vertex(0.0, 0.0, 1.0, 0.0F, 0.0F)))))
+				.setTranslation((float) from.x(), (float) from.y(), (float) from.z());
+	}
+
+	private static Vector3f between(Vertex from, Vertex to) {
+		return new Vector3f((float) (to.x() - from.x()), (float) (to.y() - from.y()), (float) (to.z() - from.z()));
 	}
 
 	/** @param sprite where the picture is on the texture; null when the texture is the picture */
 	private static void submit(PoseStack poseStack, SubmitNodeCollector collector, Identifier texture, @Nullable TextureAtlasSprite sprite, List<Quad> quads,
-			int face, int rotation, float shine, int light) {
-		List<Quad> turned = WirelessPartGeometry.turned(quads, face, rotation);
+			float shine, int light) {
 		collector.submitCustomGeometry(poseStack, TYPES.apply(texture), (pose, out) -> {
-			for (Quad quad : turned) {
-				for (Vertex corner : quad.vertices()) {
-					put(pose, out, corner, sprite == null ? corner.u() : sprite.getU(corner.u()), sprite == null ? corner.v() : sprite.getV(corner.v()), shine, light);
-				}
+			for (Quad quad : quads) {
+				put(pose, out, quad.a(), sprite, shine, light);
+				put(pose, out, quad.b(), sprite, shine, light);
+				put(pose, out, quad.c(), sprite, shine, light);
+				put(pose, out, quad.d(), sprite, shine, light);
 			}
 		});
 	}
 
-	private static void put(PoseStack.Pose pose, VertexConsumer out, Vertex corner, float u, float v, float shine, int light) {
+	private static void put(PoseStack.Pose pose, VertexConsumer out, Vertex corner, @Nullable TextureAtlasSprite sprite, float shine, int light) {
+		float u = sprite == null ? corner.u() : sprite.getU(corner.u());
+		float v = sprite == null ? corner.v() : sprite.getV(corner.v());
 		out.addVertex(pose, (float) corner.x(), (float) corner.y(), (float) corner.z())
 				.setColor(shine, shine, shine, 1.0F)
 				.setUv(u, v)
@@ -194,21 +218,19 @@ final class WirelessPartRenderer implements BlockEntityRenderer<MicroHostBlockEn
 
 	private void submitNumber(PoseStack poseStack, SubmitNodeCollector collector, FormattedCharSequence number, boolean second, WirelessPartCore.View part,
 			int light) {
-		Vertex from = onNumber(second, 0.0, 0.0, part);
-		Vertex right = onNumber(second, WirelessPartGeometry.LETTER, 0.0, part);
-		Vertex down = onNumber(second, 0.0, WirelessPartGeometry.LETTER, part);
-		Vector3f across = new Vector3f((float) (right.x() - from.x()), (float) (right.y() - from.y()), (float) (right.z() - from.z()));
-		Vector3f along = new Vector3f((float) (down.x() - from.x()), (float) (down.y() - from.y()), (float) (down.z() - from.z()));
-		Vector3f in = across.cross(along, new Vector3f()).div((float) WirelessPartGeometry.LETTER);
-		Matrix4f onPlate = new Matrix4f(new Matrix3f(across, along, in)).setTranslation((float) from.x(), (float) from.y(), (float) from.z());
 		poseStack.pushPose();
-		poseStack.mulPose(onPlate);
+		poseStack.mulPose(NUMBERS.get((part.face() * 4 + part.rotation()) * 2 + (second ? 1 : 0)));
 		collector.submitText(poseStack, -(font.width(number) / 2), 0.0F, number, false, Font.DisplayMode.POLYGON_OFFSET, light, BLACK, 0, 0);
 		poseStack.popPose();
 	}
 
-	private static Vertex onNumber(boolean second, double right, double down, WirelessPartCore.View part) {
-		return WirelessPartGeometry.turned(WirelessPartGeometry.onNumber(second, right, down), part.face(), part.rotation());
+	/** From the text, whose units are those of its letters, to the block; the third axis is as long as the other two. */
+	private static Matrix4fc onNumber(boolean second, int face, int rotation) {
+		Vertex from = WirelessPartGeometry.turned(WirelessPartGeometry.onNumber(second, 0.0, 0.0), face, rotation);
+		Vector3f right = between(from, WirelessPartGeometry.turned(WirelessPartGeometry.onNumber(second, WirelessPartGeometry.LETTER, 0.0), face, rotation));
+		Vector3f down = between(from, WirelessPartGeometry.turned(WirelessPartGeometry.onNumber(second, 0.0, WirelessPartGeometry.LETTER), face, rotation));
+		Vector3f in = right.cross(down, new Vector3f()).div((float) WirelessPartGeometry.LETTER);
+		return new Matrix4f(new Matrix3f(right, down, in)).setTranslation((float) from.x(), (float) from.y(), (float) from.z());
 	}
 
 	@Override

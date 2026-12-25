@@ -209,12 +209,13 @@ public class Ours {
     double out = (b[i] - a[i]) * (c[j] - a[j]) - (b[j] - a[j]) * (c[i] - a[i]);
     if (Math.abs(a[axis] - b[axis]) + Math.abs(a[axis] - c[axis]) > 1e-9 || (out > 0) != ((face & 1) == 1)) wrongSides++;
   }
-  public static List<Face> obsidianRod(int face, int rotation) { return faces(WirelessPartGeometry.obsidianRod(), face, rotation); }
-  public static List<Face> blazeRod(int face, int rotation) { return faces(WirelessPartGeometry.blazeRod(), face, rotation); }
-  public static List<Face> dishRods(int face, int rotation) { return faces(WirelessPartGeometry.dishRods(), face, rotation); }
-  public static List<Face> dish(int face, int rotation) { return faces(WirelessPartGeometry.dish(), face, rotation); }
+  public static List<Face> obsidianRod(int face, int rotation) { return faces(WirelessPartGeometry.Shape.OBSIDIAN_ROD.placed(face, rotation)); }
+  public static List<Face> blazeRod(int face, int rotation) { return faces(WirelessPartGeometry.Shape.BLAZE_ROD.placed(face, rotation)); }
+  public static List<Face> dishRods(int face, int rotation) { return faces(WirelessPartGeometry.Shape.DISH_RODS.placed(face, rotation)); }
+  public static List<Face> dish(int face, int rotation) { return faces(WirelessPartGeometry.Shape.DISH.placed(face, rotation)); }
   public static List<Face> pearl(int type, float angle, double bob, int face, int rotation) {
-    return faces(WirelessPartGeometry.pearl(type, angle, bob), face, rotation);
+    return faces(WirelessPartGeometry.pearl(type).stream().map(quad -> new Quad(onPearl(type, angle, bob, quad.a(), face, rotation),
+        onPearl(type, angle, bob, quad.b(), face, rotation), onPearl(type, angle, bob, quad.c(), face, rotation), onPearl(type, angle, bob, quad.d(), face, rotation))).toList());
   }
   /** The angle, the bob and the light of the pearl. */
   public static double[] pearlNow(com.goodoldtimes.wirelessredstone.WirelessPartCore.View part, int jammerFrequency, float brightness, int x, int y, int z, long time, float partial) {
@@ -230,8 +231,11 @@ public class Ours {
     Vertex at = WirelessPartGeometry.turned(WirelessPartGeometry.onNumber(second, right * WirelessPartGeometry.LETTER, down * WirelessPartGeometry.LETTER), face, rotation);
     return new double[] {at.x(), at.y(), at.z()};
   }
-  private static List<Face> faces(List<Quad> quads, int face, int rotation) {
-    return WirelessPartGeometry.turned(quads, face, rotation).stream().map(quad -> new Face(corners(quad), 1)).toList();
+  private static Vertex onPearl(int type, float angle, double bob, Vertex corner, int face, int rotation) {
+    return WirelessPartGeometry.turned(WirelessPartGeometry.onPearl(type, new WirelessPartGeometry.Pearl(angle, bob, 1), corner), face, rotation);
+  }
+  private static List<Face> faces(List<Quad> quads) {
+    return quads.stream().map(quad -> new Face(corners(quad), 1)).toList();
   }
   private static double[][] corners(Quad quad) {
     return quad.vertices().stream().map(at -> new double[] {at.x(), at.y(), at.z(), at.u(), at.v()}).toArray(double[][]::new);

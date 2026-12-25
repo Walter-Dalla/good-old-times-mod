@@ -6,6 +6,7 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.client.redpower.MicroModels;
 import com.goodoldtimes.client.wirelessredstone.TrackerGeometry.Quad;
 import com.goodoldtimes.client.wirelessredstone.TrackerGeometry.Vertex;
+import com.goodoldtimes.client.wirelessredstone.WirelessPartGeometry.Shape;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.wirelessredstone.WirelessPartCore;
 import com.goodoldtimes.wirelessredstone.ether.PartRule;
@@ -43,8 +44,8 @@ final class WirelessPartDraw implements MicroModels.CoreGenerator {
 		if (data.core() instanceof WirelessPartCore.View part) {
 			plate(out, part.on(), part.face(), part.rotation(), true);
 			if (part.type() == PartRule.RECEIVER) {
-				still(out, WirelessPartGeometry.turned(WirelessPartGeometry.dishRods(), part.face(), part.rotation()), sprite(OBSIDIAN));
-				still(out, WirelessPartGeometry.turned(WirelessPartGeometry.dish(), part.face(), part.rotation()), sprite(SHEET));
+				still(out, Shape.DISH_RODS.placed(part.face(), part.rotation()), sprite(OBSIDIAN));
+				still(out, Shape.DISH.placed(part.face(), part.rotation()), sprite(SHEET));
 			}
 		}
 	}
