@@ -1890,3 +1890,22 @@ Payload da área, fora da tabela pelo mesmo motivo: `good-old-times:wireless_bol
 Dado salvo com o mundo, fora da tabela pelo mesmo motivo: `good-old-times:wireless_ether` (as frequências e os transmissores), pacote `wirelessredstone`, execução redpower-microblocks.
 
 Grupo de recarga, fora da tabela pelo mesmo motivo: `good-old-times:rep_throw` (o intervalo entre dois lançamentos do REP; `RepItem`). Tipo de modelo de item, no cliente: `good-old-times:moving` (o do rastreador, que se move também no inventário; `WirelessEntitiesClient`). Ambos: pacote `wirelessredstone`, execução redpower-microblocks.
+
+### Equivalent Exchange 2: pedras, relógio, olho e varas
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:body_stone` | item | `ee2` | ee2-finish |
+| `good-old-times:soul_stone` | item | `ee2` | ee2-finish |
+| `good-old-times:life_stone` | item | `ee2` | ee2-finish |
+| `good-old-times:mind_stone` | item | `ee2` | ee2-finish |
+| `good-old-times:watch_of_flowing_time` | item | `ee2` | ee2-finish |
+| `good-old-times:mercurial_eye` | item | `ee2` | ee2-finish |
+| `good-old-times:low_divining_rod` | item | `ee2` | ee2-finish |
+| `good-old-times:medium_divining_rod` | item | `ee2` | ee2-finish |
+| `good-old-times:high_divining_rod` | item | `ee2` | ee2-finish |
+| `good-old-times:mercurial_eye` | menu | `ee2` | ee2-finish |
+
+Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:ee2_stored_experience` (os pontos de experiência guardados na pedra da mente; ausente = 0; `Ee2Devices.STORED_EXPERIENCE`), pacote `ee2`, execução ee2-finish. As varas de adivinhação reusam `good-old-times:ee2_mode` (o alcance, 0 a 2) e `good-old-times:ee2_stone_ready` (o fim da espera).
+
+Dados salvos do mundo, fora da tabela: `good-old-times:ee2_mercurial_eye` (a estrela e o bloco alvo dos olhos mercuriais de cada jogador; `MercurialState`), pacote `ee2`, execução ee2-finish.

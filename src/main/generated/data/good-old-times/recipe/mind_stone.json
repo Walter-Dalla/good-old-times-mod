@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "D": "good-old-times:red_matter",
+    "L": "minecraft:book",
+    "X": "minecraft:lapis_lazuli"
+  },
+  "pattern": [
+    "LLL",
+    "DXD",
+    "LLL"
+  ],
+  "result": {
+    "id": "good-old-times:mind_stone"
+  }
+}

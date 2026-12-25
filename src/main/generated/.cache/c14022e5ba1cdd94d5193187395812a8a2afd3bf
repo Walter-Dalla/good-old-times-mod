@@ -1,0 +1,21 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Equivalent Exchange 2 devices recipes
+f54da3482410be28222a73686dbc1f862d2131bf data/good-old-times/advancement/recipes/misc/body_stone.json
+eb565dff800a614611821cb9dad6cb3c2776d13c data/good-old-times/advancement/recipes/misc/high_divining_rod.json
+e5496643ab6b035c84f0d134b7cba7038e92e852 data/good-old-times/advancement/recipes/misc/life_stone.json
+64153b33e811de86c6f781863bedea79baedbfbb data/good-old-times/advancement/recipes/misc/low_divining_rod.json
+8c3f6476a65d830e6ee0acd738b5c6801ef22cce data/good-old-times/advancement/recipes/misc/medium_divining_rod.json
+c541e217ec1dc5f447b2099ff5d69de7e107367a data/good-old-times/advancement/recipes/misc/mercurial_eye.json
+74b131f2d6b663e51f6ee7dc8d8c76d0b4f320ce data/good-old-times/advancement/recipes/misc/mind_stone.json
+4f3bbfdf472c94a28f4cd409230fabf1fb247588 data/good-old-times/advancement/recipes/misc/soul_stone.json
+0000f4f740b7c34cf4d3ac50a9df7c71e6daac93 data/good-old-times/advancement/recipes/misc/watch_of_flowing_time.json
+3bb8cf6a60a9f7701f519b2a065f78ce14f8240e data/good-old-times/advancement/recipes/misc/watch_of_flowing_time_turned.json
+567ee7bba1c8eb68b95079ad8f428238f7601d4d data/good-old-times/recipe/body_stone.json
+710edd9c1eeab348e576718116f5081c705f5b8b data/good-old-times/recipe/high_divining_rod.json
+1fc5f1b35f0904d72f33e9c727c6e4fef83fabcc data/good-old-times/recipe/life_stone.json
+260574c75c9bdc59e819b8c014f61890dafd7d7b data/good-old-times/recipe/low_divining_rod.json
+b5a0a81a96ce123df75e5f20703f1c6a42086a23 data/good-old-times/recipe/medium_divining_rod.json
+2e6d648ce758c4e6ebe2f2a7e2eea0857b46ef20 data/good-old-times/recipe/mercurial_eye.json
+c7e22706fde9d90cc89fe6388d80808c12c5037e data/good-old-times/recipe/mind_stone.json
+cc1c55c890afd46abd6a79732ffede21f98a9680 data/good-old-times/recipe/soul_stone.json
+fc592639963e7201b493a3d16c940f85bac4cd88 data/good-old-times/recipe/watch_of_flowing_time.json
+60aad4068edc5ea4ede4557ba532f59f9aa6cd41 data/good-old-times/recipe/watch_of_flowing_time_turned.json

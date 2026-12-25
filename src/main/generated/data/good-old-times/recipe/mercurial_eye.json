@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "minecraft:bricks",
+    "D": "minecraft:diamond",
+    "O": "minecraft:obsidian",
+    "R": "good-old-times:red_matter"
+  },
+  "pattern": [
+    "OBO",
+    "BRB",
+    "BDB"
+  ],
+  "result": {
+    "id": "good-old-times:mercurial_eye"
+  }
+}

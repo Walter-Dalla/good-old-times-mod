@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "L": "good-old-times:low_covalence_dust",
+    "S": "minecraft:stick"
+  },
+  "pattern": [
+    "LLL",
+    "LSL",
+    "LLL"
+  ],
+  "result": {
+    "id": "good-old-times:low_divining_rod"
+  }
+}
