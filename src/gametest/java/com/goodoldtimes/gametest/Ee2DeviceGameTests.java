@@ -13,6 +13,7 @@ import com.mojang.authlib.GameProfile;
 
 import com.goodoldtimes.ee2.Ee2Components;
 import com.goodoldtimes.ee2.Ee2Devices;
+import com.goodoldtimes.ee2.Ee2Emc;
 import com.goodoldtimes.ee2.Ee2Klein;
 import com.goodoldtimes.ee2.Ee2Power;
 import com.goodoldtimes.ee2.Ee2Stone;
@@ -20,6 +21,7 @@ import com.goodoldtimes.ee2.Ee2Tablet;
 import com.goodoldtimes.ee2.KleinStarItem;
 import com.goodoldtimes.ee2.area.AreaBinding;
 import com.goodoldtimes.ee2.area.Shape;
+import com.goodoldtimes.ee2.device.BlockValue;
 import com.goodoldtimes.ee2.device.DivinedDropRule;
 import com.goodoldtimes.ee2.device.DiviningRodItem;
 import com.goodoldtimes.ee2.device.MercurialMenu;
@@ -41,6 +43,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.Holder;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.NbtOps;
 import net.minecraft.nbt.Tag;
@@ -67,6 +70,8 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
+import net.minecraft.world.item.enchantment.Enchantment;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -398,6 +403,62 @@ public class Ee2DeviceGameTests {
 			useEye(helper, player, Direction.NORTH);
 			helper.assertBlockPresent(Blocks.OBSIDIAN, MIDDLE);
 			assertStar(helper, star, 50_000);
+		});
+		helper.succeed();
+	}
+
+	/**
+	 * Over the registry: a block the eye sets gives back what was paid when it is taken whole, by silk touch or shears;
+	 * and in no state is a block worth more to the eye than what it gives back, as the half of a bed or a door would be.
+	 */
+	@GameTest
+	public void noBlockOfTheEyeMakesOrLosesEmc(GameTestHelper helper) {
+		Holder<Enchantment> silkTouch = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH);
+		ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
+		pickaxe.enchant(silkTouch, 1);
+		List<ItemStack> tools = List.of(pickaxe, new ItemStack(Items.SHEARS));
+		List<String> wrong = new ArrayList<>();
+		int seen = 0;
+		for (Block block : BuiltInRegistries.BLOCK) {
+			int value = BlockValue.of(block);
+			if (value == 0 || block.defaultBlockState().hasBlockEntity()) {
+				continue;
+			}
+			seen++;
+			if (whole(helper, block.defaultBlockState(), tools) != value) {
+				wrong.add(block + " set for " + value + " gives " + whole(helper, block.defaultBlockState(), tools));
+			}
+			for (BlockState state : block.getStateDefinition().getPossibleStates()) {
+				// TNT set to go off when broken gives nothing, and is still one TNT.
+				if (whole(helper, state, tools) < value && !state.getOptionalValue(BlockStateProperties.UNSTABLE).orElse(false)) {
+					wrong.add(state + " changed for " + value + " gives " + whole(helper, state, tools));
+				}
+			}
+		}
+		check(helper, seen > 100, "only " + seen + " blocks");
+		check(helper, wrong.isEmpty(), wrong.size() + " wrong: " + wrong.stream().limit(20).toList());
+		helper.succeed();
+	}
+
+	private static int whole(GameTestHelper helper, BlockState state, List<ItemStack> tools) {
+		return tools.stream().mapToInt(tool -> Block.getDrops(state, helper.getLevel(), helper.absolutePos(MIDDLE), null, null, tool).stream()
+				.mapToInt(drop -> Ee2Emc.of(drop) * drop.getCount()).sum()).max().orElse(0);
+	}
+
+	/** A bed was an item apart: it is not built, and a placed one is not changed. */
+	@GameTest
+	public void theEyeLeavesABedAlone(GameTestHelper helper) {
+		withEye(helper, MercurialRule.CREATE, 0, redBed().getBlock(), 1000, (player, star) -> {
+			helper.setBlock(MIDDLE, Blocks.STONE);
+			useEye(helper, player, Direction.NORTH);
+			helper.assertBlockPresent(Blocks.AIR, MIDDLE.north());
+			assertStar(helper, star, 1000);
+		});
+		withEye(helper, MercurialRule.TRANSMUTE, 0, Blocks.COBBLESTONE, 1000, (player, star) -> {
+			helper.setBlock(MIDDLE, redBed());
+			useEye(helper, player, Direction.NORTH);
+			helper.assertBlockPresent(redBed().getBlock(), MIDDLE);
+			assertStar(helper, star, 1000);
 		});
 		helper.succeed();
 	}

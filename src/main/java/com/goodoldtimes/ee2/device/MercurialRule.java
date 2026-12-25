@@ -57,8 +57,8 @@ public final class MercurialRule {
 		return left < 0 || overflows ? OptionalLong.empty() : OptionalLong.of(left);
 	}
 
-	/** Whether the item with this id is the block with this id, and not an item that places it, as seeds and doors were. */
+	/** Whether the item with this id is the block with this id, and not an item that places it, as seeds, doors and beds were. */
 	public static boolean isTheBlock(String item, String block) {
-		return item.equals(block) && !block.endsWith("_door") && !ITEMS_APART.contains(block);
+		return item.equals(block) && !block.endsWith("_door") && !block.endsWith("_bed") && !ITEMS_APART.contains(block);
 	}
 }

@@ -64,7 +64,7 @@ Diferenças:
 
 **Espaços.** Dois, do jogador e não do item: a estrela que paga e o bloco alvo. Todos os olhos do jogador mostram os mesmos (`ItemMercurialEye.java:83-133`; `MercurialState`). O original salvava com o mundo as duas pilhas e o lugar de cada uma (chave `Items`, `MercurialEyeData.java:100-126`), pelo nome do jogador; aqui, pelo UUID.
 
-**Usar num bloco.** Toca sempre o som de parede (`ItemMercurialEye.java:136`). Nada mais acontece se faltar a estrela ou o alvo, se o alvo não tiver valor ou não for um bloco, ou se o bloco clicado ou o alvo guardar conteúdo (`:142-176`). Os itens que na 1.2.5 eram separados do seu bloco (portas, cana, bolo, caldeirão, repetidor, verruga do Nether e os de nome diferente, como a redstone) não servem de alvo nem são transmutados.
+**Usar num bloco.** Toca sempre o som de parede (`ItemMercurialEye.java:136`). Nada mais acontece se faltar a estrela ou o alvo, se o alvo não tiver valor ou não for um bloco, ou se o bloco clicado ou o alvo guardar conteúdo (`:142-176`). Os itens que na 1.2.5 eram separados do seu bloco (portas, camas, cana, bolo, caldeirão, repetidor, verruga do Nether e os de nome diferente, como a redstone) não servem de alvo nem são transmutados.
 
 **Ponto de partida** (`:181-231`):
 

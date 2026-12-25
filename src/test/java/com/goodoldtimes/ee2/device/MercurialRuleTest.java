@@ -64,5 +64,6 @@ class MercurialRuleTest {
 		assertFalse(MercurialRule.isTheBlock("minecraft:redstone", "minecraft:redstone_wire"));
 		assertFalse(MercurialRule.isTheBlock("minecraft:iron_door", "minecraft:iron_door"));
 		assertFalse(MercurialRule.isTheBlock("minecraft:sugar_cane", "minecraft:sugar_cane"));
+		assertFalse(MercurialRule.isTheBlock("minecraft:red_bed", "minecraft:red_bed"));
 	}
 }
