@@ -29,6 +29,11 @@ public final class BusRule implements GateState.Rule {
 	/** Ticks from a change to its answer. */
 	private static final int DELAY = 2;
 
+	/** Whether the strength of a cable changed since the last reading. Not saved: the reading comes in the same call. */
+	private boolean cableChanged;
+	/** Whether it was ever told of anything; until then what is lit was so before it was placed. */
+	private boolean told;
+
 	/** The sides of FRONT and BACK whose cable is lit on a channel, whatever the gate itself feeds there. */
 	private final IntUnaryOperator beside;
 
@@ -84,7 +89,25 @@ public final class BusRule implements GateState.Rule {
 
 	@Override
 	public GateState onInput(GateState state, int inputs, long now) {
-		return state.isDue(now) ? state : afterTick(state, inputs, now);
+		// The original reads its cables when one of them changes and in its own tick, not when it is told of something
+		// else: beside a cable already lit it waits for its first tick.
+		boolean reads = cableChanged && told;
+		cableChanged = false;
+		told = true;
+		if (state.isDue(now)) {
+			return state;
+		}
+		return reads ? afterTick(state, inputs, now) : withInputs(state, inputs, now);
+	}
+
+	/** A strength was written: the next notice reads the cables. */
+	void cableChanged() {
+		cableChanged = true;
+	}
+
+	/** It goes on from a saved state, so it is not one just placed. */
+	void loaded() {
+		told = true;
 	}
 
 	@Override
@@ -104,7 +127,11 @@ public final class BusRule implements GateState.Rule {
 
 	@Override
 	public GateState afterTick(GateState state, int inputs, long now) {
-		return copied(inputs == state.inputs() ? state : state.withInputs(inputs).ask(now, DELAY), now);
+		return copied(withInputs(state, inputs, now), now);
+	}
+
+	private static GateState withInputs(GateState state, int inputs, long now) {
+		return inputs == state.inputs() ? state : state.withInputs(inputs).ask(now, DELAY);
 	}
 
 	/** The channels lit on the cable of each net. */

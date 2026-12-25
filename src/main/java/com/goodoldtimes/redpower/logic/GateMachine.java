@@ -85,6 +85,9 @@ public final class GateMachine {
 				.withStrengths(Arrays.copyOf(loaded.strengths(), placed.strengths().length))
 				.withBus(Arrays.copyOf(loaded.bus(), placed.bus().length));
 		saved = state;
+		if (rule instanceof BusRule bus) {
+			bus.loaded();
+		}
 	}
 
 	/** The sides lit now; of an array cell, those of its networks with any strength. */
@@ -190,6 +193,9 @@ public final class GateMachine {
 		if (slot >= 0 && strengths[slot] != value) {
 			strengths[slot] = value;
 			state = rule.relit(state.withStrengths(strengths));
+			if (rule instanceof BusRule bus) {
+				bus.cableChanged();
+			}
 		}
 	}
 

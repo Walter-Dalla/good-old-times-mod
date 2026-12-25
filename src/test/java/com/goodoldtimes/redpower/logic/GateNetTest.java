@@ -553,6 +553,23 @@ class GateNetTest {
 		assertEquals(List.of(0, 0), line.strengths());
 	}
 
+	/** As the original: a cable already lit is read in the first tick, not when the transceiver is placed; then 2 ticks. */
+	@Test
+	void aTransceiverPlacedBesideALitCableFeedsAfterFourTicks() {
+		World world = new World();
+		world.wire(-1, 0, WireKind.CABLE);
+		world.wire(-2, 0, WireKind.INSULATED);
+		world.start();
+		world.lever(-3, 0, true);
+		world.lever(0, 1, true);
+		GateMachine machine = world.gate(0, 0, GateKind.BUS_TRANSCEIVER).machine;
+		world.start();
+		world.run(3);
+		assertEquals(0, machine.powering(COLOUR + 1));
+		world.run(1);
+		assertEquals(FRONT, machine.powering(COLOUR + 1));
+	}
+
 	/** What it fed is no cable beside it: only a cable that is still lit when it stops feeding asks for one more tick. */
 	@Test
 	void aTransceiverThatFedNothingRestsWhenItStops() {
