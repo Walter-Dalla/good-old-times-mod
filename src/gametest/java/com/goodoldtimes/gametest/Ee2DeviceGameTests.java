@@ -1,6 +1,7 @@
 package com.goodoldtimes.gametest;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -427,12 +428,13 @@ public class Ee2DeviceGameTests {
 				continue;
 			}
 			seen++;
-			if (whole(helper, block.defaultBlockState(), tools) != value) {
-				wrong.add(block + " set for " + value + " gives " + whole(helper, block.defaultBlockState(), tools));
+			List<Integer> whole = whole(helper, block.defaultBlockState(), tools);
+			if (!whole.contains(value)) {
+				wrong.add(block + " set for " + value + " gives " + whole);
 			}
 			for (BlockState state : block.getStateDefinition().getPossibleStates()) {
 				// TNT set to go off when broken gives nothing, and is still one TNT.
-				if (whole(helper, state, tools) < value && !state.getOptionalValue(BlockStateProperties.UNSTABLE).orElse(false)) {
+				if (Collections.max(whole(helper, state, tools)) < value && !state.getOptionalValue(BlockStateProperties.UNSTABLE).orElse(false)) {
 					wrong.add(state + " changed for " + value + " gives " + whole(helper, state, tools));
 				}
 			}
@@ -442,9 +444,10 @@ public class Ee2DeviceGameTests {
 		helper.succeed();
 	}
 
-	private static int whole(GameTestHelper helper, BlockState state, List<ItemStack> tools) {
-		return tools.stream().mapToInt(tool -> Block.getDrops(state, helper.getLevel(), helper.absolutePos(MIDDLE), null, null, tool).stream()
-				.mapToInt(drop -> Ee2Emc.of(drop) * drop.getCount()).sum()).max().orElse(0);
+	/** The EMC each tool gets out of the block; one of them takes it whole, the other may draw something else. */
+	private static List<Integer> whole(GameTestHelper helper, BlockState state, List<ItemStack> tools) {
+		return tools.stream().map(tool -> Block.getDrops(state, helper.getLevel(), helper.absolutePos(MIDDLE), null, null, tool).stream()
+				.mapToInt(drop -> Ee2Emc.of(drop) * drop.getCount()).sum()).toList();
 	}
 
 	/** A bed was an item apart: it is not built, and a placed one is not changed. */
