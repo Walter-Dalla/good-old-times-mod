@@ -92,7 +92,7 @@ public final class AreaRule {
 			if (cell == from) {
 				start = target;
 			}
-			if (target.locked() || !action.filter().test(target, start)) {
+			if (!action.filter().test(target, start) || target.locked()) {
 				return false;
 			}
 			boolean open = switch (action.gate()) {

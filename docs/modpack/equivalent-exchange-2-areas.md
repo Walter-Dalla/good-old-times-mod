@@ -9,6 +9,7 @@ Os números `arquivo:linha` apontam para `.reference/ftb-retro/decompiled-named/
 | `Shape` | As formas: um passeio por células, na ordem do original. |
 | `AreaAction` | O registro de um uso: forma, filtro, condição e custo. |
 | `AreaRule` | Os usos do original como registros, e a conta do combustível. |
+| `AreaBinding` | Executa um registro no mundo, para um jogador e o item em uso. |
 
 ## Faces, olhar e célula da cabeça
 
@@ -115,3 +116,30 @@ Estes itens usam as formas, mas a conta deles não cabe em `AreaAction` e mora c
 - olho mercurial, anéis de colheita, arcano, zero e de ignição.
 
 A comparação com o original é o caso `ee2-area` de `tools/oracle/`.
+
+## No mundo
+
+Quem usa entrega o nível, o jogador, o item, a leitura e a escrita do saldo, a compra e o destino do que cai. O saldo é lido uma vez, antes, e escrito uma vez, depois.
+
+### Blocos de cada tipo
+
+Os membros são os da 26.4 com o Fabric; outro mod pode acrescentar os seus.
+
+| Tipo | Na 1.2.5 | Aqui | Membros |
+|---|---|---|---|
+| Tronco | id 17 | `#minecraft:logs` | tronco, madeira e as formas descascadas de carvalho, carvalho-escuro, carvalho-pálido, abeto, bétula, selva, acácia, mangue, cerejeira e choupo; hastes e hifas carmesim e distorcidas |
+| Folha | id 18 | `#minecraft:leaves` | as folhas das mesmas árvores, com três de choupo, a azaleia e a azaleia florida |
+| Planta de tesoura | folhas e ids 106, 30, 31, 32 | `#minecraft:leaves`, trepadeira, teia, grama baixa, samambaia, arbusto morto | — |
+| Minério, começo de veio | ids 14, 15, 16, 21, 56, 73, 74 | `#c:ores` | carvão, cobre, diamante, esmeralda, ouro, ferro, lápis e redstone, de pedra e de ardósia; ouro e quartzo do Nether; detritos ancestrais; os minérios deste mod |
+| De picareta | lista do item e material pedra | `#minecraft:mineable/pickaxe` | 563 blocos do jogo |
+| De pá | lista do item e materiais terra, grama, areia, neve e argila | `#minecraft:mineable/shovel` | terras, areias, cascalho, argila, lama, neve e os blocos dela, areia e terra das almas, pó de concreto, areia e cascalho suspeitos |
+
+### Regras
+
+- **Permissão.** Uma célula é recusada fora da borda do mundo, na proteção do ponto de partida e no modo aventura, como na pedra filosofal (`PhilosophersStoneItem.mayChange`). A recusa não compra nem gasta; o catalisador, que compra antes de olhar, pode ter comprado. Um chunk que não está carregado não é carregado para isso.
+- **Queda.** O que o bloco dá vai para o destino do item, como a lista de quedas do original. A tesoura escura dá o próprio bloco: o item passa a mudança dele.
+- **Recipiente.** Só os catalisadores os quebram. O recipiente vai para o destino do item, e o que ele guardava cai no chão onde ele estava (`ItemCatalystStone.java:162-168`).
+- **Lava.** O catalisador tira a lava que corre, por 1 unidade e sem queda, e deixa a fonte e toda a água. Na 1.2.5 a lava que corre tinha dureza 0, e a fonte e a água 100 (`Block.java:70-88`). Hoje toda lava tem 100, então o filtro a nomeia.
+- **Bloco dentro d'água.** Ele sai e a água fica, como quando o jogador o quebra. A 1.2.5 não tinha isso.
+- **Fumaça.** Um bloco em 8 solta fumaça e um em 8 uma nuvem, em sorteios separados, no canto do bloco (`ItemCatalystStone.java:169-175`). No veio de cascalho as duas saem um bloco acima (`ItemDarkSpade.java:293-299`): o item usa `take` e põe a sua com `puff`.
+- **Tamanho do veio.** Sem limite, e todo num tick só.

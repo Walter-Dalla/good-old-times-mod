@@ -32,8 +32,8 @@ final class Faults {
 						Shape.cells(cells).walk(visitor);
 					},"""),
 			new Fault("a catalyst buys after it looks at the block", "Gate.FUEL, target -> 1, true)", "Gate.FUEL, target -> 1, false)"),
-			new Fault("an empty cell costs a catalyst a unit", "!action.filter().test(target, start)) {",
-					"!action.filter().test(target, start)) {\nif (action.buysBeforeFilter() && target.air()) balance--;"),
+			new Fault("an empty cell costs a catalyst a unit", "!action.filter().test(target, start) || target.locked()) {",
+					"!action.filter().test(target, start) || target.locked()) {\nif (action.buysBeforeFilter() && target.air()) balance--;"),
 			new Fault("the walk ends at the first block without fuel", "action.visits().walk(walk);", """
 					boolean[] over = new boolean[1];
 					action.visits().walk((cell, from) -> {
