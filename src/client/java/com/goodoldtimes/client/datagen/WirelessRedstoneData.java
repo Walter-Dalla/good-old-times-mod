@@ -14,5 +14,6 @@ final class WirelessRedstoneData {
 		WirelessSniffersData.addProviders(pack);
 		WirelessMapsData.addProviders(pack);
 		WirelessEntitiesData.addProviders(pack);
+		WirelessPartsData.addProviders(pack);
 	}
 }
