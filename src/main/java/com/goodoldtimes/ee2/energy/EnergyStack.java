@@ -12,7 +12,7 @@ import com.goodoldtimes.ee2.KleinStarRule;
  * @param data everything else that tells the stack from a plain one of its id (wear, name...), compared with
  *     {@code equals}; null = a plain one
  */
-public record MachineStack(String id, int count, long points, Object data) {
+public record EnergyStack(String id, int count, long points, Object data) {
 	/** The most of any fuel in one slot, and of whatever a rule merges. */
 	static final int MAX = 64;
 
@@ -23,23 +23,23 @@ public record MachineStack(String id, int count, long points, Object data) {
 	/** The original kept a star's charge as wear, in thousandths of the capacity. */
 	private static final int CHARGE_STEPS = 1000;
 
-	public MachineStack {
+	public EnergyStack {
 		if (count < 1) {
 			throw new IllegalArgumentException(id + " x" + count);
 		}
 	}
 
 	/** A plain stack. */
-	public static MachineStack of(String id, int count) {
-		return new MachineStack(id, count, 0, null);
+	public static EnergyStack of(String id, int count) {
+		return new EnergyStack(id, count, 0, null);
 	}
 
-	public MachineStack withCount(int count) {
-		return new MachineStack(id, count, points, data);
+	public EnergyStack withCount(int count) {
+		return new EnergyStack(id, count, points, data);
 	}
 
 	/** One item less; null when it was the last. */
-	MachineStack less() {
+	EnergyStack less() {
 		return count == 1 ? null : withCount(count - 1);
 	}
 
@@ -57,15 +57,15 @@ public record MachineStack(String id, int count, long points, Object data) {
 		return Math.max(0, KleinStarRule.capacity(starLevel()) - points);
 	}
 
-	MachineStack withPoints(long points) {
-		return new MachineStack(id, count, points, data);
+	EnergyStack withPoints(long points) {
+		return new EnergyStack(id, count, points, data);
 	}
 
 	/**
 	 * Whether the two are the same item to the original, which merged them in one slot: for Klein stars, when they
 	 * show the same charge.
 	 */
-	boolean matches(MachineStack other) {
+	boolean matches(EnergyStack other) {
 		return other != null && id.equals(other.id) && Objects.equals(data, other.data) && shownCharge() == other.shownCharge();
 	}
 

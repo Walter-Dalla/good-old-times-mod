@@ -26,16 +26,16 @@ public final class CollectorRule implements EmcNode {
 	/** What leaves the collector's slots for the world. */
 	public interface Outlet {
 		/** Puts all of the stack in the first chest beside the collector, or nothing of it. */
-		boolean store(MachineStack stack);
+		boolean store(EnergyStack stack);
 
 		/** Throws out a lock that is no fuel. */
-		void drop(MachineStack lock);
+		void drop(EnergyStack lock);
 	}
 
 	private final CollectorLevel level;
-	private final MachineSlots slots;
+	private final EnergySlots slots;
 	private final Neighbours neighbours;
-	private final ToIntFunction<MachineStack> emc;
+	private final ToIntFunction<EnergyStack> emc;
 	private final Outlet outlet;
 	private final int output;
 	private final int lock;
@@ -46,7 +46,7 @@ public final class CollectorRule implements EmcNode {
 	private boolean working;
 
 	/** @param emc value of one item of a stack as it is, wear and charge counted; 0 = none */
-	public CollectorRule(CollectorLevel level, MachineSlots slots, Neighbours neighbours, ToIntFunction<MachineStack> emc, Outlet outlet) {
+	public CollectorRule(CollectorLevel level, EnergySlots slots, Neighbours neighbours, ToIntFunction<EnergyStack> emc, Outlet outlet) {
 		this.level = level;
 		this.slots = slots;
 		this.neighbours = neighbours;
@@ -156,7 +156,7 @@ public final class CollectorRule implements EmcNode {
 	}
 
 	private void fillStar(int production) {
-		MachineStack star = slots.get(0);
+		EnergyStack star = slots.get(0);
 		long points = Math.min(Math.min((long) production * star.starLevel(), store / SCALE), star.room());
 		if (points > 0) {
 			store -= (int) points * SCALE;
@@ -182,19 +182,19 @@ public final class CollectorRule implements EmcNode {
 	/** Refills slot 0, moves a full star out of it, and says whether what is there can be worked on. */
 	private boolean hasWork() {
 		for (int slot = output - 1; slot >= 1 && slots.get(0) == null; slot--) {
-			MachineStack stack = slots.get(slot);
+			EnergyStack stack = slots.get(slot);
 			if (stack != null && !stack.matches(slots.get(lock)) && isUpgradable(stack)) {
 				move(slot, 0);
 			}
 		}
 		if (slots.get(0) == null) {
-			MachineStack made = slots.get(output);
+			EnergyStack made = slots.get(output);
 			if (made == null || !isUpgradable(made)) {
 				return false;
 			}
 			move(output, 0);
 		}
-		MachineStack first = slots.get(0);
+		EnergyStack first = slots.get(0);
 		if (first.isStar()) {
 			if (first.room() > 0) {
 				return true;
@@ -214,11 +214,11 @@ public final class CollectorRule implements EmcNode {
 
 	/** With something in slot 0: whether it has a next step and the output takes it, once emptied if need be. */
 	private boolean hasPlace() {
-		MachineStack first = slots.get(0);
+		EnergyStack first = slots.get(0);
 		if (first.isStar()) {
 			return true;
 		}
-		MachineStack next = nextFuel(first);
+		EnergyStack next = nextFuel(first);
 		if (next == null) {
 			return false;
 		}
@@ -231,30 +231,30 @@ public final class CollectorRule implements EmcNode {
 		if (!slots.get(output).matches(next)) {
 			return false;
 		}
-		if (slots.get(output).count() < MachineStack.MAX) {
+		if (slots.get(output).count() < EnergyStack.MAX) {
 			return true;
 		}
 		for (int slot = 1; slot <= output; slot++) {
-			MachineStack stack = slots.get(slot);
+			EnergyStack stack = slots.get(slot);
 			if (stack != null && (stack.id().equals(MOBIUS_FUEL) || stack.matches(slots.get(lock)))
-					&& stack.count() >= MachineStack.MAX && outlet.store(stack)) {
+					&& stack.count() >= EnergyStack.MAX && outlet.store(stack)) {
 				slots.set(slot, null);
 			}
 		}
-		return slots.get(output) == null || clearOutput() || slots.get(output).count() < MachineStack.MAX;
+		return slots.get(output) == null || clearOutput() || slots.get(output).count() < EnergyStack.MAX;
 	}
 
 	/** Moves the output into the grid, on equal stacks or in the first free slot; whether all of it went. */
 	private boolean clearOutput() {
 		for (int slot = 1; slot < output; slot++) {
-			MachineStack made = slots.get(output);
-			MachineStack stack = slots.get(slot);
+			EnergyStack made = slots.get(output);
+			EnergyStack stack = slots.get(slot);
 			if (stack == null) {
 				move(output, slot);
 				return true;
 			}
-			if (stack.matches(made) && stack.count() < MachineStack.MAX) {
-				int moved = Math.min(MachineStack.MAX - stack.count(), made.count());
+			if (stack.matches(made) && stack.count() < EnergyStack.MAX) {
+				int moved = Math.min(EnergyStack.MAX - stack.count(), made.count());
 				slots.set(slot, stack.withCount(stack.count() + moved));
 				slots.set(output, moved == made.count() ? null : made.withCount(made.count() - moved));
 				if (moved == made.count()) {
@@ -269,10 +269,10 @@ public final class CollectorRule implements EmcNode {
 		if (!hasPlace()) {
 			return;
 		}
-		MachineStack product = nextFuel(slots.get(0)).withCount(1);
+		EnergyStack product = nextFuel(slots.get(0)).withCount(1);
 		boolean finished = product.id().equals(AETERNALIS_FUEL) || product.matches(slots.get(lock));
 		if (!finished || !outlet.store(product)) {
-			MachineStack made = slots.get(output);
+			EnergyStack made = slots.get(output);
 			slots.set(output, made == null ? product : made.withCount(made.count() + 1));
 		}
 		slots.set(0, slots.get(0).less());
@@ -280,20 +280,20 @@ public final class CollectorRule implements EmcNode {
 
 	/** EMC between slot 0 and its next step; without a next step, less than nothing. */
 	private int difference() {
-		MachineStack first = slots.get(0);
+		EnergyStack first = slots.get(0);
 		if (first == null) {
 			return 0;
 		}
-		MachineStack next = nextFuel(first);
+		EnergyStack next = nextFuel(first);
 		return (next == null ? 0 : emc.applyAsInt(next)) - emc.applyAsInt(first);
 	}
 
 	/** What the fuel becomes, or null. Throws out a lock that is no fuel, and then answers null once. */
-	private MachineStack nextFuel(MachineStack fuel) {
-		MachineStack goal = slots.get(lock);
+	private EnergyStack nextFuel(EnergyStack fuel) {
+		EnergyStack goal = slots.get(lock);
 		if (goal == null) {
 			int step = LADDER.indexOf(fuel.id());
-			return step < 0 || step == LADDER.size() - 1 ? null : MachineStack.of(LADDER.get(step + 1), 1);
+			return step < 0 || step == LADDER.size() - 1 ? null : EnergyStack.of(LADDER.get(step + 1), 1);
 		}
 		if (!isFuel(goal)) {
 			slots.set(lock, null);
@@ -339,11 +339,11 @@ public final class CollectorRule implements EmcNode {
 		slots.set(from, null);
 	}
 
-	private static boolean isFuel(MachineStack stack) {
+	private static boolean isFuel(EnergyStack stack) {
 		return LADDER.contains(stack.id()) || stack.id().equals(BLAZE_ROD);
 	}
 
-	private static boolean isUpgradable(MachineStack stack) {
+	private static boolean isUpgradable(EnergyStack stack) {
 		return isFuel(stack) && !stack.id().equals(AETERNALIS_FUEL);
 	}
 }

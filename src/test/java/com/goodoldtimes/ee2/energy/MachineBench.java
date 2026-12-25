@@ -15,29 +15,29 @@ final class MachineBench {
 	}
 
 	/** Slots in an array. */
-	record Slots(MachineStack[] items) implements MachineSlots {
+	record Slots(EnergyStack[] items) implements EnergySlots {
 		Slots(int size) {
-			this(new MachineStack[size]);
+			this(new EnergyStack[size]);
 		}
 
 		@Override
-		public MachineStack get(int slot) {
+		public EnergyStack get(int slot) {
 			return items[slot];
 		}
 
 		@Override
-		public void set(int slot, MachineStack stack) {
+		public void set(int slot, EnergyStack stack) {
 			items[slot] = stack;
 		}
 
-		Slots with(int slot, MachineStack stack) {
+		Slots with(int slot, EnergyStack stack) {
 			items[slot] = stack;
 			return this;
 		}
 
 		int count(String id) {
 			int count = 0;
-			for (MachineStack stack : items) {
+			for (EnergyStack stack : items) {
 				count += stack != null && stack.id().equals(id) ? stack.count() : 0;
 			}
 			return count;
@@ -82,12 +82,12 @@ final class MachineBench {
 		return side -> side < nodes.length ? nodes[side] : null;
 	}
 
-	static MachineStack ein(long points) {
-		return new MachineStack(EIN, 1, points, null);
+	static EnergyStack ein(long points) {
+		return new EnergyStack(EIN, 1, points, null);
 	}
 
 	/** The shipped values; the charge of an Ein star is counted. */
-	static int emc(MachineStack stack) {
+	static int emc(EnergyStack stack) {
 		int base = EmcTable.get().base(stack.id());
 		return stack.id().equals(EIN) ? EmcTable.klein(base, stack.points(), KleinStarRule.capacity(1)) : base;
 	}

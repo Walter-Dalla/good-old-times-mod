@@ -28,20 +28,20 @@ class CollectorRuleTest {
 	/** A chest with or without room, and what was thrown out. */
 	private static final class Chest implements CollectorRule.Outlet {
 		private final boolean room;
-		private final List<MachineStack> stored = new ArrayList<>();
-		private final List<MachineStack> dropped = new ArrayList<>();
+		private final List<EnergyStack> stored = new ArrayList<>();
+		private final List<EnergyStack> dropped = new ArrayList<>();
 
 		private Chest(boolean room) {
 			this.room = room;
 		}
 
 		@Override
-		public boolean store(MachineStack stack) {
+		public boolean store(EnergyStack stack) {
 			return room && stored.add(stack);
 		}
 
 		@Override
-		public void drop(MachineStack lock) {
+		public void drop(EnergyStack lock) {
 			dropped.add(lock);
 		}
 	}
@@ -135,7 +135,7 @@ class CollectorRuleTest {
 		Taker taker = new Taker(HUGE);
 		CollectorRule rule = mk1(taker);
 		assertFalse(rule.receive(100, false));
-		slots.set(0, MachineStack.of(REDSTONE, 1));
+		slots.set(0, EnergyStack.of(REDSTONE, 1));
 		assertTrue(rule.receive(100, false));
 		assertEquals(0, rule.accumulated());
 		assertTrue(rule.receive(100, true));
@@ -147,80 +147,80 @@ class CollectorRuleTest {
 
 	@Test
 	void aQuestionAloneRefillsSlotZero() {
-		slots.set(3, MachineStack.of(REDSTONE, 7));
+		slots.set(3, EnergyStack.of(REDSTONE, 7));
 		assertTrue(mk1().receive(1, false));
-		assertEquals(MachineStack.of(REDSTONE, 7), slots.get(0));
+		assertEquals(EnergyStack.of(REDSTONE, 7), slots.get(0));
 		assertNull(slots.get(3));
 	}
 
 	@Test
 	void charcoalBecomesRedstoneForTheDifference() {
-		slots.set(0, MachineStack.of("minecraft:charcoal", 1));
+		slots.set(0, EnergyStack.of("minecraft:charcoal", 1));
 		CollectorRule rule = mk1();
 		run(rule, 159);
-		assertEquals(MachineStack.of("minecraft:charcoal", 1), slots.get(0));
+		assertEquals(EnergyStack.of("minecraft:charcoal", 1), slots.get(0));
 		run(rule, 1);
-		assertEquals(MachineStack.of(REDSTONE, 1), slots.get(OUTPUT));
+		assertEquals(EnergyStack.of(REDSTONE, 1), slots.get(OUTPUT));
 		assertEquals(0, rule.store());
 	}
 
 	@Test
 	void theLockIsTheNextStep() {
-		slots.with(0, MachineStack.of("minecraft:charcoal", 1)).with(LOCK, MachineStack.of("minecraft:glowstone", 1));
+		slots.with(0, EnergyStack.of("minecraft:charcoal", 1)).with(LOCK, EnergyStack.of("minecraft:glowstone", 1));
 		CollectorRule rule = mk1();
 		rule.load((1536 - 32) * 80, 0);
 		run(rule, 1);
 		// What the lock names goes to the chest, one by one.
-		assertEquals(List.of(MachineStack.of("minecraft:glowstone", 1)), chest.stored);
+		assertEquals(List.of(EnergyStack.of("minecraft:glowstone", 1)), chest.stored);
 		assertNull(slots.get(OUTPUT));
 	}
 
 	@Test
 	void withNoRoomInTheChestTheProductStaysInTheOutput() {
-		slots.set(0, MachineStack.of("good-old-times:mobius_fuel", 1));
+		slots.set(0, EnergyStack.of("good-old-times:mobius_fuel", 1));
 		Chest full = new Chest(false);
 		CollectorRule rule = new CollectorRule(CollectorLevel.MK1, slots, around(), MachineBench::emc, full);
 		rule.load(6144 * 80, 0);
 		run(rule, 1);
-		assertEquals(MachineStack.of("good-old-times:aeternalis_fuel", 1), slots.get(OUTPUT));
+		assertEquals(EnergyStack.of("good-old-times:aeternalis_fuel", 1), slots.get(OUTPUT));
 	}
 
 	@Test
 	void aLockThatIsNoFuelIsThrownOut() {
-		slots.with(0, MachineStack.of(REDSTONE, 1)).with(LOCK, MachineStack.of("minecraft:cobblestone", 3));
+		slots.with(0, EnergyStack.of(REDSTONE, 1)).with(LOCK, EnergyStack.of("minecraft:cobblestone", 3));
 		run(mk1(), 1);
-		assertEquals(List.of(MachineStack.of("minecraft:cobblestone", 3)), chest.dropped);
+		assertEquals(List.of(EnergyStack.of("minecraft:cobblestone", 3)), chest.dropped);
 		assertNull(slots.get(LOCK));
 	}
 
 	@Test
 	void theProductJamsTheInputAndNothingIsLost() {
 		Chest full = new Chest(false);
-		slots.with(0, MachineStack.of(REDSTONE, 2)).with(LOCK, MachineStack.of(COAL, 1));
+		slots.with(0, EnergyStack.of(REDSTONE, 2)).with(LOCK, EnergyStack.of(COAL, 1));
 		CollectorRule rule = new CollectorRule(CollectorLevel.MK1, slots, around(), MachineBench::emc, full);
 		run(rule, 5000);
-		assertEquals(MachineStack.of(COAL, 2), slots.get(0));
-		slots.set(1, MachineStack.of(REDSTONE, 5));
+		assertEquals(EnergyStack.of(COAL, 2), slots.get(0));
+		slots.set(1, EnergyStack.of(REDSTONE, 5));
 		run(rule, 5000);
-		assertEquals(MachineStack.of(COAL, 2), slots.get(0));
+		assertEquals(EnergyStack.of(COAL, 2), slots.get(0));
 		assertEquals(5, slots.count(REDSTONE));
 		assertEquals(149_760, rule.store());
 	}
 
 	@Test
 	void aBlazeRodHasNoNextStepWithoutALock() {
-		slots.set(0, MachineStack.of("minecraft:blaze_rod", 3));
-		slots.set(1, MachineStack.of(REDSTONE, 1));
+		slots.set(0, EnergyStack.of("minecraft:blaze_rod", 3));
+		slots.set(1, EnergyStack.of(REDSTONE, 1));
 		run(mk1(), 5000);
-		assertEquals(MachineStack.of("minecraft:blaze_rod", 3), slots.get(0));
+		assertEquals(EnergyStack.of("minecraft:blaze_rod", 3), slots.get(0));
 		assertEquals(1, slots.count(REDSTONE));
 	}
 
 	@Test
 	void aJammedUpgradeIsPaidAndGivesNothing() {
-		slots.with(0, MachineStack.of(REDSTONE, 64)).with(OUTPUT, MachineStack.of(COAL, 63));
+		slots.with(0, EnergyStack.of(REDSTONE, 64)).with(OUTPUT, EnergyStack.of(COAL, 63));
 		for (int slot = 1; slot < OUTPUT; slot++) {
-			slots.set(slot, MachineStack.of("minecraft:cobblestone", 1));
+			slots.set(slot, EnergyStack.of("minecraft:cobblestone", 1));
 		}
 		CollectorRule rule = mk1();
 		rule.load(64 * 80 * 3, 0);
@@ -245,7 +245,7 @@ class CollectorRuleTest {
 
 	@Test
 	void aStarTakesAtMostTheProductionTimesItsLevel() {
-		slots.set(0, new MachineStack("good-old-times:klein_star_drei", 1, 0, null));
+		slots.set(0, new EnergyStack("good-old-times:klein_star_drei", 1, 0, null));
 		CollectorRule rule = mk1();
 		rule.load(80_000, 0);
 		run(rule, 1);
@@ -254,12 +254,12 @@ class CollectorRuleTest {
 
 	@Test
 	void stacksThatDifferInTheirDataDoNotMerge() {
-		MachineStack named = new MachineStack(COAL, 1, 0, "named");
-		slots.with(0, MachineStack.of(REDSTONE, 1)).with(OUTPUT, named);
+		EnergyStack named = new EnergyStack(COAL, 1, 0, "named");
+		slots.with(0, EnergyStack.of(REDSTONE, 1)).with(OUTPUT, named);
 		CollectorRule rule = mk1();
 		rule.load(64 * 80, 0);
 		run(rule, 1);
-		assertEquals(MachineStack.of(COAL, 1), slots.get(OUTPUT));
+		assertEquals(EnergyStack.of(COAL, 1), slots.get(OUTPUT));
 		// Moved to the grid, and one slot on in the same tick.
 		assertEquals(named, slots.get(2));
 	}

@@ -1,8 +1,8 @@
 import com.goodoldtimes.ee2.energy.CollectorLevel;
 import com.goodoldtimes.ee2.energy.CollectorRule;
 import com.goodoldtimes.ee2.energy.EmcNode;
-import com.goodoldtimes.ee2.energy.MachineSlots;
-import com.goodoldtimes.ee2.energy.MachineStack;
+import com.goodoldtimes.ee2.energy.EnergySlots;
+import com.goodoldtimes.ee2.energy.EnergyStack;
 import com.goodoldtimes.ee2.energy.Neighbours;
 import ee.Collector;
 import ee.EEBase;
@@ -87,7 +87,7 @@ class Net {
 	private final StringBuilder oursLog = new StringBuilder();
 	private final List<String> drops = new ArrayList<>();
 	private final Map<List<Integer>, EmcNode> nodes = new HashMap<>();
-	private final Map<List<Integer>, MachineStack[]> chests = new HashMap<>();
+	private final Map<List<Integer>, EnergyStack[]> chests = new HashMap<>();
 
 	private static void name(int id, String name, int emc) {
 		NAMES.put(id, name);
@@ -143,19 +143,19 @@ class Net {
 		});
 	}
 
-	static MachineStack ours(ItemStack stack) {
+	static EnergyStack ours(ItemStack stack) {
 		if (stack == null) {
 			return null;
 		}
 		if (stack.id == Item.COAL.id && stack.metadata == 1) {
-			return MachineStack.of("minecraft:charcoal", stack.size);
+			return EnergyStack.of("minecraft:charcoal", stack.size);
 		}
 		boolean worn = stack.id == TOOL.id && stack.metadata > 0;
-		return new MachineStack(NAMES.get(stack.id), stack.size, stack.points, worn ? stack.metadata : null);
+		return new EnergyStack(NAMES.get(stack.id), stack.size, stack.points, worn ? stack.metadata : null);
 	}
 
 	/** The value the caller of the rules gives, from the original's own tables. */
-	static int emc(MachineStack stack) {
+	static int emc(EnergyStack stack) {
 		if (stack.id().equals("minecraft:charcoal")) {
 			return EEMaps.getEMC(Item.COAL.id, 1);
 		}
@@ -169,27 +169,27 @@ class Net {
 	}
 
 	/** Our slots, starting with what the original's hold. */
-	static MachineStack[] ours(ItemStack[] items) {
-		return Arrays.stream(items).map(Net::ours).toArray(MachineStack[]::new);
+	static EnergyStack[] ours(ItemStack[] items) {
+		return Arrays.stream(items).map(Net::ours).toArray(EnergyStack[]::new);
 	}
 
-	static MachineSlots slots(MachineStack[] items) {
-		return new MachineSlots() {
+	static EnergySlots slots(EnergyStack[] items) {
+		return new EnergySlots() {
 			@Override
-			public MachineStack get(int slot) {
+			public EnergyStack get(int slot) {
 				return items[slot];
 			}
 
 			@Override
-			public void set(int slot, MachineStack stack) {
+			public void set(int slot, EnergyStack stack) {
 				items[slot] = stack;
 			}
 		};
 	}
 
-	static String text(MachineStack[] items) {
+	static String text(EnergyStack[] items) {
 		StringBuilder text = new StringBuilder();
-		for (MachineStack item : items) {
+		for (EnergyStack item : items) {
 			text.append(item == null ? " -" : " " + item.id().substring(item.id().indexOf(':') + 1) + "x" + item.count()
 					+ (item.points() > 0 ? "(" + item.points() + ")" : "") + (item.data() == null ? "" : "#" + item.data()));
 		}
@@ -267,7 +267,7 @@ class Net {
 		for (int i = 0; random != null && i < size; i++) {
 			chest.items[i] = random.nextInt(3) == 0 ? null : randomStack(random);
 		}
-		MachineStack[] ours = ours(chest.items);
+		EnergyStack[] ours = ours(chest.items);
 		chests.put(List.of(at[0], at[1], at[2]), ours);
 		put(at[0], at[1], at[2], chest, null, new Machine() {
 			@Override
@@ -293,7 +293,7 @@ class Net {
 		}
 		StringBuilder original = new StringBuilder(originalLog);
 		StringBuilder ours = new StringBuilder(oursLog);
-		world.entities.forEach(entity -> original.append(" drop").append(text(new MachineStack[] {ours(entity.item)})));
+		world.entities.forEach(entity -> original.append(" drop").append(text(new EnergyStack[] {ours(entity.item)})));
 		drops.forEach(ours::append);
 		for (Machine machine : machines) {
 			original.append("\n      ").append(machine.original());
@@ -307,7 +307,7 @@ class Net {
 	final class CollectorMachine implements Machine, CollectorRule.Outlet {
 		final Collector original;
 		final CollectorRule rule;
-		final MachineStack[] items;
+		final EnergyStack[] items;
 		private final int[] at;
 
 		private CollectorMachine(int[] at, int level, ItemStack[] items, int store, int accumulated) {
@@ -344,9 +344,9 @@ class Net {
 		}
 
 		@Override
-		public boolean store(MachineStack stack) {
+		public boolean store(EnergyStack stack) {
 			for (int[] side : CHEST_SIDES) {
-				MachineStack[] chest = chests.get(List.of(at[0] + side[0], at[1] + side[1], at[2] + side[2]));
+				EnergyStack[] chest = chests.get(List.of(at[0] + side[0], at[1] + side[1], at[2] + side[2]));
 				if (chest != null) {
 					return storeIn(chest, stack);
 				}
@@ -354,7 +354,7 @@ class Net {
 			return false;
 		}
 
-		private static boolean storeIn(MachineStack[] chest, MachineStack stack) {
+		private static boolean storeIn(EnergyStack[] chest, EnergyStack stack) {
 			for (int i = 0; i < chest.length; i++) {
 				if (chest[i] != null && chest[i].withCount(1).equals(stack.withCount(1)) && chest[i].count() + stack.count() <= 64) {
 					chest[i] = chest[i].withCount(chest[i].count() + stack.count());
@@ -369,8 +369,8 @@ class Net {
 		}
 
 		@Override
-		public void drop(MachineStack lock) {
-			drops.add(" drop" + text(new MachineStack[] {lock}));
+		public void drop(EnergyStack lock) {
+			drops.add(" drop" + text(new EnergyStack[] {lock}));
 		}
 	}
 

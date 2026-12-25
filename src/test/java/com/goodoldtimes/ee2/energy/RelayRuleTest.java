@@ -161,10 +161,10 @@ class RelayRuleTest {
 
 	@Test
 	void anItemBurnsEveryTwentyTicks() {
-		slots.set(3, MachineStack.of(REDSTONE, 3));
+		slots.set(3, EnergyStack.of(REDSTONE, 3));
 		RelayRule rule = mk1(0);
 		rule.tick(1.0F);
-		assertEquals(MachineStack.of(REDSTONE, 2), slots.get(0));
+		assertEquals(EnergyStack.of(REDSTONE, 2), slots.get(0));
 		assertNull(slots.get(3));
 		assertEquals(64 * 80, rule.stock());
 		assertEquals(19, rule.counter());
@@ -178,21 +178,21 @@ class RelayRuleTest {
 
 	@Test
 	void theLastBufferSlotRefillsFirstAndWorthlessItemsStay() {
-		slots.with(2, MachineStack.of(REDSTONE, 1)).with(5, MachineStack.of("minecraft:coal", 2)).with(6, MachineStack.of("minecraft:bedrock", 1));
+		slots.with(2, EnergyStack.of(REDSTONE, 1)).with(5, EnergyStack.of("minecraft:coal", 2)).with(6, EnergyStack.of("minecraft:bedrock", 1));
 		mk1(0).tick(1.0F);
-		assertEquals(MachineStack.of("minecraft:coal", 1), slots.get(0));
-		assertEquals(MachineStack.of("minecraft:bedrock", 1), slots.get(6));
+		assertEquals(EnergyStack.of("minecraft:coal", 1), slots.get(0));
+		assertEquals(EnergyStack.of("minecraft:bedrock", 1), slots.get(6));
 	}
 
 	@Test
 	void darkMatterNeverBurnsInTheFirstRelay() {
-		slots.with(1, MachineStack.of(REDSTONE, 1)).with(6, MachineStack.of(DARK_MATTER, 1));
+		slots.with(1, EnergyStack.of(REDSTONE, 1)).with(6, EnergyStack.of(DARK_MATTER, 1));
 		RelayRule rule = mk1(0);
 		for (int tick = 0; tick < 100; tick++) {
 			rule.tick(1.0F);
 		}
-		assertEquals(MachineStack.of(DARK_MATTER, 1), slots.get(0));
-		assertEquals(MachineStack.of(REDSTONE, 1), slots.get(1));
+		assertEquals(EnergyStack.of(DARK_MATTER, 1), slots.get(0));
+		assertEquals(EnergyStack.of(REDSTONE, 1), slots.get(1));
 		assertEquals(0, rule.stock());
 	}
 

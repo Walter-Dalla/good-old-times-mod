@@ -1,8 +1,8 @@
 src/main/java/com/goodoldtimes/ee2/energy/CollectorRule.java
 src/main/java/com/goodoldtimes/ee2/energy/CollectorLevel.java
 src/main/java/com/goodoldtimes/ee2/energy/EmcNode.java
-src/main/java/com/goodoldtimes/ee2/energy/MachineSlots.java
-src/main/java/com/goodoldtimes/ee2/energy/MachineStack.java
+src/main/java/com/goodoldtimes/ee2/energy/EnergySlots.java
+src/main/java/com/goodoldtimes/ee2/energy/EnergyStack.java
 src/main/java/com/goodoldtimes/ee2/energy/Neighbours.java
 src/main/java/com/goodoldtimes/ee2/energy/TimeFactorRule.java
 src/main/java/com/goodoldtimes/ee2/KleinStarRule.java

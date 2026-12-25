@@ -1,4 +1,4 @@
-import com.goodoldtimes.ee2.energy.MachineStack;
+import com.goodoldtimes.ee2.energy.EnergyStack;
 import com.goodoldtimes.ee2.energy.RelayLevel;
 import com.goodoldtimes.ee2.energy.RelayRule;
 import ee.EEBase;
@@ -160,7 +160,7 @@ public class Compare {
 	private static final class RelayMachine implements Net.Machine {
 		private final Relay original;
 		private final RelayRule rule;
-		private final MachineStack[] items;
+		private final EnergyStack[] items;
 
 		private RelayMachine(Net net, int[] at, int level, ItemStack[] items, int stock, int counter) {
 			original = level == 1 ? new TileRelay() : level == 2 ? new TileRelay2() : new TileRelay3();

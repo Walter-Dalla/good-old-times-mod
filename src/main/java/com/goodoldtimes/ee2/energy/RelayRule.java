@@ -11,16 +11,16 @@ import java.util.function.ToIntFunction;
  */
 public final class RelayRule implements EmcNode {
 	private final RelayLevel level;
-	private final MachineSlots slots;
+	private final EnergySlots slots;
 	private final Neighbours neighbours;
-	private final ToIntFunction<MachineStack> emc;
+	private final ToIntFunction<EnergyStack> emc;
 	private final int last;
 	private int stock;
 	private int accumulated;
 	private int counter;
 
 	/** @param emc value of one item of a stack as it is, wear and charge counted; 0 = none */
-	public RelayRule(RelayLevel level, MachineSlots slots, Neighbours neighbours, ToIntFunction<MachineStack> emc) {
+	public RelayRule(RelayLevel level, EnergySlots slots, Neighbours neighbours, ToIntFunction<EnergyStack> emc) {
 		this.level = level;
 		this.slots = slots;
 		this.neighbours = neighbours;
@@ -154,7 +154,7 @@ public final class RelayRule implements EmcNode {
 	}
 
 	private void drainStar(int output) {
-		MachineStack star = slots.get(0);
+		EnergyStack star = slots.get(0);
 		if (star == null || !star.isStar()) {
 			return;
 		}
@@ -166,7 +166,7 @@ public final class RelayRule implements EmcNode {
 	}
 
 	private void chargeStar(int output) {
-		MachineStack star = slots.get(last);
+		EnergyStack star = slots.get(last);
 		if (star == null || !star.isStar() || stock <= SCALE) {
 			return;
 		}
@@ -180,13 +180,13 @@ public final class RelayRule implements EmcNode {
 	/** Refills slot 0 and says whether it burns; a Klein star counts, and is drained instead. */
 	private boolean canBurn() {
 		for (int slot = last - 1; slot >= 1 && slots.get(0) == null; slot--) {
-			MachineStack stack = slots.get(slot);
+			EnergyStack stack = slots.get(slot);
 			if (stack != null && emc.applyAsInt(stack) > 0) {
 				slots.set(0, stack);
 				slots.set(slot, null);
 			}
 		}
-		MachineStack fuel = slots.get(0);
+		EnergyStack fuel = slots.get(0);
 		if (fuel == null) {
 			return false;
 		}
@@ -198,7 +198,7 @@ public final class RelayRule implements EmcNode {
 	}
 
 	private void burn() {
-		MachineStack fuel = slots.get(0);
+		EnergyStack fuel = slots.get(0);
 		if (!fuel.isStar()) {
 			stock += emc.applyAsInt(fuel) * SCALE;
 			slots.set(0, fuel.less());
