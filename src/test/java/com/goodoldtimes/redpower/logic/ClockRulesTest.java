@@ -11,8 +11,10 @@ import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 
-/** The timer, the sequencer and the state cell, tick by tick. The same sequences run beside the original in the oracle case redpower-gates. */
+/** The timer, the sequencer, the state cell and the counter, tick by tick. The same sequences run beside the original in the oracle case redpower-gates. */
 class ClockRulesTest {
+	private static final CounterRule COUNTER = new CounterRule();
+
 	private static Gate clock(ClockRules rule, int interval) {
 		Gate gate = new Gate(rule);
 		gate.state = rule.withShown(gate.state, interval);
@@ -134,5 +136,62 @@ class ClockRulesTest {
 		gate.on(LEFT);
 		gate.run(50);
 		assertEquals("R", gate.lit());
+	}
+
+	@Test
+	void theCounterStartsAtZeroOfTen() {
+		Gate gate = new Gate(COUNTER);
+		assertEquals("B", gate.lit());
+		for (int count = 1; count <= 12; count++) {
+			gate.on(RIGHT);
+			gate.off(RIGHT);
+			gate.tick();
+			assertEquals(Math.min(count - 1, 10), gate.state.count());
+			gate.tick();
+			assertEquals(Math.min(count, 10), gate.state.count());
+			assertEquals(count < 10 ? "-" : "F", gate.lit());
+		}
+	}
+
+	@Test
+	void theCounterAddsAndTakesByItsSteps() {
+		Gate gate = new Gate(COUNTER);
+		gate.state = COUNTER.withSettings(gate.state, 20, 7, 3);
+		gate.on(RIGHT);
+		gate.run(2);
+		assertEquals(7, gate.state.count());
+		gate.on(LEFT);
+		gate.run(2);
+		assertEquals(4, gate.state.count());
+		gate.off(RIGHT | LEFT);
+		gate.config(1);
+		gate.on(RIGHT);
+		gate.run(2);
+		assertEquals(1, gate.state.count());
+		gate.off(RIGHT);
+		gate.on(RIGHT);
+		gate.run(2);
+		assertEquals(0, gate.state.count());
+		gate.on(LEFT);
+		gate.run(2);
+		assertEquals(7, gate.state.count());
+	}
+
+	/** Kept from the original. */
+	@Test
+	void aLowerMaximumDoesNotCorrectTheCounterUntilTheNextRise() {
+		Gate gate = new Gate(COUNTER);
+		gate.state = COUNTER.withSettings(gate.state, 8, 8, 1);
+		gate.on(RIGHT);
+		gate.run(2);
+		assertEquals("F", gate.lit());
+		gate.state = COUNTER.withSettings(gate.state, 5, 8, 1);
+		gate.run(10);
+		assertEquals(8, gate.state.count());
+		assertEquals("-", gate.lit());
+		gate.on(LEFT);
+		gate.run(2);
+		assertEquals(5, gate.state.count());
+		assertEquals("F", gate.lit());
 	}
 }
