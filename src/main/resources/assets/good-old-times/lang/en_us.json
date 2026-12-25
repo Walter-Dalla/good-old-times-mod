@@ -1861,5 +1861,8 @@
 	"item.good-old-times.invert_cell": "Invert Cell",
 	"item.good-old-times.non_invert_cell": "Non-Invert Cell",
 	"item.good-old-times.redpower_counter": "Counter",
-	"item.good-old-times.bus_transceiver": "Bus Transceiver"
+	"item.good-old-times.bus_transceiver": "Bus Transceiver",
+	"block.good-old-times.wireless_transmitter": "Wireless Transmitter",
+	"block.good-old-times.wireless_receiver": "Wireless Receiver",
+	"block.good-old-times.wireless_jammer": "Wireless Jammer"
 }

@@ -152,7 +152,7 @@ public final class WireWorld implements SignalWorld {
 		SignalEngine.changed(this, cell);
 		// The engine tells what is joined to the cell, and not the part itself, which has its inputs to read again.
 		if (node(cell) instanceof FacePartCore part) {
-			part.neighbourChanged();
+			part.besideArrived();
 		}
 	}
 

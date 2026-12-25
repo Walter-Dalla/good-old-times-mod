@@ -247,7 +247,7 @@ final class WirelessTestKit {
 	 * Runs once the test passed or failed. {@code runBeforeTestEnd} does not do this: it runs only in a
 	 * test that times out. The helper keeps its test to itself, so it is taken by reflection.
 	 */
-	private static void afterTest(GameTestHelper helper, Runnable cleanUp) {
+	static void afterTest(GameTestHelper helper, Runnable cleanUp) {
 		try {
 			Field test = GameTestHelper.class.getDeclaredField("testInfo");
 			test.setAccessible(true);
