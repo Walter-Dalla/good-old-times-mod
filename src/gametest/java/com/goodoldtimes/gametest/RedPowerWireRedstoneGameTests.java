@@ -536,6 +536,42 @@ public class RedPowerWireRedstoneGameTests {
 		sequence.thenSucceed();
 	}
 
+	/** The loop feeds the line back at more than the comparator gave: when that goes, no dust changes. */
+	@GameTest(maxTicks = 60)
+	public void aDustLoopLitByAWeakSourceGoesDark(GameTestHelper helper) {
+		loop(helper, SHORT_TRAIL);
+		List<BlockPos> line = LEAD.subList(0, 4);
+		line.forEach(at -> dust(helper, at));
+		BlockPos comparator = LEAD.get(4);
+		helper.setBlock(comparator.below(), Blocks.STONE);
+		helper.setBlock(comparator, Blocks.COMPARATOR.defaultBlockState().setValue(DiodeBlock.FACING, Direction.EAST));
+		helper.setBlock(comparator.east(), Blocks.COMPOSTER.defaultBlockState().setValue(ComposterBlock.LEVEL, 7));
+		List<Integer> seen = new ArrayList<>();
+		helper.startSequence()
+				.thenExecuteAfter(8, () -> {
+					strengthIs(helper, MIDDLE, 0, 13);
+					helper.assertBlockProperty(line.getLast(), RedstoneWireBlock.POWER, 11);
+					helper.setBlock(MIDDLE.east(), RedPowerWireKit.COUNTER);
+				})
+				// Told, and with its source still there: nothing changes and nobody hears of it.
+				.thenExecuteAfter(2, () -> {
+					watch(helper, MIDDLE.east(), seen);
+					helper.getLevel().neighborChanged(helper.absolutePos(line.getLast()), Blocks.STONE, null);
+				})
+				.thenExecuteAfter(3, () -> {
+					helper.assertValueEqual(seen, List.of(), "what the block beside the wire heard of dust that was told");
+					strengthIs(helper, MIDDLE, 0, 13);
+					trailIs(helper, SHORT_TRAIL, true);
+					helper.setBlock(comparator, Blocks.AIR);
+				})
+				.thenExecuteAfter(2, () -> {
+					strengthIs(helper, MIDDLE, 0, 0);
+					trailIs(helper, SHORT_TRAIL, false);
+					line.forEach(at -> helper.assertBlockProperty(at, RedstoneWireBlock.POWER, 0));
+				})
+				.thenSucceed();
+	}
+
 	/** An array cell gives the dust beside it full signal, and reads it: the two alone are a loop, fed here through 13 more. */
 	@GameTest
 	public void dustBesideAnArrayCellGoesDark(GameTestHelper helper) {

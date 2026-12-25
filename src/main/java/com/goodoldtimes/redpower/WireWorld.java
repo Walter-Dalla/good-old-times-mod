@@ -69,8 +69,8 @@ public final class WireWorld implements SignalWorld {
 	private final Set<Cell> besideFallen = new LinkedHashSet<>();
 	/** The wires that dust asked since the last tick ended: {@link #noteAsked}. */
 	private final Set<BlockPos> asked = new LinkedHashSet<>();
-	/** The dust that lost level, or was taken away, since the last tick ended: {@link #dustFell}. */
-	private final Set<BlockPos> fallen = new LinkedHashSet<>();
+	/** The dust to follow when the tick ends: {@link #noteDust}. */
+	private final Set<BlockPos> noted = new LinkedHashSet<>();
 	/** The chunks where a node was since the level was loaded: only dust near one is followed. */
 	private final Set<ChunkPos> nodeChunks = new HashSet<>();
 	/** The chunk that {@link #isNearNodes} was last asked about, and its answer: dust is told in bursts. */
@@ -127,7 +127,7 @@ public final class WireWorld implements SignalWorld {
 	public static void endOfTick(MinecraftServer server) {
 		// A copy: what is told may be the first wire of another level.
 		List.copyOf(WORLDS.values()).forEach(world -> {
-			world.followFallen();
+			world.followNoted();
 			world.settleAsked();
 			world.healBorders();
 		});
@@ -148,15 +148,16 @@ public final class WireWorld implements SignalWorld {
 	}
 
 	/**
-	 * What the game's dust calls when it loses level or is taken away. A loop of dust and wire may be fed through a line
-	 * of dust whose far end alone hears that the source went: the dust of the loop does not change, and asks no wire.
+	 * What the game's dust calls when it loses level, is taken away, or is told of a change and stays lit. A loop of dust
+	 * and wire may be fed through a line of dust whose far end alone hears that the source went: the dust of the loop does
+	 * not change, and asks no wire. Nor does that far end change when the loop gives it more than the source did.
 	 */
-	public static void dustFell(Level level, BlockPos pos) {
+	public static void noteDust(Level level, BlockPos pos) {
 		if (level instanceof ServerLevel server) {
 			WireWorld world = WORLDS.get(server);
 			// What falls while the engine tries a network may come back within the call: tellTheGame notes what did not.
 			if (world != null && !world.settling && world.isNearNodes(pos)) {
-				world.fallen.add(pos.immutable());
+				world.noted.add(pos.immutable());
 			}
 		}
 	}
@@ -167,7 +168,7 @@ public final class WireWorld implements SignalWorld {
 		}
 	}
 
-	/** Whether a node may be close enough for {@link #followFallen} to reach it, 17 blocks: by chunks, so a little farther too. */
+	/** Whether a node may be close enough for {@link #followNoted} to reach it, 17 blocks: by chunks, so a little farther too. */
 	private boolean isNearNodes(BlockPos pos) {
 		if (nodeChunks.isEmpty()) {
 			return false;
@@ -188,18 +189,18 @@ public final class WireWorld implements SignalWorld {
 	}
 
 	/**
-	 * From dust that fell, and the dust beside it that is still lit, up to what holds that: from each to those one level
+	 * From the dust noted, and the dust beside it that is still lit, up to what holds that: from each to those one level
 	 * higher, so 14 steps at most, as far as dust 15. There what gives the signal is asked for it, and a wire asked by
 	 * dust takes note ({@link #noteAsked}). A wire gives dust 15 or nothing, so dust below that with none higher beside it
 	 * has another source.
 	 */
-	private void followFallen() {
-		if (fallen.isEmpty()) {
+	private void followNoted() {
+		if (noted.isEmpty()) {
 			return;
 		}
 		Set<BlockPos> seen = new HashSet<>();
 		Deque<BlockPos> next = new ArrayDeque<>();
-		for (BlockPos pos : fallen) {
+		for (BlockPos pos : noted) {
 			if (seen.add(pos)) {
 				next.add(pos);
 			}
@@ -209,7 +210,7 @@ public final class WireWorld implements SignalWorld {
 				}
 			}
 		}
-		fallen.clear();
+		noted.clear();
 		while (!next.isEmpty()) {
 			BlockPos pos = next.remove();
 			int strength = isDust(pos) ? dustLevel(pos) : 0;
@@ -505,7 +506,7 @@ public final class WireWorld implements SignalWorld {
 				state.updateNeighbourShapes(level, pos, Block.UPDATE_CLIENTS);
 				BlockPos.withinManhattan(pos, 2).forEach(near -> untold.putIfAbsent(near.immutable(), Blocks.REDSTONE_WIRE));
 				if (state.getValue(RedstoneWireBlock.POWER) < before) {
-					fallen.add(pos);
+					noted.add(pos);
 				}
 			}
 		});

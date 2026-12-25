@@ -14,7 +14,7 @@
 		"FallBootsCriticalMixin",
 		"SaberWeaknessMixin",
 		"ExperienceDebtMixin",
-		"DustFallMixin"
+		"DustNoticeMixin"
 	],
 	"injectors": {
 		"defaultRequire": 1
