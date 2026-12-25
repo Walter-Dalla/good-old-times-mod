@@ -3,8 +3,10 @@ package com.goodoldtimes.gametest;
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
 import static com.goodoldtimes.gametest.WirelessTestKit.emits;
 import static com.goodoldtimes.gametest.WirelessTestKit.frequencyIs;
+import static com.goodoldtimes.gametest.WirelessTestKit.jammer;
 import static com.goodoldtimes.gametest.WirelessTestKit.power;
 import static com.goodoldtimes.gametest.WirelessTestKit.receiver;
+import static com.goodoldtimes.gametest.WirelessTestKit.stopJammer;
 import static com.goodoldtimes.gametest.WirelessTestKit.transmitter;
 import static com.goodoldtimes.gametest.WirelessTestKit.unload;
 
@@ -30,11 +32,18 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.Vec3;
 
-/** In-world checks of jamming. Frequencies 4100 to 4199. */
+/**
+ * In-world checks of jamming. Frequencies 4100 to 4199. A test with a jammer runs high in the air, in
+ * the middle of its structure: what the test beside has there is out of the jammer's range, and so are
+ * the creatures of every other test.
+ */
 public class WirelessJamGameTests {
 	private static final BlockPos TRANSMITTER = new BlockPos(1, 2, 1);
 	private static final BlockPos RECEIVER = new BlockPos(1, 2, 5);
 	private static final BlockPos MOB = new BlockPos(4, 2, 4);
+	/** Where the tests with a jammer have it, and a part two blocks from it. */
+	private static final BlockPos JAMMER = new BlockPos(4, 100, 4);
+	private static final BlockPos NEAR = JAMMER.offset(0, 2, 0);
 	/** A term long enough to look inside it. */
 	private static final int TERM = 8;
 	/** Runs from when the far chunk is let go: enough for it to be saved and gone. */
@@ -243,6 +252,53 @@ public class WirelessJamGameTests {
 		frequencyIs(helper, frequency, true);
 		check(helper, placed.freed == 1, "the transmitter was freed " + placed.freed + " times");
 		helper.succeed();
+	}
+
+	@GameTest
+	public void aJamNearAWorkingJammerIsRenewed(GameTestHelper helper) {
+		int frequency = 4110;
+		ServerLevel level = helper.getLevel();
+		BlockPos at = helper.absolutePos(NEAR);
+		BlockPos edge = JAMMER.offset(0, 10, 0);
+		transmitter(helper, NEAR, frequency);
+		transmitter(helper, edge, frequency + 1);
+		power(helper, NEAR, true);
+		power(helper, edge, true);
+		jammer(helper, JAMMER);
+		JamServer.jamNode(level, at, TERM);
+		JamServer.jamNode(level, helper.absolutePos(edge), TERM);
+		helper.startSequence().thenIdle(TERM + 3).thenExecute(() -> {
+			check(helper, JamServer.isJammed(level, at), "the term is over and the jammer did not renew it");
+			frequencyIs(helper, frequency, false);
+			check(helper, !JamServer.isJammed(level, helper.absolutePos(edge)), "a block at 10 blocks sharp was jammed again");
+			frequencyIs(helper, frequency + 1, true);
+		}).thenSucceed();
+	}
+
+	@GameTest
+	public void aStoppedJammerLetsTheJamEnd(GameTestHelper helper) {
+		theJamEndsAfter(helper, 4112, () -> stopJammer(helper, JAMMER));
+	}
+
+	@GameTest
+	public void aRemovedJammerLetsTheJamEnd(GameTestHelper helper) {
+		theJamEndsAfter(helper, 4113, () -> JamServer.removeJammer(helper.getLevel(), helper.absolutePos(JAMMER)));
+	}
+
+	/** The jam of a jammer that is no more lasts its term, and is not renewed. */
+	private static void theJamEndsAfter(GameTestHelper helper, int frequency, Runnable ending) {
+		ServerLevel level = helper.getLevel();
+		BlockPos at = helper.absolutePos(NEAR);
+		transmitter(helper, NEAR, frequency);
+		power(helper, NEAR, true);
+		jammer(helper, JAMMER);
+		JamServer.jamNode(level, at, TERM);
+		ending.run();
+		check(helper, JamServer.isJammed(level, at), "the jam ended with the jammer, before its term");
+		helper.startSequence().thenIdle(TERM + 2).thenExecute(() -> {
+			check(helper, !JamServer.isJammed(level, at), "the term is over and the transmitter is still jammed");
+			frequencyIs(helper, frequency, true);
+		}).thenSucceed();
 	}
 
 	@GameTest

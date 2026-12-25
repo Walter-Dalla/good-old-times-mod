@@ -9,6 +9,7 @@ import java.util.function.Function;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.wirelessredstone.EtherState;
+import com.goodoldtimes.wirelessredstone.JamServer;
 import com.goodoldtimes.wirelessredstone.WirelessNode;
 import com.goodoldtimes.wirelessredstone.ether.Ether.Node;
 
@@ -95,6 +96,26 @@ final class WirelessTestKit {
 	/** Gives the block above {@code pos} to a redstone block, or takes it away. */
 	static void power(GameTestHelper helper, BlockPos pos, boolean on) {
 		helper.setBlock(pos.above(), on ? Blocks.REDSTONE_BLOCK : Blocks.AIR);
+	}
+
+	/**
+	 * Stands in for a working jammer, whose bolts leave from the middle of its block; no block is placed.
+	 * It is gone when the test is over: the structures stand about 15 blocks apart and it reaches 10.
+	 */
+	static void jammer(GameTestHelper helper, BlockPos pos) {
+		jammer(helper, pos, Vec3.atCenterOf(helper.absolutePos(pos)));
+	}
+
+	static void jammer(GameTestHelper helper, BlockPos pos, Vec3 focus) {
+		BlockPos at = helper.absolutePos(pos);
+		afterTest(helper, () -> JamServer.removeJammer(helper.getLevel(), at));
+		JamServer.setJammer(helper.getLevel(), at, focus, true);
+	}
+
+	/** The same jammer with a redstone signal on it. */
+	static void stopJammer(GameTestHelper helper, BlockPos pos) {
+		BlockPos at = helper.absolutePos(pos);
+		JamServer.setJammer(helper.getLevel(), at, Vec3.atCenterOf(at), false);
 	}
 
 	static boolean isOn(GameTestHelper helper, int frequency) {

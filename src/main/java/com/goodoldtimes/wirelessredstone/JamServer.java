@@ -5,9 +5,13 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.SortedMap;
 import java.util.SortedSet;
+import java.util.TreeMap;
 import java.util.TreeSet;
 import java.util.UUID;
+
+import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.wirelessredstone.WirelessNode.Receiver;
@@ -38,6 +42,9 @@ import net.minecraft.world.phys.Vec3;
  *
  * <p>A jammed block is out of the ether: a transmitter drives nothing and a receiver hears nothing.
  * When its term ends it enters again with the signal it has then.
+ *
+ * <p>The working jammer blocks are known here by position, each with the point its bolts leave from.
+ * They are not saved either: each says so again when it loads.
  */
 public final class JamServer {
 	/** The damage of a bolt, {@code good-old-times:bolt}. */
@@ -61,6 +68,8 @@ public final class JamServer {
 
 	private static final Map<Node, NodeClock> NODES = new LinkedHashMap<>();
 	private static final Map<UUID, CreatureClock> CREATURES = new HashMap<>();
+	/** The working jammers, each with the point its bolts leave from; of two as near as each other the first acts, as in 1.2.5. */
+	private static final SortedMap<Node, Vec3> JAMMERS = new TreeMap<>();
 
 	private JamServer() {
 	}
@@ -69,6 +78,31 @@ public final class JamServer {
 		// The original forgets a creature that dies or leaves.
 		ServerLivingEntityEvents.AFTER_DEATH.register((entity, source) -> CREATURES.remove(entity.getUUID()));
 		ServerPlayConnectionEvents.DISCONNECT.register((listener, server) -> CREATURES.remove(listener.getPlayer().getUUID()));
+	}
+
+	/**
+	 * A jammer block works, which it does with no redstone signal, or stands still. It is called when the
+	 * block is placed, when its input changes, when it turns, and from its loaded notice with the input
+	 * that was saved: this only takes note, and never asks the level for a chunk.
+	 *
+	 * <p>The unload of its chunk is no call. In 1.2.5 it takes the block entity off the world's list and
+	 * nothing more ({@code WorldChunk.java:646-647}, {@code World.java:1338-1345}, {@code :1743-1745}); the
+	 * jammer leaves only when it gets a signal or is really removed ({@code TileRPJammer.java:38-59},
+	 * {@code :135-143}).
+	 *
+	 * @param focus the point its bolts leave from
+	 */
+	public static void setJammer(ServerLevel level, BlockPos pos, Vec3 focus, boolean working) {
+		if (working) {
+			JAMMERS.put(EtherState.node(level, pos), focus);
+		} else {
+			removeJammer(level, pos);
+		}
+	}
+
+	/** The jammer block left the world, which an unload is not. The jams it made end with their terms. */
+	public static void removeJammer(ServerLevel level, BlockPos pos) {
+		JAMMERS.remove(EtherState.node(level, pos));
 	}
 
 	/**
@@ -183,7 +217,7 @@ public final class JamServer {
 			if (!NODES.containsKey(node)) {
 				continue;
 			}
-			JamRule.Step step = JamRule.BLOCK.tick(entry.getValue().clock(), JamServer::isJammerNear);
+			JamRule.Step step = JamRule.BLOCK.tick(entry.getValue().clock(), () -> isJammerNear(node));
 			if (step.event() != JamRule.Event.FREE) {
 				NODES.put(node, new NodeClock(step.clock(), entry.getValue().isOut()));
 				continue;
@@ -196,7 +230,7 @@ public final class JamServer {
 		}
 		for (Map.Entry<UUID, CreatureClock> entry : new ArrayList<>(CREATURES.entrySet())) {
 			JamRule rule = entry.getValue().rule();
-			JamRule.Step step = rule.tick(entry.getValue().clock(), JamServer::isJammerNear);
+			JamRule.Step step = rule.tick(entry.getValue().clock(), () -> isJammerNear(entity(server, entry.getKey())));
 			if (step.event() == JamRule.Event.FREE) {
 				CREATURES.remove(entry.getKey());
 			} else {
@@ -208,11 +242,41 @@ public final class JamServer {
 	static void clear() {
 		NODES.clear();
 		CREATURES.clear();
+		JAMMERS.clear();
 	}
 
-	/** The jammer block is not in the mod yet, so no jam is ever renewed: each one ends with its term. */
-	private static boolean isJammerNear() {
-		return false;
+	/** Whether a working jammer has a wireless block in range: its jam is then renewed when the term is over. */
+	private static boolean isJammerNear(Node node) {
+		return nearestJammer(node.dimension(), new Vec3(node.x(), node.y(), node.z())) != null;
+	}
+
+	/** Whether a working jammer has a creature in range; one that is in no loaded place is near none. */
+	private static boolean isJammerNear(@Nullable LivingEntity entity) {
+		return entity != null && nearestJammer(entity.level().dimension().identifier().toString(), aim(entity)) != null;
+	}
+
+	/**
+	 * The point the bolts of the nearest working jammer leave from, or null with none nearer than
+	 * {@link JamRule#RANGE}. The distance is between the corners of the two blocks, or from the corner of
+	 * the jammer to the place of a creature ({@code RedstoneEther.java:82-88}, {@code :418-446}).
+	 */
+	private static @Nullable Vec3 nearestJammer(String dimension, Vec3 target) {
+		Vec3 focus = null;
+		double nearest = Double.POSITIVE_INFINITY;
+		for (Map.Entry<Node, Vec3> jammer : JAMMERS.entrySet()) {
+			Node at = jammer.getKey();
+			double distance = target.distanceToSqr(at.x(), at.y(), at.z());
+			if (at.dimension().equals(dimension) && JamRule.isInRange(distance) && distance < nearest) {
+				focus = jammer.getValue();
+				nearest = distance;
+			}
+		}
+		return focus;
+	}
+
+	/** The creature of an id in any level, or null while it is in none. */
+	private static @Nullable LivingEntity entity(MinecraftServer server, UUID id) {
+		return server.overworld().getEntityInAnyDimension(id) instanceof LivingEntity entity ? entity : null;
 	}
 
 	/** Puts a block whose jam ended back in the ether. The chunk of a far one is woken first, and it comes back at the end of a tick. */

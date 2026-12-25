@@ -6,6 +6,7 @@ import com.goodoldtimes.wirelessredstone.ether.Ether.Node;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.phys.Vec3;
 
 /**
  * What a wireless block entity calls, and what it implements, to be in the ether. The ether knows it
@@ -39,6 +40,11 @@ public final class WirelessNode {
 		 * {@link Transmitter#transmits}, a receiver by {@link Receiver#frequencyChanged}.
 		 */
 		default void jammed(boolean jammed) {
+		}
+
+		/** The point a bolt aimed at it ends at. */
+		default Vec3 focus(BlockPos pos) {
+			return Vec3.atCenterOf(pos);
 		}
 	}
 
