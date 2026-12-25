@@ -1736,6 +1736,13 @@ Tipo de entidade: `good-old-times:loot_ball` (`Ee2Bag.LOOT_BALL_ENTITY`). Compon
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:nova_catalyst` | bloco | `ee2` | ee2-finish |
+| `good-old-times:nova_catalyst` | item | `ee2` | ee2-finish |
+| `good-old-times:nova_cataclysm` | bloco | `ee2` | ee2-finish |
+| `good-old-times:nova_cataclysm` | item | `ee2` | ee2-finish |
+| `good-old-times:nova` | entidade de bloco | `ee2` | ee2-finish |
+
+Tipo de entidade: `good-old-times:nova_primed` (as duas novas acesas; chaves salvas `level`, `catalyst` ou `cataclysm`, `fuse` e `player`, o nome de quem colocou; `Ee2Nova.NOVA_PRIMED`), pacote `ee2`, execução ee2-finish.
 
 ### Equivalent Exchange 2: ferramentas
 
