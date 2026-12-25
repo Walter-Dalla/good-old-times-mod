@@ -79,7 +79,8 @@ public final class PowerPayer {
 		return paid.isPresent();
 	}
 
-	private static List<Slot> slots(Player player) {
+	/** The player's 36 slots as {@link FuelPayer} reads them, for a price that is taken only later, with {@link #take}. */
+	public static List<Slot> slots(Player player) {
 		return player.getInventory().getNonEquipmentItems().stream().map(PowerPayer::slot).toList();
 	}
 
@@ -87,8 +88,8 @@ public final class PowerPayer {
 		return stack.isEmpty() ? Slot.EMPTY : new Slot(id(stack.getItem()), stack.getCount(), stack.getItem() instanceof KleinStarItem ? KleinStarItem.points(stack) : 0);
 	}
 
-	/** Leaves in the inventory what the payment left. */
-	private static void take(Player player, List<Slot> left) {
+	/** Leaves in the inventory what a payment of its {@link #slots} left. */
+	public static void take(Player player, List<Slot> left) {
 		List<ItemStack> inventory = player.getInventory().getNonEquipmentItems();
 		for (int i = 0; i < inventory.size(); i++) {
 			ItemStack stack = inventory.get(i);
