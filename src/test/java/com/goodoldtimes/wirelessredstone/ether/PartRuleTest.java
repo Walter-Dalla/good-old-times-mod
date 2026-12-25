@@ -61,25 +61,36 @@ class PartRuleTest {
 
 	/** The receiver turns while it is not jammed: only a jam and its end move the offset. */
 	@Test
-	void theOffsetMovesOnlyWhenTurningStartsOrStops() {
-		int turning = PartRule.spinOffset(0, 500, true);
+	void aReceiversOffsetMovesOnlyOnJamAndUnjam() {
+		int turning = PartRule.receiverSpinOffset(0, 500, true);
 		assertEquals(0, turning);
-		assertEquals(turning, PartRule.spinOffset(turning, 900, true));
-		int jammed = PartRule.spinOffset(turning, 1000, false);
+		assertEquals(turning, PartRule.receiverSpinOffset(turning, 900, true));
+		int jammed = PartRule.receiverSpinOffset(turning, 1000, false);
 		assertEquals(-1000, jammed);
-		assertEquals(jammed, PartRule.spinOffset(jammed, 1700, false));
-		assertEquals(1500, PartRule.spinOffset(jammed, 2500, true));
+		assertEquals(jammed, PartRule.receiverSpinOffset(jammed, 1700, false));
+		int freed = PartRule.receiverSpinOffset(jammed, 2500, true);
+		assertEquals(1500, freed);
+		assertEquals(PartRule.pearlAngle(jammed, 2500, 9, 0.0F), PartRule.pearlAngle(freed, 2500, 9, 0.0F));
 	}
 
+	/** A quirk of the original, for both parts. */
 	@Test
-	void theSignOfTheOffsetAlwaysSaysWhetherItTurns() {
-		assertTrue(PartRule.spinOffset(0, 0, false) < 0);
-		assertTrue(PartRule.spinOffset(40, 40, false) < 0);
-		assertTrue(PartRule.spinOffset(7, 100_007, false) < 0);
-		// The time started over since the pearl stopped.
-		int freed = PartRule.spinOffset(-500, 200_100, true);
-		assertEquals(99_600, freed);
-		assertEquals(PartRule.rotation(500, 9, 0.0F), PartRule.pearlAngle(freed, 200_100, 9, 0.0F));
+	void aPearlStoppedInTheTickItStartedGoesOnTurning() {
+		assertEquals(0, PartRule.spinOffset(40, 40, false));
+		assertEquals(0, PartRule.spinOffset(7, 100_007, false));
+		assertEquals(0, PartRule.receiverSpinOffset(40, 40, false));
+		assertTrue(PartRule.pearlAngle(0, 60, 9, 0.0F) > PartRule.pearlAngle(0, 50, 9, 0.0F));
+	}
+
+	/** A quirk of the original, for the receiver only: the time started over 100 ticks ago, and it had turned 500. */
+	@Test
+	void aReceiverFreedJustAfterTheTimeStartedOverStaysStill() {
+		int freed = PartRule.receiverSpinOffset(-500, 200_100, true);
+		assertEquals(-400, freed);
+		assertEquals(PartRule.pearlAngle(freed, 200_100, 9, 0.0F), PartRule.pearlAngle(freed, 200_900, 9, 0.0F));
+		int transmitter = PartRule.spinOffset(-500, 200_100, true);
+		assertEquals(99_600, transmitter);
+		assertEquals(PartRule.rotation(500, 9, 0.0F), PartRule.pearlAngle(transmitter, 200_100, 9, 0.0F));
 	}
 
 	@Test

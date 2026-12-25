@@ -24,8 +24,6 @@ public final class PartRule {
 
 	/** The time of a turn or of a bob starts over after this many ticks (Ether:1049, :1055). */
 	private static final int TIME_WRAP = 100_000;
-	/** What a stopped pearl holds when it had turned for no whole tick, 0 being taken by "turning" (Tx:139). */
-	private static final int STOPPED_AT_START = -1;
 	private static final float TICKS_PER_SECOND = 20.0F;
 	/** Turns a second on a frequency near 0, and what each frequency adds (Ether:1050). */
 	private static final float BASE_SPEED = 0.02F;
@@ -52,25 +50,37 @@ public final class PartRule {
 	}
 
 	/**
-	 * The offset of a pearl after it is told to turn or to stop; told what it already does, it stays as
-	 * it was. A transmitter turns while it is on (Tx:42-50). A receiver turns, lit or not, unless it is
-	 * jammed (Rx:50-58). Stopped and started again, a pearl goes on from the angle it rested at.
+	 * The offset of the pearl of a transmitter, which turns while it is on (Tx:42-50); told what it already
+	 * does, it stays as it was. Stopped and started again, it goes on from the angle it rested at.
 	 *
-	 * <p>Two slips of the original are mended: a pearl stopped in the tick it started went on turning
-	 * (Tx:47-48), and a receiver freed just after the time started over stayed still (Rx:52-53).
+	 * <p>A quirk of the original, kept: a pearl stopped in the tick it started, or a whole number of
+	 * 100000 ticks later, gets 0, which says "turning", and goes on turning.
 	 *
 	 * @param offset 0 or above: turning since that time; below 0: stopped, the ticks it had turned
 	 * @param time   the time of the world
 	 */
 	public static int spinOffset(int offset, long time, boolean turning) {
-		if (turning == offset >= 0) {
-			return offset;
+		if (turning && offset < 0) {
+			return (int) ((time + offset) % TIME_WRAP);
 		}
-		if (turning) {
-			return Math.floorMod(time + offset, TIME_WRAP);
+		return turning ? offset : stopped(offset, time);
+	}
+
+	/**
+	 * The offset of the pearl of a receiver, which turns, lit or not, unless it is jammed (Rx:50-58).
+	 * Otherwise as {@link #spinOffset}, the quirk included, and with one more, kept as well: the time that
+	 * starts over is not made up for, so a receiver freed when that time is below the ticks it had turned
+	 * stays still, at another angle, until a later jam ends.
+	 */
+	public static int receiverSpinOffset(int offset, long time, boolean turning) {
+		if (turning && offset < 0) {
+			return offset + (int) (time % TIME_WRAP);
 		}
-		int turned = Math.floorMod(time - offset, TIME_WRAP);
-		return turned == 0 ? STOPPED_AT_START : -turned;
+		return turning ? offset : stopped(offset, time);
+	}
+
+	private static int stopped(int offset, long time) {
+		return offset < 0 ? offset : -(int) ((time - offset) % TIME_WRAP);
 	}
 
 	/** The angle, in radians, of the pearl of a transmitter or a receiver now (Tx:95-99, Rx:92-96). */
