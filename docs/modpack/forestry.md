@@ -178,7 +178,7 @@ Decididas pelo dono do projeto:
 - **Biomas novos com o clima mais próximo** (`forestry-colmeias.md`).
 - **Flor comum aceita toda flor pequena**, mas as abelhas só plantam papoula e dente-de-leão (`forestry-abelhas.md`).
 - **Queda da colmeia:** os itens dividem o mesmo genoma, podem sair duas princesas, e a cor da princesa segue o genoma dela (`forestry-abelhas-itens.md`).
-- **`darkened`, `reddened` e `omega` existem sem as suas mutações** (`forestry-abelhas.md` § O que não se alcança).
+- **`darkened`, `reddened` e `omega` nascem com um bloco de matéria e um relé do Equivalent Exchange 2**, como no original, desde a ee2-finish (`forestry-abelhas.md` § O que não se alcança).
 - **`vindictive`, `vengeful` e `avenging` existem e nada as produz**, como no original (mesma seção).
 - **`leporine` só de 6 a 15 de abril**, pela data do computador (mesma seção).
 - **Céu sempre aberto no Nether** (`forestry-apiario.md`).
