@@ -105,6 +105,9 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 	/** Per channel: the slot behind an item stands still, so a small change is the item, as the thin frame of the glass is. */
 	private static final int ITEM_CHANGED = 9;
 	private static final double IN_ITS_COLOUR = 0.95;
+	/** The item of a wire is thin, and a jacket's ends show the wire inside. */
+	private static final int FEWEST_WIRE_PIXELS = 40;
+	private static final double JACKET_SHARE = 0.4;
 
 	private static final int SIDE = 100;
 	private static final int POSITIONS = SIDE * SIDE;
@@ -298,6 +301,7 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 			coreMining(context, world);
 			aRealCoreIsDrawn(context, world);
 			item(context, world);
+			wireItems(context, world);
 			cost(context, world);
 		} finally {
 			context.runOnClient(client -> {
@@ -852,6 +856,56 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 	// ---- the item, in the hotbar ----
 
 	private void item(ClientGameTestContext context, TestSingleplayerContext world) {
+		BufferedImage[] shots = hotbar(context, world, "micro-item", ITEMS.stream().map(item -> item.split(" "))
+				.map(words -> "microblock[good-old-times:microblock={shape:\"" + words[0] + "\",material:\"" + words[1] + "\"}]").toList());
+		List<String> wrong = itemsWrong(shots[0], shots[1]);
+		// A model that draws nothing leaves the picture without items: the same check must refuse every one.
+		List<String> empty = itemsWrong(shots[0], shots[0]);
+		report("item.wrong", wrong.toString());
+		report("item.withAnEmptyModel", empty.size() == ITEMS.size() ? "red" : "blind");
+		report("item", wrong.isEmpty() ? "pass" : "fail");
+	}
+
+	/** A bare red alloy wire is red and a jacketed one shows its jacket: {@code wireItems=pass}. */
+	private void wireItems(ClientGameTestContext context, TestSingleplayerContext world) {
+		BufferedImage[] shots = hotbar(context, world, "micro-wire-item",
+				List.of("red_alloy_wire", "jacketed_wire[good-old-times:microblock={shape:\"cover_1\",material:\"lime_wool\"}]"));
+		List<String> wrong = wireItemsWrong(shots[0], shots[1]);
+		report("wireItems.wrong", wrong.toString());
+		report("wireItems.withAnEmptyModel", wireItemsWrong(shots[0], shots[0]).size() == 2 ? "red" : "blind");
+		report("wireItems", wrong.isEmpty() ? "pass" : "fail");
+	}
+
+	private List<String> wireItemsWrong(BufferedImage without, BufferedImage with) {
+		List<String> wrong = new ArrayList<>();
+		for (int slot = 0; slot < 2; slot++) {
+			int left = with.getWidth() / 2 + (-90 + 20 * (slot + 1) + 2) * ITEM_SCALE;
+			int top = with.getHeight() - 19 * ITEM_SCALE;
+			int drawn = 0;
+			int inItsColour = 0;
+			for (int y = top; y < top + 16 * ITEM_SCALE; y++) {
+				for (int x = left; x < left + 16 * ITEM_SCALE; x++) {
+					int[] rgb = rgb(with.getRGB(x, y));
+					if (isChanged(rgb(without.getRGB(x, y)), rgb, ITEM_CHANGED)) {
+						drawn++;
+						if (slot == 0 ? isRed(rgb) : nearest(rgb).equals("lime_wool")) {
+							inItsColour++;
+						}
+					}
+				}
+			}
+			String found = (slot == 0 ? "bare: " : "jacketed: ") + drawn + " pixels, " + inItsColour + " in its colour";
+			System.out.println("MICRO wire item " + found);
+			// The ends of the jacket show the wire.
+			if (drawn < FEWEST_WIRE_PIXELS || inItsColour < (slot == 0 ? IN_ITS_COLOUR : JACKET_SHARE) * drawn) {
+				wrong.add(found);
+			}
+		}
+		return wrong;
+	}
+
+	/** The picture of the screen without items and with these ones in the slots after the first. */
+	private static BufferedImage[] hotbar(ClientGameTestContext context, TestSingleplayerContext world, String name, List<String> items) {
 		world.getServer().runCommand("gamemode creative @a");
 		stand(context, world, ITEM_CAMERA, 180, -40);
 		int scale = context.computeOnClient(client -> {
@@ -861,26 +915,19 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 			return before;
 		});
 		context.waitTicks(20);
-		BufferedImage without = shot(context, "micro-item-none");
-		for (int i = 0; i < ITEMS.size(); i++) {
-			String[] words = ITEMS.get(i).split(" ");
-			world.getServer().runCommand("item replace entity @a hotbar." + (i + 1) + " with good-old-times:microblock[good-old-times:microblock={shape:\"" + words[0]
-					+ "\",material:\"" + words[1] + "\"}]");
+		BufferedImage without = shot(context, name + "-none");
+		for (int i = 0; i < items.size(); i++) {
+			world.getServer().runCommand("item replace entity @a hotbar." + (i + 1) + " with good-old-times:" + items.get(i));
 		}
 		context.waitTicks(40);
-		BufferedImage with = shot(context, "micro-item");
-		List<String> wrong = itemsWrong(without, with);
-		// A model that draws nothing leaves the picture without items: the same check must refuse every one.
-		List<String> empty = itemsWrong(without, without);
-		report("item.wrong", wrong.toString());
-		report("item.withAnEmptyModel", empty.size() == ITEMS.size() ? "red" : "blind");
-		report("item", wrong.isEmpty() ? "pass" : "fail");
+		BufferedImage with = shot(context, name);
 		context.runOnClient(client -> {
 			client.gui.hud.toggle();
 			client.getWindow().setGuiScale(scale);
 		});
 		world.getServer().runCommand("clear @a");
 		world.getServer().runCommand("gamemode spectator @a");
+		return new BufferedImage[] {without, with};
 	}
 
 	private List<String> itemsWrong(BufferedImage without, BufferedImage with) {
