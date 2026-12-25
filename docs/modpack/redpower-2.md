@@ -4,7 +4,7 @@ Fonte: **RedPower 2 pr5b2**, do modpack FTB Retro SSP (Minecraft 1.2.5), com set
 
 ## O que esta execução cobre
 
-A primeira parte do RedPower 2: o módulo de mundo (minérios, pedras, plantas), o módulo de iluminação (lâmpadas), os itens de base (materiais, ferramentas de gema, tintas e pincéis) e a fornalha de liga. A segunda parte acrescenta os microblocos, as serras, a chave de fenda e a mesa de projeto. A fiação, os tubos e a eletricidade azul ficam para as execuções listadas em "Adiado".
+A primeira parte do RedPower 2: o módulo de mundo (minérios, pedras, plantas), o módulo de iluminação (lâmpadas), os itens de base (materiais, ferramentas de gema, tintas e pincéis) e a fornalha de liga. A segunda parte acrescenta os microblocos, as serras, a chave de fenda e a mesa de projeto. A terceira parte acrescenta os fios e cabos e as portas lógicas. Os tubos, as máquinas e a eletricidade azul ficam para as execuções listadas em "Adiado".
 
 Um documento por área:
 
@@ -21,6 +21,8 @@ Um documento por área:
 - `redpower-2-serras.md`
 - `redpower-2-chave-de-fenda.md`
 - `redpower-2-bancada.md` (mesa de projeto)
+- `redpower-2-fios.md` (fios, cabos e a fronteira com a redstone do jogo)
+- `redpower-2-portas.md` (as 25 portas lógicas, as matrizes e as telas)
 
 ## Decisões
 
@@ -84,6 +86,7 @@ Só a mão principal é reposta. No criativo nada se gasta, então nada é repos
 
 ## Adiado
 
-- Fios que voltam a derreter na fornalha de liga: `redpower-signals`.
 - Pincel que pinta um bloco (só o tubo é pintável): `redpower-machines`.
+- Tubos e máquinas: `redpower-machines`.
+- Eletricidade azul, que o fio de liga azul ainda não leva, e molduras: `redpower-blutricity-frames`.
 - Bobina de cobre e motor blulétrico: `redpower-blutricity-frames`.

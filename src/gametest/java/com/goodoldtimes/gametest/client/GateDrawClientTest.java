@@ -33,6 +33,7 @@ import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.MicroHostBlockEntity.CoreRenderData;
 import com.goodoldtimes.redpower.MicroHostSwap;
 import com.goodoldtimes.redpower.RedPowerLogic;
+import com.goodoldtimes.redpower.logic.FaceFrame;
 import com.goodoldtimes.redpower.logic.GateKind;
 import com.goodoldtimes.redpower.logic.GateParts;
 import com.google.gson.JsonArray;
@@ -80,6 +81,8 @@ public class GateDrawClientTest implements FabricClientGameTest {
 	private static final double FEW_OF_THEM = 0.3;
 	private static final int FEWEST_THAT_TELL = 20;
 	private static final int CHANGED = 24;
+	/** Per channel: the grain of the stone, less than what the light of the directions takes away. */
+	private static final int SAME_SHADE = 14;
 	private static final int ITEM_CHANGED = 9;
 	/** Two pictures of what did not change differ in fewer pixels than this. */
 	private static final int STILL = 12;
@@ -115,6 +118,7 @@ public class GateDrawClientTest implements FabricClientGameTest {
 			context.runOnClient(client -> client.options.particles().set(ParticleStatus.MINIMAL));
 			aPlacedGateShowsItsPlate(context, world);
 			thePointerMoves(context, world);
+			thePointerIsAsBrightOnEveryFace(context, world);
 			aCellFollowsItsNeighbour(context, world);
 			anItemIsTurnedForWhereItIsSeen(context, world);
 			everyGateHasAnItem(context, world);
@@ -214,8 +218,8 @@ public class GateDrawClientTest implements FabricClientGameTest {
 		lookFrom(context, world, Vec3.atLowerCornerOf(CELL).add(0.5, 2.4, 0.51), Vec3.atLowerCornerOf(CELL).add(0.5, 0.4, 0.5));
 		world.getServer().runCommand("tick freeze");
 		int interval = view(context, CELL).interval();
-		// A whole number of rounds before 6000 is a pointer at FRONT; two intervals more, at BACK.
-		int noon = 6000 / (4 * interval) * 4 * interval + Math.floorMod(-6000, 4 * interval);
+		// Two intervals more, and it points to BACK.
+		int noon = pointsToFront(interval);
 		BufferedImage[] shots = new BufferedImage[3];
 		for (int i = 0; i < shots.length; i++) {
 			world.getServer().runCommand("time set " + (noon + i % 2 * 2 * interval));
@@ -232,6 +236,51 @@ public class GateDrawClientTest implements FabricClientGameTest {
 				+ ", pixels that did not come back " + again);
 		report("thePointerMoves", front && back && !side && again < STILL ? "pass" : "fail");
 		clear(world, CELL);
+	}
+
+	/** A time about noon at which the pointer of a sequencer points to FRONT: a whole number of rounds, less what it adds to the day. */
+	private static int pointsToFront(int interval) {
+		return 6000 / (4 * interval) * 4 * interval + Math.floorMod(-6000, 4 * interval);
+	}
+
+	/** The top of the pointer, at the same place of its picture, on the six faces: the light of the directions does not darken it. */
+	private void thePointerIsAsBrightOnEveryFace(ClientGameTestContext context, TestSingleplayerContext world) {
+		// Then every place has the full light, also under the stone that holds a gate.
+		world.getServer().runCommand("effect give @a minecraft:night_vision infinite 0 true");
+		// The stone below would be before the ceiling.
+		clear(world, CELL.below());
+		List<int[]> shades = new ArrayList<>();
+		for (Direction face : Direction.values()) {
+			world.getServer().runOnServer(server -> {
+				server.overworld().setBlock(CELL.relative(face), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+				if (!MicroHostSwap.place(server.overworld(), CELL, RedPowerLogic.GATE_BLOCK, GateCore.of(GateKind.SEQUENCER, face.get3DDataValue(), 0))) {
+					throw new AssertionError("the gate was refused on " + face);
+				}
+			});
+			Vec3 middle = Vec3.atCenterOf(CELL);
+			lookFrom(context, world, middle.add(face.getOpposite().getUnitVec3().scale(2)).add(0, 0, 1.0E-3), middle);
+			world.getServer().runCommand("tick freeze");
+			world.getServer().runCommand("time set " + pointsToFront(view(context, CELL).interval()));
+			context.waitTicks(20);
+			BufferedImage image = shot(context, "gate-pointer-on-" + face.getSerializedName());
+			world.getServer().runCommand("tick unfreeze");
+			// Its top is in the middle of the block; the torch hides the axis.
+			Vec3 front = Direction.from3DDataValue(FaceFrame.worldFace(face.get3DDataValue(), 0, FaceFrame.FRONT)).getUnitVec3();
+			int[] at = pixel(context, middle.add(front.scale(0.22)), image);
+			shades.add(average(image, at[0], at[1], 2));
+			clear(world, CELL);
+			clear(world, CELL.relative(face));
+		}
+		world.getServer().runCommand("effect clear @a");
+		world.getServer().runOnServer(server -> server.overworld().setBlock(CELL.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL));
+		int[] stone = rgb(texture(context, Identifier.withDefaultNamespace("textures/block/smooth_stone.png"))[8 * TILE + 8]);
+		boolean right = true;
+		for (int[] shade : shades) {
+			// Nine tenths of its picture, the original's own shade.
+			right &= !isChanged(shade, new int[] {stone[0] * 9 / 10, stone[1] * 9 / 10, stone[2] * 9 / 10}, SAME_SHADE);
+		}
+		report("shades", "of " + Arrays.toString(stone) + ": " + shades.stream().map(Arrays::toString).toList());
+		report("thePointerIsAsBrightOnEveryFace", right ? "pass" : "fail");
 	}
 
 	private static boolean isChangedAt(ClientGameTestContext context, BufferedImage before, BufferedImage after, Vec3 at) {
@@ -474,8 +523,12 @@ public class GateDrawClientTest implements FabricClientGameTest {
 	}
 
 	private static int[] texture(ClientGameTestContext context, String sheet) {
+		return texture(context, GoodOldTimes.id("textures/block/redpower/" + sheet + ".png"));
+	}
+
+	private static int[] texture(ClientGameTestContext context, Identifier picture) {
 		return context.computeOnClient(client -> {
-			try (InputStream in = client.getResourceManager().open(GoodOldTimes.id("textures/block/redpower/" + sheet + ".png"));
+			try (InputStream in = client.getResourceManager().open(picture);
 					NativeImage image = NativeImage.read(in)) {
 				return image.getPixels();
 			} catch (IOException exception) {
