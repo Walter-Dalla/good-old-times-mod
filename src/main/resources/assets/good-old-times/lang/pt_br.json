@@ -1764,5 +1764,17 @@
 	"message.good-old-times.ee2.divining.best_three": "Blocos mais ricos: %s, %s e %s EMC",
 	"message.good-old-times.ee2.divining.range.short": "Vara de Adivinhação: alcance curto (%s x %s x %s)",
 	"message.good-old-times.ee2.divining.range.mid": "Vara de Adivinhação: alcance médio (%s x %s x %s)",
-	"message.good-old-times.ee2.divining.range.long": "Vara de Adivinhação: alcance longo (%s x %s x %s)"
+	"message.good-old-times.ee2.divining.range.long": "Vara de Adivinhação: alcance longo (%s x %s x %s)",
+	"item.good-old-times.dark_matter_helmet": "Capacete de Matéria Escura",
+	"item.good-old-times.dark_matter_chestplate": "Peitoral de Matéria Escura",
+	"item.good-old-times.dark_matter_leggings": "Grevas de Matéria Escura",
+	"item.good-old-times.dark_matter_boots": "Botas de Matéria Escura",
+	"item.good-old-times.red_matter_helmet": "Capacete de Matéria Vermelha",
+	"item.good-old-times.red_matter_chestplate": "Peitoral de Matéria Vermelha",
+	"item.good-old-times.red_matter_leggings": "Grevas de Matéria Vermelha",
+	"item.good-old-times.red_matter_boots": "Botas de Matéria Vermelha",
+	"item.good-old-times.abyss_helmet": "Capacete do Abismo",
+	"item.good-old-times.infernal_armor": "Armadura Infernal",
+	"item.good-old-times.gravity_greaves": "Grevas da Gravidade",
+	"item.good-old-times.hurricane_boots": "Botas do Furacão"
 }

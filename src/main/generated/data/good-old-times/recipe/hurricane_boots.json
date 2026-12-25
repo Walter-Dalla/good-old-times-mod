@@ -1,0 +1,33 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "good-old-times:red_matter_boots",
+    {
+      "fabric:type": "fabric:components",
+      "base": "good-old-times:klein_star_omega",
+      "components": {
+        "good-old-times:ee2_klein_points": 51200000
+      }
+    },
+    {
+      "fabric:type": "fabric:components",
+      "base": "good-old-times:swiftwolfs_rending_gale",
+      "components": {
+        "!good-old-times:ee2_active": {},
+        "!good-old-times:ee2_pushing": {}
+      }
+    },
+    {
+      "fabric:type": "fabric:components",
+      "base": "good-old-times:swiftwolfs_rending_gale",
+      "components": {
+        "!good-old-times:ee2_active": {},
+        "!good-old-times:ee2_pushing": {}
+      }
+    }
+  ],
+  "result": {
+    "id": "good-old-times:hurricane_boots"
+  }
+}

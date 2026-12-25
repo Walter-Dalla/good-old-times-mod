@@ -20,3 +20,30 @@ As peças entram no passo de armadura do Forge da 1.2.5, o mesmo das peças do I
 - **Barra de armadura.** Capacete e botas mostram 4 pontos, peitoral e calças 6: 20 no conjunto (`ItemDarkArmor.java:35-37`; as duas classes vermelhas herdam). Os pontos só aparecem: não seguram nada.
 
 `tools/oracle/run.sh ee2-armor <pasta vazia>` compara a regra com os métodos do original em todos os modos de vestir peças dos três conjuntos, também misturadas, com golpes de 1 a 60 de cada tipo de fonte.
+
+## Peças
+
+| Conjunto | Capacete | Peitoral | Calças | Botas |
+|---|---|---|---|---|
+| Escura | `dark_matter_helmet` | `dark_matter_chestplate` | `dark_matter_leggings` | `dark_matter_boots` |
+| Vermelha | `red_matter_helmet` | `red_matter_chestplate` | `red_matter_leggings` | `red_matter_boots` |
+| Vermelha melhorada | `abyss_helmet` | `infernal_armor` | `gravity_greaves` | `hurricane_boots` |
+
+- **Encantamento.** Nenhuma peça é encantável, nem na bigorna: por isso elas ficam fora das etiquetas de armadura do jogo (`#minecraft:head_armor` e as outras três), que só servem para isso.
+- **Aparência.** Cada conjunto tem a sua imagem. As calças vermelhas e as melhoradas usam a imagem das outras peças, não a de calças: o original compara o item com os ids da matéria escura (`ItemRedArmor.java:24-30`, `ItemRedArmorPlus.java:24-30`). O defeito é reproduzido: o arquivo dessas duas em `humanoid_leggings/` é a mesma imagem de `humanoid/`.
+- **Som.** Vestir uma peça não faz som, como na 1.2.5.
+
+**Receitas** (`EEMaps.java:1150-1173`):
+
+- A escura tem as formas da armadura do jogo, com matéria escura.
+- A vermelha tem a mesma forma, com matéria vermelha, e a peça escura num dos espaços vazios: no meio de cima no peitoral e nas botas, no meio de baixo no capacete e no centro nas calças.
+- A melhorada não tem forma: a peça vermelha, uma Estrela de Klein Ômega **cheia** e dois itens.
+
+| Peça | Os dois itens |
+|---|---|
+| `abyss_helmet` | `evertide_amulet` e `soul_stone` |
+| `infernal_armor` | `volcanite_amulet` e `body_stone` |
+| `gravity_greaves` | `gem_of_eternal_density` e `watch_of_flowing_time` |
+| `hurricane_boots` | dois `swiftwolfs_rending_gale` |
+
+Os amuletos e o relógio servem em qualquer estado; os outros, só desligados, porque o original os pede com o dado 0. Os amuletos ficam na grade (`EEItem.java:173-174`); a estrela é gasta.

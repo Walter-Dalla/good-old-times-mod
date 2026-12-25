@@ -1799,6 +1799,18 @@ Tipo de entidade: `good-old-times:nova_primed` (as duas novas acesas; chaves sal
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:dark_matter_helmet` | item | `ee2` | ee2-finish |
+| `good-old-times:dark_matter_chestplate` | item | `ee2` | ee2-finish |
+| `good-old-times:dark_matter_leggings` | item | `ee2` | ee2-finish |
+| `good-old-times:dark_matter_boots` | item | `ee2` | ee2-finish |
+| `good-old-times:red_matter_helmet` | item | `ee2` | ee2-finish |
+| `good-old-times:red_matter_chestplate` | item | `ee2` | ee2-finish |
+| `good-old-times:red_matter_leggings` | item | `ee2` | ee2-finish |
+| `good-old-times:red_matter_boots` | item | `ee2` | ee2-finish |
+| `good-old-times:abyss_helmet` | item | `ee2` | ee2-finish |
+| `good-old-times:infernal_armor` | item | `ee2` | ee2-finish |
+| `good-old-times:gravity_greaves` | item | `ee2` | ee2-finish |
+| `good-old-times:hurricane_boots` | item | `ee2` | ee2-finish |
 
 ### Equivalent Exchange 2: elementos
 

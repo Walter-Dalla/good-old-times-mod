@@ -1,0 +1,26 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "equipment",
+  "ingredients": [
+    "good-old-times:red_matter_chestplate",
+    {
+      "fabric:type": "fabric:components",
+      "base": "good-old-times:klein_star_omega",
+      "components": {
+        "good-old-times:ee2_klein_points": 51200000
+      }
+    },
+    "good-old-times:volcanite_amulet",
+    {
+      "fabric:type": "fabric:components",
+      "base": "good-old-times:body_stone",
+      "components": {
+        "!good-old-times:ee2_active": {},
+        "!good-old-times:ee2_pushing": {}
+      }
+    }
+  ],
+  "result": {
+    "id": "good-old-times:infernal_armor"
+  }
+}
