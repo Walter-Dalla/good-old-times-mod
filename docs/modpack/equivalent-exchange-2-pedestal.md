@@ -90,12 +90,12 @@ Todo tick, com o pedestal ligado:
 |---|---|---|
 | criaturas, mansas ou não, menos jogadores (`:482-524`) | 0,14 na horizontal, 0,12 na vertical | os pés |
 | itens (`:441-480`) | 0,12 | o meio |
-| loot balls | 0,12, duas vezes | o meio |
+| bolas de saque | 0,12, duas vezes | o meio |
 
 - Puxa para o meio do bloco, a até 6 blocos dele. A conta é a do baú alquímico (`AttractRule`), com outros multiplicadores.
 - O que toca a caixa de −0,5 a +1,25 em volta do canto vai para um **baú encostado**, comum ou alquímico. Só o primeiro nesta ordem é tentado, cheio ou não: em cima, embaixo, leste, oeste, sul, norte (`TileEE.java:117-143`). De um baú duplo, só a metade encostada.
-- **Item no chão:** entra de um em um, até onde couber, e o resto fica no mundo (`:386-409`). Uma loot ball **em forma de item** entra fechada, como qualquer item; ela se abre no inventário de quem a tirar do baú.
-- **Loot ball solta:** cada pilha entra inteira ou não entra, e a bola some quando esvazia (`:411-439`).
+- **Item no chão:** entra de um em um, até onde couber, e o resto fica no mundo (`:386-409`). Uma bola de saque **em forma de item** entra fechada, como qualquer item; ela se abre no inventário de quem a tirar do baú.
+- **Bola de saque solta:** cada pilha entra inteira ou não entra, e a bola some quando esvazia (`:411-439`).
 - Sem baú, só puxa. O pedestal nunca guarda nada em si.
 - **Diferença:** suportes de armadura não são puxados; não existiam.
 
