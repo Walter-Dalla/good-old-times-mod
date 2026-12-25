@@ -8,11 +8,13 @@ import com.goodoldtimes.ee2.storage.CondenseRule.Step;
 import com.goodoldtimes.ee2.storage.RepairRule;
 import com.goodoldtimes.ee2.storage.StorageEffects;
 import com.goodoldtimes.ee2.storage.StorageEffects.Slot;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /** The rules under comparison, and wrong ones planted to show that the comparison catches them. */
 class Faults {
-	static final int COUNT = 12;
+	static final int COUNT = 13;
 
 	/** Our rules as they are. */
 	static class Rules {
@@ -28,8 +30,8 @@ class Faults {
 			return RepairRule.repaired(slots, slots.size());
 		}
 
-		Step step(List<Slot> slots, int working, long stored, List<Product> chain) {
-			return CondenseRule.step(slots, working, stored, slots.size(), chain);
+		Step step(List<Slot> slots, int first, int working, long stored, List<Product> chain) {
+			return CondenseRule.step(slots, first, working, stored, slots.size(), chain);
 		}
 
 		Vec pull(Params params, double dx, double dy, double dz) {
@@ -84,25 +86,25 @@ class Faults {
 			// The cheapest product is tried first.
 			case 4 -> new Rules() {
 				@Override
-				Step step(List<Slot> slots, int working, long stored, List<Product> chain) {
-					return super.step(slots, working, stored, chain.reversed());
+				Step step(List<Slot> slots, int first, int working, long stored, List<Product> chain) {
+					return super.step(slots, first, working, stored, chain.reversed());
 				}
 			};
 			// A product that is not finished in the step gives way to a cheaper one.
 			case 5 -> new Rules() {
 				@Override
-				Step step(List<Slot> slots, int working, long stored, List<Product> chain) {
-					Step step = super.step(slots, working, stored, chain);
-					return step.product() != null || chain.size() == 1 ? step : step(slots, working, stored, chain.subList(1, chain.size()));
+				Step step(List<Slot> slots, int first, int working, long stored, List<Product> chain) {
+					Step step = super.step(slots, first, working, stored, chain);
+					return step.product() != null || chain.size() == 1 ? step : step(slots, first, working, stored, chain.subList(1, chain.size()));
 				}
 			};
 			// A product joins a stack of the same item that is not equal to it.
 			case 6 -> new Rules() {
 				@Override
-				Step step(List<Slot> slots, int working, long stored, List<Product> chain) {
+				Step step(List<Slot> slots, int first, int working, long stored, List<Product> chain) {
 					return super.step(slots.stream()
 							.map(s -> new Slot(s.id(), s.id(), s.count(), s.value(), s.damage(), s.maxDamage(), s.excluded())).toList(),
-							working, stored, chain);
+							first, working, stored, chain);
 				}
 			};
 			// The pull is worked out with a double.
@@ -152,6 +154,15 @@ class Faults {
 				@Override
 				boolean grabs(Params params, double dx, double dy, double dz, double half) {
 					return super.grabs(AttractRule.CHEST, dx, dy, dz, half);
+				}
+			};
+			// The target of the condenser is left out of the sum.
+			case 13 -> new Rules() {
+				@Override
+				Step step(List<Slot> slots, int first, int working, long stored, List<Product> chain) {
+					List<Slot> without = new ArrayList<>(slots);
+					Collections.fill(without.subList(0, first), Slot.EMPTY);
+					return super.step(without, first, working, stored, chain);
 				}
 			};
 			default -> throw new IllegalArgumentException("no fault " + fault);

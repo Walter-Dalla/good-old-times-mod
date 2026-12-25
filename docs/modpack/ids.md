@@ -1721,6 +1721,10 @@ Tipo de entidade: `good-old-times:loot_ball` (`Ee2Bag.LOOT_BALL_ENTITY`). Compon
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:energy_condenser` | bloco | `ee2` | ee2-finish |
+| `good-old-times:energy_condenser` | item | `ee2` | ee2-finish |
+| `good-old-times:energy_condenser` | entidade de bloco | `ee2` | ee2-finish |
+| `good-old-times:ee2_condenser` | menu | `ee2` | ee2-finish |
 
 ### Equivalent Exchange 2: pedestal
 

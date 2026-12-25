@@ -82,6 +82,14 @@ public final class StorageAdapter {
 	 * working gem or ring. Does nothing without one.
 	 */
 	public static void condense(Container storage, int visible) {
+		condense(storage, 0, visible);
+	}
+
+	/**
+	 * The same for a storage whose slots before {@code first} are not part of its content, as the target of the energy
+	 * condenser: a gem or ring there works too, and see {@link CondenseRule#step} for what else counts of them.
+	 */
+	public static void condense(Container storage, int first, int visible) {
 		int working = effects(storage, visible).workingSlot();
 		if (working < 0) {
 			return;
@@ -90,7 +98,7 @@ public final class StorageAdapter {
 		long stored = keeper.getOrDefault(Ee2Components.STORED_EMC, 0L);
 		List<Product> chain = PRODUCTS.stream().map(ItemStack::new)
 				.map(product -> new Product(id(product), Ee2Emc.of(product), storage.getMaxStackSize(product))).toList();
-		Step step = CondenseRule.step(slots(storage, visible, stack -> full(storage, visible, stack)), working, stored, visible, chain);
+		Step step = CondenseRule.step(slots(storage, visible, stack -> full(storage, visible, stack)), first, working, stored, visible, chain);
 		if (step.stored() != stored) {
 			if (step.stored() > 0) {
 				keeper.set(Ee2Components.STORED_EMC, step.stored());

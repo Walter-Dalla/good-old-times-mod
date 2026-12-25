@@ -1,0 +1,7 @@
+{
+  "class": "Ee2Machines", "package": "ee2", "label": "the machines of Equivalent Exchange 2",
+  "section": "### Equivalent Exchange 2: máquinas", "run": "ee2-finish",
+  "rows": [
+    {"id": "energy_condenser", "kind": "block", "en": "Energy Condenser", "pt": "Condensador de Energia", "tab": "EQUIVALENT_EXCHANGE"}
+  ]
+}

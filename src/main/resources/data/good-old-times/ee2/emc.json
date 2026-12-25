@@ -31,6 +31,7 @@
   "good-old-times:dark_matter_pedestal": {"emc": 2564096, "order": [176, 0], "listed": true},
   "good-old-times:diamond_chest": {"emc": 34886, "order": [181, 2], "listed": true},
   "good-old-times:diamond_sickle": {"emc": 24580, "order": [1270, 0], "listed": true},
+  "good-old-times:energy_condenser": {"emc": 42011, "order": [177, 1], "listed": true},
   "good-old-times:flax_seeds": {"emc": 4, "order": [1290, 0], "listed": true},
   "good-old-times:gold_chest": {"emc": 18496, "order": [181, 1], "listed": true},
   "good-old-times:gold_dust": {"emc": 2048, "order": [30254, 0], "listed": true},

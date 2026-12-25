@@ -22,7 +22,7 @@ Só a primeira entrada é fundida e só a primeira saída recebe o produto. As o
 
 ### O tick, em ordem
 
-O passo do tick é o inverso do fator de tempo, nunca menos que 1 (DM:288, DM:319; RM:278, RM:309). Com o pedestal ou o relógio acelerando o tempo, o fator fica abaixo de 1.
+O passo do tick é o inverso do fator de tempo, nunca menos que 1 (DM:288, DM:319; RM:278, RM:309). Com o pedestal ou o relógio acelerando o tempo, o fator fica abaixo de 1. `TimeFactor.of` já devolve o inverso, e é ele que `FurnaceRule.tick` recebe.
 
 1. **Fogo.** Se há fogo, perde o passo, e o resto é cortado para inteiro (DM:284-294, RM:274-284). Em zero, o bloco avisa os vizinhos.
 2. **Acender.** Sem fogo e podendo fundir, um combustível é gasto (DM:297-313, RM:287-303). Uma estrela de Klein paga e fica no lugar.
@@ -142,7 +142,7 @@ O valor do alvo (linhas 308-319) é o EMC do item. Para um item que se gasta, a 
 
 1. **Fazer.** Enquanto houver energia para o alvo (EMC × 80) e lugar, um item do alvo entra e a energia desce (linhas 630-634). São tantos por tick quantos couberem.
 2. **Comer.** Um item, só um, da primeira pilha dos espaços 1 a 91 que tenha EMC, não seja o item do alvo com o mesmo desgaste, não seja estrela de Klein e cujo valor caiba no limite (linhas 636-647). Red Matter e blocos com conteúdo, como o baú, **são comidos**. A lista que os poupa é só da gema (linhas 256-273). Aqui um item gasto vale a sua fração, e não zero.
-3. **Gema ou Void Ring** dentro dele: condensam como no baú alquímico (linha 652).
+3. **Gema ou Void Ring** dentro dele: condensam como no baú alquímico (linha 652), com uma diferença: o alvo entra na soma que diz se um produto pode ser pago (`AnalyzeTier` começa no espaço 0, linhas 190-219), mas não é comido nem recebe produto, e não conta como o material mais barato (essas buscas começam no 1). Com 8 lingotes de ferro de alvo, a gema já come 10 pedregulhos por tick a caminho do ouro. É o parâmetro `first` de `CondenseRule.step`.
 4. **Black Hole Band ou Void Ring** dentro dele: atraem (linha 656).
 
 Os passos 1 e 2 dependem de poder condensar; os passos 3 e 4, não. O item comido num tick só vira alvo no tick seguinte.
@@ -155,10 +155,37 @@ Guarda até 800 000 000 na escala, ou 10 000 000 de EMC. Uma entrega é aceita i
 
 ### Para o bloco
 
-- **Canos e funis:** entram e saem pelos espaços 1-91, por qualquer lado (linhas 858-864). Só sai o que é igual ao alvo; sem alvo, sai qualquer coisa (linha 437, `CondenserRule.givesOut`).
+- **Canos e funis:** entram e saem pelos espaços 1-91, por qualquer lado. Só sai o que é igual ao alvo; sem alvo, sai qualquer coisa (linha 437, `CondenserRule.givesOut`). É o `ISpecialInventory` do original (linhas 380-452), que o BuildCraft consulta antes do `ISidedInventory` (linhas 858-864: todos os lados, espaço 1 em diante). O funil não existia na 1.2.5 e vê o mesmo que o cano.
 - **Gema, anel e faixa:** o original os procura em todos os espaços, o do alvo entre eles, e guarda o último na ordem (linhas 526-572). Procura na primeira vez que roda e a cada mudança do conteúdo.
 - **Condensador cheio e bola de saque** (decisões do dono): o original apagava o item atraído que não cabia (linhas 745-757) e pulava a primeira pilha da bola (linha 730). Aqui o item fica no mundo e a bola entrega todas. `StorageAdapter.attract` já faz as duas coisas.
 - **Salvo:** `Items`, `scaledEnergy`, `eternalDensity`, `direction` e `player` (linhas 460-497).
 - **Tela:** o EMC inteiro (energia / 80) e a barra, que é cheia quando o EMC passa do valor do alvo e senão é EMC × largura / valor (linhas 574-580).
 
 Diferença nossa: o nome ou outra marca do alvo não conta. O produto sai sem ela, como no original, e continua sendo reconhecido como o alvo.
+
+### O bloco
+
+- **Dureza** 3,5 (`BlockEEChest.java:64-73`, metadado 1), material pedra, sem resistência própria a explosões, como o baú alquímico. **Luz** 10, sempre (linhas 895-897).
+- **Clique** com a mão ou com um item abre a tela; agachado, não (`BlockEEChest.java:180-187`). A frente olha para quem pôs o bloco (`TileEE.java:177-201`).
+- **Desenho** (`TileCondenserRenderer.java:13-58`): o modelo do baú do jogo com a pintura própria, girado conforme a direção (2: 180 graus, 3: 0, 4: 90, 5: -90). A tampa abre 0,1 por tick (linhas 589-628) e o ângulo é 1 - (1 - abertura)³ de 90 graus. Sons de baú a 0,5, com tom de 0,9 a 1.
+- **No espaço e na mão** é um cubo: ladrilhos 3 (frente), 4 (lados) e 5 (em cima e embaixo, linhas 884-893) de `eqexterra.png` (`EEBase.java:87-89`, `mod_EE.java:505-530`).
+- **Ao quebrar**, solta tudo o que tem dentro (`BlockEEChest.java:136-166`).
+- **Receita** (`EEMaps.java:1189`): baú alquímico no meio, 4 diamantes nos lados, 4 obsidianas nos cantos.
+- **Salvo aqui:** `Items` e `scaledEnergy`, com os nomes do original. A direção fica no estado do bloco. `eternalDensity` é procurado de novo, e `player`, o nome de quem pôs o bloco, não é lido por nada nesta máquina.
+
+### A tela
+
+`ContainerCondenser.java` e `GuiCondenser.java`: 255 × 233 pixels.
+
+| Peça | Posição |
+|---|---|
+| alvo (espaço 0) | 12, 6 |
+| espaços 1-91, 13 por linha, 7 linhas | a partir de 12, 26, passo 18 |
+| inventário do jogador | a partir de 48, 154 |
+| barra de atalhos | a partir de 48, 212 |
+| EMC inteiro, o único texto da tela | 140, 10, cor 0x404040 |
+| barra | 33, 9, até 102 × 10; na figura, em 0, 234 |
+
+O EMC passa de 16 bits e viaja em duas metades, como no original (`ContainerCondenser.java:49-55`).
+
+**Shift + clique** (`ContainerCondenser.java:74-122`): do conteúdo para o jogador e do jogador para o conteúdo, sempre a partir do primeiro espaço. O alvo não se move. As faixas terminam um espaço antes do fim, então o último espaço do condensador e o último da barra de atalhos nunca são enchidos assim. Repetimos.

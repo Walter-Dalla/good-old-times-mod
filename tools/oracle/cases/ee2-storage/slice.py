@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cuts what the alchemical chest and the alchemy bag of the pack's Equivalent Exchange 2 do to their own content out
+"""Cuts what the alchemical chest, the alchemy bag and the energy condenser of the pack's Equivalent Exchange 2 do to their own content out
 of .reference/ into a throwaway folder, with stubs of the classes they name, so that Compare.java can run it beside
 the rules of com.goodoldtimes.ee2.storage, which are copied there too. Nothing of it is kept.
 Usage: python3 -I slice.py <decompiled-named> <empty output folder>"""
@@ -50,6 +50,16 @@ put(out, "ee/AlchemyBagData.java", HEAD + """public class AlchemyBagData extends
   public boolean attracts() { return voidOn; }
   public void attract(PlayerEntity player) { doAttraction(player); }
 """ + block(bag, "public void markDirty(") + block(bag, "public void doAttraction(") + "\n".join(block(bag, head) for head in SHARED) + "\n}\n")
+
+condenser = (named / "EE2ClientV1.4.6.7/ee/TileCondenser.java").read_text()
+put(out, "ee/TileCondenser.java", HEAD + """/** Only its condensing is compared: it sums from slot 0, the target, and eats and fills from slot 1. */
+public class TileCondenser extends Storage {
+  public World world = ModLoader.getMinecraftInstance().world; public int x, y, z;
+  public boolean attracts() { return false; }
+  public void attract(PlayerEntity player) { }
+  public void markDirty() { }
+  public void doRepair() { }
+""" + "\n".join(block(condenser, head) for head in SHARED if "doRepair" not in head) + "\n}\n")
 
 base = (named / "EE2ClientV1.4.6.7/ee/EEBase.java").read_text()
 put(out, "ee/EEBase.java", HEAD + "class EEBase {\n" + "\n".join(block(base, f"public static double player{axis}(") for axis in "XYZ") + "\n}\n")
