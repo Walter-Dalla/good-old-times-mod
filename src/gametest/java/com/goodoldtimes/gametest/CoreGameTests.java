@@ -3,6 +3,7 @@ package com.goodoldtimes.gametest;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 
 import com.goodoldtimes.GoodOldTimes;
@@ -61,8 +62,12 @@ public class CoreGameTests {
 	private static final int EATING_TICKS = 40;
 	private static final List<String> TAB_IDS = List.of("ironchests", "ic2", "advancedmachines", "compactsolars", "buildcraft_core",
 			"buildcraft_builders", "buildcraft_energy", "buildcraft_factory", "buildcraft_transport", "buildcraft_silicon",
-			"logisticspipes", "forestry", "redpower_core", "redpower_world", "redpower_lighting", "wireless_redstone", "enderstorage", "portalgun",
+			"logisticspipes", "forestry", "redpower_core", "redpower_world", "redpower_lighting", "redpower_wiring",
+			"redpower_logic", "wireless_redstone", "enderstorage", "portalgun",
 			"musicbox", "equivalentexchange");
+	/** The tabs that have no item yet. */
+	private static final Set<CoreCreativeTab.Tab> EMPTY_TABS = Set.of(CoreCreativeTab.Tab.REDPOWER_WIRING,
+			CoreCreativeTab.Tab.REDPOWER_LOGIC);
 
 	/** The tin ore resists like the game's iron ore (1.2.5 gave both 5, on the old scale). */
 	@GameTest
@@ -130,11 +135,18 @@ public class CoreGameTests {
 		helper.succeed();
 	}
 
-	/** Every tab shows at least one item, and the single tab the whole mod once had is not registered. */
+	/**
+	 * Every tab shows at least one item, except the ones in {@link #EMPTY_TABS}, which show none; the single
+	 * tab the whole mod once had is not registered. A tab leaves that set together with its first item.
+	 */
 	@GameTest
 	public void noTabIsEmptyAndTheOldOneIsGone(GameTestHelper helper) {
 		for (CoreCreativeTab.Tab tab : CoreCreativeTab.Tab.values()) {
-			helper.assertFalse(shown(helper, tab).isEmpty(), tab + " is empty");
+			if (EMPTY_TABS.contains(tab)) {
+				helper.assertTrue(shown(helper, tab).isEmpty(), tab + " has items: take it out of EMPTY_TABS");
+			} else {
+				helper.assertFalse(shown(helper, tab).isEmpty(), tab + " is empty");
+			}
 		}
 		helper.assertFalse(BuiltInRegistries.CREATIVE_MODE_TAB.containsKey(GoodOldTimes.id("main")), "the old single tab is registered");
 		helper.succeed();

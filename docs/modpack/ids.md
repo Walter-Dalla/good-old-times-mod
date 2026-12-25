@@ -52,6 +52,8 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 | `good-old-times:redpower_core` | aba criativa | `core` | technical-fixes |
 | `good-old-times:redpower_world` | aba criativa | `core` | technical-fixes |
 | `good-old-times:redpower_lighting` | aba criativa | `core` | technical-fixes |
+| `good-old-times:redpower_wiring` | aba criativa | `core` | redpower-signals |
+| `good-old-times:redpower_logic` | aba criativa | `core` | redpower-signals |
 | `good-old-times:wireless_redstone` | aba criativa | `core` | redpower-microblocks |
 | `good-old-times:enderstorage` | aba criativa | `core` | technical-fixes |
 | `good-old-times:portalgun` | aba criativa | `core` | technical-fixes |
@@ -1864,6 +1866,16 @@ Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `go
 | `good-old-times:project_table` | menu | `redpower` | redpower-microblocks |
 
 Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:microblock` (o que o item de microbloco carrega), pacote `redpower`, execução redpower-microblocks.
+
+### RedPower 2: fios
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### RedPower 2: lógica
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
 
 ### Wireless Redstone
 

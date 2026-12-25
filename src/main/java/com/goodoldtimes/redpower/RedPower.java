@@ -20,5 +20,7 @@ public final class RedPower {
 		RedPowerCutting.register();
 		RedPowerHandTools.register();
 		RedPowerBench.register();
+		RedPowerWiring.register();
+		RedPowerLogic.register();
 	}
 }
