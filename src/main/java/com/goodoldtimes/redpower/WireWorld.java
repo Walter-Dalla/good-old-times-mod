@@ -349,7 +349,7 @@ public final class WireWorld implements SignalWorld {
 		for (BlockPos pos : waiting.keySet().stream().filter(this::mayHear).toList()) {
 			// Dust not from dust: with the redstone experiment on, it does not listen to it.
 			Block source = waiting.remove(pos);
-			level.neighborChanged(pos, isDust(pos) ? Blocks.AIR : source, null);
+			tell(pos, isDust(pos) ? Blocks.AIR : source);
 		}
 	}
 
@@ -362,7 +362,9 @@ public final class WireWorld implements SignalWorld {
 		if (state != null && state.isAir()) {
 			return;
 		}
-		if (state != null && mayTell(state, pos)) {
+		if (state != null && state.is(Blocks.REDSTONE_WIRE) && canWorkOut(pos) && isTrailNearMissing(pos)) {
+			tellDustQuietly(pos.immutable());
+		} else if (state != null && mayTell(state, pos)) {
 			level.neighborChanged(pos.immutable(), source, null);
 		} else if (!level.isOutsideBuildHeight(pos)) {
 			waiting.put(pos.immutable(), source);
@@ -397,6 +399,34 @@ public final class WireWorld implements SignalWorld {
 	private boolean mayHear(BlockPos pos) {
 		BlockState state = blockNow(pos);
 		return state != null && mayTell(state, pos);
+	}
+
+	/** Whether a line of dust from here may reach dust that looks into a chunk that is not there. */
+	private boolean isTrailNearMissing(BlockPos pos) {
+		int far = Redstone.SIGNAL_MAX + REACH;
+		for (int x = -far; x <= far; x += far) {
+			for (int z = -far; z <= far; z += far) {
+				if (isMissing(pos.offset(x, 0, z))) {
+					return true;
+				}
+			}
+		}
+		return false;
+	}
+
+	/**
+	 * What the game does for dust that is told, but its whole trail at once and in silence: the game goes from dust to dust,
+	 * and the last would load the chunk beside it.
+	 */
+	private void tellDustQuietly(BlockPos pos) {
+		if (dustLevel(pos) == rightLevel(pos)) {
+			noteDust(level, pos);
+			return;
+		}
+		workOutTrails(List.of(pos));
+		SignalEngine.whenSettled(tellTheGame);
+		// Outside a call of the engine, nothing else has it end one.
+		SignalEngine.changed(this, cell(pos));
 	}
 
 	/** Shows the shape of a block to its six neighbours, with the same care; on a client as the game does. */

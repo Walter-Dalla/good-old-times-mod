@@ -112,7 +112,7 @@ class EntryPointsTest {
 			"RedPowerMicroGameTests", "RedPowerMicroPlaceGameTests", "RedPowerMicroBreakGameTests", "RedPowerMicroBlastGameTests",
 			"RedPowerSawGameTests", "RedPowerScrewdriverGameTests", "RedPowerBenchGameTests", "RedPowerHostGameTests",
 			"RedPowerHostMoveGameTests", "RedPowerMicroFlowGameTests",
-			"RedPowerWireGameTests", "RedPowerWireRedstoneGameTests", "RedPowerVisitGameTests", "RedPowerBorderGameTests",
+			"RedPowerWireGameTests", "RedPowerWireRedstoneGameTests", "RedPowerVisitGameTests", "RedPowerBorderGameTests", "RedPowerFloorGameTests",
 			"RedPowerFaceGameTests",
 			"RedPowerGateGameTests", "RedPowerGateClockGameTests", "RedPowerGateNetGameTests", "RedPowerSignalFlowGameTests");
 

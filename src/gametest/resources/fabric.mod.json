@@ -99,6 +99,7 @@
 			"com.goodoldtimes.gametest.RedPowerWireRedstoneGameTests",
 			"com.goodoldtimes.gametest.RedPowerVisitGameTests",
 			"com.goodoldtimes.gametest.RedPowerBorderGameTests",
+			"com.goodoldtimes.gametest.RedPowerFloorGameTests",
 			"com.goodoldtimes.gametest.RedPowerFaceGameTests",
 			"com.goodoldtimes.gametest.RedPowerGateGameTests",
 			"com.goodoldtimes.gametest.RedPowerGateClockGameTests",
