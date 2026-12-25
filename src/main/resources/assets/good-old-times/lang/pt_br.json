@@ -1793,5 +1793,6 @@
 	"item.good-old-times.plate_assembly": "Conjunto de Placas",
 	"item.good-old-times.silicon_chip": "Chip de Silício",
 	"item.good-old-times.tainted_silicon_chip": "Chip de Silício Contaminado",
-	"item.good-old-times.stone_bundle": "Feixe de Pedra"
+	"item.good-old-times.stone_bundle": "Feixe de Pedra",
+	"block.good-old-times.redpower_wire": "Fio do RedPower"
 }

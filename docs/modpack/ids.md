@@ -1871,6 +1871,8 @@ Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `go
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:redpower_wire` | bloco | `redpower` | redpower-signals |
+| `good-old-times:redpower_wire` | entidade de bloco | `redpower` | redpower-signals |
 
 ### RedPower 2: lógica
 
