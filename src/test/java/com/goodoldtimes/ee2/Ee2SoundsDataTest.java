@@ -22,10 +22,12 @@ import com.google.gson.JsonParser;
 class Ee2SoundsDataTest {
 	private static final Path ASSETS = Path.of("src/main/resources/assets/good-old-times");
 	private static final String FILE_PREFIX = "good-old-times:ee2/";
-	private static final Set<String> EVENTS = Set.of("ee2.transmute", "ee2.charge_tick", "ee2.flash", "ee2.break", "ee2.heal");
+	private static final Set<String> EVENTS = Set.of("ee2.transmute", "ee2.charge_tick", "ee2.flash", "ee2.break", "ee2.heal",
+			"ee2.destruct", "ee2.gust", "ee2.kinesis", "ee2.launch", "ee2.nova",
+			"ee2.philball", "ee2.tock", "ee2.wall", "ee2.waterball", "ee2.wind");
 
 	@Test
-	void theFiveEventsAreThere() throws IOException {
+	void theFifteenEventsAreThere() throws IOException {
 		Set<String> found = read("sounds.json").keySet().stream().filter(name -> name.startsWith("ee2.")).collect(Collectors.toSet());
 		assertEquals(new TreeSet<>(EVENTS), new TreeSet<>(found));
 	}

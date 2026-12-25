@@ -602,5 +602,45 @@
 	"ee2.heal": {
 		"sounds": ["good-old-times:ee2/heal"],
 		"subtitle": "subtitles.good-old-times.ee2.heal"
+	},
+	"ee2.destruct": {
+		"sounds": ["good-old-times:ee2/destruct"],
+		"subtitle": "subtitles.good-old-times.ee2.destruct"
+	},
+	"ee2.gust": {
+		"sounds": ["good-old-times:ee2/gust"],
+		"subtitle": "subtitles.good-old-times.ee2.gust"
+	},
+	"ee2.kinesis": {
+		"sounds": ["good-old-times:ee2/kinesis"],
+		"subtitle": "subtitles.good-old-times.ee2.kinesis"
+	},
+	"ee2.launch": {
+		"sounds": ["good-old-times:ee2/launch"],
+		"subtitle": "subtitles.good-old-times.ee2.launch"
+	},
+	"ee2.nova": {
+		"sounds": ["good-old-times:ee2/nova"],
+		"subtitle": "subtitles.good-old-times.ee2.nova"
+	},
+	"ee2.philball": {
+		"sounds": ["good-old-times:ee2/philball"],
+		"subtitle": "subtitles.good-old-times.ee2.philball"
+	},
+	"ee2.tock": {
+		"sounds": ["good-old-times:ee2/tock"],
+		"subtitle": "subtitles.good-old-times.ee2.tock"
+	},
+	"ee2.wall": {
+		"sounds": ["good-old-times:ee2/wall"],
+		"subtitle": "subtitles.good-old-times.ee2.wall"
+	},
+	"ee2.waterball": {
+		"sounds": ["good-old-times:ee2/waterball"],
+		"subtitle": "subtitles.good-old-times.ee2.waterball"
+	},
+	"ee2.wind": {
+		"sounds": ["good-old-times:ee2/wind"],
+		"subtitle": "subtitles.good-old-times.ee2.wind"
 	}
 }
