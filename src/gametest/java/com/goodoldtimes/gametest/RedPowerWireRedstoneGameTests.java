@@ -10,9 +10,14 @@ import static com.goodoldtimes.gametest.RedPowerWireKit.wireAt;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.goodoldtimes.redpower.GateCore;
+import com.goodoldtimes.redpower.MicroHostBlockEntity;
+import com.goodoldtimes.redpower.MicroHostSwap;
+import com.goodoldtimes.redpower.RedPowerLogic;
 import com.goodoldtimes.redpower.WireCore;
 import com.goodoldtimes.redpower.WireWorld;
 import com.goodoldtimes.redpower.logic.FaceFrame;
+import com.goodoldtimes.redpower.logic.GateKind;
 import com.goodoldtimes.redpower.wiring.SignalEngine;
 import com.goodoldtimes.redpower.wiring.WireKind;
 import com.goodoldtimes.redpower.wiring.WireMask;
@@ -48,6 +53,7 @@ public class RedPowerWireRedstoneGameTests {
 	private static final int FAR_LINE = 70_000;
 	private static final int FAR_BORDER = 71_000;
 	private static final int FAR_FLOOR = 72_000;
+	private static final int FAR_SAVE = 73_000;
 
 	static {
 		RedPowerWireKit.register();
@@ -186,8 +192,8 @@ public class RedPowerWireRedstoneGameTests {
 		}
 		helper.setBlock(lamp, Blocks.REDSTONE_LAMP);
 		helper.setBlock(comparator.below(), Blocks.STONE);
-		helper.setBlock(comparator.west(), Blocks.COMPOSTER.defaultBlockState().setValue(ComposterBlock.LEVEL, 1));
 		helper.setBlock(comparator, Blocks.COMPARATOR.defaultBlockState().setValue(DiodeBlock.FACING, Direction.WEST));
+		helper.setBlock(comparator.west(), Blocks.COMPOSTER.defaultBlockState().setValue(ComposterBlock.LEVEL, 1));
 		helper.startSequence()
 				.thenExecuteAfter(4, () -> {
 					helper.assertValueEqual(helper.getBlockEntity(comparator, ComparatorBlockEntity.class).getOutputSignal(), 1, "the comparator");
@@ -279,12 +285,47 @@ public class RedPowerWireRedstoneGameTests {
 				.thenExecute(() -> {
 					helper.assertValueEqual(WireWorld.of(level).outside(WireWorld.cell(wire), WireMask.CENTRES + Direction.EAST.get3DDataValue()), 0,
 							"what the block gives while the lever is away");
-					// Written and not told: when the wire is saved, the game itself asks the block for a comparator behind it, and loads the chunk.
-					core.strength(0, 0, 0);
-					helper.assertTrue(chunks.getChunkNow(beyond.x(), beyond.z()) == null, "reading the block loaded the chunk beyond");
+					level.neighborChanged(wire, Blocks.STONE, null);
+					helper.assertValueEqual(core.strength(0, 0), 0, "the wire told while the lever is away");
+					helper.assertTrue(chunks.getChunkNow(beyond.x(), beyond.z()) == null, "the wire that went dark loaded the chunk beyond");
 					level.getChunk(lever);
 				})
 				.thenExecuteAfter(1, () -> helper.assertValueEqual(core.strength(0, 0), 255, "the wire once the lever came back"))
+				.thenSucceed();
+	}
+
+	/** A gate that saves a change beside a block at the border loads nothing, and the change is on the disk all the same. */
+	@GameTest(maxTicks = WirelessEtherGameTests.CHUNK_TICKS * 2)
+	public void aGateSavesItsChangeAndLoadsNoChunk(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos far = helper.absolutePos(MIDDLE).offset(0, 0, FAR_SAVE);
+		BlockPos at = new BlockPos(far.getX() & ~15 | 14, far.getY(), far.getZ() & ~15 | 8);
+		ChunkPos own = ChunkPos.containing(at);
+		ChunkPos beyond = ChunkPos.containing(at.east(2));
+		level.setBlockAndUpdate(at.below(), Blocks.STONE.defaultBlockState());
+		level.setBlockAndUpdate(at.east(), Blocks.STONE.defaultBlockState());
+		helper.assertTrue(MicroHostSwap.place(level, at, RedPowerLogic.GATE_BLOCK, GateCore.of(GateKind.NOT, 0, 0)), "the gate was refused");
+		MicroHostBlockEntity placed = (MicroHostBlockEntity) level.getBlockEntity(at);
+		ServerChunkCache chunks = level.getChunkSource();
+		chunks.addTicketWithRadius(RedPowerWireKit.HELD, own, 0);
+		helper.runBeforeTestEnd(() -> chunks.removeTicketWithRadius(RedPowerWireKit.HELD, own, 0));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(chunks.getChunkNow(beyond.x(), beyond.z()) == null, "the chunk beyond is still loaded"))
+				.thenExecute(() -> {
+					// As after a save: from here only the gate can ask for another.
+					level.getChunkAt(at).tryMarkSaved();
+					placed.rotate(0, true, 3);
+					helper.assertValueEqual(((GateCore) placed.core()).state().config(), 3, "the configuration chosen");
+					helper.assertTrue(level.getChunkAt(at).isUnsaved(), "the chunk of the gate has nothing to save");
+					helper.assertTrue(chunks.getChunkNow(beyond.x(), beyond.z()) == null, "the gate loaded the chunk beyond");
+					chunks.removeTicketWithRadius(RedPowerWireKit.HELD, own, 0);
+				})
+				.thenWaitUntil(() -> helper.assertTrue(placed.isRemoved() && chunks.getChunkNow(own.x(), own.z()) == null, "the chunk of the gate is still loaded"))
+				.thenExecute(() -> {
+					MicroHostBlockEntity read = (MicroHostBlockEntity) level.getBlockEntity(at);
+					helper.assertTrue(read != null && read != placed, "the gate was not read again: " + read + " in " + level.getBlockState(at));
+					helper.assertValueEqual(((GateCore) read.core()).state().config(), 3, "the configuration read from the disk");
+				})
 				.thenSucceed();
 	}
 

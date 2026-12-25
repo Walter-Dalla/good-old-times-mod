@@ -317,6 +317,17 @@ public class MicroHostBlockEntity extends BlockEntity implements Rotatable {
 		redraw();
 	}
 
+	/**
+	 * Only marks the chunk to be saved. The game's own goes on to tell the comparators around, which these blocks give
+	 * nothing to, and looks for one behind each solid block beside without asking whether that chunk is loaded.
+	 */
+	@Override
+	public void setChanged() {
+		if (level != null) {
+			level.blockEntityChanged(worldPosition);
+		}
+	}
+
 	/** Puts the light of the core in the state of the block, on the server. */
 	private void relight() {
 		if (level != null && !level.isClientSide()) {
