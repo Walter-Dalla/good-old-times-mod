@@ -1,0 +1,24 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/Equivalent Exchange 2 devices models
+a125694e6cc75614051eb2f7fd24fd43b9b94425 assets/good-old-times/items/body_stone.json
+a5ba94b774ed2ff6390d45b25495c49af03e8d29 assets/good-old-times/items/high_divining_rod.json
+7ed44f1c3833428af7b0299a328482f4f41d888f assets/good-old-times/items/life_stone.json
+d1c23d7ba7df0a32df673035a47f2ab591f0a9fa assets/good-old-times/items/low_divining_rod.json
+d3c64a7cf1f44b535e8e2a6e49f03b8125aa76e1 assets/good-old-times/items/medium_divining_rod.json
+0176f6a76dfe003773527b34080a60395aac8f7d assets/good-old-times/items/mercurial_eye.json
+1f4efd4021281d1b83b84f8b4a0f614dcf4b0123 assets/good-old-times/items/mind_stone.json
+7329e9de85edf4eefac822427ffa7f284a28fa78 assets/good-old-times/items/soul_stone.json
+9e500262a09d22f4bf1ed7852003ae483e69d5da assets/good-old-times/items/watch_of_flowing_time.json
+4f062329549d282bceb6063dbafb04bbc9d27a70 assets/good-old-times/models/item/body_stone.json
+99281ae1c94c2fe8c0b423aaf19132b076ac3ec7 assets/good-old-times/models/item/body_stone_active.json
+f884c14b7fd9593b96283481be052f00761dafb6 assets/good-old-times/models/item/high_divining_rod.json
+0570629735751bb995ec0afef41106fac6e7ccc0 assets/good-old-times/models/item/life_stone.json
+f4b194b92dbcf65b285c93789cf5ee848b360ee8 assets/good-old-times/models/item/life_stone_active.json
+27635a407216c73b69f612610066be3f90a99914 assets/good-old-times/models/item/low_divining_rod.json
+1577957b107f0ea256288f900b5225e1cce6d233 assets/good-old-times/models/item/medium_divining_rod.json
+f3ee6ef3dfe727183c4375da3e596d4b83d966fe assets/good-old-times/models/item/mercurial_eye.json
+792cecbb02e4da20931f57ea1a1493519b39f520 assets/good-old-times/models/item/mind_stone.json
+16cda4e7cd217900d52b34c737dfbfbd77d8433e assets/good-old-times/models/item/mind_stone_active.json
+558c6c30a7c3898f160cdd6d1f17a6384f8dcfe4 assets/good-old-times/models/item/soul_stone.json
+2412a16571d87946b95fc005fe4e298f77e2cb06 assets/good-old-times/models/item/soul_stone_active.json
+b41e5eeb88fd08265a37675819c349b5a94404fb assets/good-old-times/models/item/watch_of_flowing_time.json
+82373f4a9cfd9b1df617e877f893307bee556c42 assets/good-old-times/models/item/watch_of_flowing_time_active.json

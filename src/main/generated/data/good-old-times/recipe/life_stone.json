@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "good-old-times:body_stone",
+    "good-old-times:soul_stone"
+  ],
+  "result": {
+    "id": "good-old-times:life_stone"
+  }
+}

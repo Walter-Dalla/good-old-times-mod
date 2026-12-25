@@ -1697,5 +1697,14 @@
 	"block.good-old-times.dark_matter_pedestal": "DM Pedestal",
 	"container.good-old-times.dark_matter_pedestal": "Pedestal",
 	"death.attack.combustion": "%1$s was caught in a combustion",
-	"death.attack.combustion.player": "%1$s was caught in a combustion while fighting %2$s"
+	"death.attack.combustion.player": "%1$s was caught in a combustion while fighting %2$s",
+	"item.good-old-times.body_stone": "Body Stone",
+	"item.good-old-times.soul_stone": "Soul Stone",
+	"item.good-old-times.life_stone": "Life Stone",
+	"item.good-old-times.mind_stone": "Mind Stone",
+	"item.good-old-times.watch_of_flowing_time": "Watch of Flowing Time",
+	"item.good-old-times.mercurial_eye": "Mercurial Eye",
+	"item.good-old-times.low_divining_rod": "Low Divining Rod",
+	"item.good-old-times.medium_divining_rod": "Medium Divining Rod",
+	"item.good-old-times.high_divining_rod": "High Divining Rod"
 }

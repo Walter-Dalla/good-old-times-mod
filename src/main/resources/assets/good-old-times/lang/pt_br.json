@@ -1697,5 +1697,14 @@
 	"block.good-old-times.dark_matter_pedestal": "Pedestal de Matéria Escura",
 	"container.good-old-times.dark_matter_pedestal": "Pedestal",
 	"death.attack.combustion": "%1$s foi pego por uma combustão",
-	"death.attack.combustion.player": "%1$s foi pego por uma combustão enquanto lutava contra %2$s"
+	"death.attack.combustion.player": "%1$s foi pego por uma combustão enquanto lutava contra %2$s",
+	"item.good-old-times.body_stone": "Pedra do Corpo",
+	"item.good-old-times.soul_stone": "Pedra da Alma",
+	"item.good-old-times.life_stone": "Pedra da Vida",
+	"item.good-old-times.mind_stone": "Pedra da Mente",
+	"item.good-old-times.watch_of_flowing_time": "Relógio do Tempo Fluente",
+	"item.good-old-times.mercurial_eye": "Olho Mercurial",
+	"item.good-old-times.low_divining_rod": "Vara de Adivinhação Baixa",
+	"item.good-old-times.medium_divining_rod": "Vara de Adivinhação Média",
+	"item.good-old-times.high_divining_rod": "Vara de Adivinhação Alta"
 }
