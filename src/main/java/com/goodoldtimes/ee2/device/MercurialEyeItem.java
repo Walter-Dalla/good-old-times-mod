@@ -159,7 +159,7 @@ public class MercurialEyeItem extends ChargedDevice {
 
 		private void transmute(BlockPos pos, BlockState there) {
 			OptionalLong left = MercurialRule.transmute(KleinStarItem.points(star), ((KleinStarItem) star.getItem()).capacity(),
-					BlockValue.of(there.getBlock()), value);
+					BlockValue.asSource(there), value);
 			if (left.isPresent() && mayBuild(pos)) {
 				KleinStarItem.setPoints(star, left.getAsLong());
 				if (!sounded) {

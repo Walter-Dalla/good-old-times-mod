@@ -71,7 +71,6 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.context.UseOnContext;
-import net.minecraft.world.item.enchantment.Enchantment;
 import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
@@ -416,10 +415,7 @@ public class Ee2DeviceGameTests {
 	 */
 	@GameTest
 	public void noBlockOfTheEyeMakesOrLosesEmc(GameTestHelper helper) {
-		Holder<Enchantment> silkTouch = helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH);
-		ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
-		pickaxe.enchant(silkTouch, 1);
-		List<ItemStack> tools = List.of(pickaxe, new ItemStack(Items.SHEARS));
+		List<ItemStack> tools = wholeTools(helper);
 		List<String> wrong = new ArrayList<>();
 		int seen = 0;
 		for (Block block : BuiltInRegistries.BLOCK) {
@@ -434,7 +430,7 @@ public class Ee2DeviceGameTests {
 			}
 			for (BlockState state : block.getStateDefinition().getPossibleStates()) {
 				// TNT set to go off when broken gives nothing, and is still one TNT.
-				if (Collections.max(whole(helper, state, tools)) < value && !state.getOptionalValue(BlockStateProperties.UNSTABLE).orElse(false)) {
+				if (Collections.max(whole(helper, state, tools)) < BlockValue.asSource(state) && !state.getOptionalValue(BlockStateProperties.UNSTABLE).orElse(false)) {
 					wrong.add(state + " changed for " + value + " gives " + whole(helper, state, tools));
 				}
 			}
@@ -444,9 +440,63 @@ public class Ee2DeviceGameTests {
 		helper.succeed();
 	}
 
+	/** Over the registry, with a value or not: a state that gives back several of the block's item is none the eye changes. */
+	@GameTest
+	public void theEyeChangesNoBlockThatHoldsSeveral(GameTestHelper helper) {
+		List<ItemStack> tools = wholeTools(helper);
+		List<String> wrong = new ArrayList<>();
+		int several = 0;
+		for (Block block : BuiltInRegistries.BLOCK) {
+			if (!BlockValue.isTheBlock(block)) {
+				continue;
+			}
+			for (BlockState state : block.getStateDefinition().getPossibleStates()) {
+				int most = tools.stream().mapToInt(tool -> drops(helper, state, tool).stream().filter(drop -> drop.is(block.asItem()))
+						.mapToInt(ItemStack::getCount).sum()).max().orElse(0);
+				if (most > 1) {
+					several++;
+					if (!BlockValue.holdsSeveral(state)) {
+						wrong.add(state + " gives " + most);
+						break;
+					}
+				}
+			}
+		}
+		check(helper, several > 0, "no block holds several");
+		check(helper, wrong.isEmpty(), wrong.size() + " wrong: " + wrong.stream().limit(20).toList());
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theEyeLeavesADoubleSlabAlone(GameTestHelper helper) {
+		withEye(helper, MercurialRule.TRANSMUTE, 0, Blocks.COBBLESTONE, 100, (player, star) -> {
+			BlockState slab = Blocks.SANDSTONE_SLAB.defaultBlockState();
+			helper.setBlock(MIDDLE, slab.setValue(BlockStateProperties.SLAB_TYPE, SlabType.DOUBLE));
+			useEye(helper, player, Direction.NORTH);
+			helper.assertBlockPresent(Blocks.SANDSTONE_SLAB, MIDDLE);
+			assertStar(helper, star, 100);
+			helper.setBlock(MIDDLE, slab);
+			useEye(helper, player, Direction.NORTH);
+			helper.assertBlockPresent(Blocks.COBBLESTONE, MIDDLE);
+			assertStar(helper, star, 101);
+		});
+		helper.succeed();
+	}
+
+	/** Silk touch and shears: one of them takes a block whole. */
+	private static List<ItemStack> wholeTools(GameTestHelper helper) {
+		ItemStack pickaxe = new ItemStack(Items.DIAMOND_PICKAXE);
+		pickaxe.enchant(helper.getLevel().registryAccess().lookupOrThrow(Registries.ENCHANTMENT).getOrThrow(Enchantments.SILK_TOUCH), 1);
+		return List.of(pickaxe, new ItemStack(Items.SHEARS));
+	}
+
+	private static List<ItemStack> drops(GameTestHelper helper, BlockState state, ItemStack tool) {
+		return Block.getDrops(state, helper.getLevel(), helper.absolutePos(MIDDLE), null, null, tool);
+	}
+
 	/** The EMC each tool gets out of the block; one of them takes it whole, the other may draw something else. */
 	private static List<Integer> whole(GameTestHelper helper, BlockState state, List<ItemStack> tools) {
-		return tools.stream().map(tool -> Block.getDrops(state, helper.getLevel(), helper.absolutePos(MIDDLE), null, null, tool).stream()
+		return tools.stream().map(tool -> drops(helper, state, tool).stream()
 				.mapToInt(drop -> Ee2Emc.of(drop) * drop.getCount()).sum()).toList();
 	}
 
