@@ -1,6 +1,7 @@
 package com.goodoldtimes.ee2.area;
 
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
 import java.util.function.IntSupplier;
@@ -33,6 +34,10 @@ import net.minecraft.world.level.block.state.BlockState;
 public final class AreaBinding {
 	/** One block in this many gives each of the two puffs. */
 	private static final int PUFF_CHANCE = 8;
+	private static final String RUBY_ORE = "good-old-times:ruby_ore";
+	/** The ores that were one block of RedPower, so that a vein links them. The game's emerald stands for its green sapphire. */
+	private static final Set<String> REDPOWER_ORES = Set.of(RUBY_ORE, "good-old-times:sapphire_ore", "good-old-times:silver_ore",
+			"good-old-times:tungsten_ore", "good-old-times:nikolite_ore", "minecraft:emerald_ore");
 
 	private AreaBinding() {
 	}
@@ -137,7 +142,8 @@ public final class AreaBinding {
 	private record Present(Use use, BlockPos pos, BlockState state) implements Target {
 		@Override
 		public String block() {
-			return BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+			String id = BuiltInRegistries.BLOCK.getKey(state.getBlock()).toString();
+			return REDPOWER_ORES.contains(id) ? RUBY_ORE : id;
 		}
 
 		@Override

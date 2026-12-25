@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.IntSupplier;
 
+import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.ee2.area.AreaAction;
 import com.goodoldtimes.ee2.area.AreaBinding;
 import com.goodoldtimes.ee2.area.AreaRule;
@@ -12,6 +13,7 @@ import com.goodoldtimes.ee2.area.AreaRule.Tool;
 import com.goodoldtimes.ee2.area.Shape;
 import com.goodoldtimes.ee2.area.Shape.Cell;
 import com.goodoldtimes.ee2.area.Shape.Face;
+import com.goodoldtimes.redpower.RedPowerOres;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -190,6 +192,31 @@ public class Ee2AreaGameTests {
 		Session shovel = new Session(helper, player, 1, 0);
 		check(helper, shovel.run(AreaRule.plane(Tool.SHOVEL, middle, Face.UP, 1)).steps().size() == 1 && shovel.fuel == 1, "the shovel left " + shovel.fuel);
 		leave(player);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void theOresOfRedPowerAreOneVein(GameTestHelper helper) {
+		ServerPlayer player = join(helper);
+		List<Block> family = List.of(RedPowerOres.RUBY_ORE, RedPowerOres.SAPPHIRE_ORE, RedPowerOres.SILVER_ORE, RedPowerOres.TUNGSTEN_ORE,
+				RedPowerOres.NIKOLITE_ORE, Blocks.EMERALD_ORE);
+		List<Block> others = List.of(CoreBlocks.TIN_ORE, Blocks.DEEPSLATE_EMERALD_ORE, Blocks.COPPER_ORE);
+		for (int first = 0; first < family.size(); first++) {
+			for (int i = 0; i < family.size(); i++) {
+				setQuietly(helper, new BlockPos(1 + i, 3, 3), family.get((first + i) % family.size()).defaultBlockState());
+			}
+			for (int i = 0; i < others.size(); i++) {
+				setQuietly(helper, new BlockPos(1 + 2 * i, 4, 3), others.get(i).defaultBlockState());
+			}
+			Outcome outcome = new Session(helper, player, 0, 0).run(AreaRule.oreVein(cell(helper, new BlockPos(1, 3, 3))));
+			check(helper, outcome.steps().size() == family.size(), "a vein from " + family.get(first) + " took " + outcome.steps().size());
+			for (int i = 0; i < others.size(); i++) {
+				helper.assertBlockPresent(others.get(i), new BlockPos(1 + 2 * i, 4, 3));
+			}
+		}
+		Outcome tin = new Session(helper, player, 0, 0).run(AreaRule.oreVein(cell(helper, new BlockPos(1, 4, 3))));
+		leave(player);
+		check(helper, tin.steps().size() == 1, "a vein from tin took " + tin.steps().size());
 		helper.succeed();
 	}
 

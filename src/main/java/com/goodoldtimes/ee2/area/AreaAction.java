@@ -53,7 +53,7 @@ public record AreaAction(Shape visits, BiPredicate<Target, Target> filter, Gate 
 
 	/** The block of a cell, as it was when the cell was visited. */
 	public interface Target {
-		/** Its registry id. */
+		/** Its registry id, or one id for all the blocks that were a single one in the original: a vein links equal ones. */
 		String block();
 
 		boolean is(Kind kind);
