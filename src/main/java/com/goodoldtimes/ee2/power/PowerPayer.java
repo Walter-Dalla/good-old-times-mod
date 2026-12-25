@@ -17,7 +17,7 @@ import net.minecraft.world.item.ItemStack;
 
 /**
  * Runs {@link FuelPayer} on a real inventory, on the server: the price leaves the player's stacks, or nothing does. A
- * creative player pays too, as in the original. Also the only place that reads and writes the fuel of a stack.
+ * creative player pays too, as in the original. Also the only place that reads and writes the fuel of a stack and the time left of an item.
  */
 public final class PowerPayer {
 	private PowerPayer() {
@@ -58,6 +58,15 @@ public final class PowerPayer {
 		return pay(player, slots -> FuelPayer.payStar(slots, points));
 	}
 
+	/** Ticks left of the effect of {@code item} for the player ({@link PowerState#duration}). */
+	public static int duration(Player player, Item item) {
+		return PowerState.of(player.getUUID()).duration(id(item));
+	}
+
+	public static void setDuration(Player player, Item item, int ticks) {
+		PowerState.of(player.getUUID()).setDuration(id(item), ticks);
+	}
+
 	private static int buy(Player player, Function<List<Slot>, Optional<Purchase>> shop) {
 		Optional<Purchase> purchase = shop.apply(slots(player));
 		purchase.ifPresent(bought -> take(player, bought.slots()));
@@ -94,7 +103,7 @@ public final class PowerPayer {
 		player.getInventory().setChanged();
 	}
 
-	static String id(Item item) {
+	private static String id(Item item) {
 		return BuiltInRegistries.ITEM.getKey(item).toString();
 	}
 }

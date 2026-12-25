@@ -65,3 +65,38 @@ Os modos são do jogador, não do item (`PowerState`): trocar de picareta não t
 Todos seguem a mesma regra. Um modo começa **sem valor**. A primeira leitura (o item trabalhou, ou a armadura consultou) o põe no primeiro estado. Um aperto da tecla com o modo ainda sem valor também só o põe no primeiro estado, e o chat anuncia esse estado: parece que a tecla não trocou nada. Daí em diante cada aperto avança um, voltando ao primeiro depois do último.
 
 Entre dois apertos que mudam um modo da armadura passam 20 ticks (`EEBase.java:551-564,613-634`), descontados uma vez por tick (`mod_EE.java:216-217`).
+
+## Barra rápida
+
+A cada tick do servidor, cada um dos nove itens da barra rápida tem um turno, na ordem dos espaços (`mod_EE.java:450-499`; `HotbarTicker`). O resto do inventário e a mão secundária não têm. Em cada turno:
+
+1. o efeito de estar na mão, se for a pilha da mão principal;
+2. o efeito passivo, ligado ou não;
+3. se o item está ligado e tem duração: gasta o tempo que resta (1 por tick; o Watch of Flowing Time, (carga + 1)²); se acabou, renova; se ainda assim não há tempo, o item se desliga como se a tecla fosse apertada; se há, age;
+4. se o segundo modo está ligado (só o Swiftwolf's Rending Gale): o passo 3 outra vez, gastando 2.
+
+O turno é da pilha e o tempo é do item: dois anéis iguais ligados gastam o mesmo tempo duas vezes por tick e agem duas vezes. O tempo já pago não se perde ao desligar o item.
+
+No original, um segundo modo sem combustível apertava a tecla do **primeiro** modo a cada tick, ligando e desligando o outro com o som repetido (`mod_EE.java:489-494`). Aqui ele só se desliga (`Ee2HotbarItem.switchOffSecondMode`), por decisão do dono.
+
+Só estes têm duração (`EEMaps.java:954-968`): os anéis da colheita, da ignição, do lobo, de zero e arcano, o relógio, o Archangel's Smite, a Black Hole Band, a Gem of Eternal Density e as quatro pedras. Um jogador morto ou espectador não tem turnos.
+
+## Trouxa
+
+O que uma ferramenta de área produz não cai bloco a bloco: junta-se numa lista (`DropList`), que no fim da ação cai como uma bola de saque só, mesmo que seja uma pilha só; sem nada na lista, nada cai (`ItemEECharged.java:81-128`).
+
+Há duas formas de bola de saque, descritas em `equivalent-exchange-2-armazenamento.md` § Loot ball:
+
+| Forma | Quem a cria |
+|---|---|
+| o **item** `loot_ball`, caído no chão como outro item | todos os itens que usam a lista: picaretas, pás, machados, martelos, tesouras, katar, estrela da manhã, catalisador e lente (`ejectDropList`) |
+| a **entidade** `loot_ball` | só as explosões: a da combustão (`Combustion.java:213,221`) e a das novas (`ExplosionNova.java:226,234`) |
+
+O item nasce meio bloco acima do ponto dado, espera 10 ticks para ser pego e dá um pequeno salto: 0,2 para cima (até 0,1 a mais ou a menos) e até 0,12 para cada lado (`ItemEECharged.java:108-128`). O ponto é de cada ferramenta: o bloco usado, ou o jogador quando ela age à distância.
+
+A ordem das pilhas dentro da bola segue um jeito próprio de juntar (`ItemEECharged.java:150-228`; `DropListRule`). A cada item novo, as pilhas iguais que já estão na lista se juntam; depois o item novo olha **só a primeira** pilha: completa-a, se for igual, ou vai para o fim da lista, mesmo que haja uma pilha igual no meio, com a qual só se junta na próxima vez. Por isso a bola pode trazer duas pilhas incompletas do mesmo item. Ao cair, as pilhas passam mais uma vez pela mesma regra.
+
+Duas correções, porque o original apagava itens:
+
+- **Resto de uma pilha cheia.** Com uma pilha só na lista, o que passava do máximo dela sumia. Aqui vira outra pilha.
+- **Dados da pilha.** Juntar pilhas apagava o nome e os encantamentos. Aqui só se juntam pilhas iguais em tudo.

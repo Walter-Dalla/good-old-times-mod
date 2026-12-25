@@ -9,6 +9,7 @@ import org.jspecify.annotations.Nullable;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.ee2.charge.ChargeRule;
 import com.goodoldtimes.ee2.power.ArmorKeys;
+import com.goodoldtimes.ee2.power.HotbarTicker;
 import com.goodoldtimes.ee2.power.PowerState;
 
 import io.netty.buffer.ByteBuf;
@@ -82,6 +83,7 @@ public final class Ee2Power {
 		PayloadTypeRegistry.serverboundPlay().register(HeldPayload.TYPE, HeldPayload.CODEC);
 		ServerPlayNetworking.registerGlobalReceiver(HeldPayload.TYPE, (payload, context) -> hold(context.player(), payload.flags()));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> forget(handler.getPlayer()));
+		HotbarTicker.register();
 		Registry.register(BuiltInRegistries.RECIPE_SERIALIZER, GoodOldTimes.id("ee2_covalence_repair"), CovalenceRepairRecipe.SERIALIZER);
 	}
 
