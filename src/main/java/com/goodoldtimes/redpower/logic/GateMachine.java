@@ -1,0 +1,246 @@
+package com.goodoldtimes.redpower.logic;
+
+import static com.goodoldtimes.redpower.logic.FaceFrame.ALL;
+import static com.goodoldtimes.redpower.logic.FaceFrame.BACK;
+import static com.goodoldtimes.redpower.logic.FaceFrame.FRONT;
+
+import com.goodoldtimes.redpower.wiring.WireClass;
+import java.util.function.IntUnaryOperator;
+
+/**
+ * A logic gate of RedPower 2 with no Minecraft class: it keeps the {@link GateState}, reads the inputs through a
+ * {@link GatePort}, applies the {@link GateState.Rule} of its kind and runs the one pending tick. Every side here is a
+ * local one of {@link FaceFrame}. {@code tools/oracle/run.sh redpower-gates} runs it beside the original.
+ *
+ * <p><b>One tick</b>, in the order of the original (its classes, by line):
+ * <ol>
+ * <li>{@code TileExtended:95-108}: a pending time more than 1200 ahead is brought to 1200 ahead and nothing else runs;
+ *     one that is due is forgotten first, and only then the kind acts, so that it may ask for the next.
+ *     {@code scheduleTick} (58-64) keeps the earlier of two requests; {@code isTickRunnable} (66-68) is true while the
+ *     time has come and the tick has not run yet, {@code isTickScheduled} (70-72) while any is pending.
+ * <li>{@code TileLogicSimple:612-651}, {@code TileLogicPointer:246-254}, {@code TileLogicStorage:99-102},
+ *     {@code TileLogicArray:117-123}, {@code TileLogicAdv:127-130}: the kind changes its state, tells the 63 positions
+ *     around, and reads its inputs again ({@link GateState.Rule#onTick}, {@link GateState.Rule#afterTick}).
+ * <li>{@code TileLogicSimple:766-771} and {@code TileLogicPointer:288-300}, pending or not: the light sensor with no
+ *     tick pending asks for one, and the clocks count ({@link GateState.Rule#eachTick}).
+ * </ol>
+ *
+ * <p>A change that comes while the tick is due ({@code TileLogicSimple:567-610}) is a matter of each rule: most wait for
+ * the tick, the pulse former, the synchroniser, the timer and the state cell do not, and the latch in modes 0 and 1
+ * keeps the inputs and does nothing else.
+ */
+public final class GateMachine {
+	/** Ticks from a change to its answer. */
+	private static final int DELAY = 2;
+	/** Ticks between two looks of the light sensor. */
+	private static final int LIGHT_WAIT = 8;
+
+	private final GateKind kind;
+	private final GatePort port;
+	private final GateState.Rule rule;
+	private GateState state;
+	/** The state at the last {@link GatePort#stateChanged}. */
+	private GateState saved;
+
+	/** A gate just placed. It reads nothing until it is told to. */
+	public GateMachine(GateKind kind, GatePort port) {
+		this.kind = kind;
+		this.port = port;
+		rule = switch (kind) {
+			case NOR, OR, NAND, AND, XNOR, XOR, NOT, BUFFER, MULTIPLEXER, TRANSPARENT_LATCH -> new TableRule();
+			case LIGHT_SENSOR -> new SensorRule();
+			case RS_LATCH -> new LatchRule();
+			case PULSE_FORMER -> EdgeRules.PULSE_FORMER;
+			case TOGGLE_LATCH -> EdgeRules.TOGGLE_LATCH;
+			case REPEATER -> EdgeRules.REPEATER;
+			case SYNCHRONIZER -> EdgeRules.SYNCHRONISER;
+			case RANDOMIZER -> EdgeRules.RANDOMISER;
+			default -> throw new IllegalArgumentException(kind.id());
+		};
+		state = rule.placed();
+		saved = state;
+	}
+
+	/** Everything to save. */
+	public GateState state() {
+		return state;
+	}
+
+	/** Goes on from a saved state, or from one with other settings. A configuration out of range is brought into it. */
+	public void state(GateState loaded) {
+		state = loaded.withConfig(clamped(loaded.config()));
+		saved = state;
+	}
+
+	/** The sides lit now. */
+	public int outputs() {
+		return state.outputs();
+	}
+
+	/** The {@link WireClass} number of one side; -1 for one that joins nothing, as those the configuration turns off. */
+	public int sideClass(int local) {
+		return (joins() & local) == 0 ? -1 : WireClass.REDSTONE;
+	}
+
+	private int joins() {
+		if (kind.family() == GateKind.Family.TABLE) {
+			return GateTable.joins(kind, state.config());
+		}
+		return kind == GateKind.PULSE_FORMER || kind == GateKind.REPEATER ? BACK | FRONT : ALL;
+	}
+
+	/**
+	 * Something around may have changed. Reads the inputs again; the rule of the kind acts on them or asks for a tick.
+	 * The latch in modes 0 and 1 and the pulse former change their lit sides here, and tell it before this returns.
+	 * Cheap and harmless when nothing changed.
+	 */
+	public void inputChanged() {
+		follow(rule.onInput(state, read(), port.now()));
+		save();
+	}
+
+	/** Once per server tick. */
+	public void tick() {
+		long now = port.now();
+		long pending = GateSchedule.capped(state.tickAt(), now);
+		if (pending != state.tickAt()) {
+			state = state.withTickAt(pending);
+		}
+		if (state.isDue(now)) {
+			follow(rule.onTick(state, read(), now, port::random));
+			follow(rule.afterTick(state, read(), now));
+		}
+		follow(rule.eachTick(state, now, port.dayTime()));
+		save();
+	}
+
+	/**
+	 * A player clicked the plate: swaps the toggle latch, chooses the next delay of the repeater.
+	 *
+	 * @param sneaking makes no difference to these two
+	 * @return false when a click is nothing to the gate itself
+	 */
+	public boolean click(boolean sneaking) {
+		GateState next = rule.onClick(state);
+		if (next == null) {
+			return false;
+		}
+		tell(next);
+		return true;
+	}
+
+	/** How many configurations the screwdriver cycles through; 0 for none. */
+	public int configs() {
+		return kind.configs();
+	}
+
+	/** Chooses a configuration, one out of range brought into it; nothing on a kind that has none. */
+	public void config(int value) {
+		if (configs() > 0) {
+			tell(rule.onConfig(state, clamped(value)));
+		}
+	}
+
+	private int clamped(int config) {
+		int count = kind == GateKind.REPEATER ? EdgeRules.REPEATER_DELAYS.length : Math.max(1, configs());
+		return Math.clamp(config, 0, count - 1);
+	}
+
+	/** The sides of the rule that are lit now. */
+	private int read() {
+		int sides = rule.inputSides();
+		return sides == 0 ? 0 : port.input(sides, 0);
+	}
+
+	/** Takes the next state: tells what the gate gives when that changed, and then what it reads may be new. */
+	private void follow(GateState next) {
+		GateState before = state;
+		state = next;
+		if (givesOther(before, next)) {
+			port.outputsChanged();
+			inputChanged();
+		} else if (before.flags() != next.flags()) {
+			inputChanged();
+		}
+	}
+
+	/** Takes a state that a player chose: always told. */
+	private void tell(GateState next) {
+		state = next;
+		port.outputsChanged();
+		inputChanged();
+		save();
+	}
+
+	private boolean givesOther(GateState before, GateState next) {
+		return before.outputs() != next.outputs();
+	}
+
+	/** Nested calls and what the signal engine wrote are told once. */
+	private void save() {
+		if (!state.equals(saved)) {
+			saved = state;
+			port.stateChanged();
+		}
+	}
+
+	/** Hosts {@link GateTable}: 2 ticks from a change to its answer. {@code inputs} are the sides the plate shows. */
+	private class TableRule implements GateState.Rule {
+		@Override
+		public GateState placed() {
+			return GateState.EMPTY;
+		}
+
+		@Override
+		public int inputSides() {
+			return GateTable.shown(kind, state.config());
+		}
+
+		@Override
+		public int lit(GateState state) {
+			return state.outputs() == 0 ? 0 : GateTable.outputSides(kind, state.config());
+		}
+
+		@Override
+		public GateState onInput(GateState state, int inputs, long now) {
+			return state.isDue(now) ? state : afterTick(state, inputs, now);
+		}
+
+		@Override
+		public GateState onTick(GateState state, int inputs, long now, IntUnaryOperator random) {
+			// By the inputs of the last reading: what came while the tick was due is read after it.
+			return state.withTickAt(GateSchedule.NONE).withOutputs(wanted(state));
+		}
+
+		@Override
+		public GateState afterTick(GateState state, int inputs, long now) {
+			GateState next = state.withInputs(inputs);
+			return wanted(next) != 0 == (next.outputs() != 0) ? next : next.ask(now, DELAY);
+		}
+
+		int wanted(GateState state) {
+			return GateTable.outputs(kind, state.inputs(), state.config(), state.outputs());
+		}
+	}
+
+	/** Looks at the light every 8 ticks and lights at once; after a change it looks again 2 ticks later. */
+	private final class SensorRule extends TableRule {
+		@Override
+		public GateState onTick(GateState state, int inputs, long now, IntUnaryOperator random) {
+			GateState next = state.withTickAt(GateSchedule.NONE)
+					.withOutputs(GateTable.outputs(kind, port.light(), state.config(), state.outputs()));
+			return next.outputs() == state.outputs() ? next : next.ask(now, DELAY);
+		}
+
+		@Override
+		public GateState eachTick(GateState state, long now, long dayTime) {
+			return state.tickAt() == GateSchedule.NONE ? state.ask(now, LIGHT_WAIT) : state;
+		}
+
+		/** The light alone decides, not what is read. */
+		@Override
+		int wanted(GateState state) {
+			return state.outputs();
+		}
+	}
+}
