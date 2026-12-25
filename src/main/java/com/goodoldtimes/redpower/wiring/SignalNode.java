@@ -29,6 +29,8 @@ public interface SignalNode {
 	/**
 	 * Told after an engine call, never during the flood: once per node with a place whose strength changed, and ALWAYS
 	 * every node joined to the cell the call was made for (two gates that touch keep no wire between them to compare).
+	 * When that cell holds a wire, every node beside it that is not a {@link Wire} and offers a place toward it is told,
+	 * also when the call changed no strength, and also when the two are no longer joined.
 	 * It must be harmless when nothing changed. It may call {@link SignalEngine#changed}.
 	 */
 	void inputChanged();

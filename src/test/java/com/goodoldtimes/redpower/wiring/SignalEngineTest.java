@@ -70,7 +70,7 @@ class SignalEngineTest {
 			seen.add(((SignalNode.Wire) nodes.get(cell)).strength(0, 0));
 			if (later != null) {
 				later.add(cell);
-			} else if (sendsBack) {
+			} else if (sendsBack && ((SignalNode.Wire) nodes.get(cell)).kind().tellsAround()) {
 				sendBack(cell);
 			}
 		}
@@ -606,6 +606,64 @@ class SignalEngineTest {
 		world.nodes.remove(cell(0, 0));
 		SignalEngine.changed(world, cell(0, 0));
 		assertEquals(2, right.told, "also when the other is taken away");
+	}
+
+	/** A red alloy wire whose places the test changes, fed by a lever to its east. */
+	private static Line cutWire(World world, int[] offered) {
+		Line wire = new Line(WireKind.RED_ALLOY, -1, FLOOR) {
+			@Override
+			public int offered() {
+				return offered[0];
+			}
+		};
+		world.nodes.put(cell(1, 0), wire);
+		return wire;
+	}
+
+	@Test
+	void aGateIsToldWhenACoverPartsItFromAWireOrJoinsIt() {
+		World world = new World();
+		int whole = FLOOR_EDGES;
+		int covered = whole & ~WireMask.toward(WEST);
+		int[] offered = {whole};
+		Line wire = cutWire(world, offered);
+		Gate gate = new Gate(WireClass.REDSTONE);
+		world.nodes.put(cell(0, 0), gate);
+		world.level(cell(2, 0), LEVER);
+		assertEquals(255, SignalEngine.powered(world, cell(0, 0), FLOOR_EDGES, 0));
+		for (int now : new int[] {covered, whole}) {
+			offered[0] = now;
+			gate.told = 0;
+			world.changed.clear();
+			SignalEngine.changed(world, cell(1, 0));
+			assertEquals(1, gate.told);
+			assertEquals(List.of(), world.changed);
+			assertEquals(255, wire.strength(0, 0));
+			assertEquals(now == whole ? 255 : 0, SignalEngine.powered(world, cell(0, 0), FLOOR_EDGES, 0));
+		}
+	}
+
+	@Test
+	void aGateIsToldWhenTheFaceOfTheWireThatFedItIsTakenAway() {
+		World world = new World();
+		int wall = WireMask.edgesOn(NORTH);
+		int[] offered = {FLOOR_EDGES | wall};
+		Line wire = cutWire(world, offered);
+		Gate gate = new Gate(WireClass.REDSTONE) {
+			@Override
+			public int offered() {
+				return wall;
+			}
+		};
+		world.nodes.put(cell(0, 0), gate);
+		world.level(cell(2, 0), LEVER);
+		assertEquals(255, SignalEngine.powered(world, cell(0, 0), wall, 0));
+		gate.told = 0;
+		offered[0] = FLOOR_EDGES;
+		SignalEngine.changed(world, cell(1, 0));
+		assertEquals(1, gate.told);
+		assertEquals(255, wire.strength(0, 0));
+		assertEquals(0, SignalEngine.powered(world, cell(0, 0), wall, 0));
 	}
 
 	@Test

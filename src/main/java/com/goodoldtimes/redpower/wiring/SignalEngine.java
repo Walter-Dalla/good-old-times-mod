@@ -53,7 +53,7 @@ public final class SignalEngine {
 	 * Something at {@code cell} changed (a source, a connection, a node placed or removed). The one guard, first: when
 	 * the cell holds a wire, or held one, and that cell and every wire cell beside it already hold what their sources and
 	 * joined neighbours give (own sources, else the strongest neighbour minus 1), it returns without a flood: a wire told
-	 * again by the game costs one local check, as in the original. Otherwise it recomputes every network that touches the
+	 * again by the game costs one local check, as in the original, and only the gates beside it are told. Otherwise it recomputes every network that touches the
 	 * cell and does not agree, before it returns; then {@link SignalWorld#changed} per changed wire cell and
 	 * {@link SignalNode#inputChanged}. Re-entrant: a call made from inside {@code inputChanged} or {@code changed} is
 	 * queued and run before the outermost call returns, never recursively.
@@ -285,6 +285,9 @@ public final class SignalEngine {
 			Spot here = spot(cell);
 			if (flooded || here.wire == null) {
 				tellJoined(here);
+			}
+			if (here.wire != null) {
+				tellGates(cell);
 			}
 			run.searching = false;
 			for (Cell wire : changed) {
@@ -589,6 +592,19 @@ public final class SignalEngine {
 			strand.fed = false;
 			strand.readsDust = false;
 			feed(strand);
+		}
+
+		/**
+		 * The gates beside a wire, joined to it or not: the call may be about a cover or a face that has just parted them,
+		 * or joined them, with the strength of the wire the same.
+		 */
+		private void tellGates(Cell cell) {
+			for (int side = 0; side < 6; side++) {
+				Spot beside = spot(cell.at(side));
+				if (beside.wire == null && (beside.offered & WireMask.toward(side ^ 1)) != 0) {
+					told.add(beside.cell);
+				}
+			}
 		}
 
 		/** The nodes joined to a cell; for one with no node, those beside it that offer a place toward it. */
