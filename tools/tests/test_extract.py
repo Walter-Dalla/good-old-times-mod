@@ -38,6 +38,10 @@ GATE_STATES = REPO / "build/gate-index.tsv"
 GATE_MODELS = REPO / "tools/extract/redpower-gate-models.py"
 GATE_ARCHIVE = "original/mods/RedPowerLogic-2.0pr5b2.zip"
 GATES_SOURCE = "decompiled-named/RedPowerLogic-2.0pr5b2/eloraam/logic/RenderLogicSimple.java"
+LOGIC_RECIPES = REPO / "tools/extract/redpower-logic-recipes.py"
+LOGIC_TABLE = REPO / "tools/tables/redpower-logic.json"
+LOGIC_PARTS_TABLE = REPO / "tools/tables/redpower-logic-parts.json"
+LOGIC_SOURCE = "decompiled-named/RedPowerLogic-2.0pr5b2/RedPowerLogic.java"
 FORESTRY = "decompiled-named/forestry-client-A-1.4.4.5-FTB/forestry"
 
 
@@ -308,7 +312,45 @@ def gate_models(options, folder):
         expect(f"{change} fails", failed.returncode != 0 and complaint in failed.stderr, True)
 
 
-CASES = {"bees": bees, "charm": charm, "covers": covers, "crates": crates, "emc": emc, "gate-models": gate_models, "gates": gates}
+def logic_recipes(options, folder):
+    printed = run(LOGIC_RECIPES, "--reference", folder / "absent", "--check")
+    expect("lines without a reference", len(printed.splitlines()), 1)
+    if not options.reference.is_dir():
+        raise Skip(f"no reference at {options.reference}")
+    expect("the committed tables", run(LOGIC_RECIPES, "--reference", options.reference, "--check"), "redpower logic recipes OK: 25 gates, 9 parts\n")
+
+    # a wrong cell, a wrong count and a recipe left out of a table are caught, each named alone
+    for option, name, known, change in (("--gates", "redpower_timer", '"BWB", "WPW", "ACA"', '"BWB", "WPW", "CAC"'),
+                                        ("--gates", "bus_transceiver", '"W": "good-old-times:red_doped_wafer"', '"W": "good-old-times:blue_doped_wafer"'),
+                                        ("--parts", "stone_redwire", '"count": 1', '"count": 2'),
+                                        ("--parts", "stone_bundle", '"recipe": ', '"was": ')):
+        rows = (LOGIC_TABLE if option == "--gates" else LOGIC_PARTS_TABLE).read_text(encoding="utf-8").splitlines()
+        at = next(n for n, row in enumerate(rows) if f'"id": "{name}"' in row)
+        expect(f"places in {name} with {known}", rows[at].count(known), 1)
+        rows[at] = rows[at].replace(known, change)
+        planted = folder / "planted.json"
+        planted.write_text("\n".join(rows), encoding="utf-8")
+        failed = execute(LOGIC_RECIPES, "--reference", options.reference, "--check", option, planted)
+        expect(f"the wrong {name} is caught alone", (failed.returncode, len(failed.stderr.splitlines()), f": {name} is " in failed.stderr), (1, 1, True))
+
+    # a statement, an ingredient or a recipe the parser does not know is an error, not a silent loss
+    changed = folder / "changed" / LOGIC_SOURCE
+    changed.parent.mkdir(parents=True)
+    text = (options.reference / LOGIC_SOURCE).read_text(encoding="utf-8")
+    known = "ModLoader.addShapelessRecipe("
+    for change, complaint in (("ModLoader.addUnknownRecipe(", "unknown statement"), (f"ModLoader.addRecipe(unknownForm());\n{known}", "unknown statement"),
+                              ("// ", "no recipe for ['tainted_silicon_chip']")):
+        expect(f"places with {known}", text.count(known), 1)
+        changed.write_text(text.replace(known, change), encoding="utf-8")
+        failed = execute(LOGIC_RECIPES, "--reference", folder / "changed", "--check")
+        expect(f"{change} fails", failed.returncode != 0 and complaint in failed.stderr, True)
+    changed.write_text(text.replace("Item.STICK", "Item.BOWL"), encoding="utf-8")
+    failed = execute(LOGIC_RECIPES, "--reference", folder / "changed", "--check")
+    expect("an unknown ingredient fails", failed.returncode != 0 and "no item of today for Item.BOWL" in failed.stderr, True)
+
+
+CASES = {"bees": bees, "charm": charm, "covers": covers, "crates": crates, "emc": emc, "gate-models": gate_models, "gates": gates,
+         "logic-recipes": logic_recipes}
 
 
 def main(argv):
