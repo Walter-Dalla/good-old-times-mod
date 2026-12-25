@@ -236,10 +236,12 @@ public class Ee2DeviceGameTests {
 				for (int charge = 0; charge < divisors.length; charge++) {
 					watch.set(Ee2Components.CHARGE, charge);
 					cow.setDeltaMovement(1.0, -1.0, -2.0);
+					cow.needsSync = false;
 					item.setDeltaMovement(1.0, -1.0, -2.0);
 					ticks(player, 1);
 					Vec3 expected = new Vec3(1.0 / divisors[charge], -1.0, -2.0 / divisors[charge]);
 					check(helper, cow.getDeltaMovement().distanceTo(expected) < 1.0E-6, "charge " + charge + ": " + cow.getDeltaMovement());
+					check(helper, cow.needsSync, "the client is not told");
 					check(helper, item.getDeltaMovement().equals(new Vec3(1.0, -1.0, -2.0)), "the item goes at " + item.getDeltaMovement());
 				}
 				cow.snapTo(player.getX() + 12.0, player.getY(), player.getZ());

@@ -80,6 +80,8 @@ public class WatchItem extends ChargedDevice {
 		for (Entity entity : slowed) {
 			Vec3 speed = entity.getDeltaMovement();
 			entity.setDeltaMovement(speed.x / divisor, speed.y, speed.z / divisor);
+			// The client moves arrows, TNT and falling blocks by itself between updates.
+			entity.needsSync = true;
 		}
 		return slowed;
 	}
