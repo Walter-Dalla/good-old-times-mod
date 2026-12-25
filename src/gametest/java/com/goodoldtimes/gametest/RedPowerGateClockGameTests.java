@@ -5,9 +5,11 @@ import static com.goodoldtimes.gametest.RedPowerGateGameTests.gate;
 import static com.goodoldtimes.gametest.RedPowerGateGameTests.lit;
 import static com.goodoldtimes.gametest.RedPowerGateGameTests.litIs;
 import static com.goodoldtimes.gametest.RedPowerGateGameTests.place;
+import static com.goodoldtimes.gametest.RedPowerGateGameTests.redAlloy;
 import static com.goodoldtimes.gametest.RedPowerGateGameTests.source;
 import static com.goodoldtimes.gametest.RedPowerMicroKit.host;
 import static com.goodoldtimes.gametest.RedPowerMicroKit.player;
+import static com.goodoldtimes.gametest.RedPowerWireKit.strengthIs;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -415,6 +417,105 @@ public class RedPowerGateClockGameTests {
 					litIs(helper, POS, FRONT, "at the first tick after the night");
 				}))
 				.thenSucceed();
+	}
+
+	// ---- the counter ----
+
+	/** A pulse on one input of the gate, long enough for its answer; the number must change 2 ticks after the rise. */
+	private static void pulse(GameTestHelper helper, GameTestSequence sequence, BlockPos input, int before, int after, int sides) {
+		sequence.thenExecute(() -> source(helper, input, true))
+				.thenExecuteAfter(PULSE - 1, () -> countIs(helper, before, "one tick after the rise"))
+				.thenExecuteAfter(1, () -> {
+					countIs(helper, after, "two ticks after the rise");
+					litIs(helper, POS, sides, "at " + after);
+					source(helper, input, false);
+				})
+				.thenExecuteAfter(PULSE + 1, () -> countIs(helper, after, "after the fall"));
+	}
+
+	private static void countIs(GameTestHelper helper, int expected, String when) {
+		helper.assertValueEqual(gate(helper, POS).state().count(), expected, "the number " + when);
+	}
+
+	/** RIGHT adds and LEFT takes; the other configuration trades them. BACK is lit at zero and FRONT at the maximum. */
+	@GameTest(maxTicks = 150)
+	public void aCounterCountsUpAndDownBetweenZeroAndItsMaximum(GameTestHelper helper) {
+		GameTestSequence sequence = helper.startSequence();
+		for (int config = 0; config < 2; config++) {
+			int chosen = config;
+			sequence.thenExecute(() -> {
+				place(helper, POS, RedPowerGates.REDPOWER_COUNTER);
+				helper.assertValueEqual(settings(helper), List.of(10, 1, 1), "a new counter");
+				configure(helper, POS, chosen);
+				set(helper, player(helper, GameType.SURVIVAL), POS, 5, 2, 3);
+				litIs(helper, POS, BACK, "at zero");
+			});
+			BlockPos adds = chosen == 0 ? POS.south() : POS.north();
+			BlockPos takes = chosen == 0 ? POS.north() : POS.south();
+			pulse(helper, sequence, adds, 0, 2, 0);
+			pulse(helper, sequence, adds, 2, 4, 0);
+			pulse(helper, sequence, adds, 4, 5, FRONT);
+			pulse(helper, sequence, adds, 5, 5, FRONT);
+			pulse(helper, sequence, takes, 5, 2, 0);
+			pulse(helper, sequence, takes, 2, 0, BACK);
+			pulse(helper, sequence, takes, 0, 0, BACK);
+			sequence.thenExecute(() -> helper.setBlock(POS, Blocks.AIR));
+		}
+		sequence.thenSucceed();
+	}
+
+	/** As in the original ({@code ContainerCounter.java:89-92}): until then the number is above the maximum, and FRONT dark. */
+	@GameTest(maxTicks = 60)
+	public void loweringTheMaximumDoesNotCorrectTheCountUntilTheNextEdge(GameTestHelper helper) {
+		place(helper, POS, RedPowerGates.REDPOWER_COUNTER);
+		ServerPlayer player = player(helper, GameType.SURVIVAL);
+		set(helper, player, POS, 10, 5, 1);
+		GameTestSequence sequence = helper.startSequence();
+		pulse(helper, sequence, POS.south(), 0, 5, 0);
+		sequence.thenExecute(() -> set(helper, player, POS, 3, 1, 1))
+				.thenExecuteAfter(SETTLE, () -> {
+					countIs(helper, 5, "after the maximum was lowered");
+					litIs(helper, POS, 0, "above the maximum");
+				});
+		pulse(helper, sequence, POS.south(), 5, 3, FRONT);
+		sequence.thenSucceed();
+	}
+
+	/** As in the original ({@code TileLogicStorage.java:233-248}): the sides change with the maximum, and nobody is told. */
+	@GameTest(maxTicks = 60)
+	public void theOutputChangedByTheScreenIsSeenOnlyAtTheNextNotice(GameTestHelper helper) {
+		BlockPos ahead = POS.east();
+		place(helper, POS, RedPowerGates.REDPOWER_COUNTER);
+		redAlloy(helper, ahead);
+		ServerPlayer player = player(helper, GameType.SURVIVAL);
+		set(helper, player, POS, 10, 4, 1);
+		GameTestSequence sequence = helper.startSequence();
+		pulse(helper, sequence, POS.south(), 0, 4, 0);
+		sequence.thenExecute(() -> set(helper, player, POS, 4, 4, 1))
+				.thenExecuteAfter(SETTLE, () -> {
+					litIs(helper, POS, FRONT, "at the new maximum");
+					strengthIs(helper, ahead, 0, 0);
+					helper.getLevel().neighborChanged(helper.absolutePos(ahead), Blocks.STONE, null);
+					strengthIs(helper, ahead, 0, 255);
+				})
+				.thenSucceed();
+	}
+
+	/** {@code TileLogicStorage.java:115}; the gates with a pointer open to anyone ({@code TileLogicPointer.java:279-286}). */
+	@GameTest
+	public void onlyTheCounterKeepsItsScreenFromWhoSneaks(GameTestHelper helper) {
+		EmbeddedChannel sent = new EmbeddedChannel();
+		ServerPlayer player = screenPlayer(helper, sent);
+		place(helper, POS, RedPowerGates.REDPOWER_COUNTER);
+		player.setShiftKeyDown(true);
+		helper.assertValueEqual(screens(helper, player, sent), List.of(), "the screens of the counter for who sneaks");
+		player.setShiftKeyDown(false);
+		helper.assertValueEqual(screens(helper, player, sent), List.of(List.of(10, 1, 1)), "the screens of the counter for who stands");
+		helper.setBlock(POS, Blocks.AIR);
+		place(helper, POS, RedPowerGates.SEQUENCER);
+		player.setShiftKeyDown(true);
+		helper.assertValueEqual(screens(helper, player, sent), List.of(List.of(INTERVAL)), "the screens of the sequencer for who sneaks");
+		helper.succeed();
 	}
 
 	// ---- what a screen asks ----
