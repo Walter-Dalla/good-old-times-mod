@@ -1,8 +1,10 @@
 package com.goodoldtimes.gametest;
 
+import static com.goodoldtimes.gametest.RedPowerMicroKit.aim;
 import static com.goodoldtimes.gametest.RedPowerMicroKit.host;
 import static com.goodoldtimes.gametest.RedPowerMicroKit.isHost;
 import static com.goodoldtimes.gametest.RedPowerMicroKit.part;
+import static com.goodoldtimes.gametest.RedPowerMicroKit.player;
 import static com.goodoldtimes.gametest.RedPowerMicroKit.put;
 import static com.goodoldtimes.gametest.RedPowerWireKit.NO_COLOUR;
 import static com.goodoldtimes.gametest.RedPowerWireKit.NO_JACKET;
@@ -17,7 +19,9 @@ import static com.goodoldtimes.gametest.RedPowerWireKit.wireAt;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 import com.goodoldtimes.ic2.CableBlock;
@@ -47,8 +51,10 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.LeverBlock;
@@ -64,6 +70,7 @@ import net.minecraft.world.level.block.state.properties.SlabType;
 import net.minecraft.world.level.block.state.properties.StairsShape;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.Vec3;
 
 /** The RedPower wires in the world: what holds one, how it is placed and what it joins. */
 public class RedPowerWireGameTests {
@@ -235,6 +242,76 @@ public class RedPowerWireGameTests {
 			}
 		}
 		helper.succeed();
+	}
+
+	/**
+	 * A cable between two insulated wires, the nearer of which goes. Told once, the cable goes dark with the other feed
+	 * there, and takes it at its next notice; a feed that only goes dark is a change of a wire joined to it, and tells it
+	 * again.
+	 */
+	@GameTest
+	public void aCableThatLosesItsStrongerFeedGoesDarkUntilItsNextNotice(GameTestHelper helper) {
+		int white = 0;
+		int channel = 1 + white;
+		BlockPos cable = new BlockPos(4, 2, 3);
+		BlockPos feed = cable.east();
+		Map<Runnable, Integer> losses = new LinkedHashMap<>();
+		losses.put(() -> helper.setBlock(feed, Blocks.AIR), 0);
+		losses.put(() -> helper.setBlock(feed.below(), Blocks.AIR), 0);
+		losses.put(() -> helper.setBlock(feed.east(), Blocks.AIR), 253);
+		// A hand gives two notices for the last wire of a block, and one for a face of a cell that stays.
+		ServerPlayer player = player(helper, GameType.CREATIVE);
+		Runnable broken = () -> {
+			aim(helper, player, Vec3.atCenterOf(feed).add(0, 1, 0), Vec3.atBottomCenterOf(feed));
+			player.gameMode.destroyBlock(helper.absolutePos(feed));
+		};
+		losses.put(broken, 253);
+		losses.put(() -> {
+			helper.setBlock(feed.north(), Blocks.STONE);
+			wireAt(helper, feed).addFace(Direction.NORTH.get3DDataValue());
+			broken.run();
+			helper.assertValueEqual(wireAt(helper, feed).wires(), mask(Direction.NORTH), "the faces left");
+		}, 0);
+		losses.forEach((loss, left) -> {
+			helper.setBlock(cable.west(3), Blocks.REDSTONE_BLOCK);
+			onStone(helper, cable.west(2), WireKind.INSULATED, white);
+			onStone(helper, cable.west(), WireKind.CABLE, NO_COLOUR);
+			onStone(helper, cable, WireKind.CABLE, NO_COLOUR);
+			onStone(helper, feed, WireKind.INSULATED, white);
+			helper.setBlock(feed.east(), Blocks.REDSTONE_BLOCK);
+			strengthIs(helper, cable.west(), channel, 254);
+			strengthIs(helper, cable, channel, 254);
+			loss.run();
+			strengthIs(helper, cable, channel, left);
+			helper.getLevel().neighborChanged(helper.absolutePos(cable), Blocks.STONE, null);
+			strengthIs(helper, cable, channel, 253);
+			for (int x = -3; x <= 2; x++) {
+				helper.setBlock(cable.east(x), Blocks.AIR);
+			}
+		});
+		helper.succeed();
+	}
+
+	/** The cable beyond the border comes back stronger than what is left to feed it, and is not sent dark for that. */
+	@GameTest
+	public void aCableAtAChunkBorderHealsToTheFeedThatIsLeft(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos border = lastOfAChunk(helper, FAR_BORDER + 128);
+		List<WireCore> line = new ArrayList<>();
+		for (int step = -2; step <= 3; step++) {
+			line.add(onStone(level, border.east(step), step == -2 ? WireKind.INSULATED : WireKind.CABLE, step == -2 ? 0 : NO_COLOUR));
+		}
+		level.setBlockAndUpdate(border.west(3), Blocks.REDSTONE_BLOCK.defaultBlockState());
+		helper.assertValueEqual(line.get(3).strength(0, 1), 252, "the wire beyond the border, before");
+		line.get(3).strength(0, 1, 254);
+		line.get(3).loaded();
+		helper.startSequence()
+				.thenExecuteAfter(1, () -> {
+					for (int wire = 0; wire < line.size(); wire++) {
+						helper.assertValueEqual(line.get(wire).strength(0, 1), 255 - wire, "the wire " + wire);
+					}
+				})
+				.thenSucceed();
 	}
 
 	@GameTest
