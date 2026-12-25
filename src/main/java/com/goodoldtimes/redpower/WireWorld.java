@@ -24,6 +24,11 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.DiodeBlock;
+import net.minecraft.world.level.block.DispenserBlock;
+import net.minecraft.world.level.block.piston.MovingPistonBlock;
+import net.minecraft.world.level.block.piston.PistonBaseBlock;
+import net.minecraft.world.level.block.piston.PistonMovingBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.chunk.LevelChunk;
 
@@ -39,6 +44,8 @@ public final class WireWorld implements SignalWorld {
 	private static final int LAST_IN_CHUNK = 15;
 	/** How far a node reads: a source on the other side of the solid block it lies on. */
 	private static final int REACH = 2;
+	private static final int FLOOR = 0;
+	private static final int ALL_PLACES = WireMask.ALL_EDGES | WireMask.ALL_CENTRES;
 	/** How far a wire that changed is heard, in steps along the axes: 63 positions. */
 	private static final int NOTICE_STEPS = 3;
 
@@ -200,7 +207,30 @@ public final class WireWorld implements SignalWorld {
 	/** The places, of those that leave a cell in a direction, on which the block of the game that is there joins a wire. */
 	private int offeredByTheGame(BlockPos pos, int towards) {
 		BlockState state = blockNow(pos);
-		return state != null && state.isSignalSource() && !(state.getBlock() instanceof MicroHostBlock) ? WireMask.toward(towards) : 0;
+		return state == null || state.getBlock() instanceof MicroHostBlock ? 0
+				: WireMask.toward(towards) & offeredBy(state, pos, Direction.from3DDataValue(towards));
+	}
+
+	/**
+	 * What a block of the game offers to a wire that reaches it in a direction ({@code RedPowerLib.java:409-437}): a piston
+	 * every side but the one it pushes from, a dispenser every side; a repeater only its two ends, to a wire on the floor,
+	 * and so a comparator, whose sides would read nothing of a wire. Any other block says what it says to dust, which is
+	 * every side of a signal source and only the back of an observer.
+	 */
+	private int offeredBy(BlockState state, BlockPos pos, Direction direction) {
+		Block block = state.getBlock();
+		if (block instanceof PistonBaseBlock) {
+			return state.getValue(PistonBaseBlock.FACING) == direction.getOpposite() ? 0 : ALL_PLACES;
+		}
+		if (block instanceof MovingPistonBlock) {
+			// The base of a piston that draws back; what a piston moves offers nothing.
+			return level.getBlockEntity(pos) instanceof PistonMovingBlockEntity moving && moving.getMovedState().getBlock() instanceof PistonBaseBlock
+					? offeredBy(moving.getMovedState(), pos, direction) : 0;
+		}
+		if (block instanceof DiodeBlock) {
+			return state.getValue(DiodeBlock.FACING).getAxis() == direction.getAxis() ? WireMask.edgesOn(FLOOR) : 0;
+		}
+		return block instanceof DispenserBlock || state.shouldRedstoneWireConnectTo(level, pos, direction) ? ALL_PLACES : 0;
 	}
 
 	/** The places on which a node is joined to blocks of the game; {@link SignalEngine#joined} has the ones joined to our nodes. */

@@ -506,6 +506,11 @@ public final class WireCore implements HostCore, SignalNode.Wire {
 
 	@Override
 	public boolean connectsRedstone(Direction side) {
+		return joinsRedstone();
+	}
+
+	/** Red alloy and insulated wire do, from every side; a cable and blue alloy never. */
+	boolean joinsRedstone() {
 		return WireClass.joins(WireClass.of(kind, colour), WireClass.REDSTONE);
 	}
 
