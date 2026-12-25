@@ -50,9 +50,11 @@ public class Ee2ElementGameTests {
 	private static final BlockPos TO = new BlockPos(5, 5, 5);
 	/** The middle of a cube's north side. */
 	private static final BlockPos FRONT = new BlockPos(3, 3, 1);
-	/** Far enough from {@link #WALL} for the widest shot not to be put out by its own shooter. */
-	private static final Vec3 SHOOTER = new Vec3(-2.5, 1.0, 3.5);
+	/** Inside the structure, whose chunks are the only ones sure to be loaded. */
+	private static final Vec3 SHOOTER = new Vec3(0.5, 1.0, 3.5);
 	private static final int WALL = 7;
+	/** Far enough above the shooter for the widest shot not to be put out by them. */
+	private static final int CEILING = 11;
 
 	/** The first tunnel buys with the dust in the inventory, one unit a block. */
 	@GameTest
@@ -149,61 +151,84 @@ public class Ee2ElementGameTests {
 	}
 
 	/** Charge, glowstone dust it costs, and the item. */
-	@GameTest(maxTicks = 40)
+	@GameTest(skyAccess = true)
 	public void aHyperkineticShotIsPaidWhereItExplodes(GameTestHelper helper) {
 		shotCosts(helper, charged(Ee2Elements.HYPERKINETIC_LENS, 1), Ee2Power.KEY_LEFT_CLICK, 2);
 	}
 
-	@GameTest(maxTicks = 40)
+	@GameTest(skyAccess = true)
 	public void aFullHyperkineticShotCostsSix(GameTestHelper helper) {
 		shotCosts(helper, charged(Ee2Elements.HYPERKINETIC_LENS, 3), Ee2Power.KEY_RELEASE, 6);
 	}
 
-	@GameTest(maxTicks = 40)
+	@GameTest(skyAccess = true)
 	public void aCatalyticShotOfFourChargesCostsTwo(GameTestHelper helper) {
 		shotCosts(helper, charged(Ee2Elements.CATALYTIC_LENS, 4), Ee2Power.KEY_RELEASE, 2);
 	}
 
-	@GameTest(maxTicks = 40)
+	@GameTest(skyAccess = true)
 	public void aFullCatalyticShotCostsFour(GameTestHelper helper) {
 		shotCosts(helper, charged(Ee2Elements.CATALYTIC_LENS, 7), Ee2Power.KEY_RELEASE, 4);
 	}
 
 	/** With one dust more than the price, that one is left. */
 	private static void shotCosts(GameTestHelper helper, ItemStack lens, int key, int price) {
-		ServerPlayer player = shooter(helper);
+		BlockPos from = new BlockPos(0, CEILING, 0);
+		BlockPos to = new BlockPos(6, CEILING, 6);
+		fill(helper, from, to, Blocks.STONE);
+		ServerPlayer player = join(helper);
+		player.setNoGravity(true);
+		player.snapTo(helper.absoluteVec(new Vec3(3.5, 1.0, 3.5)), 0.0F, -90.0F);
 		player.getInventory().setItem(9, new ItemStack(Items.GLOWSTONE_DUST, price + 1));
 		press(player, lens, key);
-		check(helper, player.getInventory().getItem(9).getCount() == price + 1, "paid before the impact");
-		afterTheShot(helper, player, () -> {
-			check(helper, player.getInventory().getItem(9).getCount() == 1, "left " + player.getInventory().getItem(9));
-			check(helper, wallHoles(helper) > 0, "nothing exploded");
-			List<LootBallEntity> balls = helper.getLevel().getEntitiesOfClass(LootBallEntity.class, AABB.ofSize(helper.absoluteVec(new Vec3(5.5, 2.5, 3.5)), 8, 8, 8));
-			check(helper, balls.size() == 1, balls.size() + " loot balls");
-			balls.forEach(LootBallEntity::discard);
-		});
+		int before = player.getInventory().getItem(9).getCount();
+		fly(helper, player);
+		leave(player);
+		int holes = 49 - count(helper, from, to, Blocks.STONE);
+		fill(helper, from, to, Blocks.AIR);
+		List<LootBallEntity> balls = helper.getLevel().getEntitiesOfClass(LootBallEntity.class, AABB.ofSize(helper.absoluteVec(new Vec3(3.5, CEILING, 3.5)), 8, 8, 8));
+		balls.forEach(LootBallEntity::discard);
+		check(helper, before == price + 1, "paid before the impact");
+		check(helper, player.getInventory().getItem(9).getCount() == 1, "left " + player.getInventory().getItem(9));
+		check(helper, holes > 0 && balls.size() == 1, holes + " holes, " + balls.size() + " loot balls");
+		helper.succeed();
 	}
 
-	@GameTest(maxTicks = 40)
+	@GameTest
 	public void anUnpaidShotDoesNotExplode(GameTestHelper helper) {
 		ServerPlayer player = shooter(helper);
 		player.getInventory().setItem(9, new ItemStack(Items.GLOWSTONE_DUST));
 		press(player, charged(Ee2Elements.HYPERKINETIC_LENS, 1), Ee2Power.KEY_RELEASE);
-		afterTheShot(helper, player, () -> check(helper, wallHoles(helper) == 0 && player.getInventory().getItem(9).getCount() == 1, "it exploded"));
+		fly(helper, player);
+		leave(player);
+		check(helper, wallHoles(helper) == 0 && player.getInventory().getItem(9).getCount() == 1, "it exploded");
+		helper.succeed();
 	}
 
 	/** Another player beside the impact puts the shot out, and it costs nothing. */
-	@GameTest(maxTicks = 40)
+	@GameTest
 	public void aPlayerNearPutsTheShotOut(GameTestHelper helper) {
 		ServerPlayer player = shooter(helper);
 		ServerPlayer near = join(helper);
-		near.setNoGravity(true);
 		near.snapTo(helper.absoluteVec(new Vec3(5.5, 1.0, 5.5)));
 		player.getInventory().setItem(9, star(384));
 		press(player, charged(Ee2Elements.HYPERKINETIC_LENS, 0), Ee2Power.KEY_RELEASE);
-		afterTheShot(helper, player, () -> {
-			leave(near);
-			check(helper, wallHoles(helper) == 0 && KleinStarItem.points(player.getInventory().getItem(9)) == 384, "it exploded");
+		fly(helper, player);
+		leave(near);
+		leave(player);
+		check(helper, wallHoles(helper) == 0 && KleinStarItem.points(player.getInventory().getItem(9)) == 384, "it exploded");
+		helper.succeed();
+	}
+
+	/** The server moves the shot by itself too. */
+	@GameTest(maxTicks = 100)
+	public void aShotFliesByTheTicksOfTheServer(GameTestHelper helper) {
+		ServerPlayer player = shooter(helper);
+		press(player, charged(Ee2Elements.HYPERKINETIC_LENS, 0), Ee2Power.KEY_RELEASE);
+		EssenceEntity shot = shots(helper, player).getFirst();
+		helper.succeedWhen(() -> {
+			check(helper, shot.isRemoved(), "the shot did not end");
+			leave(player);
 		});
 	}
 
@@ -489,12 +514,17 @@ public class Ee2ElementGameTests {
 
 	/** The whole flight of the one shot just fired, in this tick. */
 	private static void fly(GameTestHelper helper, ServerPlayer player) {
+		EssenceEntity shot = shots(helper, player).getFirst();
+		for (int tick = 0; tick < 20 && !shot.isRemoved(); tick++) {
+			shot.tick();
+		}
+		check(helper, shot.isRemoved(), "the shot did not end");
+	}
+
+	private static List<EssenceEntity> shots(GameTestHelper helper, ServerPlayer player) {
 		List<EssenceEntity> shots = helper.getLevel().getEntitiesOfClass(EssenceEntity.class, player.getBoundingBox().inflate(1.0));
 		check(helper, shots.size() == 1, shots.size() + " shots");
-		for (int tick = 0; tick < 20 && !shots.getFirst().isRemoved(); tick++) {
-			shots.getFirst().tick();
-		}
-		check(helper, shots.getFirst().isRemoved(), "the shot did not end");
+		return shots;
 	}
 
 	/** A player on a floor, looking east at a wall. */
@@ -508,18 +538,6 @@ public class Ee2ElementGameTests {
 
 	private static int wallHoles(GameTestHelper helper) {
 		return 49 - count(helper, new BlockPos(WALL, 0, 0), new BlockPos(WALL, 6, 6), Blocks.STONE);
-	}
-
-	/** Once the one shot just fired is gone, runs {@code then} and ends the test. */
-	private static void afterTheShot(GameTestHelper helper, ServerPlayer player, Runnable then) {
-		List<EssenceEntity> shots = new ArrayList<>(helper.getLevel().getEntitiesOfClass(EssenceEntity.class, player.getBoundingBox().inflate(1.0)));
-		check(helper, shots.size() == 1, shots.size() + " shots");
-		helper.runAfterDelay(12, () -> {
-			leave(player);
-			check(helper, shots.getFirst().isRemoved(), "the shot did not end");
-			then.run();
-			helper.succeed();
-		});
 	}
 
 	private static void press(ServerPlayer player, ItemStack stack, int key) {
