@@ -302,6 +302,22 @@ public class RedPowerFaceGameTests {
 	}
 
 	@GameTest
+	public void dustTurnsAwayFromASideThatCloses(GameTestHelper helper) {
+		BlockPos dust = dustToTheEast(helper);
+		helper.setBlock(support(0), Blocks.STONE);
+		Part part = put(helper, POS, new Part(0, 0).close(FaceFrame.LEFT));
+		helper.assertTrue(pointsWest(helper, dust), "the dust did not turn to the open front");
+		host(helper, POS).rotate(0, false, 1);
+		helper.assertValueEqual(sideTo(part, Direction.EAST), FaceFrame.LEFT, "side to the east after the turn");
+		helper.assertFalse(pointsWest(helper, dust), "the dust still points at the closed side after the turn");
+		part.closeNow(0);
+		helper.assertTrue(pointsWest(helper, dust), "the dust did not turn to a side that opened");
+		part.closeNow(FaceFrame.LEFT);
+		helper.assertFalse(pointsWest(helper, dust), "the dust still points at a side that closed");
+		helper.succeed();
+	}
+
+	@GameTest
 	public void aFloorPartIgnoresALitPartOnTheWallBesideIt(GameTestHelper helper) {
 		Part reads = eastward(helper);
 		BlockPos beside = POS.east();

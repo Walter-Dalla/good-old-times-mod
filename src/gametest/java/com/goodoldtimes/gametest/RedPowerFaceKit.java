@@ -131,6 +131,12 @@ final class RedPowerFaceKit {
 			return this;
 		}
 
+		/** Closes these sides and opens the others, as a new configuration does, and tells. */
+		void closeNow(int locals) {
+			closed = locals;
+			sidesChanged();
+		}
+
 		/** The sides that had signal at the last notice. */
 		int read() {
 			return read;

@@ -17,6 +17,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RedstoneWireBlock;
 import net.minecraft.world.level.block.state.BlockState;
@@ -85,6 +86,15 @@ public abstract class FacePartCore implements HostCore, SignalNode {
 	protected final void outputsChanged() {
 		SignalEngine.changed(world(), cell());
 		host.notifyAround();
+	}
+
+	/**
+	 * Its sides point elsewhere, or a configuration opened or closed one ({@link #sideClass}): the dust beside it turns to
+	 * it or away, which the game does for a change of shape alone, and then all that {@link #outputsChanged} tells.
+	 */
+	protected final void sidesChanged() {
+		host.getBlockState().updateNeighbourShapes(host.getLevel(), host.getBlockPos(), Block.UPDATE_ALL);
+		outputsChanged();
 	}
 
 	// ---- what each kind supplies ----
@@ -390,7 +400,7 @@ public abstract class FacePartCore implements HostCore, SignalNode {
 			return;
 		}
 		this.rotation = Math.floorMod(rotation, ROTATIONS);
-		outputsChanged();
+		sidesChanged();
 	}
 
 	@Override
