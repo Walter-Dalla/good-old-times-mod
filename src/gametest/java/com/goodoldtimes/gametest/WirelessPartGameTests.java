@@ -612,23 +612,64 @@ public class WirelessPartGameTests {
 				.thenSucceed();
 	}
 
-	/** The signal came while the jammer was away, and no notice with it. */
-	@GameTest(maxTicks = LANDED * 4)
-	public void aJammerLooksAtItsSignalAfterALoad(GameTestHelper helper) {
-		litOverTheJammer(helper, 3824);
-		WirelessPartCore jammer = jammer(helper, JAMMER);
-		helper.getLevel().setBlock(helper.absolutePos(JAMMER.relative(back(jammer))), Blocks.REDSTONE_BLOCK.defaultBlockState(),
-				Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
-		check(helper, !view(jammer).on(), "the jammer heard of the signal");
+	/** Puts a block of redstone behind a jammer, or takes it away, and tells nobody, as when it changed while the jammer was away. */
+	private static void powerUnheard(ServerLevel level, BlockPos at, boolean on) {
+		level.setBlock(at.relative(floorBack()), (on ? Blocks.REDSTONE_BLOCK : Blocks.AIR).defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+	}
+
+	/** A jammer reads nothing when it loads, as in 1.2.5: it goes on as it was saved until something beside it changes. */
+	@GameTest
+	public void aJammerKeepsItsSavedStateUntilANotice(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos at = helper.absolutePos(JAMMER);
+		jammer(helper, JAMMER);
+		powerUnheard(level, at, true);
 		unload(helper, JAMMER);
 		helper.startSequence()
-				.thenIdle(LANDED)
+				.thenIdle(5)
 				.thenExecute(() -> {
-					check(helper, view(helper.getBlockEntity(JAMMER, BlockEntity.class)).on(), "the loaded jammer did not look at its signal");
-					JamServer.freeNode(helper.getLevel(), helper.absolutePos(NEAR));
+					check(helper, !view(level.getBlockEntity(at)).on(), "a working jammer read its signal after the load");
+					level.updateNeighborsAt(at.relative(floorBack()), Blocks.REDSTONE_BLOCK);
+					check(helper, view(level.getBlockEntity(at)).on(), "the jammer did not hear the notice");
+					powerUnheard(level, at, false);
+					unload(helper, JAMMER);
 				})
-				.thenExecuteFor(TERM, () -> noJammerWorks(helper, "after it looked at its signal"))
-				.thenSucceed();
+				.thenIdle(5)
+				.thenExecute(() -> {
+					check(helper, view(level.getBlockEntity(at)).on(), "a jammer that stood still read its signal after the load");
+					level.updateNeighborsAt(at.relative(floorBack()), Blocks.REDSTONE_BLOCK);
+					check(helper, !view(level.getBlockEntity(at)).on(), "the jammer did not hear the second notice");
+				}).thenSucceed();
+	}
+
+	/** Nor when it is at the border of its chunk, and the chunk of its signal comes later. */
+	@GameTest(maxTicks = CHUNK_TICKS * 2 + 200)
+	public void aJammerAtAChunkBorderKeepsItsSavedState(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos at = chunkEdge(far(helper, 12));
+		BlockPos signal = at.relative(floorBack());
+		put(helper, at, PartRule.JAMMER, 0, 0);
+		BlockEntity placed = level.getBlockEntity(at);
+		powerUnheard(level, at, true);
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					isUnloaded(helper, placed);
+					check(helper, chunkNow(level, signal) == null, "the chunk of the signal is still loaded");
+				})
+				.thenExecuteFor(5, () -> level.getChunk(at))
+				.thenExecuteFor(5, () -> {
+					level.getChunk(at);
+					level.getChunk(signal);
+				})
+				.thenExecute(() -> {
+					level.getChunk(at);
+					level.getChunk(signal);
+					check(helper, level.getBlockEntity(at) != placed, "the jammer was not read again");
+					check(helper, !view(level.getBlockEntity(at)).on(), "the jammer read its signal when the chunk beside came");
+					level.updateNeighborsAt(signal, Blocks.REDSTONE_BLOCK);
+					check(helper, view(level.getBlockEntity(at)).on(), "the jammer did not hear the notice");
+					level.destroyBlock(at, false);
+				}).thenSucceed();
 	}
 
 	/** Whether a part waits for a bolt, or is jammed. The server keeps it to itself, so it is taken by reflection. */
@@ -734,6 +775,15 @@ public class WirelessPartGameTests {
 		return back(new WirelessPartCore(PartRule.TRANSMITTER, 0, 0));
 	}
 
+	/** The last block of the chunk of a place, towards the back of a part on the floor. */
+	private static BlockPos chunkEdge(BlockPos place) {
+		BlockPos edge = place;
+		while (ChunkPos.containing(edge.relative(floorBack())).equals(ChunkPos.containing(place))) {
+			edge = edge.relative(floorBack());
+		}
+		return edge;
+	}
+
 	/** The chunk is there, and so is the part as it was read again, lit or not, with the lamp behind it. Never loads the chunk. */
 	private static void farReceiverIs(GameTestHelper helper, BlockPos far, MicroHostBlockEntity unloaded, boolean lit) {
 		LevelChunk chunk = chunkNow(helper.getLevel(), far);
@@ -828,11 +878,7 @@ public class WirelessPartGameTests {
 	private static void borderKeepsItsSignal(GameTestHelper helper, int frequency, BlockPos place, int stones) {
 		ServerLevel level = helper.getLevel();
 		Direction back = floorBack();
-		// The last block of its chunk towards the back.
-		BlockPos edge = place;
-		while (ChunkPos.containing(edge.relative(back)).equals(ChunkPos.containing(place))) {
-			edge = edge.relative(back);
-		}
+		BlockPos edge = chunkEdge(place);
 		BlockPos lever = edge.relative(back);
 		BlockPos at = edge.relative(back, -stones);
 		MicroHostBlockEntity placed = farPart(helper, at, PartRule.TRANSMITTER, frequency);

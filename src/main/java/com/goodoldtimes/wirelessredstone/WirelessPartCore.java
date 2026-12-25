@@ -54,8 +54,8 @@ public final class WirelessPartCore extends FacePartCore {
 	private int blinkIn;
 	private int spinOffset;
 	/**
-	 * Placed or loaded, and what is around not looked at yet: a receiver was not told the state of its frequency, and what
-	 * it lights may not match its saved light; a jammer still goes by its saved signal.
+	 * Of a receiver placed or loaded that was not told the state of its frequency yet: what it lights may not match its
+	 * saved light.
 	 */
 	private boolean unsettled = true;
 	/** While a jammed part is tuned: the jam that goes on is no new one. */
@@ -165,8 +165,8 @@ public final class WirelessPartCore extends FacePartCore {
 	}
 
 	/**
-	 * Only the saved state counts here. At the end of the tick the ether asks {@link #transmits} and tells a receiver; a
-	 * jammer looks at its signal in its first tick.
+	 * Only the saved state counts here. At the end of the tick the ether asks {@link #transmits} and tells a receiver. A
+	 * jammer reads nothing until something beside it changes, as in the original ({@code TileRPJammer.java:34-36}).
 	 */
 	@Override
 	public void loaded() {
@@ -191,6 +191,13 @@ public final class WirelessPartCore extends FacePartCore {
 	@Override
 	public void landed() {
 		enter();
+	}
+
+	@Override
+	protected void besideArrived() {
+		if (type != PartRule.JAMMER) {
+			super.besideArrived();
+		}
 	}
 
 	/** A jammer works while it has no signal ({@code TileRPJammer.java:36-60}); called for one with nothing new, it starts the waits around it again. */
@@ -314,10 +321,6 @@ public final class WirelessPartCore extends FacePartCore {
 
 	@Override
 	public void tick() {
-		if (type == PartRule.JAMMER && unsettled) {
-			unsettled = false;
-			inputChanged();
-		}
 		if (blinkIn > 0 && --blinkIn == 0) {
 			blink = PartRule.blinkStep(blink);
 			blinkIn = blink == 0 ? 0 : PartRule.BLINK_TICKS;
