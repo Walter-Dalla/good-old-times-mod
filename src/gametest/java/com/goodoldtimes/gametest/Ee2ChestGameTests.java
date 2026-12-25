@@ -11,6 +11,7 @@ import com.goodoldtimes.ee2.Ee2Components;
 import com.goodoldtimes.ee2.Ee2Klein;
 import com.goodoldtimes.ee2.Ee2Materials;
 import com.goodoldtimes.ee2.Ee2Passive;
+import com.goodoldtimes.ee2.Ee2Torch;
 import com.goodoldtimes.ee2.KleinStarItem;
 import com.goodoldtimes.ee2.storage.StorageAdapter;
 
@@ -464,6 +465,51 @@ public class Ee2ChestGameTests {
 			check(helper, chest.isEmpty() && below.countItem(Items.EMERALD) == 2, "the hopper below holds " + below.countItem(Items.EMERALD));
 			helper.succeed();
 		});
+	}
+
+	/** TileAlchChest.java:249-251, 273-276 and 822. */
+	@GameTest(maxTicks = 40)
+	public void itShinesWhileItHoldsAnInterdictionTorch(GameTestHelper helper) {
+		AlchemicalChestBlockEntity chest = chest(helper, CHEST);
+		check(helper, light(helper) == 0, "an empty chest shines");
+		chest.setItem(0, new ItemStack(Items.TORCH));
+		check(helper, light(helper) == 0, "it shines with a torch of the game");
+		chest.setItem(LAST, new ItemStack(Ee2Torch.INTERDICTION_TORCH_ITEM));
+		check(helper, light(helper) == 15, "light " + light(helper));
+		helper.assertBlockProperty(CHEST, AlchemicalChestBlock.FACING, Direction.EAST);
+		check(helper, helper.getBlockEntity(CHEST, AlchemicalChestBlockEntity.class) == chest, "the light changed the chest for another");
+		check(helper, light(helper) == 15 && reload(helper, chest).getBlockState().getValue(AlchemicalChestBlock.LIT), "dark after loading");
+		AlchemicalChestBlockEntity again = helper.getBlockEntity(CHEST, AlchemicalChestBlockEntity.class);
+		again.setItem(3, new ItemStack(Ee2Torch.INTERDICTION_TORCH_ITEM));
+		again.removeItem(LAST, 1);
+		check(helper, light(helper) == 15, "dark with one of two torches left");
+		// The game takes this way without telling the chest, which sees it at its next tick.
+		again.removeItemNoUpdate(3);
+		helper.runAfterDelay(3, () -> {
+			check(helper, light(helper) == 0, "it shines without the torch");
+			helper.succeed();
+		});
+	}
+
+	@GameTest(maxTicks = 40)
+	public void aShiningChestBreaksForGood(GameTestHelper helper) {
+		chest(helper, CHEST).setItem(5, new ItemStack(Ee2Torch.INTERDICTION_TORCH_ITEM, 2));
+		check(helper, light(helper) == 15, "light " + light(helper));
+		helper.destroyBlock(CHEST);
+		helper.runAfterDelay(3, () -> {
+			helper.assertBlockPresent(Blocks.AIR, CHEST);
+			int count = 0;
+			for (ItemEntity entity : helper.getEntities(EntityTypes.ITEM, CHEST, 3.0)) {
+				count += entity.getItem().is(Ee2Torch.INTERDICTION_TORCH_ITEM) ? entity.getItem().getCount() : 0;
+				entity.discard();
+			}
+			check(helper, count == 2, "dropped " + count);
+			helper.succeed();
+		});
+	}
+
+	private static int light(GameTestHelper helper) {
+		return helper.getBlockState(CHEST).getLightEmission();
 	}
 
 	private static ItemStack gem(long stored) {

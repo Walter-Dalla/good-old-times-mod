@@ -59,6 +59,10 @@ Efeito `TorchPedestalEffect` (`TilePedestal.java:1058-1123`); o resto do pedesta
 - O redstone só o liga e desliga: não há os empurrões a mais da tocha sozinha.
 - A luz 15 é do próprio pedestal e vale também com ele desligado.
 
+## No baú alquímico
+
+Dentro do baú alquímico ela só o faz brilhar: `equivalent-exchange-2-armazenamento.md` § Baú alquímico.
+
 ## Diferenças do original
 
 | Original | Aqui |

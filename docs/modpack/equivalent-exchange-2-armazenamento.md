@@ -46,7 +46,7 @@ O bloco `good-old-times:alchemical_chest` (`AlchemicalChestBlock`, `AlchemicalCh
 - **Salvar:** só os itens e a frente são salvos. Os efeitos são lidos de novo do conteúdo; o contador do reparo e a tampa recomeçam do zero.
 - **Canos e funis:** os 104 espaços estão abertos por todos os lados, para pôr e tirar, sem filtro. Isso vale também para o talismã, a gema e os anéis: um cano pode ligar ou desligar um efeito.
 
-No original, uma tocha de interdição dentro do baú o fazia brilhar, e o relógio (Watch of Flowing Time) só era anotado. Nenhum dos dois itens existe aqui ainda.
+Com uma **tocha de interdição** em qualquer espaço, o baú brilha com luz 15 (propriedade `lit`; `TileAlchChest.java:249-251`, `273-276` e `822`). É só luz: dentro do baú ela não empurra ninguém. O relógio (Watch of Flowing Time) o original só anota, sem fazer nada com ele (`211-213`, `255-257`); aqui também não faz nada.
 
 ## Reparo
 
