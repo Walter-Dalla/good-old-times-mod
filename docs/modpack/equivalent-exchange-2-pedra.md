@@ -94,6 +94,7 @@ A tecla liberar balança o braço, toca o som de transmutação (volume 0,6, tom
 - O que está na frente só é olhado a partir do segundo tick. Os primeiros 4 blocos, mais ou menos, passam em branco: uma criatura colada no jogador não é atingida.
 - Em cada tick ele olha os próximos 1,991 blocos. A criatura mais próxima desse trecho ganha do bloco, mesmo que o bloco esteja antes dela: uma criatura logo atrás de uma parede fina é atingida. A nova aparece onde a antiga estava. A caixa de cada criatura conta 0,3 bloco maior para cada lado.
 - Um bloco qualquer, também grama ou tocha, ou uma **fonte** de água ou de lava à frente encerra o voo em silêncio.
+- Um pedestal à frente é ligado ou desligado como por um clique de quem disparou, com o som e a espera do pedestal (`equivalent-exchange-2-pedestal.md`, Ligar e desligar), e o voo acaba ali (`EntityPhilosopherEssence.java:215-222`). Uma criatura no mesmo trecho ganha dele, como de qualquer bloco.
 - Se ele já está na água, de qualquer nível, apaga: quatro fumaças e um chiado.
 - Some quando quem disparou sai do mundo ou muda de dimensão. Um jogador morto ainda conta até o corpo sumir. Não é salvo com o mundo.
 

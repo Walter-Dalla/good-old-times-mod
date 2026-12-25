@@ -8,6 +8,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.ee2.Ee2Pedestal;
+import com.goodoldtimes.ee2.PhilosopherEssenceEntity;
 import com.goodoldtimes.ee2.pedestal.PedestalBlock;
 import com.goodoldtimes.ee2.pedestal.PedestalBlockEntity;
 import com.goodoldtimes.ee2.pedestal.PedestalContext;
@@ -325,6 +326,27 @@ public class Ee2PedestalGameTests {
 		check(helper, thrown.size() == 1 && thrown.getFirst().getItem().is(Items.APPLE) && thrown.getFirst().getItem().getCount() == 5, "thrown: " + thrown);
 		thrown.getFirst().discard();
 		helper.succeed();
+	}
+
+	/** The stone's shot counts as one click of who fired it, and ends there. */
+	@GameTest(maxTicks = 60)
+	public void theStonesShotSwitchesItOnce(GameTestHelper helper) {
+		PedestalBlockEntity pedestal = pedestal(helper);
+		Recorder recorder = record(helper);
+		pedestal.setItem(0, new ItemStack(RECORDED));
+		ServerPlayer player = join(helper);
+		player.setNoGravity(true);
+		// From four blocks above and beside, down to the middle of the pedestal's box.
+		Vec3 target = helper.absoluteVec(new Vec3(3.5, 1.35, 3.5));
+		player.snapTo(target.x - 3.5, target.y + 3.5 - player.getEyeHeight(), target.z, -90.0F, 45.0F);
+		PhilosopherEssenceEntity shot = PhilosopherEssenceEntity.fire(helper.getLevel(), player);
+		helper.runAfterDelay(8, () -> {
+			leave(player);
+			check(helper, shot.isRemoved() && shot.tickCount <= 4, "the shot did not end: " + shot.tickCount);
+			check(helper, pedestal.isActivated() && recorder.changes.equals(List.of("+on")), "the effect saw " + recorder.changes);
+			check(helper, recorder.on > 0, "it was never on");
+			helper.succeed();
+		});
 	}
 
 	@GameTest
