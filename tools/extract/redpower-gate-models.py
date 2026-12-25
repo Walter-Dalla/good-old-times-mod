@@ -26,8 +26,11 @@ Groups each gate draws (RenderLogicArray:106-145, RenderLogicAdv:38-59). A group
     invert_cell      0, 1_2 (BACK-FRONT dark) or 1_3 (lit), 5, 2_2 and 3_2 coloured as above
     non_invert_cell  0, 1_n with n = 4 + (1 when BACK-FRONT is lit) + (2 when the cell is not POWERED), 5, 2_2 and 3_2
                      coloured as above
-    all three        4_n, coloured by RIGHT-LEFT: n = (1 when no array cell with its own raised wire in the same line
-                     stands beside LEFT) + (2 when none beside RIGHT); nothing when both do. The item draws 4_3.
+    all three        4_n, coloured by RIGHT-LEFT: the ends of the raised wire, 1 the end at LEFT, 2 the one at RIGHT, 3
+                     both. On the floor and the four walls n = (1 when no array cell on the same face with its own
+                     raised wire in the same line stands beside LEFT) + (2 when none beside RIGHT). On the ceiling the
+                     two trade, 1 for RIGHT and 2 for LEFT, in the four rotations: getFacingDir (65-90) goes round the
+                     ceiling the other way, so a row's end is drawn where the row goes on. The item draws 4_3.
   busxcvr. State1 is the set of channels it feeds to FRONT, State2 the one it feeds to BACK. Never coloured.
     bus_transceiver  1_n: n = 1 + (2 in configuration 0) + (1 when bit face * 4 + rotation of 3552867 is 0)
                      2_n: n = 1 + (1 when RIGHT is lit) + (2 when LEFT is lit)
