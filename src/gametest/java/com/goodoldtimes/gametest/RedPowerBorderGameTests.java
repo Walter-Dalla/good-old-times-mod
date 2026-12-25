@@ -196,6 +196,45 @@ public class RedPowerBorderGameTests {
 		dustAtTheEdge(helper, FAR + 500, true);
 	}
 
+	/** Blocks of the game that ask what gives them signal when told, beside lit dust at the edge or behind a stone it lights. */
+	@GameTest(maxTicks = TICKS)
+	public void aBlockToldBesideDustAtTheEdgeLoadsNoChunk(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos last = border(helper, FAR + 1000);
+		BlockPos corner = last.east().north(6);
+		hold(level, corner, 0, true);
+		hold(level, last, 0, true);
+		helper.runBeforeTestEnd(() -> hold(level, corner, 0, false));
+		List<BlockPos> wires = new ArrayList<>();
+		Block[] blocks = {Blocks.PISTON, Blocks.REDSTONE_LAMP, Blocks.DISPENSER, Blocks.HOPPER};
+		for (int n = 0; n < blocks.length * 2; n++) {
+			// Four at the height of the dust, and four behind a stone, higher up.
+			BlockPos dust = corner.south(n % 4 * 4 + 1).above(n / 4 * 8);
+			boolean behind = n >= 4;
+			level.setBlock(dust.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+			level.setBlock(dust, Blocks.REDSTONE_WIRE.defaultBlockState(), Block.UPDATE_ALL);
+			BlockPos told = dust.east(behind ? 2 : 1);
+			if (behind) {
+				level.setBlock(dust.east(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+			}
+			level.setBlock(told, blocks[n % 4].defaultBlockState(), Block.UPDATE_ALL);
+			onStone(level, told.east(2), WireKind.RED_ALLOY, NO_COLOUR);
+			level.setBlockAndUpdate(dust.north(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+			wires.add(told.east(2));
+		}
+		helper.startSequence().thenExecute(() -> hold(level, last, 0, false))
+				.thenWaitUntil(() -> helper.assertTrue(gone(level, last), "the chunk beyond is still loaded")).thenExecute(() -> {
+					for (BlockPos wire : wires) {
+						for (Block source : new Block[] {Blocks.REDSTONE_BLOCK, Blocks.AIR}) {
+							level.setBlock(wire.east(), source.defaultBlockState(), QUIETLY);
+							level.neighborChanged(wire, source, null);
+							helper.assertValueEqual(strength(level, wire) > 0, source != Blocks.AIR, "the wire is lit");
+							helper.assertTrue(gone(level, last), "the chunk beyond was loaded, wire " + wires.indexOf(wire));
+						}
+					}
+				}).thenSucceed();
+	}
+
 	private static void line(ServerLevel level, BlockPos first) {
 		for (int x = 0; x < 4; x++) {
 			onStone(level, first.east(x), WireKind.RED_ALLOY, NO_COLOUR);

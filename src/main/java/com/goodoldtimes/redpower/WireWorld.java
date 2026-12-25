@@ -37,6 +37,8 @@ import net.minecraft.world.level.block.piston.MovingPistonBlock;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.piston.PistonMovingBlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.DoubleBlockHalf;
 import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.redstone.Redstone;
 
@@ -373,27 +375,48 @@ public final class WireWorld implements SignalWorld {
 
 	/**
 	 * Whether all that a block looks at when it is told is there: for dust, whose shape and level go two blocks far, all of
-	 * that; for another of the game, the blocks beside it, and those beside a solid one, which hands on their power.
+	 * that; for another of the game, what may give it signal, and what may give it to the block above, which a piston, a
+	 * dispenser and a door look at too.
 	 */
 	private boolean mayTell(BlockState state, BlockPos pos) {
-		if (state.getBlock() instanceof MicroHostBlock || canWorkOut(pos)) {
+		if (state.getBlock() instanceof MicroHostBlock) {
 			return true;
 		}
 		if (state.is(Blocks.REDSTONE_WIRE)) {
-			return false;
+			return canWorkOut(pos);
 		}
-		for (Direction side : Direction.Plane.HORIZONTAL) {
+		if (state.is(Blocks.PISTON_HEAD)) {
+			// It hands the notice on to its piston.
+			BlockPos piston = pos.relative(state.getValue(BlockStateProperties.FACING).getOpposite());
+			BlockState there = blockNow(piston);
+			return there != null && (there.is(Blocks.PISTON_HEAD) || mayTell(there, piston));
+		}
+		boolean isUpperHalf = state.hasProperty(BlockStateProperties.DOUBLE_BLOCK_HALF)
+				&& state.getValue(BlockStateProperties.DOUBLE_BLOCK_HALF) == DoubleBlockHalf.UPPER;
+		// Dust behind a solid block looks three blocks far.
+		return isThereAround(pos, REACH + 1) || giversAreThere(pos) && giversAreThere(isUpperHalf ? pos.below() : pos.above());
+	}
+
+	/** Whether the blocks around a position are there, with what each asks before it answers: a solid one its own neighbours. */
+	private boolean giversAreThere(BlockPos pos) {
+		for (Direction side : Direction.values()) {
 			BlockPos beside = pos.relative(side);
-			if (isMissing(beside)) {
+			if (isMissing(beside) || dustLooksOut(beside)) {
 				return false;
 			}
 			for (Direction further : isConductor(beside) ? Direction.values() : new Direction[0]) {
-				if (isMissing(beside.relative(further))) {
+				BlockPos giver = beside.relative(further);
+				if (isMissing(giver) || dustLooksOut(giver)) {
 					return false;
 				}
 			}
 		}
 		return true;
+	}
+
+	/** Whether there is dust whose shape hangs on a chunk that is not there: it looks at its four sides before it gives signal. */
+	private boolean dustLooksOut(BlockPos pos) {
+		return isDust(pos) && Direction.Plane.HORIZONTAL.stream().anyMatch(side -> isMissing(pos.relative(side)));
 	}
 
 	private boolean mayHear(BlockPos pos) {
@@ -1075,8 +1098,12 @@ public final class WireWorld implements SignalWorld {
 
 	/** Whether all that dust asks for its level, up to two blocks away, is in chunks that are there: the game would load them. */
 	boolean canWorkOut(BlockPos pos) {
-		return chunkNow(pos.offset(-REACH, 0, -REACH)) != null && chunkNow(pos.offset(REACH, 0, -REACH)) != null
-				&& chunkNow(pos.offset(-REACH, 0, REACH)) != null && chunkNow(pos.offset(REACH, 0, REACH)) != null;
+		return isThereAround(pos, REACH);
+	}
+
+	private boolean isThereAround(BlockPos pos, int far) {
+		return chunkNow(pos.offset(-far, 0, -far)) != null && chunkNow(pos.offset(far, 0, -far)) != null
+				&& chunkNow(pos.offset(-far, 0, far)) != null && chunkNow(pos.offset(far, 0, far)) != null;
 	}
 
 	private int rightLevel(BlockPos pos) {
