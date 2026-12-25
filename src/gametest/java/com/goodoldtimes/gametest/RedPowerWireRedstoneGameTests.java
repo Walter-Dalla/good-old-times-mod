@@ -675,6 +675,8 @@ public class RedPowerWireRedstoneGameTests {
 		BlockPos start = helper.absolutePos(MIDDLE).offset(0, 0, FAR_LOOP + 3000);
 		BlockPos at = new BlockPos(start.getX() & ~15 | 12, start.getY(), start.getZ() & ~15 | 8);
 		List<BlockPos> dust = FADING_TRAIL.stream().map(pos -> at.offset(pos.subtract(MIDDLE))).toList();
+		// The dust near it would keep its level without it.
+		level.getChunk(at.east(8));
 		WireCore wire = loopAt(helper, at, dust);
 		BlockPos last = dust.getLast();
 		helper.assertValueEqual(level.getBlockState(last).getValue(RedstoneWireBlock.POWER), 4, "the last dust while the source is there");
