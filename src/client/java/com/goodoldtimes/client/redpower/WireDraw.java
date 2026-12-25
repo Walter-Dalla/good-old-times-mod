@@ -56,9 +56,13 @@ final class WireDraw implements MicroModels.CoreGenerator {
 
 	@Override
 	public Material.Baked particleMaterial(MicroHostBlockEntity.CoreRenderData data) {
-		TextureAtlasSprite sheet = sheet();
-		return new Material.Baked(data.core() instanceof WireCore.View wire
-				? new Tile(sheet, WireGeometry.tile(wire.kind(), wire.colour(), false, Look.SIDE)) : sheet, false);
+		return data.core() instanceof WireCore.View wire ? dust(WireGeometry.tile(wire.kind(), wire.colour(), false, Look.SIDE))
+				: new Material.Baked(sheet(), false);
+	}
+
+	/** One tile of the sheet, for the dust. */
+	static Material.Baked dust(int tile) {
+		return new Material.Baked(new Tile(sheet(), tile), false);
 	}
 
 	private MicroModels.Sprites jackets() {

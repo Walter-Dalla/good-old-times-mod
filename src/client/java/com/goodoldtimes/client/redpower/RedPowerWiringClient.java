@@ -9,5 +9,6 @@ public final class RedPowerWiringClient {
 
 	static void register() {
 		MicroModels.registerCore(RedPowerWiring.WIRE_BLOCK, new WireDraw());
+		WireItemModel.register();
 	}
 }
