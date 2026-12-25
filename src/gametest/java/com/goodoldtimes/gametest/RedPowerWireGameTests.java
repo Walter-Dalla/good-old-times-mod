@@ -22,7 +22,9 @@ import static com.goodoldtimes.gametest.RedPowerWireKit.wireAt;
 
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicReference;
 
 import com.goodoldtimes.ic2.CableBlock;
@@ -225,6 +227,105 @@ public class RedPowerWireGameTests {
 	}
 
 	/** A wall wire, a floor wire and a jacket in one cell: without the floor, the other two stay. */
+	/** The cell stays lit through the wall, so the neighbour that the floor fed hears nothing; breaking the face tells it. */
+	@GameTest
+	public void aNeighbourOfAFallenFaceStaysLitUntilItsNextNotice(GameTestHelper helper) {
+		BlockPos fed = WIRE.south();
+		for (boolean broken : new boolean[] {false, true}) {
+			helper.setBlock(WIRE.below(), Blocks.STONE);
+			helper.setBlock(WIRE.north(), Blocks.STONE);
+			wire(helper, WIRE, WireKind.RED_ALLOY, NO_COLOUR, Direction.DOWN, Direction.NORTH);
+			onStone(helper, fed, WireKind.RED_ALLOY, NO_COLOUR);
+			helper.setBlock(WIRE.above(), Blocks.REDSTONE_BLOCK);
+			strengthIs(helper, fed, 0, 254);
+			if (broken) {
+				wireAt(helper, WIRE).breakPart(Direction.DOWN.get3DDataValue());
+				host(helper, WIRE).notifyAround();
+			} else {
+				helper.setBlock(WIRE.below(), Blocks.AIR);
+			}
+			helper.assertValueEqual(wireAt(helper, WIRE).wires(), mask(Direction.NORTH), "the faces left");
+			strengthIs(helper, WIRE, 0, 255);
+			strengthIs(helper, fed, 0, broken ? 0 : 254);
+			helper.getLevel().neighborChanged(helper.absolutePos(fed), Blocks.STONE, null);
+			strengthIs(helper, fed, 0, 0);
+			for (BlockPos gone : new BlockPos[] {WIRE.above(), WIRE, fed}) {
+				helper.setBlock(gone, Blocks.AIR);
+			}
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * A cable between two insulated wires, the nearer of which goes. Told once, the cable goes dark with the other feed
+	 * there, and takes it at its next notice; a feed that only goes dark is a change of a wire joined to it, and tells it
+	 * again.
+	 */
+	@GameTest
+	public void aCableThatLosesItsStrongerFeedGoesDarkUntilItsNextNotice(GameTestHelper helper) {
+		int white = 0;
+		int channel = 1 + white;
+		BlockPos cable = new BlockPos(4, 2, 3);
+		BlockPos feed = cable.east();
+		Map<Runnable, Integer> losses = new LinkedHashMap<>();
+		losses.put(() -> helper.setBlock(feed, Blocks.AIR), 0);
+		losses.put(() -> helper.setBlock(feed.below(), Blocks.AIR), 0);
+		losses.put(() -> helper.setBlock(feed.east(), Blocks.AIR), 253);
+		// A hand gives two notices for the last wire of a block, and one for a face of a cell that stays.
+		ServerPlayer player = player(helper, GameType.CREATIVE);
+		Runnable broken = () -> {
+			aim(helper, player, Vec3.atCenterOf(feed).add(0, 1, 0), Vec3.atBottomCenterOf(feed));
+			player.gameMode.destroyBlock(helper.absolutePos(feed));
+		};
+		losses.put(broken, 253);
+		losses.put(() -> {
+			helper.setBlock(feed.north(), Blocks.STONE);
+			wireAt(helper, feed).addFace(Direction.NORTH.get3DDataValue());
+			broken.run();
+			helper.assertValueEqual(wireAt(helper, feed).wires(), mask(Direction.NORTH), "the faces left");
+		}, 0);
+		losses.forEach((loss, left) -> {
+			helper.setBlock(cable.west(3), Blocks.REDSTONE_BLOCK);
+			onStone(helper, cable.west(2), WireKind.INSULATED, white);
+			onStone(helper, cable.west(), WireKind.CABLE, NO_COLOUR);
+			onStone(helper, cable, WireKind.CABLE, NO_COLOUR);
+			onStone(helper, feed, WireKind.INSULATED, white);
+			helper.setBlock(feed.east(), Blocks.REDSTONE_BLOCK);
+			strengthIs(helper, cable.west(), channel, 254);
+			strengthIs(helper, cable, channel, 254);
+			loss.run();
+			strengthIs(helper, cable, channel, left);
+			helper.getLevel().neighborChanged(helper.absolutePos(cable), Blocks.STONE, null);
+			strengthIs(helper, cable, channel, 253);
+			for (int x = -3; x <= 2; x++) {
+				helper.setBlock(cable.east(x), Blocks.AIR);
+			}
+		});
+		helper.succeed();
+	}
+
+	/** The cable beyond the border comes back stronger than what is left to feed it, and is not sent dark for that. */
+	@GameTest
+	public void aCableAtAChunkBorderHealsToTheFeedThatIsLeft(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos border = lastOfAChunk(helper, FAR_BORDER + 128);
+		List<WireCore> line = new ArrayList<>();
+		for (int step = -2; step <= 3; step++) {
+			line.add(onStone(level, border.east(step), step == -2 ? WireKind.INSULATED : WireKind.CABLE, step == -2 ? 0 : NO_COLOUR));
+		}
+		level.setBlockAndUpdate(border.west(3), Blocks.REDSTONE_BLOCK.defaultBlockState());
+		helper.assertValueEqual(line.get(3).strength(0, 1), 252, "the wire beyond the border, before");
+		line.get(3).strength(0, 1, 254);
+		line.get(3).loaded();
+		helper.startSequence()
+				.thenExecuteAfter(1, () -> {
+					for (int wire = 0; wire < line.size(); wire++) {
+						helper.assertValueEqual(line.get(wire).strength(0, 1), 255 - wire, "the wire " + wire);
+					}
+				})
+				.thenSucceed();
+	}
+
 	@GameTest
 	public void removingTheFloorDropsOnlyTheFloorWire(GameTestHelper helper) {
 		helper.setBlock(WIRE.below(), Blocks.STONE);

@@ -186,7 +186,7 @@ public enum EdgeRules implements GateState.Rule {
 	/** Ticks between two draws of the randomiser. */
 	private static final int REDRAW = 4;
 	/** The delays of the repeater, by configuration. */
-	private static final int[] REPEATER_DELAYS = {2, 4, 6, 8, 16, 32, 64, 128, 256};
+	static final int[] REPEATER_DELAYS = {2, 4, 6, 8, 16, 32, 64, 128, 256};
 
 	private final int inputSides;
 

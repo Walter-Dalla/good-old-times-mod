@@ -16,6 +16,7 @@ import org.junit.jupiter.api.Test;
 /** The signal of the wires in a world of maps. */
 class SignalEngineTest {
 	private static final int DOWN = 0;
+	private static final int UP = 1;
 	private static final int NORTH = 2;
 	private static final int SOUTH = 3;
 	private static final int WEST = 4;
@@ -565,6 +566,83 @@ class SignalEngineTest {
 		for (int x = 2; x < 5; x++) {
 			assertEquals(0, world.strength(cell(x, 0), 0));
 		}
+	}
+
+	/** A wire on the floor and on the wall, lit through the wall; the floor one feeds a line and falls. */
+	@Test
+	void aLineFedByAFallenFaceStaysLitUntilItsOwnNotice() {
+		World world = line(3);
+		Cell cell = cell(0, 0);
+		world.nodes.put(cell, new Line(WireKind.RED_ALLOY, -1, 1 << DOWN | 1 << NORTH));
+		world.level(cell.at(UP), LEVER);
+		SignalEngine.changed(world, cell);
+		assertEquals(254, world.strength(cell(1, 0), 0));
+		Line left = new Line(WireKind.RED_ALLOY, -1, 1 << NORTH);
+		left.strength(0, 0, 255);
+		world.nodes.put(cell, left);
+		world.changed.clear();
+		SignalEngine.noticed(world, cell);
+		assertEquals(List.of(), world.changed, "the strength of the cell is the same, so nobody hears");
+		assertEquals(254, world.strength(cell(1, 0), 0));
+		SignalEngine.noticed(world, cell(1, 0));
+		assertEquals(0, world.strength(cell(1, 0), 0));
+		assertEquals(0, world.strength(cell(2, 0), 0), "the change of the first is told on");
+	}
+
+	/** Five cables between two insulated wires: the one in the middle has 252 from the east and 251 from the west. */
+	private static World cableBetweenTwoFeeds() {
+		World world = new World();
+		for (int x : new int[] {-4, 3}) {
+			world.nodes.put(cell(x, 0), new Line(WireKind.INSULATED, 2, 1 << DOWN));
+		}
+		for (int x = -3; x <= 2; x++) {
+			world.nodes.put(cell(x, 0), new Line(WireKind.CABLE, -1, 1 << DOWN));
+		}
+		world.level(cell(-5, 0), LEVER);
+		world.level(cell(4, 0), LEVER);
+		assertEquals(252, world.strength(cell(-1, 0), 3));
+		return world;
+	}
+
+	@Test
+	void aCableThatLosesItsStrongerFeedGoesDarkUntilTheNextNotice() {
+		World world = cableBetweenTwoFeeds();
+		Cell cable = cell(0, 0);
+		int weaker = world.strength(cell(-1, 0), 3) - 1;
+		world.nodes.remove(cell(1, 0));
+		int before = world.strength(cable, 3);
+		assertTrue(before > weaker);
+		world.changed.clear();
+		SignalEngine.parted(world, cell(1, 0));
+		assertEquals(before, world.strength(cable, 3), "left for its own notice");
+		assertEquals(List.of(), world.changed);
+		SignalEngine.noticed(world, cable);
+		assertEquals(0, world.strength(cable, 3));
+		assertEquals(List.of(cable), world.changed);
+		SignalEngine.noticed(world, cable);
+		assertEquals(weaker, world.strength(cable, 3));
+	}
+
+	/** What a chunk load, a cover and a gate call: the right strengths at once, also for a cable already sent to 0. */
+	@Test
+	void aCableTakesTheWeakerFeedAtOnceWhenNoNoticeFollows() {
+		World world = cableBetweenTwoFeeds();
+		int weaker = world.strength(cell(-1, 0), 3) - 1;
+		world.nodes.remove(cell(1, 0));
+		SignalEngine.changed(world, cell(1, 0));
+		assertEquals(weaker, world.strength(cell(0, 0), 3));
+		((Line) world.nodes.get(cell(0, 0))).strength(0, 3, 0);
+		SignalEngine.changed(world, cell(0, 0));
+		assertEquals(weaker, world.strength(cell(0, 0), 3));
+	}
+
+	@Test
+	void aNoticeToACellThatLostItsWireDarkensWhatItFed() {
+		World world = line(3);
+		world.level(cell(-1, 0), LEVER);
+		world.nodes.remove(cell(0, 0));
+		SignalEngine.noticed(world, cell(0, 0));
+		assertEquals(0, world.strength(cell(2, 0), 0));
 	}
 
 	@Test

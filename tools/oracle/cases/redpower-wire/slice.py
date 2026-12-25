@@ -34,10 +34,12 @@ change("net/minecraft/block/Block.java",
        ("int d){if(id==69)return w.getBlockMetadata(x,y,z)>0&&d==1;",
         "int d){if(id==55)return w.getBlockMetadata(x,y,z)>0;if(id==69)return w.getBlockMetadata(x,y,z)>0&&d==1;"),
        ("isSignalSource(){return id==69;}", "isSignalSource(){return id==69||id==55;}"))
-# Every wire keeps its support: what holds a wire is not in this comparison.
+# A block that goes away tells the six beside it, as the setBlock of the game does; the stub only takes it out.
+change("eloraam/core/BlockMultipart.java", ("{w.setBlock(i,j,k,0);}", "{w.setBlock(i,j,k,0);w.around(i,j,k,0);}"))
+# Every wire keeps its support, but in the worlds of the falling faces: there only stone holds.
 change("net/minecraft/world/World.java",
-       ("int s){return isSolidBlock(x,y,z);}", "int s){return true;}"),
-       ("public void tick()", """public boolean liveDust;
+       ("int s){return isSolidBlock(x,y,z);}", "int s){return !falls||isSolidBlock(x,y,z);}"),
+       ("public void tick()", """public boolean liveDust,falls;
 /** Dust that a strongly powered block beside it lights, and nothing else; it does not count dust. */
 public void dust(int x,int y,int z){if(!liveDust)return;int now=0;int[][] d={{0,-1,0},{0,1,0},{0,0,-1},{0,0,1},{-1,0,0},{1,0,0}};
 for(int[] e:d)if(isSolidBlock(x+e[0],y+e[1],z+e[2]))for(int s=0;s<6;s++){int a=x+e[0]+d[s][0],b=y+e[1]+d[s][1],c=z+e[2]+d[s][2];int q=getBlock(a,b,c);

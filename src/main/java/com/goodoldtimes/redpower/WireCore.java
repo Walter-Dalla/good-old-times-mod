@@ -63,6 +63,8 @@ public final class WireCore implements HostCore, SignalNode.Wire {
 	private int[] strengths;
 	private int connected;
 	private int connectedOutside;
+	/** Its last part was: it is on its way out. */
+	private boolean brokenByHand;
 	private @Nullable MicroHostBlockEntity host;
 
 	/**
@@ -245,12 +247,25 @@ public final class WireCore implements HostCore, SignalNode.Wire {
 
 	@Override
 	public void coverChanged() {
-		recheck();
+		fall();
+		if (stays()) {
+			rejoin();
+		}
 	}
 
 	@Override
 	public void neighbourChanged() {
-		recheck();
+		fall();
+		if (stays()) {
+			rejoinMasks();
+			WireWorld world = WireWorld.of(host.getLevel());
+			if (world.unseen(cell(), offered()) == 0) {
+				SignalEngine.noticed(world, cell());
+			} else {
+				// What lies in a chunk that is not loaded is no feed that went away: the wire takes what is left at once.
+				SignalEngine.changed(world, cell());
+			}
+		}
 	}
 
 	@Override
@@ -269,33 +284,50 @@ public final class WireCore implements HostCore, SignalNode.Wire {
 
 	@Override
 	public void lifted() {
-		left();
-	}
-
-	/** The block is gone already: what was joined to it works its strength out again. */
-	private void left() {
 		if (host.getLevel() instanceof ServerLevel level) {
 			SignalEngine.changed(WireWorld.of(level), cell());
 		}
 	}
 
 	/**
-	 * The wires that nothing holds fall; then the rest finds out what it is joined to. A face that falls while others stay
-	 * is not told around: the neighbours hear only if the strength changes, as in the original.
+	 * The block is gone already: what was joined to it works its strength out again. One notice follows, whatever took the
+	 * block; in the original a hand gives two, to all around when covers stay and else to the six blocks beside, which
+	 * decides what a cable is left with ({@link SignalEngine#noticed}).
 	 */
-	private void recheck() {
+	private void left() {
+		if (host.getLevel() instanceof ServerLevel level) {
+			WireWorld world = WireWorld.of(level);
+			if (brokenByHand && !host.parts().isEmpty()) {
+				SignalEngine.changed(world, cell());
+				return;
+			}
+			SignalEngine.parted(world, cell());
+			if (brokenByHand) {
+				for (int side = 0; side < 6; side++) {
+					if (world.node(cell().at(side)) instanceof SignalNode.Wire) {
+						SignalEngine.noticed(world, cell().at(side));
+					}
+				}
+			}
+		}
+	}
+
+	/**
+	 * The wires that nothing holds fall. A face that falls while others stay is not told around: the neighbours hear only
+	 * if the strength changes, as in the original, so the one it fed may stay lit until something else tells it. When
+	 * nothing stays, the host asks next, takes the core out and tells everyone.
+	 */
+	private void fall() {
 		int falling = unheld();
 		if (falling != 0) {
 			List<ItemStack> items = faceItems(falling);
 			faces &= ~falling;
 			Level level = host.getLevel();
 			items.forEach(item -> Block.popResource(level, host.getBlockPos(), item));
-			if (!stays()) {
-				return; // The host asks next, takes the core out and tells everyone.
+			if (stays()) {
+				host.coreChanged();
 			}
-			host.coreChanged();
 		}
-		rejoin();
 	}
 
 	/** An opposite pair falls whole; one that this very notice leaves over waits for the next, a quirk of the original. */
@@ -562,9 +594,11 @@ public final class WireCore implements HostCore, SignalNode.Wire {
 			faces &= ~(1 << part);
 		}
 		if (!stays()) {
+			brokenByHand = true;
 			return true;
 		}
-		rejoin();
+		rejoinMasks();
+		SignalEngine.parted(WireWorld.of(host.getLevel()), cell());
 		return false;
 	}
 }

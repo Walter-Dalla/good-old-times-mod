@@ -5,6 +5,7 @@ import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -35,7 +36,16 @@ public final class SignalEngine {
 	/** Channel 0 as a mask. */
 	private static final int REDSTONE = 1;
 
-	private record Call(SignalWorld world, Cell cell) {
+	private enum Look {
+		/** {@link #changed} */
+		CHANGED,
+		/** {@link #noticed} */
+		NOTICED,
+		/** {@link #parted} */
+		PARTED
+	}
+
+	private record Call(SignalWorld world, Cell cell, Look look) {
 	}
 
 	private static final class Run {
@@ -61,8 +71,33 @@ public final class SignalEngine {
 	 * queued and run before the outermost call returns, never recursively.
 	 */
 	public static void changed(SignalWorld world, Cell cell) {
+		call(new Call(world, cell, Look.CHANGED));
+	}
+
+	/**
+	 * The game told the wire at {@code cell} that something near it changed. As {@link #changed}, but only that wire looks
+	 * at what it holds: the wires and gates beside it hear of it when its strength changes, or at a notice of their own.
+	 * So the neighbour that a fallen face fed stays as it was while another face keeps the cell lit. The original does the
+	 * same. For a cell with no wire it is {@link #changed}.
+	 *
+	 * <p>A cable that finds its stronger feed gone goes to 0 here even when a weaker one is left, and takes that one at the
+	 * next notice; unless a wire joined to it changed too, which is a notice by itself. That is also the original's.
+	 */
+	public static void noticed(SignalWorld world, Cell cell) {
+		call(new Call(world, cell, Look.NOTICED));
+	}
+
+	/**
+	 * A wire left {@code cell}, or a part of one, and those around it get one notice for it. As {@link #changed}, but a
+	 * cable that {@link #noticed} would send to 0 with a weaker feed left stays as it is, for that notice to do it.
+	 */
+	public static void parted(SignalWorld world, Cell cell) {
+		call(new Call(world, cell, Look.PARTED));
+	}
+
+	private static void call(Call asked) {
 		Run run = RUN.get();
-		run.waiting.add(new Call(world, cell));
+		run.waiting.add(asked);
 		if (run.busy) {
 			return;
 		}
@@ -74,7 +109,7 @@ public final class SignalEngine {
 					continue;
 				}
 				Call call = run.waiting.removeFirst();
-				new Flood(call.world, run).run(call.cell);
+				new Flood(call.world, run).run(call.cell, call.look);
 			}
 		} finally {
 			run.waiting.clear();
@@ -288,26 +323,34 @@ public final class SignalEngine {
 		private final Map<Cell, Spot> spots = new HashMap<>();
 		private final Set<Cell> changed = new LinkedHashSet<>();
 		private final Set<Cell> told = new LinkedHashSet<>();
+		/** The cells joined to another one that changed. */
+		private final Set<Cell> besideChanged = new HashSet<>();
+		/** The strands of cables that go down to a weaker feed. */
+		private final List<Strand> toWeakerFeed = new ArrayList<>();
 
 		Flood(SignalWorld world, Run run) {
 			this.world = world;
 			this.run = run;
 		}
 
-		void run(Cell cell) {
+		void run(Cell cell, Look look) {
 			run.searching = true;
+			Spot here = spot(cell);
+			boolean alone = look == Look.NOTICED && here.wire != null;
 			boolean flooded = false;
-			for (Strand strand : near(cell)) {
+			for (Strand strand : alone ? here.strands() : near(cell)) {
 				if (!strand.collected && !agrees(strand)) {
 					solve(collect(strand));
 					flooded = true;
 				}
 			}
-			Spot here = spot(cell);
+			if (alone || look == Look.PARTED) {
+				loseFeed(look);
+			}
 			if (flooded || here.wire == null) {
 				tellJoined(here);
 			}
-			if (here.wire != null) {
+			if (here.wire != null && !alone) {
 				tellGates(cell);
 			}
 			run.searching = false;
@@ -318,6 +361,21 @@ public final class SignalEngine {
 				SignalNode node = world.node(listener);
 				if (node != null) {
 					node.inputChanged();
+				}
+			}
+		}
+
+		/** What {@link #noticed} says of cables: only one that changes alone, or it would hear of the others and look again. */
+		private void loseFeed(Look look) {
+			for (Strand strand : toWeakerFeed) {
+				Cell cell = strand.spot.cell;
+				if (besideChanged.contains(cell)) {
+					continue;
+				}
+				strand.value = look == Look.NOTICED ? 0 : strand.before;
+				strand.write(strand.value);
+				if (strand.spot.strands().stream().allMatch(any -> !any.collected || any.value == any.before)) {
+					changed.remove(cell);
 				}
 			}
 		}
@@ -499,10 +557,14 @@ public final class SignalEngine {
 				if (strand.value != strand.before) {
 					changed.add(strand.spot.cell);
 					told.add(strand.spot.cell);
+					if (strand.spot.wire.kind() == WireKind.CABLE && strand.value > 0 && strand.value < strand.before) {
+						toWeakerFeed.add(strand);
+					}
 					for (int places = strand.places; places != 0; places &= places - 1) {
 						Meeting meeting = meet(strand.spot, Integer.numberOfTrailingZeros(places));
 						if (meeting.feeds && !unheard(strand.spot, meeting)) {
 							told.add(meeting.spot.cell);
+							besideChanged.add(meeting.spot.cell);
 						}
 					}
 				}

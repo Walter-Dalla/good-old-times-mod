@@ -1,5 +1,7 @@
 package com.goodoldtimes.redpower.logic;
 
+import com.goodoldtimes.redpower.wiring.WireMask;
+
 /**
  * The four sides of a part that lies on a face of its cell, and where they point in the world. No Minecraft class.
  *
@@ -28,16 +30,13 @@ public final class FaceFrame {
 	}
 
 	/**
-	 * The connection places of a set of local sides. A place is bit {@code face * 4 + turn}: an edge of the face the
-	 * part lies on, and the turn counts the four faces around it in the order of their numbers.
+	 * The connection places of a set of local sides, as {@link WireMask} numbers them: edges of the face the part lies on.
 	 */
 	public static int places(int face, int rotation, int locals) {
 		int places = 0;
 		for (int local = RIGHT; local <= FRONT; local <<= 1) {
 			if ((locals & local) != 0) {
-				int towards = worldFace(face, rotation, local);
-				int turn = towards / 2 > face / 2 ? towards - 2 : towards;
-				places |= 1 << face * 4 + turn;
+				places |= 1 << WireMask.edge(face, worldFace(face, rotation, local));
 			}
 		}
 		return places;
