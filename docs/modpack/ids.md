@@ -1909,6 +1909,12 @@ Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `go
 | `good-old-times:rep` | item | `wirelessredstone` | redpower-microblocks |
 | `good-old-times:bolt` | tipo de dano | `wirelessredstone` | redpower-microblocks |
 | `good-old-times:wireless_wake` | tipo de ticket | `wirelessredstone` | redpower-microblocks |
+| `good-old-times:wireless_transmitter` | bloco | `wirelessredstone` | redpower-signals |
+| `good-old-times:wireless_transmitter` | entidade de bloco | `wirelessredstone` | redpower-signals |
+| `good-old-times:wireless_receiver` | bloco | `wirelessredstone` | redpower-signals |
+| `good-old-times:wireless_receiver` | entidade de bloco | `wirelessredstone` | redpower-signals |
+| `good-old-times:wireless_jammer` | bloco | `wirelessredstone` | redpower-signals |
+| `good-old-times:wireless_jammer` | entidade de bloco | `wirelessredstone` | redpower-signals |
 
 Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:wireless_frequency` (a frequência guardada no item), pacote `wirelessredstone`, execução redpower-microblocks.
 
