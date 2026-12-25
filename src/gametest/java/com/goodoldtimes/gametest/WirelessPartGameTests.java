@@ -1,6 +1,10 @@
 package com.goodoldtimes.gametest;
 
 import static com.goodoldtimes.gametest.BuildCraftTransportGameTests.check;
+import static com.goodoldtimes.gametest.WirelessEtherGameTests.CHUNK_TICKS;
+import static com.goodoldtimes.gametest.WirelessEtherGameTests.chunkNow;
+import static com.goodoldtimes.gametest.WirelessEtherGameTests.far;
+import static com.goodoldtimes.gametest.WirelessEtherGameTests.isUnloaded;
 import static com.goodoldtimes.gametest.WirelessTestKit.boltsTo;
 import static com.goodoldtimes.gametest.WirelessTestKit.frequencyIs;
 import static com.goodoldtimes.gametest.WirelessTestKit.sees;
@@ -45,6 +49,7 @@ import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -52,13 +57,14 @@ import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.RedstoneLampBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * The parts of Wireless Redstone that lie on a face of a block: transmitter, receiver and jammer. Frequencies 4200 to
- * 4299.
+ * The parts of Wireless Redstone that lie on a face of a block: transmitter, receiver and jammer. Frequencies 3800 to
+ * 3899.
  */
 public class WirelessPartGameTests {
 	private static final BlockPos PART = new BlockPos(3, 3, 3);
@@ -154,10 +160,10 @@ public class WirelessPartGameTests {
 			MicroHostBlockEntity host = helper.getBlockEntity(PART, MicroHostBlockEntity.class);
 			CompoundTag saved = host.saveWithFullMetadata(helper.getLevel().registryAccess());
 			CompoundTag core = saved.getCompoundOrEmpty("core");
-			core.putInt("frequency", 4200);
+			core.putInt("frequency", 3800);
 			core.putBoolean("powered", true);
 			BlockEntity read = BlockEntity.loadStatic(at, host.getBlockState(), saved, helper.getLevel().registryAccess());
-			View expected = new View(type, 2, 3, true, false, 4200, 0, 0);
+			View expected = new View(type, 2, 3, true, false, 3800, 0, 0);
 			helper.assertValueEqual(view(read), expected, "read from the saved keys");
 			helper.assertValueEqual(view(reread(helper, read)), expected, "saved and read again");
 			helper.setBlock(PART, Blocks.AIR);
@@ -184,7 +190,7 @@ public class WirelessPartGameTests {
 
 	@GameTest
 	public void aTransmitterLightsAReceiverOnEachOfTheSixFaces(GameTestHelper helper) {
-		int frequency = 4201;
+		int frequency = 3801;
 		for (int face = 0; face < 6; face++) {
 			WirelessPartCore transmitter = put(helper, helper.absolutePos(TRANSMITTER), PartRule.TRANSMITTER, face, 0);
 			WirelessPartCore receiver = put(helper, helper.absolutePos(RECEIVER), PartRule.RECEIVER, face, 0);
@@ -213,7 +219,7 @@ public class WirelessPartGameTests {
 
 	@GameTest
 	public void aReceiverPowersTheBlockBehindItStrongly(GameTestHelper helper) {
-		int frequency = 4202;
+		int frequency = 3802;
 		WirelessPartCore transmitter = tuned(helper, TRANSMITTER, PartRule.TRANSMITTER, frequency);
 		WirelessPartCore receiver = tuned(helper, RECEIVER, PartRule.RECEIVER, frequency);
 		BlockPos behind = RECEIVER.relative(back(receiver));
@@ -231,7 +237,7 @@ public class WirelessPartGameTests {
 	/** Only the back of a transmitter reads; a turn moves it. */
 	@GameTest
 	public void aTransmitterReadsItsBackAlone(GameTestHelper helper) {
-		int frequency = 4203;
+		int frequency = 3803;
 		WirelessPartCore transmitter = tuned(helper, PART, PartRule.TRANSMITTER, frequency);
 		Direction back = back(transmitter);
 		for (Direction side : Direction.Plane.HORIZONTAL) {
@@ -249,7 +255,7 @@ public class WirelessPartGameTests {
 
 	@GameTest
 	public void aPartPlacedWithSignalTransmitsWhenTuned(GameTestHelper helper) {
-		int frequency = 4204;
+		int frequency = 3804;
 		helper.setBlock(PART.relative(back(new WirelessPartCore(PartRule.TRANSMITTER, 0, 0))), Blocks.REDSTONE_BLOCK);
 		WirelessPartCore transmitter = put(helper, helper.absolutePos(PART), PartRule.TRANSMITTER, 0, 0);
 		helper.assertValueEqual(view(transmitter), new View(PartRule.TRANSMITTER, 0, 0, true, false, 0, 0, 0), "placed beside a block of redstone");
@@ -261,7 +267,7 @@ public class WirelessPartGameTests {
 	/** By a break and by the loss of what holds it. */
 	@GameTest
 	public void aTransmitterThatIsGoneLeavesTheEther(GameTestHelper helper) {
-		int frequency = 4205;
+		int frequency = 3805;
 		WirelessPartCore receiver = tuned(helper, RECEIVER, PartRule.RECEIVER, frequency);
 		for (BlockPos broken : List.of(TRANSMITTER, TRANSMITTER.below())) {
 			power(helper, TRANSMITTER, tuned(helper, TRANSMITTER, PartRule.TRANSMITTER, frequency), true);
@@ -276,7 +282,7 @@ public class WirelessPartGameTests {
 
 	@GameTest
 	public void aMovedTransmitterLeavesTheEtherAndEntersAgain(GameTestHelper helper) {
-		int frequency = 4206;
+		int frequency = 3806;
 		power(helper, TRANSMITTER, tuned(helper, TRANSMITTER, PartRule.TRANSMITTER, frequency), true);
 		MicroHostSwap.Lifted lifted = helper.getBlockEntity(TRANSMITTER, MicroHostBlockEntity.class).lift();
 		frequencyIs(helper, frequency, false);
@@ -288,8 +294,8 @@ public class WirelessPartGameTests {
 
 	@GameTest
 	public void tuningAPoweredTransmitterKeepsItOn(GameTestHelper helper) {
-		int before = 4207;
-		int after = 4208;
+		int before = 3807;
+		int after = 3808;
 		WirelessPartCore transmitter = tuned(helper, TRANSMITTER, PartRule.TRANSMITTER, before);
 		WirelessPartCore receiver = tuned(helper, RECEIVER, PartRule.RECEIVER, before);
 		power(helper, TRANSMITTER, transmitter, true);
@@ -304,8 +310,8 @@ public class WirelessPartGameTests {
 
 	@GameTest
 	public void tuningAJammedPartKeepsItJammed(GameTestHelper helper) {
-		int before = 4209;
-		int after = 4210;
+		int before = 3809;
+		int after = 3810;
 		ServerLevel level = helper.getLevel();
 		WirelessPartCore transmitter = tuned(helper, TRANSMITTER, PartRule.TRANSMITTER, before);
 		WirelessPartCore receiver = tuned(helper, RECEIVER, PartRule.RECEIVER, before);
@@ -334,7 +340,7 @@ public class WirelessPartGameTests {
 
 	@GameTest
 	public void aReceiverTunedToZeroGoesDark(GameTestHelper helper) {
-		int frequency = 4211;
+		int frequency = 3811;
 		power(helper, TRANSMITTER, tuned(helper, TRANSMITTER, PartRule.TRANSMITTER, frequency), true);
 		WirelessPartCore receiver = tuned(helper, RECEIVER, PartRule.RECEIVER, frequency);
 		gives(helper, RECEIVER, back(receiver), true);
@@ -347,7 +353,7 @@ public class WirelessPartGameTests {
 	/** Off is taken, on is not; the signal it has when the jam ends counts. */
 	@GameTest
 	public void aJammedTransmitterRefusesToTurnOn(GameTestHelper helper) {
-		int frequency = 4212;
+		int frequency = 3812;
 		WirelessPartCore transmitter = tuned(helper, TRANSMITTER, PartRule.TRANSMITTER, frequency);
 		JamServer.jamNode(helper.getLevel(), helper.absolutePos(TRANSMITTER), LONG_TERM);
 		for (int flick = 0; flick < 2; flick++) {
@@ -367,8 +373,8 @@ public class WirelessPartGameTests {
 	@GameTest
 	public void thePearlTurnsAndStands(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
-		WirelessPartCore transmitter = tuned(helper, TRANSMITTER, PartRule.TRANSMITTER, 4213);
-		WirelessPartCore receiver = tuned(helper, RECEIVER, PartRule.RECEIVER, 4214);
+		WirelessPartCore transmitter = tuned(helper, TRANSMITTER, PartRule.TRANSMITTER, 3813);
+		WirelessPartCore receiver = tuned(helper, RECEIVER, PartRule.RECEIVER, 3814);
 		helper.assertValueEqual(view(transmitter).spinOffset(), -1, "a transmitter with no signal");
 		helper.assertValueEqual(view(receiver).spinOffset(), 0, "a new receiver");
 		power(helper, TRANSMITTER, transmitter, true);
@@ -403,7 +409,7 @@ public class WirelessPartGameTests {
 
 	@GameTest
 	public void sneakingOpensNoScreen(GameTestHelper helper) {
-		int frequency = 4215;
+		int frequency = 3815;
 		BlockPos at = helper.absolutePos(PART);
 		EmbeddedChannel sent = new EmbeddedChannel();
 		ServerPlayer player = watcher(helper, Vec3.atCenterOf(PART.above(2)), sent);
@@ -434,7 +440,7 @@ public class WirelessPartGameTests {
 
 	@GameTest
 	public void aRemoteGivesItsFrequencyToAPart(GameTestHelper helper) {
-		int frequency = 4216;
+		int frequency = 3816;
 		WirelessPartCore receiver = put(helper, helper.absolutePos(PART), PartRule.RECEIVER, 0, 0);
 		ServerPlayer player = WirelessTestKit.player(helper, GameType.SURVIVAL, Vec3.atCenterOf(PART.above(2)));
 		ItemStack remote = new ItemStack(WirelessDevices.REMOTE);
@@ -452,14 +458,14 @@ public class WirelessPartGameTests {
 	@GameTest
 	public void aClientIsToldOfTheJam(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
-		WirelessPartCore receiver = tuned(helper, PART, PartRule.RECEIVER, 4217);
+		WirelessPartCore receiver = tuned(helper, PART, PartRule.RECEIVER, 3817);
 		JamServer.jamNode(level, helper.absolutePos(PART), LONG_TERM);
 		BlockEntity host = helper.getBlockEntity(PART, BlockEntity.class);
 		MicroHostBlockEntity client = (MicroHostBlockEntity) WirelessParts.RECEIVER.newBlockEntity(host.getBlockPos(), host.getBlockState());
 		client.loadCustomOnly(TagValueInput.create(ProblemReporter.DISCARDING, level.registryAccess(), host.getUpdateTag(level.registryAccess())));
 		helper.assertValueEqual(view(client), view(receiver), "what a client draws");
 		check(helper, view(client).jammed() && view(client).spinOffset() < 0, "sent: " + view(client));
-		helper.assertValueEqual(view(reread(helper, host)), new View(PartRule.RECEIVER, 0, 0, false, false, 4217, 0, 0), "read from the disk");
+		helper.assertValueEqual(view(reread(helper, host)), new View(PartRule.RECEIVER, 0, 0, false, false, 3817, 0, 0), "read from the disk");
 		helper.succeed();
 	}
 
@@ -481,7 +487,7 @@ public class WirelessPartGameTests {
 
 	@GameTest(maxTicks = DRAWN_EVERY * 4)
 	public void aJammerSilencesAReceiverNearIt(GameTestHelper helper) {
-		WirelessPartCore receiver = litOverTheJammer(helper, 4220);
+		WirelessPartCore receiver = litOverTheJammer(helper, 3820);
 		Direction back = back(receiver);
 		gives(helper, NEAR, back, true);
 		jammer(helper, JAMMER);
@@ -489,7 +495,7 @@ public class WirelessPartGameTests {
 				.thenWaitUntil(() -> check(helper, view(receiver).jammed(), "the receiver is not jammed"))
 				.thenExecute(() -> {
 					check(helper, JamServer.isJammed(helper.getLevel(), helper.absolutePos(NEAR)), "it shows a jam it does not have");
-					frequencyIs(helper, 4220, true);
+					frequencyIs(helper, 3820, true);
 					gives(helper, NEAR, back, false);
 				}).thenSucceed();
 	}
@@ -505,7 +511,7 @@ public class WirelessPartGameTests {
 
 	@GameTest(maxTicks = LANDED * 4)
 	public void aJammerWithSignalJamsNothing(GameTestHelper helper) {
-		WirelessPartCore receiver = litOverTheJammer(helper, 4221);
+		WirelessPartCore receiver = litOverTheJammer(helper, 3821);
 		helper.setBlock(JAMMER.relative(back(new WirelessPartCore(PartRule.JAMMER, 0, 0))), Blocks.REDSTONE_BLOCK);
 		WirelessPartCore jammer = jammer(helper, JAMMER);
 		helper.startSequence()
@@ -527,7 +533,7 @@ public class WirelessPartGameTests {
 
 	@GameTest(maxTicks = LANDED * 4)
 	public void breakingTheJammerLetsTheLineComeBack(GameTestHelper helper) {
-		WirelessPartCore receiver = litOverTheJammer(helper, 4222);
+		WirelessPartCore receiver = litOverTheJammer(helper, 3822);
 		jammer(helper, JAMMER);
 		JamServer.jamNode(helper.getLevel(), helper.absolutePos(NEAR), TERM);
 		helper.startSequence()
@@ -544,7 +550,7 @@ public class WirelessPartGameTests {
 
 	@GameTest(maxTicks = LANDED * 4)
 	public void aSwitchedOffJammerStaysOffThroughReload(GameTestHelper helper) {
-		WirelessPartCore receiver = litOverTheJammer(helper, 4223);
+		WirelessPartCore receiver = litOverTheJammer(helper, 3823);
 		WirelessPartCore jammer = jammer(helper, JAMMER);
 		BlockPos lever = JAMMER.relative(back(jammer));
 		helper.setBlock(lever.below(), Blocks.STONE);
@@ -567,7 +573,7 @@ public class WirelessPartGameTests {
 	/** The signal came while the jammer was away, and no notice with it. */
 	@GameTest(maxTicks = LANDED * 4)
 	public void aJammerLooksAtItsSignalAfterALoad(GameTestHelper helper) {
-		litOverTheJammer(helper, 4224);
+		litOverTheJammer(helper, 3824);
 		WirelessPartCore jammer = jammer(helper, JAMMER);
 		helper.getLevel().setBlock(helper.absolutePos(JAMMER.relative(back(jammer))), Blocks.REDSTONE_BLOCK.defaultBlockState(),
 				Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
@@ -598,7 +604,7 @@ public class WirelessPartGameTests {
 	@GameTest(maxTicks = DRAWN_EVERY)
 	public void onlyAJammerThatStartsOrLoadsStartsAWait(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
-		litOverTheJammer(helper, 4225);
+		litOverTheJammer(helper, 3825);
 		jammer(helper, JAMMER);
 		helper.startSequence()
 				.thenIdle(3)
@@ -631,7 +637,7 @@ public class WirelessPartGameTests {
 	/** From the point of the nearer jammer, which turned, to that of the receiver; the other comes first in the order of the ether. */
 	@GameTest(maxTicks = WATCHED_TICKS)
 	public void aBoltFliesFromTheNearestJammerToTheFocusOfThePart(GameTestHelper helper) {
-		litOverTheJammer(helper, 4226);
+		litOverTheJammer(helper, 3826);
 		EmbeddedChannel sent = new EmbeddedChannel();
 		ServerPlayer watcher = watcher(helper, Vec3.atCenterOf(JAMMER.offset(-2, 1, 0)), sent);
 		Vec3 end = Vec3.atCenterOf(helper.absolutePos(NEAR)).add(0.0755, -0.255, 0.0);
@@ -651,7 +657,7 @@ public class WirelessPartGameTests {
 	/** Both when the jam starts and when it ends. */
 	@GameTest(maxTicks = BLINK * 2 + 40)
 	public void theBlinkLastsAtMostTwentyFourTicks(GameTestHelper helper) {
-		WirelessPartCore receiver = tuned(helper, PART, PartRule.RECEIVER, 4227);
+		WirelessPartCore receiver = tuned(helper, PART, PartRule.RECEIVER, 3827);
 		int[] bits = new int[1];
 		int[] ticks = new int[1];
 		Runnable follow = () -> {
@@ -671,5 +677,203 @@ public class WirelessPartGameTests {
 				.thenExecuteFor(BLINK, follow)
 				.thenExecute(() -> helper.assertValueEqual(view(receiver).blink(), 0, "blink after the jam ended"))
 				.thenSucceed();
+	}
+
+	/** A part on a frequency at a far position of the level. */
+	private static MicroHostBlockEntity farPart(GameTestHelper helper, BlockPos at, int type, int frequency) {
+		put(helper, at, type, 0, 0);
+		MicroHostBlockEntity host = (MicroHostBlockEntity) helper.getLevel().getBlockEntity(at);
+		((FrequencyPayloads.Tunable) host).tune(frequency);
+		return host;
+	}
+
+	/** Where the back of a part with no turn on the floor points. */
+	private static Direction floorBack() {
+		return back(new WirelessPartCore(PartRule.TRANSMITTER, 0, 0));
+	}
+
+	/** The chunk is there, and so is the part as it was read again, lit or not, with the lamp behind it. Never loads the chunk. */
+	private static void farReceiverIs(GameTestHelper helper, BlockPos far, MicroHostBlockEntity unloaded, boolean lit) {
+		LevelChunk chunk = chunkNow(helper.getLevel(), far);
+		check(helper, chunk != null, "the far chunk did not wake");
+		BlockEntity host = chunk.getBlockEntity(far);
+		check(helper, host != null && host != unloaded, "the far receiver was not read again");
+		check(helper, view(host).on() == lit, "the far receiver: " + view(host));
+		helper.assertValueEqual(chunk.getBlockState(far.relative(floorBack())).getValue(RedstoneLampBlock.LIT), lit, "the lamp behind the far receiver");
+	}
+
+	@GameTest(maxTicks = CHUNK_TICKS * 2 + 200)
+	public void aTransmitterInAnUnloadedChunkKeepsTheReceiverLit(GameTestHelper helper) {
+		int frequency = 3830;
+		ServerLevel level = helper.getLevel();
+		BlockPos far = far(helper, 7);
+		WirelessPartCore receiver = tuned(helper, RECEIVER, PartRule.RECEIVER, frequency);
+		MicroHostBlockEntity placed = farPart(helper, far, PartRule.TRANSMITTER, frequency);
+		level.setBlockAndUpdate(far.relative(floorBack()), Blocks.REDSTONE_BLOCK.defaultBlockState());
+		check(helper, view(receiver).on(), "the scene is dark");
+		helper.startSequence()
+				.thenWaitUntil(() -> isUnloaded(helper, placed))
+				.thenExecuteFor(100, () -> {
+					check(helper, placed.isRemoved() && chunkNow(level, far) == null, "the chunk of the transmitter is back");
+					frequencyIs(helper, frequency, true);
+					gives(helper, RECEIVER, back(receiver), true);
+				})
+				.thenExecute(() -> level.getChunk(far))
+				.thenExecuteFor(5, () -> {
+					level.getChunk(far);
+					check(helper, view(receiver).on(), "the receiver went dark with the load of the transmitter");
+				})
+				.thenExecute(() -> {
+					check(helper, level.getBlockEntity(far) != placed, "the transmitter was not read again");
+					level.destroyBlock(far, false);
+					frequencyIs(helper, frequency, false);
+					gives(helper, RECEIVER, back(receiver), false);
+				}).thenSucceed();
+	}
+
+	@GameTest(maxTicks = CHUNK_TICKS * 2 + 20)
+	public void aFarReceiverIsWoken(GameTestHelper helper) {
+		int frequency = 3831;
+		BlockPos far = far(helper, 8);
+		WirelessPartCore transmitter = tuned(helper, TRANSMITTER, PartRule.TRANSMITTER, frequency);
+		MicroHostBlockEntity placed = farPart(helper, far, PartRule.RECEIVER, frequency);
+		helper.getLevel().setBlockAndUpdate(far.relative(floorBack()), Blocks.REDSTONE_LAMP.defaultBlockState());
+		helper.startSequence()
+				.thenWaitUntil(() -> isUnloaded(helper, placed))
+				.thenExecute(() -> power(helper, TRANSMITTER, transmitter, true))
+				.thenWaitUntil(() -> farReceiverIs(helper, far, placed, true))
+				.thenSucceed();
+	}
+
+	@GameTest(maxTicks = CHUNK_TICKS * 2 + 20)
+	public void aFarReceiverIsWokenToGoDark(GameTestHelper helper) {
+		int frequency = 3832;
+		ServerLevel level = helper.getLevel();
+		BlockPos far = far(helper, 9);
+		BlockPos lamp = far.relative(floorBack());
+		WirelessPartCore transmitter = tuned(helper, TRANSMITTER, PartRule.TRANSMITTER, frequency);
+		power(helper, TRANSMITTER, transmitter, true);
+		level.setBlockAndUpdate(lamp, Blocks.REDSTONE_LAMP.defaultBlockState());
+		MicroHostBlockEntity placed = farPart(helper, far, PartRule.RECEIVER, frequency);
+		helper.startSequence()
+				// Its chunk does not tick yet: it is told when the chunk wakes.
+				.thenWaitUntil(() -> {
+					LevelChunk chunk = chunkNow(level, far);
+					check(helper, chunk != null && chunk.getBlockState(lamp).getValue(RedstoneLampBlock.LIT) && view(placed).on(), "the scene is dark");
+				})
+				.thenWaitUntil(() -> isUnloaded(helper, placed))
+				.thenExecute(() -> power(helper, TRANSMITTER, transmitter, false))
+				.thenWaitUntil(() -> farReceiverIs(helper, far, placed, false))
+				.thenSucceed();
+	}
+
+	@GameTest(maxTicks = CHUNK_TICKS * 3)
+	public void aTransmitterAtAChunkBorderKeepsItsSignal(GameTestHelper helper) {
+		borderKeepsItsSignal(helper, 3833, far(helper, 10), 0);
+	}
+
+	/** The lever is one block farther, on a stone that hands its power on. */
+	@GameTest(maxTicks = CHUNK_TICKS * 3)
+	public void aTransmitterBehindAStoneAtAChunkBorderKeepsItsSignal(GameTestHelper helper) {
+		borderKeepsItsSignal(helper, 3834, far(helper, 11), 1);
+	}
+
+	/**
+	 * The transmitter and its lever are in chunks side by side, and that of the transmitter loads first.
+	 *
+	 * @param stones how many blocks of stone, 0 or 1, are between the two
+	 */
+	private static void borderKeepsItsSignal(GameTestHelper helper, int frequency, BlockPos place, int stones) {
+		ServerLevel level = helper.getLevel();
+		Direction back = floorBack();
+		// The last block of its chunk towards the back.
+		BlockPos edge = place;
+		while (ChunkPos.containing(edge.relative(back)).equals(ChunkPos.containing(place))) {
+			edge = edge.relative(back);
+		}
+		BlockPos lever = edge.relative(back);
+		BlockPos at = edge.relative(back, -stones);
+		MicroHostBlockEntity placed = farPart(helper, at, PartRule.TRANSMITTER, frequency);
+		if (stones == 0) {
+			level.setBlockAndUpdate(lever.below(), Blocks.STONE.defaultBlockState());
+			level.setBlockAndUpdate(lever, Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR).setValue(LeverBlock.POWERED, true));
+		} else {
+			level.setBlockAndUpdate(edge, Blocks.STONE.defaultBlockState());
+			level.setBlockAndUpdate(lever, Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.WALL)
+					.setValue(LeverBlock.FACING, back).setValue(LeverBlock.POWERED, true));
+			level.updateNeighborsAt(edge, Blocks.LEVER);
+		}
+		frequencyIs(helper, frequency, true);
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					isUnloaded(helper, placed);
+					check(helper, chunkNow(level, lever) == null, "the chunk of the lever is still loaded");
+				})
+				.thenExecuteFor(10, () -> {
+					level.getChunk(at);
+					check(helper, chunkNow(level, lever) == null, "the chunk of the lever came with the other");
+					frequencyIs(helper, frequency, true);
+				})
+				.thenExecute(() -> {
+					check(helper, level.getBlockEntity(at) != placed && view(level.getBlockEntity(at)).on(), "the transmitter was not read again, or is off");
+				})
+				.thenExecuteFor(5, () -> {
+					level.getChunk(at);
+					level.getChunk(lever);
+					frequencyIs(helper, frequency, true);
+				})
+				.thenExecute(() -> {
+					level.getChunk(at);
+					level.setBlockAndUpdate(lever, Blocks.AIR.defaultBlockState());
+					level.updateNeighborsAt(lever.relative(back, -1), Blocks.LEVER);
+					frequencyIs(helper, frequency, false);
+				}).thenSucceed();
+	}
+
+	/** A load ends a jam: the transmitter sends the signal it has, and the receiver hears its frequency. */
+	@GameTest
+	public void aPartKeepsItsFrequencyThroughSaveAndLoadAndForgetsItsJam(GameTestHelper helper) {
+		int frequency = 3835;
+		ServerLevel level = helper.getLevel();
+		power(helper, TRANSMITTER, tuned(helper, TRANSMITTER, PartRule.TRANSMITTER, frequency), true);
+		tuned(helper, RECEIVER, PartRule.RECEIVER, frequency);
+		for (BlockPos pos : List.of(TRANSMITTER, RECEIVER)) {
+			JamServer.jamNode(level, helper.absolutePos(pos), LONG_TERM);
+		}
+		frequencyIs(helper, frequency, false);
+		View transmitter = view(unload(helper, TRANSMITTER));
+		View receiver = view(unload(helper, RECEIVER));
+		check(helper, transmitter.frequency() == frequency && !transmitter.jammed() && transmitter.blink() == 0, "read again: " + transmitter);
+		check(helper, receiver.frequency() == frequency && !receiver.jammed() && receiver.blink() == 0, "read again: " + receiver);
+		helper.startSequence().thenIdle(3).thenExecute(() -> {
+			frequencyIs(helper, frequency, true);
+			for (BlockPos pos : List.of(TRANSMITTER, RECEIVER)) {
+				View now = view(helper.getBlockEntity(pos, BlockEntity.class));
+				check(helper, now.on() && !now.jammed(), "after the load: " + now);
+				check(helper, !JamServer.isJammed(level, helper.absolutePos(pos)), "the jam outlived the load");
+			}
+		}).thenSucceed();
+	}
+
+	/** The load comes in the tick of the unload. What a receiver lights is told again, even with nothing new on its frequency. */
+	@GameTest
+	public void aPartReplacedInOneTickStaysInTheEther(GameTestHelper helper) {
+		int frequency = 3836;
+		WirelessPartCore transmitter = tuned(helper, TRANSMITTER, PartRule.TRANSMITTER, frequency);
+		WirelessPartCore receiver = tuned(helper, RECEIVER, PartRule.RECEIVER, frequency);
+		BlockPos lamp = RECEIVER.relative(back(receiver));
+		helper.setBlock(lamp, Blocks.REDSTONE_LAMP);
+		power(helper, TRANSMITTER, transmitter, true);
+		helper.getLevel().setBlock(helper.absolutePos(lamp), Blocks.REDSTONE_LAMP.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+		unload(helper, TRANSMITTER);
+		unload(helper, RECEIVER);
+		frequencyIs(helper, frequency, true);
+		helper.startSequence().thenIdle(3).thenExecute(() -> {
+			frequencyIs(helper, frequency, true);
+			check(helper, WirelessTestKit.state(helper).ether().emitters(frequency).size() == 1, "the load did not confirm the one entry");
+			helper.assertBlockProperty(lamp, RedstoneLampBlock.LIT, true);
+			power(helper, TRANSMITTER, transmitter, false);
+			gives(helper, RECEIVER, back(receiver), false);
+		}).thenSucceed();
 	}
 }
