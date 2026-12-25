@@ -88,10 +88,10 @@ Fora a cana plantada e as hastes adubadas, cada mudança do adubo, da colheita e
 
 `BlackHoleBandItem`. Ligada na barra rápida, puxa a cada tick o que está caído em volta. É de graça: o tempo se renova sozinho, 200 ticks por vez (`ItemAttractionRing.java:166`).
 
-- **O que puxa:** itens caídos e a bola de itens (`LootBallEntity`), com a mesma força (:27-93). Orbes de experiência são procurados e não são puxados (:155-160). Só conta o item caído do jogo, não uma classe que derive dele (:27).
+- **O que puxa:** itens caídos e a bola de saque (`LootBallEntity`), com a mesma força (:27-93). Orbes de experiência são procurados e não são puxados (:155-160). Só conta o item caído do jogo, não uma classe que derive dele (:27).
 - **Alcance:** procura em 10 blocos para cada lado (:144) e puxa até 6 blocos do ponto de atração (:34). O ponto fica meio bloco além dos olhos do jogador em cada eixo (:29-31).
 - **Força:** em cada eixo, a distância × 0,02 × 6³ dividida pela distância total à quarta potência, limitada a 0,1 e multiplicada por 1,2 (:35-58): no máximo 0,12 por tick. É a mesma conta do baú (`AttractRule`). No ponto exato o original dividia por zero e perdia o item; aqui a força é zero.
-- **Quando chega:** o anel não recolhe nada. O item entra pelo toque, como qualquer outro, com a espera normal. A bola de itens também se esvazia pelo toque: cada pilha que cabe inteira entra, as outras ficam nela (`EntityLootBall.java:135-158`). O anel não a marca como puxada; quem marca é o baú e a bolsa. Uma bola que está caída como item é puxada como item e entra no inventário ainda como bola.
+- **Quando chega:** o anel não recolhe nada. O item entra pelo toque, como qualquer outro, com a espera normal. A bola de saque também se esvazia pelo toque: cada pilha que cabe inteira entra, as outras ficam nela (`EntityLootBall.java:135-158`). O anel não a marca como puxada; quem marca é o baú e a bolsa. Uma bola que está caída como item é puxada como item e entra no inventário ainda como bola.
 - **Botão de usar:** tira um bloco de líquido até 5 blocos à frente (:115). Só a fonte para o olhar. A ordem é água no bloco olhado, água em cima dele, lava nele, lava em cima dele (:126-134).
 
 ## Gem of Eternal Density
