@@ -1631,10 +1631,10 @@ public class Compare {
 		quiet = true;
 		alone(40, 200, 3, GateKind.BUS_TRANSCEIVER);
 		quiet = false;
-		System.out.println("known, a transceiver with no other wire changing in the whole game: apart in " + (differences - before)
-				+ " of " + (ticks - beforeTicks) + " ticks");
+		long apart = differences - before;
 		differences = before;
 		ticks = beforeTicks;
+		pinned("ticks apart, of a transceiver with no other wire changing in the whole game", apart, 98);
 	}
 
 	/** What is counted apart may not grow: the seeds are fixed, so more than the pin is a change of ours to explain. */
