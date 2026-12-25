@@ -249,13 +249,15 @@ def gates(options, folder):
     if not options.reference.is_dir():
         raise Skip(f"no reference at {options.reference}")
     expect("the tiles", run(GATES, "--reference", options.reference).splitlines()[-1], "446 tiles: 197 of sheet 0, 247 of sheet 1, 2 of sheet 2")
+    expect("the committed pieces", run(GATES, "--reference", options.reference, "--parts", "--check").startswith("redpower gate parts OK"), True)
 
     # a call the stand-ins do not have is an error, not a silent loss
     for module in ("RedPowerCore-2.0pr5b2", "RedPowerLogic-2.0pr5b2"):
         shutil.copytree(options.reference / "decompiled-named" / module, folder / "changed/decompiled-named" / module)
     source = folder / "changed" / GATES_SOURCE
     text = source.read_text(encoding="utf-8")
-    for known, change, complaint, arguments in (("this.renderWafer(tx);", "this.renderWafer(tx); this.unknownCall();", "unknownCall", ()),):
+    for known, change, complaint, arguments in (("this.renderWafer(tx);", "this.renderWafer(tx); this.unknownCall();", "unknownCall", ()),
+                                                ("(0.28, -0.25, 0.0, 0.7)", "(0.28, -0.25, 0.1, 0.7)", "table of GateParts.java differs", ("--parts", "--check"))):
         expect(f"places with {known}", text.count(known), 1)
         source.write_text(text.replace(known, change), encoding="utf-8")
         failed = execute(GATES, "--reference", folder / "changed", *arguments)

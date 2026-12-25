@@ -260,7 +260,7 @@ def sixteenths(value):
 
 
 def piece(kind, text):
-    """((shape, tile, x, y, z, height) in sixteenths, whether a chip is lit, (up, toward RIGHT) of a lever's tip)"""
+    """((shape, tile, x, y, z, height) in sixteenths, whether a chip is lit, (up, toward FRONT) of a lever's tip)"""
     shape, *numbers = text.split()
     n = [float(value) for value in numbers]
     if shape == "TORCH":
@@ -278,9 +278,9 @@ def piece(kind, text):
         return (shape, -1, sixteenths(x), sixteenths(y), sixteenths(z), 1.6), None, None
     if shape == "LEVER":
         x, y, z, tip_x, tip_y, tip_z = n
-        if abs(tip_x) > 1e-9:
-            fail(f"{kind}: the lever leans to FRONT or BACK")
-        return (shape, -1, sixteenths(x + 0.5), sixteenths(y + 0.5), sixteenths(z + 0.5), 6), None, (round(tip_y, 6), round(tip_z, 6))
+        if abs(tip_z) > 1e-9:
+            fail(f"{kind}: the lever leans to RIGHT or LEFT")
+        return (shape, -1, sixteenths(x + 0.5), sixteenths(y + 0.5), sixteenths(z + 0.5), 6), None, (round(tip_y, 6), round(tip_x, 6))
     if shape == "BOX" and kind in ("toggle_latch", "light_sensor"):
         x1, y1, z1, x2, y2, z2, tile = n
         shape, tile = ("SENSOR", int(tile)) if kind == "light_sensor" else ("LEVER_BASE", -1)
@@ -293,7 +293,7 @@ def piece(kind, text):
 
 def pieces(drawn):
     """({kind: {(shape, bit, tile, x, y, z, height): mask of configurations}}, {state: mask of the lit pieces},
-    {(whether the lever is thrown, up, toward RIGHT)}). The bits: torches first, then chips and the lever."""
+    {(whether the lever is thrown, up, toward FRONT)}). The bits: torches first, then chips and the lever."""
     table, lit, leans, stands = defaultdict(dict), {}, set(), {}
     for (kind, config, *rest), (_, torches, texts) in drawn.items():
         thrown = bool(rest[1] & POWERED)
@@ -380,10 +380,11 @@ def original_state(kind, config, inputs, outputs, flags, count, most):
 def check(drawn):
     if not STATES.is_file():
         fail(f"no {STATES.relative_to(ROOT)}: run GateIndexTest first")
+    lit = pieces(drawn)[1]
     seen, tiles, wrong = set(), set(), []
     for line in STATES.read_text(encoding="utf-8").splitlines():
         kind, *numbers = line.split("\t")
-        config, inputs, outputs, flags, count, most, sheet, tile = map(int, numbers)
+        config, inputs, outputs, flags, count, most, sheet, tile, ours = map(int, numbers)
         state = original_state(kind, config, inputs, outputs, flags, count, most)
         if state not in drawn:
             wrong.append(f"{state}: a state the original does not have")
@@ -393,6 +394,8 @@ def check(drawn):
         tiles.add(got)
         if got != drawn[state][0]:
             wrong.append(f"{state}: tile {got}, the original's {drawn[state][0]}")
+        if ours != lit[state]:
+            wrong.append(f"{state}: pieces lit {ours:#b}, the original's {lit[state]:#b}")
     wrong += [f"{state}: not compared" for state in drawn if state not in seen]
     if wrong:
         print(f"redpower-gate-index: {len(wrong)} differences\n" + "\n".join(wrong[:20]), file=sys.stderr)

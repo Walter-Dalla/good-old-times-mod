@@ -45,7 +45,7 @@ class GateIndexTest {
 				int tile = sheet == GateIndex.NO_PLATE ? 0 : tile(kind, state);
 				assertTrue(tile >= 0 && tile < 256, () -> kind + " " + state + ": " + tile);
 				lines.add(kind.id() + "\t" + state.config() + "\t" + state.inputs() + "\t" + state.outputs() + "\t"
-						+ state.flags() + "\t" + state.count() + "\t" + state.max() + "\t" + sheet + "\t" + tile);
+						+ state.flags() + "\t" + state.count() + "\t" + state.max() + "\t" + sheet + "\t" + tile + "\t" + lit(kind, state));
 			}
 		}
 		Files.createDirectories(STATES.getParent());
@@ -89,8 +89,41 @@ class GateIndexTest {
 		assertEquals(GateIndex.tile(GateKind.BUFFER, 0, LEFT | FRONT, 0, 1, 0), waiting);
 	}
 
+	@Test
+	void onlyAPieceThatStandsIsLit() {
+		for (GateKind kind : GateKind.values()) {
+			for (GateState state : states(kind)) {
+				int standing = GateParts.of(kind, state.config()).stream().filter(piece -> piece.bit() != GateParts.NEVER_LIT)
+						.mapToInt(piece -> 1 << piece.bit()).reduce(0, (bits, bit) -> {
+							assertEquals(0, bits & bit, () -> kind + ": two pieces with one bit");
+							return bits | bit;
+						});
+				assertEquals(0, lit(kind, state) & ~standing, () -> kind + " " + state);
+			}
+		}
+	}
+
+	@Test
+	void frontIsWhereXGrowsAndRightWhereZDoes() {
+		// The sequencer has a torch at each side; the gate on the floor with no rotation has its FRONT to the east.
+		assertEquals(5, FaceFrame.worldFace(0, 0, FRONT));
+		assertEquals(3, FaceFrame.worldFace(0, 0, RIGHT));
+		for (GateParts.Piece torch : GateParts.of(GateKind.SEQUENCER, 0)) {
+			if (torch.shape() == GateParts.Shape.TORCH && torch.bit() > 0) {
+				int side = 1 << torch.bit() - 1;
+				assertEquals(side == FRONT ? 1 : side == BACK ? -1 : 0, (int) Math.signum(torch.x() - 8));
+				assertEquals(side == RIGHT ? 1 : side == LEFT ? -1 : 0, (int) Math.signum(torch.z() - 8));
+				assertEquals(1 | 1 << torch.bit(), GateParts.lit(GateKind.SEQUENCER, 0, side, 0, 0, 0, 0));
+			}
+		}
+	}
+
 	private static int tile(GateKind kind, GateState state) {
 		return GateIndex.tile(kind, state.inputs(), state.outputs(), state.flags(), state.config(), state.count());
+	}
+
+	private static int lit(GateKind kind, GateState state) {
+		return GateParts.lit(kind, state.inputs(), state.outputs(), state.flags(), state.config(), state.count(), state.max());
 	}
 
 	/** Every state the drawing can meet, and some it cannot: all flags with all inputs. */
@@ -114,7 +147,7 @@ class GateIndexTest {
 					// The pulse former reads its back and does not keep it.
 					for (int inputs : subsets(kind == GateKind.PULSE_FORMER ? 0 : RULES.get(kind).inputSides())) {
 						for (int flags = 0; flags <= (POWERED | DISABLED | ACTIVE); flags++) {
-							states.addAll(lit(kind, state.withInputs(inputs).withFlags(flags)));
+							states.addAll(withLitSides(kind, state.withInputs(inputs).withFlags(flags)));
 						}
 					}
 				}
@@ -126,7 +159,7 @@ class GateIndexTest {
 	}
 
 	/** The state with the sides its rule lights, or, where they are a memory, with each it may hold. */
-	private static List<GateState> lit(GateKind kind, GateState state) {
+	private static List<GateState> withLitSides(GateKind kind, GateState state) {
 		if (kind == GateKind.SEQUENCER) {
 			return List.of(state.withOutputs(RIGHT), state.withOutputs(BACK), state.withOutputs(LEFT), state.withOutputs(FRONT));
 		}
