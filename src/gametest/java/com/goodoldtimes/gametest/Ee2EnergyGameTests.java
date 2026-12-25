@@ -2,6 +2,8 @@ package com.goodoldtimes.gametest;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 
 import com.goodoldtimes.buildcraft.BuildCraftFluids;
@@ -52,6 +54,7 @@ import net.minecraft.world.inventory.ContainerData;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -68,25 +71,23 @@ public class Ee2EnergyGameTests {
 	private static final BlockPos MACHINE = new BlockPos(3, 2, 3);
 	private static final List<CollectorBlock> COLLECTORS = List.of(Ee2Energy.ENERGY_COLLECTOR, Ee2Energy.ENERGY_COLLECTOR_MK2,
 			Ee2Energy.ENERGY_COLLECTOR_MK3);
-	/** Ticks until the light of a placed or removed block has spread. */
-	private static final int LIGHT_DELAY = 15;
 	/** Scaled units from a redstone (64 EMC) to a coal (128 EMC). */
 	private static final int REDSTONE_TO_COAL = 64 * 80;
 
 	// Light and production.
 
-	@GameTest(maxTicks = 100, skyAccess = true)
+	@GameTest(maxTicks = 400, skyAccess = true)
 	public void atNoonUnderTheSkyTheyMake16And48And160(GameTestHelper helper) {
 		produces(helper, () -> { }, action -> at(helper, ClockTimeMarkers.NOON, action), 16, 48, 160);
 	}
 
 	/** Each lights the block above itself with its own light less 1, more than the 4 of the night sky. */
-	@GameTest(maxTicks = 100, skyAccess = true)
+	@GameTest(maxTicks = 400, skyAccess = true)
 	public void atNightTheyWorkByTheirOwnLight(GameTestHelper helper) {
 		produces(helper, () -> { }, action -> at(helper, ClockTimeMarkers.MIDNIGHT, action), 7, 33, 150);
 	}
 
-	@GameTest(maxTicks = 100)
+	@GameTest(maxTicks = 400)
 	public void sealedInACaveTheyWorkByTheirOwnLight(GameTestHelper helper) {
 		produces(helper, () -> {
 			for (BlockPos pos : BlockPos.betweenClosed(MACHINE.offset(-1, -1, -1), MACHINE.offset(1, 2, 1))) {
@@ -98,29 +99,29 @@ public class Ee2EnergyGameTests {
 	}
 
 	/** Inside a full block there is no light: 0 + 1. */
-	@GameTest(maxTicks = 100, skyAccess = true)
+	@GameTest(maxTicks = 400, skyAccess = true)
 	public void withAFullBlockOnTopTheyMakeTheLeast(GameTestHelper helper) {
 		produces(helper, () -> helper.setBlock(MACHINE.above(), Blocks.STONE), action -> at(helper, ClockTimeMarkers.NOON, action), 1, 3, 10);
 	}
 
-	@GameTest(maxTicks = 100, skyAccess = true)
+	@GameTest(maxTicks = 400, skyAccess = true)
 	public void underASlabAStairOrFarmlandTheLightBesideItCounts(GameTestHelper helper) {
 		GameTestSequence steps = helper.startSequence();
 		for (Block cover : List.of(Blocks.STONE_SLAB, Blocks.OAK_STAIRS, Blocks.FARMLAND)) {
-			steps.thenExecute(() -> {
+			afterLight(helper, steps.thenExecute(() -> {
 				helper.setBlock(MACHINE, Ee2Energy.ENERGY_COLLECTOR);
 				helper.setBlock(MACHINE.above(), cover);
-			}).thenExecuteAfter(LIGHT_DELAY, () -> at(helper, ClockTimeMarkers.NOON, () -> checkProduction(helper, 16, "under " + cover)));
+			})).thenExecute(() -> at(helper, ClockTimeMarkers.NOON, () -> checkProduction(helper, 16, "under " + cover)));
 		}
 		steps.thenSucceed();
 	}
 
-	@GameTest(maxTicks = 100, dimension = "minecraft:the_nether")
+	@GameTest(maxTicks = 400, dimension = "minecraft:the_nether")
 	public void inTheNetherTheyMakeTheMostUnderAFullBlockToo(GameTestHelper helper) {
 		produces(helper, () -> helper.setBlock(MACHINE.above(), Blocks.STONE), Runnable::run, 16, 48, 160);
 	}
 
-	@GameTest(maxTicks = 100, dimension = "minecraft:the_end", skyAccess = true)
+	@GameTest(maxTicks = 400, dimension = "minecraft:the_end", skyAccess = true)
 	public void inTheEndTheSkyGivesNoLight(GameTestHelper helper) {
 		produces(helper, () -> { }, Runnable::run, 7, 33, 150);
 	}
@@ -132,10 +133,19 @@ public class Ee2EnergyGameTests {
 		for (int level = 0; level < COLLECTORS.size(); level++) {
 			CollectorBlock block = COLLECTORS.get(level);
 			int made = expected[level];
-			steps.thenExecute(() -> helper.setBlock(MACHINE, block))
-					.thenExecuteAfter(LIGHT_DELAY, () -> during.accept(() -> checkProduction(helper, made, block.toString())));
+			afterLight(helper, steps.thenExecute(() -> helper.setBlock(MACHINE, block)))
+					.thenExecute(() -> during.accept(() -> checkProduction(helper, made, block.toString())));
 		}
 		steps.thenSucceed();
+	}
+
+	/** Goes on once the light engine, which works beside the ticks, has spread what was placed. */
+	private static GameTestSequence afterLight(GameTestHelper helper, GameTestSequence steps) {
+		AtomicReference<CompletableFuture<?>> spread = new AtomicReference<>();
+		return steps.thenExecute(() -> {
+			ChunkPos chunk = ChunkPos.containing(helper.absolutePos(MACHINE));
+			spread.set(helper.getLevel().getChunkSource().getLightEngine().waitForPendingTasks(chunk.x(), chunk.z()));
+		}).thenWaitUntil(() -> check(helper, spread.get().isDone(), "the light has not spread"));
 	}
 
 	private static void checkProduction(GameTestHelper helper, int expected, String what) {
@@ -148,10 +158,10 @@ public class Ee2EnergyGameTests {
 	// Packets.
 
 	/** 16 in two parts of 8, each with the bonus of the relay that takes it. */
-	@GameTest(maxTicks = 60, skyAccess = true)
+	@GameTest(maxTicks = 400, skyAccess = true)
 	public void betweenTwoRelaysEachGetsHalfAndItsOwnBonus(GameTestHelper helper) {
 		helper.setBlock(MACHINE, Ee2Energy.ENERGY_COLLECTOR);
-		helper.runAfterDelay(LIGHT_DELAY, () -> {
+		afterLight(helper, helper.startSequence()).thenExecute(() -> {
 			RelayBlockEntity west = place(helper, MACHINE.west(), Ee2Energy.ANTIMATTER_RELAY, RelayBlockEntity.class);
 			RelayBlockEntity east = place(helper, MACHINE.east(), Ee2Energy.ANTIMATTER_RELAY_MK2, RelayBlockEntity.class);
 			CollectorBlockEntity collector = helper.getBlockEntity(MACHINE, CollectorBlockEntity.class);
@@ -161,8 +171,7 @@ public class Ee2EnergyGameTests {
 			tick(helper, east);
 			check(helper, west.scaledEnergy() == 8 + 4 && east.scaledEnergy() == 8 + 12, "got " + west.scaledEnergy() + " and " + east.scaledEnergy());
 			check(helper, collector.store() == store, "the collector kept " + (collector.store() - store));
-			helper.succeed();
-		});
+		}).thenSucceed();
 	}
 
 	// Work of the collector.
@@ -311,20 +320,19 @@ public class Ee2EnergyGameTests {
 	// Relays.
 
 	/** The 16 of a collector plus the bonus of 4 reach the next collector whole. */
-	@GameTest(maxTicks = 60, skyAccess = true)
+	@GameTest(maxTicks = 400, skyAccess = true)
 	public void aPacketCrossesARelayWithItsBonus(GameTestHelper helper) {
 		RelayBlockEntity relay = relay(helper, Ee2Energy.ANTIMATTER_RELAY, 0);
 		CollectorBlockEntity from = place(helper, MACHINE.west(), Ee2Energy.ENERGY_COLLECTOR, CollectorBlockEntity.class);
 		CollectorBlockEntity to = worker(helper, MACHINE.east());
-		helper.runAfterDelay(LIGHT_DELAY, () -> {
+		afterLight(helper, helper.startSequence()).thenExecute(() -> {
 			// The machines ticked by themselves meanwhile: this puts away what the last packet brought.
 			tick(helper, to);
 			at(helper, ClockTimeMarkers.NOON, () -> tick(helper, from));
 			check(helper, received(helper, MACHINE.east()) == 20, "it received " + received(helper, MACHINE.east()));
 			tick(helper, relay);
 			check(helper, relay.scaledEnergy() == 0, "the relay kept " + relay.scaledEnergy());
-			helper.succeed();
-		});
+		}).thenSucceed();
 	}
 
 	@GameTest
