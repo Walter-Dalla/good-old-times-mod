@@ -19,7 +19,7 @@ Um efeito fica ligado enquanto o item que o liga está num dos 104 espaços vis�
 
 ## Os quatro itens
 
-Por enquanto eles só agem dentro de um baú ou de uma bolsa; o que fazem na mão ou no inventário do jogador chega numa execução posterior. Não empilham. A gema, a Black Hole Band e o Void Ring têm uma segunda textura, que aparece enquanto estão ativos. A tabela que gera registro, nomes, receitas e testes é `tools/tables/ee2-passive.json`.
+Aqui está o que fazem dentro de um baú ou de uma bolsa; o que fazem no inventário do jogador, e como se ligam e desligam, está em `equivalent-exchange-2-aneis.md`. Não empilham. A gema, a Black Hole Band e o Void Ring têm uma segunda textura, que aparece enquanto estão ativos. A tabela que gera registro, nomes, receitas e testes é `tools/tables/ee2-passive.json`.
 
 | Resultado | Receita |
 |---|---|

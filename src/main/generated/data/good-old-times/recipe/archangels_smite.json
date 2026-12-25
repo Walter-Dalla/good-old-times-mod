@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "#": "minecraft:bow",
+    "D": "good-old-times:dark_matter",
+    "F": "minecraft:feather",
+    "R": "good-old-times:iron_band"
+  },
+  "pattern": [
+    "#F#",
+    "DRD",
+    "#F#"
+  ],
+  "result": {
+    "id": "good-old-times:archangels_smite"
+  }
+}
