@@ -1,5 +1,6 @@
 package com.goodoldtimes.client.redpower;
 
+import com.goodoldtimes.client.ClientRegistries;
 import com.goodoldtimes.redpower.GatePayloads;
 import com.goodoldtimes.redpower.RedPowerLogic;
 import com.goodoldtimes.redpower.logic.GateSettings;
@@ -7,6 +8,7 @@ import com.goodoldtimes.redpower.logic.GateSettings;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
 import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.blockentity.BlockEntityRenderers;
 
 /** Client side of RedPower 2's logic gates. */
 public final class RedPowerLogicClient {
@@ -17,6 +19,7 @@ public final class RedPowerLogicClient {
 		ClientPlayNetworking.registerGlobalReceiver(GatePayloads.Open.TYPE, (payload, context) -> open(payload));
 		GateDraw.register();
 		MicroModels.registerCore(RedPowerLogic.GATE_BLOCK, new GateDraw());
+		BlockEntityRenderers.register(ClientRegistries.blockEntityRenderers(), RedPowerLogic.GATE_ENTITY, GatePointerRenderer::new);
 	}
 
 	/** Opens the screen of a gate; does nothing when the client sees no gate there or the values are of no screen. */

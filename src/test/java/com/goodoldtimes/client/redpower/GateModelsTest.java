@@ -115,6 +115,47 @@ class GateModelsTest {
 	}
 
 	@Test
+	void pointerOfATimerGoesOnceAroundInItsInterval() {
+		assertEquals(0.5, GatePointer.timer(20, 40, true), NEAR);
+		assertEquals(0.5, GatePointer.turns(GateKind.TIMER, 0, 0, 1000, 40, true, 1019, 0, 1), NEAR);
+		assertEquals(1, GatePointer.timer(41, 40, true), NEAR);
+		assertEquals(0, GatePointer.timer(20, 40, false), NEAR);
+	}
+
+	@Test
+	void pointerOfASequencerFollowsTheDay() {
+		double[] turns = {0.25, 0.5, 0.75, 0};
+		for (int quarter = 0; quarter < turns.length; quarter++) {
+			assertEquals(turns[quarter], GatePointer.sequencer(6000L * quarter, 0, 6000, 0), NEAR);
+			assertEquals(-turns[quarter], GatePointer.sequencer(6000L * quarter, 0, 6000, 1), NEAR);
+		}
+	}
+
+	@Test
+	void pointerOfAStateCellGoesAFifthOfATurn() {
+		assertEquals(0.75, GatePointer.stateCell(20, 40, 0, false, false, false), NEAR);
+		assertEquals(0.85, GatePointer.stateCell(20, 40, 0, true, false, false), NEAR);
+		assertEquals(0.15, GatePointer.stateCell(20, 40, 1, true, false, false), NEAR);
+		assertEquals(0.95, GatePointer.stateCell(20, 40, 0, true, true, false), NEAR);
+	}
+
+	@Test
+	void pointerOfACounterGoesBetweenItsStops() {
+		assertEquals(0.58, GatePointer.counter(0, 10), NEAR);
+		assertEquals(0.75, GatePointer.counter(5, 10), NEAR);
+		assertEquals(0.92, GatePointer.counter(10, 10), NEAR);
+		assertEquals(0.58, GatePointer.counter(0, 0), NEAR);
+	}
+
+	@Test
+	void pointerIsOfThreeKindsOnly() {
+		for (GateKind kind : GateKind.values()) {
+			boolean moves = kind == GateKind.TIMER || kind == GateKind.SEQUENCER || kind == GateKind.STATE_CELL;
+			assertEquals(moves ? 6 : 0, GateGeometry.pointer(kind, 0, 0.5, 0, 0).size(), kind.id());
+		}
+	}
+
+	@Test
 	void aPuffComesOnlyFromALitTorchChosenAmongAll() {
 		assertEquals(2, GateParts.torchCount(GateKind.OR, 0));
 		assertNull(GateParts.puff(GateKind.OR, 0, 0b10, 0));
