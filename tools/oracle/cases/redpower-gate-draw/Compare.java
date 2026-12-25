@@ -1,4 +1,5 @@
 import com.goodoldtimes.client.redpower.GateGeometry;
+import com.goodoldtimes.client.redpower.GateGeometry.Held;
 import com.goodoldtimes.client.redpower.GateGeometry.Look;
 import com.goodoldtimes.client.redpower.GateGeometry.Models;
 import com.goodoldtimes.client.redpower.GateGeometry.Picture;
@@ -7,11 +8,13 @@ import com.goodoldtimes.client.redpower.GateGeometry.Quad;
 import com.goodoldtimes.client.redpower.GatePointer;
 import com.goodoldtimes.redpower.logic.ClockRules;
 import com.goodoldtimes.redpower.logic.CounterRule;
+import com.goodoldtimes.redpower.logic.EdgeRules;
 import com.goodoldtimes.redpower.logic.FaceFrame;
 import com.goodoldtimes.redpower.logic.GateKind;
 import com.goodoldtimes.redpower.logic.GateParts;
 import com.goodoldtimes.redpower.logic.GateState;
 import com.goodoldtimes.redpower.logic.GateTable;
+import com.goodoldtimes.redpower.logic.LatchRule;
 import eloraam.logic.Masks;
 import eloraam.logic.RenderLogic;
 import eloraam.logic.RenderLogicAdv;
@@ -43,7 +46,7 @@ import net.minecraft.world.World;
  * Draws gates with the original's renderers and with GateGeometry and compares them face by face: the same picture, the
  * same four corners in the same order, the same place on the picture and the same colour. Every state of every gate on
  * every face and rotation, array cells with every neighbour, the pointers at random times, the red dust, and the items as the
- * player sees them in a slot. With --sample, each state on one face and rotation: enough for a planted fault.
+ * player sees them in a slot, in a hand and on the ground. With --sample, each state on one face and rotation: enough for a planted fault.
  */
 public class Compare {
 	private static final int TURNS = 24;
@@ -55,10 +58,15 @@ public class Compare {
 	private static final int[][] COUNTS = {{0, 10}, {1, 10}, {7, 10}, {10, 10}, {0, 1}, {1, 1}, {0, 0}};
 	/** The order of the original's three families, and of the gates in each. */
 	private static final List<GateKind> POINTERS = List.of(GateKind.TIMER, GateKind.SEQUENCER, GateKind.STATE_CELL);
+	private static final List<ClockRules> CLOCKS = List.of(ClockRules.TIMER, ClockRules.SEQUENCER, ClockRules.STATE_CELL);
 	private static final List<GateKind> SIMPLE = List.of(GateKind.RS_LATCH, GateKind.NOR, GateKind.OR, GateKind.NAND, GateKind.AND, GateKind.XNOR,
 			GateKind.XOR, GateKind.PULSE_FORMER, GateKind.TOGGLE_LATCH, GateKind.NOT, GateKind.BUFFER, GateKind.MULTIPLEXER, GateKind.REPEATER,
 			GateKind.SYNCHRONIZER, GateKind.RANDOMIZER, GateKind.TRANSPARENT_LATCH, GateKind.LIGHT_SENSOR);
 	private static final List<GateKind> CELLS = List.of(GateKind.NULL_CELL, GateKind.INVERT_CELL, GateKind.NON_INVERT_CELL);
+	private static final Map<GateKind, GateState.Rule> RULES = Map.of(GateKind.TIMER, ClockRules.TIMER, GateKind.STATE_CELL, ClockRules.STATE_CELL,
+			GateKind.RS_LATCH, new LatchRule(), GateKind.PULSE_FORMER, EdgeRules.PULSE_FORMER, GateKind.TOGGLE_LATCH, EdgeRules.TOGGLE_LATCH,
+			GateKind.REPEATER, EdgeRules.REPEATER, GateKind.SYNCHRONIZER, EdgeRules.SYNCHRONISER, GateKind.RANDOMIZER, EdgeRules.RANDOMISER,
+			GateKind.COUNTER, new CounterRule());
 	private static final Map<String, Picture> SHEETS = Map.of("/eloraam/logic/logic1.png", Picture.LOGIC_1, "/eloraam/logic/logic2.png", Picture.LOGIC_2,
 			"/eloraam/logic/sensor1.png", Picture.SENSOR, "/eloraam/logic/array1.png", Picture.ARRAY);
 	/** The tiles of the game's own sheet. */
@@ -85,7 +93,9 @@ public class Compare {
 	public static void main(String[] args) throws IOException {
 		Compare compare = new Compare(models(), args.length > 0 && args[0].equals("--sample"));
 		for (GateKind kind : GateKind.values()) {
-			compare.item(kind);
+			for (Held held : Held.values()) {
+				compare.item(kind, held);
+			}
 			if (kind.family() == GateKind.Family.ARRAY) {
 				compare.cells(kind);
 			} else if (kind == GateKind.BUS_TRANSCEIVER) {
@@ -163,21 +173,13 @@ public class Compare {
 		}
 	}
 
-	/** The sides that may be lit in a state, by the original's own words where the drawing depends on them. */
+	/** The sides that are lit in a state, by the rule of the gate; all that may be, where the rule keeps what was lit. */
 	private static List<Integer> outputs(GateKind kind, int inputs, int flags, int config, int[] count) {
-		boolean powered = (flags & GateState.POWERED) != 0;
-		boolean disabled = (flags & GateState.DISABLED) != 0;
-		boolean active = (flags & GateState.ACTIVE) != 0;
 		GateState state = new GateState(inputs, 0, flags, config, -1, 0, 0, count[0], count[1], 0, 0, new int[0], new int[0]);
 		return switch (kind) {
 			case SEQUENCER -> List.of(1, 2, 4, 8);
-			case RS_LATCH -> config > 1 ? subsets(FaceFrame.BACK | FaceFrame.FRONT)
-					: List.of(new com.goodoldtimes.redpower.logic.LatchRule().lit(state));
-			case STATE_CELL -> List.of(ClockRules.STATE_CELL.lit(state));
-			case TIMER -> List.of(ClockRules.TIMER.lit(state));
-			case COUNTER -> List.of(new CounterRule().lit(state));
-			case RANDOMIZER -> List.of((active ? 1 : 0) | (powered ? 4 : 0) | (disabled ? 8 : 0));
-			default -> List.of(powered ? FaceFrame.FRONT : 0);
+			case RS_LATCH -> config > 1 ? subsets(FaceFrame.BACK | FaceFrame.FRONT) : List.of(RULES.get(kind).lit(state));
+			default -> List.of(RULES.get(kind).lit(state));
 		};
 	}
 
@@ -370,9 +372,7 @@ public class Compare {
 				float partial = random.nextFloat();
 				start();
 				renderer.render(tile, 0, 0, 0, partial);
-				boolean running = kind == GateKind.SEQUENCER || flags == (kind == GateKind.TIMER ? 0 : GateState.ACTIVE);
-				// A timer looks at two of the flags only.
-				running |= kind == GateKind.TIMER && flags == GateState.ACTIVE;
+				boolean running = CLOCKS.get(POINTERS.indexOf(kind)).runs(GateState.EMPTY.withFlags(flags));
 				double turns = GatePointer.turns(kind, flags, look.config(), tile.timestart, interval, running, world.time, world.time, partial);
 				compare("pointer", look + " turned " + turn + " at " + world.time + " since " + tile.timestart + " of " + interval, original(),
 						GateGeometry.pointer(kind, look.config(), turns, turn / 4, turn % 4));
@@ -382,27 +382,38 @@ public class Compare {
 
 	// ---- the items ----
 
-	private void item(GateKind kind) {
+	private void item(GateKind kind, Held held) {
 		int damage = POINTERS.contains(kind) ? POINTERS.indexOf(kind) : SIMPLE.contains(kind) ? 256 + SIMPLE.indexOf(kind)
 				: CELLS.contains(kind) ? 512 + CELLS.indexOf(kind) : kind == GateKind.COUNTER ? 768 : 1024;
 		start();
 		renderer(kind).renderInvBlock(null, damage);
-		compare("item", kind.id(), original().stream().map(quad -> inSlot(quad, true)).toList(),
-				GateGeometry.item(kind, models).stream().map(quad -> inSlot(quad, false)).toList());
+		compare("item " + held, kind.id(), original().stream().map(quad -> seen(quad, held, true)).toList(),
+				GateGeometry.item(kind, models, held).stream().map(quad -> seen(quad, held, false)).toList());
 	}
 
 	/**
-	 * A face of an item as it is seen in a slot, in blocks: right, up and toward the player. Then: ItemRenderer:150-164, on a
-	 * screen whose y goes down, around the middle of the block. Now: the rotation "gui" of the game's block/block.json, (30, 225, 0).
+	 * A face of an item as it is seen, in blocks, around the middle of the block. Now: the angles of the game's block/block.json.
+	 *
+	 * <p>In a slot, right, up and toward the player: then ItemRenderer:150-164, on a screen whose y goes down; now (30, 225, 0).
+	 *
+	 * <p>In the hand of another player, from the frame of the arm: then PlayerRenderer:270-276, whose scale also mirrors the
+	 * block, here taken back across the gate, from RIGHT to LEFT, which no turn does; now (-90, 180, 0) and then (75, 45, 0). The game now
+	 * leans the item 5 degrees less, which is left out: 70 for 75.
+	 *
+	 * <p>Elsewhere the angles are the same.
 	 */
-	private static Quad inSlot(Quad quad, boolean then) {
+	private static Quad seen(Quad quad, Held held, boolean then) {
 		return new Quad(quad.picture(), quad.points().stream().map(point -> {
 			double[] at = {point.x(), point.y(), point.z()};
-			if (then) {
-				at = aroundX(aroundY(aroundY(at, -90), 45), 210);
-				at = new double[] {at[0], -at[1], -at[2]};
-			} else {
-				at = aroundX(aroundY(new double[] {at[0] - 0.5, at[1] - 0.5, at[2] - 0.5}, 225), 30);
+			if (!then) {
+				at = new double[] {at[0] - 0.5, at[1] - 0.5, at[2] - 0.5};
+			}
+			if (held == Held.SLOT) {
+				at = then ? aroundX(aroundY(aroundY(at, -90), 45), 210) : aroundX(aroundY(at, 225), 30);
+				at = then ? new double[] {at[0], -at[1], -at[2]} : at;
+			} else if (held == Held.THIRD_PERSON) {
+				// The original's items look along z, so x is across them.
+				at = then ? aroundX(aroundY(new double[] {-at[0], -at[1], at[2]}, 45), 20) : aroundX(aroundY(aroundX(aroundY(at, 45), 70), 180), -90);
 			}
 			return new Point(at[0], at[1], at[2], point.u(), point.v());
 		}).toList(), quad.light(), quad.red());

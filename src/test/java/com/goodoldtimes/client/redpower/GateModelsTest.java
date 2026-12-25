@@ -16,7 +16,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
+import com.goodoldtimes.client.redpower.GateGeometry.Held;
 import com.goodoldtimes.client.redpower.GateGeometry.Look;
 import com.goodoldtimes.client.redpower.GateGeometry.Models;
 import com.goodoldtimes.client.redpower.GateGeometry.Picture;
@@ -27,6 +30,10 @@ import com.goodoldtimes.redpower.logic.GateParts;
 import com.goodoldtimes.redpower.logic.GateState;
 import com.google.gson.JsonParseException;
 
+import org.joml.Matrix3d;
+import org.joml.Matrix4f;
+import org.joml.Vector3d;
+import org.joml.Vector3f;
 import org.junit.jupiter.api.Test;
 
 /** The models, the pointers, the items and the red dust of the gates. The whole drawing is compared by {@code tools/oracle}. */
@@ -145,6 +152,30 @@ class GateModelsTest {
 		assertEquals(0.58, GatePointer.counter(0, 0), NEAR);
 	}
 
+	/** What the game draws in each frame, one shape and a matrix, against the pointer that the oracle compares with the original's. */
+	@Test
+	void pointerIsPutWhereItsGeometrySays() {
+		Matrix4f place = new Matrix4f();
+		for (GateKind kind : List.of(GateKind.TIMER, GateKind.SEQUENCER, GateKind.STATE_CELL)) {
+			for (int i = 0; i < 24 * 2 * 7; i++) {
+				int turn = i % 24;
+				int config = kind == GateKind.TIMER ? 0 : i / 24 % 2;
+				double turns = i / 48 / 7.0 - 0.3;
+				GatePointerPlace.put(place, kind, config, turns, turn / 4, turn % 4);
+				List<Quad> expected = GateGeometry.pointer(kind, config, turns, turn / 4, turn % 4);
+				for (int quad = 0; quad < expected.size(); quad++) {
+					for (int corner = 0; corner < 4; corner++) {
+						Point to = expected.get(quad).points().get(corner);
+						Point from = GatePointerPlace.SHAPE.get(quad).points().get(corner);
+						Vector3f at = place.transformPosition(new Vector3f((float) from.x(), (float) from.y(), (float) from.z()));
+						assertEquals(0, at.distance((float) to.x(), (float) to.y(), (float) to.z()), 1.0E-5, kind + " " + i);
+						assertEquals(List.of(to.u(), to.v()), List.of(from.u(), from.v()));
+					}
+				}
+			}
+		}
+	}
+
 	@Test
 	void pointerIsOfThreeKindsOnly() {
 		for (GateKind kind : GateKind.values()) {
@@ -177,12 +208,41 @@ class GateModelsTest {
 		assertEquals(z, spot.z(), 1.0E-3);
 	}
 
+	/** The angles of 1.2.5's renderers against those of the game's {@code block/block.json}: FRONT points where it did, to 5 degrees. */
+	@Test
+	void theFrontOfAnItemPointsWhereItDid() {
+		// 1.2.5 drew a slot on a screen whose y goes down.
+		assertFront(Held.SLOT, new Matrix3d().scale(1, -1, -1).rotateX(rad(210)).rotateY(rad(45)).rotateY(rad(-90)),
+				new Matrix3d().rotateX(rad(30)).rotateY(rad(225)));
+		// Both from the frame of the arm; the game now turns it before the angles of the model.
+		assertFront(Held.THIRD_PERSON, new Matrix3d().rotateX(rad(20)).rotateY(rad(45)).scale(1, -1, 1),
+				new Matrix3d().rotateX(rad(-90)).rotateY(rad(180)).rotateX(rad(75)).rotateY(rad(45)));
+		assertFront(Held.ELSEWHERE, new Matrix3d().rotateY(rad(45)), new Matrix3d().rotateY(rad(45)));
+	}
+
+	private static double rad(double degrees) {
+		return Math.toRadians(degrees);
+	}
+
+	private static void assertFront(Held held, Matrix3d then, Matrix3d now) {
+		// Every item of the original is drawn along the same axis, in one way or the other; across it a mirror would need another turn.
+		assertEquals(Set.of(1, 3), Stream.of(GateKind.values()).map(kind -> GateParts.item(kind).rotation()).collect(Collectors.toSet()));
+		for (int rotation : new int[] {1, 3}) {
+			assertTrue(then.transform(front(rotation)).angle(now.transform(front(held.rotation(rotation)))) < rad(5.1), held + " " + rotation);
+		}
+	}
+
+	private static Vector3d front(int rotation) {
+		GateParts.Spot at = new GateParts.Spot(1, 0, 0).turned(0, rotation);
+		return new Vector3d(at.x(), at.y(), at.z());
+	}
+
 	/** The OR item shows no output, though a dark OR just placed has another tile. */
 	@Test
 	void theItemOfAGateShowsItsOwnTileAndTorches() throws IOException {
 		Models models = committed();
 		assertEquals(384, GateParts.item(GateKind.OR).tile());
-		List<Quad> or = GateGeometry.item(GateKind.OR, models);
+		List<Quad> or = GateGeometry.item(GateKind.OR, models, Held.SLOT);
 		Quad top = or.stream().filter(quad -> quad.points().stream().allMatch(point -> Math.abs(point.y() - 0.125) < NEAR)).findFirst().orElseThrow();
 		assertEquals(Picture.LOGIC_2, top.picture());
 		// Tile 384 is the first of row 8 of the second sheet.
@@ -190,7 +250,7 @@ class GateModelsTest {
 		assertEquals(5, or.stream().filter(quad -> quad.picture() == Picture.TORCH_LIT).count());
 		assertEquals(5, or.stream().filter(quad -> quad.picture() == Picture.TORCH_DARK).count());
 		for (GateKind kind : GateKind.values()) {
-			assertFalse(GateGeometry.item(kind, models).isEmpty(), kind.id());
+			assertFalse(GateGeometry.item(kind, models, Held.ELSEWHERE).isEmpty(), kind.id());
 		}
 	}
 }

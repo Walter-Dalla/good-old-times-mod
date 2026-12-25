@@ -3,6 +3,7 @@ package com.goodoldtimes.gametest.client;
 import java.awt.image.BufferedImage;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.Reader;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -16,8 +17,12 @@ import java.util.Map;
 
 import javax.imageio.ImageIO;
 
+import org.joml.Matrix4f;
+import org.joml.Vector3f;
+
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.client.redpower.GateGeometry;
+import com.goodoldtimes.client.redpower.GateGeometry.Held;
 import com.goodoldtimes.client.redpower.GateGeometry.Look;
 import com.goodoldtimes.client.redpower.GateGeometry.Models;
 import com.goodoldtimes.client.redpower.GateGeometry.Picture;
@@ -29,6 +34,10 @@ import com.goodoldtimes.redpower.MicroHostBlockEntity.CoreRenderData;
 import com.goodoldtimes.redpower.MicroHostSwap;
 import com.goodoldtimes.redpower.RedPowerLogic;
 import com.goodoldtimes.redpower.logic.GateKind;
+import com.goodoldtimes.redpower.logic.GateParts;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import com.mojang.blaze3d.platform.NativeImage;
 
 import net.fabricmc.fabric.api.client.gametest.v1.FabricClientGameTest;
@@ -39,6 +48,7 @@ import net.minecraft.client.CloudStatus;
 import net.minecraft.client.renderer.chunk.SectionMesh;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ParticleStatus;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.block.Block;
@@ -77,6 +87,8 @@ public class GateDrawClientTest implements FabricClientGameTest {
 	/** The slots of the hotbar after the first, and the fewest pixels of an item, of 32 x 32: a plate is flat. */
 	private static final int SLOTS = 8;
 	private static final int FEWEST_ITEM_PIXELS = 200;
+	/** Its item has no lit torch, and the red of its plate is elsewhere with every other turn. */
+	private static final GateKind SHOWN = GateKind.SYNCHRONIZER;
 	private static final int DUST_TICKS = 200;
 	private static final Vec3 ITEM_CAMERA = new Vec3(0.5, -60 + EYE_HEIGHT, -20.5);
 
@@ -104,6 +116,7 @@ public class GateDrawClientTest implements FabricClientGameTest {
 			aPlacedGateShowsItsPlate(context, world);
 			thePointerMoves(context, world);
 			aCellFollowsItsNeighbour(context, world);
+			anItemIsTurnedForWhereItIsSeen(context, world);
 			everyGateHasAnItem(context, world);
 		} finally {
 			if (hudWasShown) {
@@ -294,6 +307,97 @@ public class GateDrawClientTest implements FabricClientGameTest {
 	}
 
 	// ---- the items ----
+
+	/**
+	 * A gate shown by a display entity in each way of holding an item, seen from over its plate: the red of its picture is
+	 * where {@link Held} puts it, and less so with every other turn.
+	 */
+	private void anItemIsTurnedForWhereItIsSeen(ClientGameTestContext context, TestSingleplayerContext world) {
+		Map<String, Held> ways = new LinkedHashMap<>();
+		ways.put("gui", Held.SLOT);
+		ways.put("thirdperson_righthand", Held.THIRD_PERSON);
+		ways.put("firstperson_righthand", Held.ELSEWHERE);
+		ways.put("ground", Held.ELSEWHERE);
+		Vec3 middle = Vec3.atCenterOf(CELL.above(4));
+		JsonObject display = display(context);
+		boolean right = true;
+		for (Map.Entry<String, Held> way : ways.entrySet()) {
+			world.getServer().runCommand(String.format(Locale.ROOT, "summon item_display %.1f %.1f %.1f {item:{id:\"good-old-times:%s\"},item_display:\"%s\"}",
+					middle.x, middle.y, middle.z, SHOWN.id(), way.getKey()));
+			Matrix4f onScreen = shown(display.getAsJsonObject(way.getKey()));
+			Vec3 plate = at(onScreen, middle, new Point(0.5, 0.125, 0.5, 0, 0));
+			Vec3 up = at(onScreen, middle, new Point(0.5, 1.125, 0.5, 0, 0)).subtract(plate);
+			lookFrom(context, world, plate.add(up.scale(2)).add(0, 0, 1.0E-3), plate);
+			BufferedImage image = shot(context, "gate-shown-" + way.getKey());
+			double[] shares = new double[4];
+			for (int turn = 0; turn < 4; turn++) {
+				shares[turn] = redShare(context, image, onScreen, middle, turn);
+			}
+			int expected = way.getValue().rotation(GateParts.item(SHOWN).rotation());
+			report("shown." + way.getKey(), "rotation " + expected + " of " + Arrays.toString(shares));
+			for (int turn = 0; turn < 4; turn++) {
+				right &= turn == expected ? shares[turn] >= MOST_OF_THEM : shares[turn] < MOST_OF_THEM - 0.1;
+			}
+			world.getServer().runCommand("kill @e[type=item_display]");
+		}
+		report("anItemIsTurnedForWhereItIsSeen", right ? "pass" : "fail");
+	}
+
+	/** The share of the red pixels of the plate's picture that are red on the screen, were the item drawn with that rotation. */
+	private static double redShare(ClientGameTestContext context, BufferedImage image, Matrix4f onScreen, Vec3 middle, int rotation) {
+		int tile = GateParts.item(SHOWN).tile();
+		int[] sheet = texture(context, tile < SHEET ? "logic1" : "logic2");
+		int red = 0;
+		int shown = 0;
+		for (int row = 0; row < TILE; row++) {
+			for (int column = 0; column < TILE; column++) {
+				if (!isRed(rgb(sheet[(tile % SHEET / TILE * TILE + row) * SHEET + tile % TILE * TILE + column]))) {
+					continue;
+				}
+				red++;
+				// The top of the picture is toward FRONT, its right toward RIGHT.
+				GateParts.Spot on = new GateParts.Spot(0.5 - (row + 0.5) / TILE, 0, (column + 0.5) / TILE - 0.5).turned(DOWN, rotation);
+				int[] pixel = pixel(context, at(onScreen, middle, new Point(on.x() + 0.5, 0.125, on.z() + 0.5, 0, 0)), image);
+				shown += isRed(average(image, pixel[0], pixel[1], 1)) ? 1 : 0;
+			}
+		}
+		return shown / (double) red;
+	}
+
+	private static boolean isRed(int[] rgb) {
+		return rgb[0] > 2 * Math.max(rgb[1], rgb[2]) + 20;
+	}
+
+	/** How the game holds and shows a block. */
+	private static JsonObject display(ClientGameTestContext context) {
+		return context.computeOnClient(client -> {
+			try (Reader file = client.getResourceManager().openAsReader(Identifier.withDefaultNamespace("models/block/block.json"))) {
+				return JsonParser.parseReader(file).getAsJsonObject().getAsJsonObject("display");
+			} catch (IOException exception) {
+				throw new UncheckedIOException(exception);
+			}
+		});
+	}
+
+	/** From the block of an item's model to where a display entity shows it, half a turn round. */
+	private static Matrix4f shown(JsonObject way) {
+		float[] move = numbers(way, "translation");
+		float[] turn = numbers(way, "rotation");
+		float[] size = numbers(way, "scale");
+		return new Matrix4f().rotateY((float) Math.PI).translate(move[0] / 16, move[1] / 16, move[2] / 16)
+				.rotateXYZ((float) Math.toRadians(turn[0]), (float) Math.toRadians(turn[1]), (float) Math.toRadians(turn[2]))
+				.scale(size[0], size[1], size[2]).translate(-0.5F, -0.5F, -0.5F);
+	}
+
+	private static float[] numbers(JsonObject way, String name) {
+		JsonArray numbers = way.getAsJsonArray(name);
+		return new float[] {numbers.get(0).getAsFloat(), numbers.get(1).getAsFloat(), numbers.get(2).getAsFloat()};
+	}
+
+	private static Vec3 at(Matrix4f onScreen, Vec3 middle, Point point) {
+		Vector3f at = onScreen.transformPosition(new Vector3f((float) point.x(), (float) point.y(), (float) point.z()));
+		return middle.add(at.x, at.y, at.z);
+	}
 
 	/** Every gate, eight at a time in the hotbar: drawn, and with no pixel of the picture of what is missing. */
 	private void everyGateHasAnItem(ClientGameTestContext context, TestSingleplayerContext world) {
