@@ -18,5 +18,15 @@ public final class Ee2 {
 		Ee2Stone.register();
 		Ee2Chest.register();
 		Ee2Bag.register();
+		Ee2Energy.register();
+		Ee2Machines.register();
+		Ee2Pedestal.register();
+		Ee2Torch.register();
+		Ee2Nova.register();
+		Ee2Tools.register();
+		Ee2Armor.register();
+		Ee2Elements.register();
+		Ee2Rings.register();
+		Ee2Devices.register();
 	}
 }

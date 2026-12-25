@@ -28,7 +28,7 @@ Tabela de todo id que o mod registra e as regras para dar nome a um id novo. Cad
    O RedPower 2 é dividido por área, como o IC2: os arquivos de registro `RedPowerMaterials`, `RedPowerOres`, `RedPowerStone`, `RedPowerPlants`, `RedPowerTools`, `RedPowerPaint`, `RedPowerAlloy`, `RedPowerLighting`, `RedPowerMicro`, `RedPowerCutting`, `RedPowerSaws`, `RedPowerHandTools` e `RedPowerBench` (chamados de `RedPower.register()`), os de datagen `RedPower<Área>Data` mais `RedPowerTweaksData` (chamados de `RedPowerData.addProviders`), os de cliente `RedPowerMicroClient` e `RedPowerBenchClient`, os gametests `RedPower<Área>GameTests` (dezenove classes, fixadas por `EntryPointsTest.REDPOWER_AREA_GAMETESTS`), a especificação em `redpower-2.md` e `redpower-2-<área>.md` e os sprites cortados por `tools/cut-sprites.py`.
    O Wireless Redstone é dividido por área: os arquivos de registro `WirelessItems`, `WirelessFrequency`, `WirelessWorld`, `WirelessDevices`, `WirelessSniffers`, `WirelessMaps` e `WirelessEntities` (chamados de `WirelessRedstone.register()`), os de cliente `Wireless<Área>Client`, os de datagen `Wireless<Área>Data` (chamados de `WirelessRedstoneData.addProviders`), treze classes de gametest `Wireless<Assunto>GameTests`, as regras em Java puro em `wirelessredstone.ether` e a especificação em `wireless-redstone.md`.
    O Logistics Pipes é dividido por área: os arquivos de registro `LogisticsBlocks`, `LogisticsItems`, `LogisticsRequesting`, `LogisticsCrafting`, `LogisticsSupplying`, `LogisticsChassis` e `LogisticsGates` (chamados de `LogisticsPipes.register()`), os de cliente `LogisticsCoreClient`, `LogisticsRequestingClient`, `LogisticsCraftingClient`, `LogisticsSupplyingClient` e `LogisticsChassisClient`, os de datagen `LogisticsBlocksData` e `LogisticsItemsData`, os gametests `LogisticsNetworkGameTests`, `LogisticsKitGameTests`, `LogisticsTransportGameTests`, `LogisticsRequestGameTests`, `LogisticsCraftGameTests`, `LogisticsSupplyGameTests`, `LogisticsChassisGameTests` e `LogisticsModuleGameTests`, e a especificação em `logistics-pipes.md` (índice) e `logistics-pipes-roteamento.md`, `-transporte.md`, `-pedidos.md`, `-telas.md` e `-chassis.md`.
-   O Equivalent Exchange 2 é dividido por área: os arquivos de registro `Ee2Materials`, `Ee2Emc`, `Ee2Klein`, `Ee2Power`, `Ee2Passive`, `Ee2Tablet`, `Ee2Stone`, `Ee2Chest` e `Ee2Bag` (chamados de `Ee2.register()`, depois de `Ee2Components` e `Ee2Sounds`), os de cliente `Ee2EmcClient`, `Ee2PowerClient`, `Ee2TabletClient`, `Ee2StoneClient`, `Ee2ChestClient` e `Ee2BagClient` (chamados de `Ee2Client.register()`), os de datagen `Ee2MaterialsData`, `Ee2EmcData`, `Ee2KleinData`, `Ee2PowerData`, `Ee2PassiveData`, `Ee2TabletData`, `Ee2StoneData`, `Ee2ChestData` e `Ee2BagData` (chamados de `Ee2Data.addProviders`), os gametests `Ee2EmcGameTests`, `Ee2KleinGameTests`, `Ee2PowerGameTests`, `Ee2TabletGameTests`, `Ee2StoneGameTests`, `Ee2ChestGameTests`, `Ee2BagGameTests` e `Ee2FlowGameTests` (nessa ordem, listados logo depois de `Ee2GameTests`) e a especificação em `equivalent-exchange-2.md` e `equivalent-exchange-2-<área>.md`.
+   O Equivalent Exchange 2 é dividido por área: os arquivos de registro `Ee2Materials`, `Ee2Emc`, `Ee2Klein`, `Ee2Power`, `Ee2Passive`, `Ee2Tablet`, `Ee2Stone`, `Ee2Chest` e `Ee2Bag` (chamados de `Ee2.register()`, depois de `Ee2Components` e `Ee2Sounds`), os de cliente `Ee2EmcClient`, `Ee2PowerClient`, `Ee2TabletClient`, `Ee2StoneClient`, `Ee2ChestClient` e `Ee2BagClient` (chamados de `Ee2Client.register()`), os de datagen `Ee2MaterialsData`, `Ee2EmcData`, `Ee2KleinData`, `Ee2PowerData`, `Ee2PassiveData`, `Ee2TabletData`, `Ee2StoneData`, `Ee2ChestData` e `Ee2BagData` (chamados de `Ee2Data.addProviders`), os gametests `Ee2EmcGameTests`, `Ee2KleinGameTests`, `Ee2PowerGameTests`, `Ee2TabletGameTests`, `Ee2StoneGameTests`, `Ee2ChestGameTests`, `Ee2BagGameTests` e `Ee2FlowGameTests` (nessa ordem, listados logo depois de `Ee2GameTests`) e a especificação em `equivalent-exchange-2.md` e `equivalent-exchange-2-<área>.md`. As máquinas e os itens de poder acrescentam os arquivos de registro `Ee2Energy`, `Ee2Machines`, `Ee2Pedestal`, `Ee2Torch`, `Ee2Nova`, `Ee2Tools`, `Ee2Armor`, `Ee2Elements`, `Ee2Rings` e `Ee2Devices` (depois de `Ee2Bag`, nessa ordem), os de cliente `Ee2<Área>Client` e os de datagen `Ee2<Área>Data` das mesmas áreas, e os gametests `Ee2EnergyGameTests`, `Ee2MachineGameTests`, `Ee2PedestalGameTests`, `Ee2TorchGameTests`, `Ee2NovaGameTests`, `Ee2ToolGameTests`, `Ee2ArmorGameTests`, `Ee2ElementGameTests`, `Ee2RingGameTests`, `Ee2DeviceGameTests`, `Ee2AreaGameTests`, `Ee2PedestalEffectGameTests` e `Ee2FinishFlowGameTests` (nessa ordem, depois de `Ee2FlowGameTests`), com os auxiliares comuns em `Ee2FinishKit`.
 9. **Cada execução acrescenta as suas linhas** na tabela abaixo, no mesmo commit do registro.
 
 ## Parte 2: tabela
@@ -1701,6 +1701,56 @@ Entidade da área: `good-old-times:philosopher_essence` (o projétil que transmu
 Dado salvo com o mundo, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:ee2_alchemy_bags` (o conteúdo das bolsas alquímicas, por jogador e cor; `AlchemyBagState`), pacote `ee2`, execução ee2-transmutation.
 
 Tipo de entidade: `good-old-times:loot_ball` (`Ee2Bag.LOOT_BALL_ENTITY`). Componente de dados do item `loot_ball`: `good-old-times:ee2_loot` (a lista das pilhas que ele carrega; `Ee2Bag.LOOT`). Ambos: pacote `ee2`, execução ee2-transmutation.
+
+### Equivalent Exchange 2: energia
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### Equivalent Exchange 2: máquinas
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### Equivalent Exchange 2: pedestal
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### Equivalent Exchange 2: tocha
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### Equivalent Exchange 2: novas
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### Equivalent Exchange 2: ferramentas
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### Equivalent Exchange 2: armaduras
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### Equivalent Exchange 2: elementos
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### Equivalent Exchange 2: anéis
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+
+### Equivalent Exchange 2: dispositivos
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
 
 ### RedPower 2: microblocos, serras e bancada
 

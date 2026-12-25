@@ -134,7 +134,11 @@ class EntryPointsTest {
 	/** Equivalent Exchange 2's gametests split by area, listed right after {@code Ee2GameTests}. */
 	private static final List<String> EE2_AREA_GAMETESTS = List.of(
 			"Ee2EmcGameTests", "Ee2KleinGameTests", "Ee2PowerGameTests", "Ee2TabletGameTests",
-			"Ee2StoneGameTests", "Ee2ChestGameTests", "Ee2BagGameTests", "Ee2FlowGameTests");
+			"Ee2StoneGameTests", "Ee2ChestGameTests", "Ee2BagGameTests", "Ee2FlowGameTests",
+			"Ee2EnergyGameTests", "Ee2MachineGameTests", "Ee2PedestalGameTests", "Ee2TorchGameTests",
+			"Ee2NovaGameTests", "Ee2ToolGameTests", "Ee2ArmorGameTests", "Ee2ElementGameTests",
+			"Ee2RingGameTests", "Ee2DeviceGameTests", "Ee2AreaGameTests", "Ee2PedestalEffectGameTests",
+			"Ee2FinishFlowGameTests");
 
 	@Test
 	void gametestModListsItsClassesInOrder() throws IOException {

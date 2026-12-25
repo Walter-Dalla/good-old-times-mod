@@ -17,5 +17,15 @@ final class Ee2Data {
 		Ee2StoneData.addProviders(pack);
 		Ee2ChestData.addProviders(pack);
 		Ee2BagData.addProviders(pack);
+		Ee2EnergyData.addProviders(pack);
+		Ee2MachinesData.addProviders(pack);
+		Ee2PedestalData.addProviders(pack);
+		Ee2TorchData.addProviders(pack);
+		Ee2NovaData.addProviders(pack);
+		Ee2ToolsData.addProviders(pack);
+		Ee2ArmorData.addProviders(pack);
+		Ee2ElementsData.addProviders(pack);
+		Ee2RingsData.addProviders(pack);
+		Ee2DevicesData.addProviders(pack);
 	}
 }
