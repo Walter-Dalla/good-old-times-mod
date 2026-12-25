@@ -19,9 +19,15 @@ import net.minecraft.core.Direction;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ServerboundPlayerLoadedPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.damagesource.DamageSources;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -302,6 +308,203 @@ public class Ee2ToolGameTests {
 			check(helper, wielder.tool.getBarWidth() == Item.MAX_BAR_WIDTH - 1, "the bar at full charge");
 		}
 		helper.succeed();
+	}
+
+	@GameTest
+	public void anAxeFellsFromTheTopDownAndLeavesAreFree(GameTestHelper helper) {
+		// Around the block clicked the axe reaches from two below to three above.
+		for (int y = 1; y <= 6; y++) {
+			fill(helper, Blocks.OAK_LOG, new BlockPos(3, y, 3));
+		}
+		fill(helper, Blocks.OAK_LEAVES, new BlockPos(2, 6, 3), new BlockPos(4, 1, 3));
+		fill(helper, Blocks.OAK_LOG, new BlockPos(5, 3, 3));
+		try (Wielder wielder = new Wielder(helper, Ee2Tools.DARK_MATTER_AXE, 1, 2).at(3.5, 10.0, 3.5)) {
+			wielder.click(MIDDLE, Direction.UP);
+			assertAir(helper, new BlockPos(3, 6, 3), new BlockPos(3, 5, 3), new BlockPos(2, 6, 3));
+			for (int y = 1; y <= 4; y++) {
+				assertStands(helper, Blocks.OAK_LOG, new BlockPos(3, y, 3));
+			}
+			// The leaves that come after the fuel is gone stay.
+			assertStands(helper, Blocks.OAK_LEAVES, new BlockPos(4, 1, 3));
+			check(helper, wielder.fuel() == 0 && balls(helper).size() == 1, "fuel " + wielder.fuel() + ", balls " + contents(helper));
+			PowerPayer.setFuel(wielder.tool, 9);
+			wielder.click(MIDDLE, Direction.UP);
+			assertAir(helper, MIDDLE, new BlockPos(3, 1, 3), new BlockPos(4, 1, 3));
+			assertStands(helper, Blocks.OAK_LOG, new BlockPos(5, 3, 3));
+			check(helper, wielder.fuel() == 5 && count(helper, Items.OAK_LOG) == 6, "fuel " + wielder.fuel() + ", balls " + contents(helper));
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void anAxeInTheAirOrReleasedFellsAroundTheHead(GameTestHelper helper) {
+		for (int turn = 0; turn < 3; turn++) {
+			fill(helper, Blocks.OAK_LOG, new BlockPos(3, 1, 3), new BlockPos(3, 6, 4));
+			try (Wielder wielder = new Wielder(helper, Ee2Tools.RED_MATTER_AXE, turn == 2 ? 0 : 1, 9)) {
+				// The head is in (3, 6, 3).
+				if (turn == 0) {
+					wielder.release();
+				} else {
+					wielder.air();
+				}
+				assertStands(helper, Blocks.OAK_LOG, new BlockPos(3, 1, 3));
+				helper.assertBlockPresent(turn == 2 ? Blocks.OAK_LOG : Blocks.AIR, new BlockPos(3, 6, 4));
+				check(helper, wielder.fuel() == (turn == 2 ? 9 : 8), "fuel " + wielder.fuel());
+			}
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aHoeWithoutChargeTillsOneBlockForFree(GameTestHelper helper) {
+		try (Wielder wielder = new Wielder(helper, Ee2Tools.DARK_MATTER_HOE, 0, 0)) {
+			// Dirt even from below and covered, grass only from above or a side and open.
+			fill(helper, Blocks.DIRT, MIDDLE);
+			fill(helper, Blocks.STONE, MIDDLE.above());
+			wielder.click(MIDDLE, Direction.DOWN);
+			assertStands(helper, Blocks.FARMLAND, MIDDLE);
+			fill(helper, Blocks.GRASS_BLOCK, MIDDLE);
+			wielder.click(MIDDLE, Direction.NORTH);
+			assertStands(helper, Blocks.GRASS_BLOCK, MIDDLE);
+			fill(helper, Blocks.AIR, MIDDLE.above());
+			wielder.click(MIDDLE, Direction.DOWN);
+			assertStands(helper, Blocks.GRASS_BLOCK, MIDDLE);
+			wielder.click(MIDDLE, Direction.UP);
+			assertStands(helper, Blocks.FARMLAND, MIDDLE);
+			check(helper, wielder.fuel() == 0, "fuel " + wielder.fuel());
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aHoeTillsASquareAndOnlyTheClickTillsUnderThePlantsItClears(GameTestHelper helper) {
+		for (boolean click : new boolean[] {true, false}) {
+			for (BlockPos pos : BlockPos.betweenClosed(MIDDLE.offset(-2, 0, -2), MIDDLE.offset(2, 0, 2))) {
+				fill(helper, Blocks.GRASS_BLOCK, pos);
+			}
+			fill(helper, Blocks.POPPY, MIDDLE.above());
+			// Standing on the ground, two blocks below the head; the click is from far above, where the air use finds nothing.
+			try (Wielder wielder = new Wielder(helper, Ee2Tools.DARK_MATTER_HOE, 1, 30).at(3.5, click ? 7.0 : 4.0, 3.5)) {
+				if (click) {
+					// On the plant it means the ground below it.
+					wielder.click(MIDDLE.above(), Direction.UP);
+				} else {
+					wielder.release();
+				}
+				assertAir(helper, MIDDLE.above());
+				helper.assertBlockPresent(click ? Blocks.FARMLAND : Blocks.GRASS_BLOCK, MIDDLE);
+				check(helper, standing(helper, MIDDLE, 2, Blocks.FARMLAND) == (click ? 25 : 24), "tilled " + standing(helper, MIDDLE, 2, Blocks.FARMLAND));
+				check(helper, wielder.fuel() == (click ? 5 : 6), "fuel " + wielder.fuel());
+				check(helper, dropped(helper).stream().anyMatch(item -> item.getItem().is(Items.POPPY)), "the flower is lost");
+			}
+			dropped(helper).forEach(ItemEntity::discard);
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aHoeTillsInOrderUntilTheFuelEnds(GameTestHelper helper) {
+		for (BlockPos pos : BlockPos.betweenClosed(MIDDLE.offset(-2, 0, -2), MIDDLE.offset(2, 0, 2))) {
+			fill(helper, Blocks.DIRT, pos);
+		}
+		try (Wielder wielder = new Wielder(helper, Ee2Tools.RED_MATTER_HOE, 1, 3).at(3.5, 7.0, 3.5)) {
+			wielder.click(MIDDLE, Direction.UP);
+			for (int z = -2; z <= 0; z++) {
+				assertStands(helper, Blocks.FARMLAND, MIDDLE.offset(-2, 0, z));
+			}
+			check(helper, standing(helper, MIDDLE, 2, Blocks.FARMLAND) == 3 && wielder.fuel() == 0, "fuel " + wielder.fuel());
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aSwordStrikesAsFarAsTheLevelsPaidWithTheDamageOfTheCharge(GameTestHelper helper) {
+		// Charge 2 paid in full reaches 4 blocks, one level of it 2.67: the ravager's side is 3.2 away.
+		check(helper, struck(helper, Ee2Tools.DARK_MATTER_SWORD, 2, 40, 8, EntityTypes.RAVAGER, false) == 16.0F, "paid in full");
+		check(helper, struck(helper, Ee2Tools.DARK_MATTER_SWORD, 2, 31, 15, EntityTypes.RAVAGER, false) == 0.0F, "one level paid");
+		check(helper, struck(helper, Ee2Tools.RED_MATTER_SWORD, 3, 15, 15, EntityTypes.RAVAGER, true) == 0.0F, "nothing paid");
+		check(helper, struck(helper, Ee2Tools.RED_MATTER_SWORD, 3, 48, 0, EntityTypes.RAVAGER, false) == 20.0F, "the red one");
+		// What is no monster is struck only in the other mode, which the dark one follows too.
+		check(helper, struck(helper, Ee2Tools.DARK_MATTER_SWORD, 2, 32, 0, EntityTypes.IRON_GOLEM, false) == 0.0F, "a golem in the first mode");
+		check(helper, struck(helper, Ee2Tools.DARK_MATTER_SWORD, 2, 32, 0, EntityTypes.IRON_GOLEM, true) == 16.0F, "a golem in the second mode");
+		helper.succeed();
+	}
+
+	/** The health a mob 4.2 blocks from the player loses to a release that leaves {@code fuelLeft}. */
+	private static float struck(GameTestHelper helper, Item sword, int charge, int fuel, int fuelLeft, EntityType<? extends Mob> type, boolean everyone) {
+		Mob mob = helper.spawnWithNoFreeWill(type, new Vec3(5.7, 3.0, 3.5));
+		try (Wielder wielder = new Wielder(helper, sword, charge, fuel).at(1.5, 3.0, 3.5)) {
+			wielder.modes().next(Mode.SWORD);
+			if (everyone) {
+				wielder.modes().next(Mode.SWORD);
+			}
+			wielder.release();
+			check(helper, wielder.fuel() == fuelLeft, "fuel " + wielder.fuel() + " of " + fuel);
+			return mob.getMaxHealth() - mob.getHealth();
+		} finally {
+			mob.discard();
+		}
+	}
+
+	@GameTest
+	public void onlyTheRedSwordChangesTheMode(GameTestHelper helper) {
+		try (Wielder dark = new Wielder(helper, Ee2Tools.DARK_MATTER_SWORD, 0, 0); Wielder red = new Wielder(helper, Ee2Tools.RED_MATTER_SWORD, 0, 0)) {
+			for (Wielder wielder : List.of(dark, red)) {
+				wielder.extra();
+				wielder.extra();
+			}
+			check(helper, !dark.modes().isOn(Mode.SWORD) && red.modes().isOn(Mode.SWORD), "modes");
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aSwordTakesACobwebWhole(GameTestHelper helper) {
+		fill(helper, Blocks.COBWEB, MIDDLE);
+		try (Wielder wielder = new Wielder(helper, Ee2Tools.DARK_MATTER_SWORD, 0, 0)) {
+			wielder.mine(MIDDLE);
+			check(helper, dropped(helper).stream().filter(item -> item.getItem().is(Items.COBWEB)).count() == 1, "no cobweb");
+			check(helper, dropped(helper).stream().filter(item -> item.getItem().is(Items.STRING)).count() == 1, "no string");
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aSwordBlocksWhatArmourStopsFromEverySide(GameTestHelper helper) {
+		blocks(helper, Ee2Tools.DARK_MATTER_SWORD);
+		blocks(helper, Ee2Tools.RED_MATTER_SWORD);
+		helper.succeed();
+	}
+
+	/** Of a blow of 11, (1 + 11) / 2 is left. */
+	private static void blocks(GameTestHelper helper, Item sword) {
+		try (Wielder wielder = new Wielder(helper, sword, 0, 0); Wielder enemy = new Wielder(helper, Items.STICK, 0, 0)) {
+			ServerPlayer player = wielder.player;
+			// Nothing hurts a player whose client is still loading the world.
+			player.connection.handleAcceptPlayerLoad(new ServerboundPlayerLoadedPacket());
+			DamageSources sources = helper.getLevel().damageSources();
+			enemy.at(3.5, 5.0, 1.5);
+			loses(helper, player, sources.playerAttack(enemy.player), 11.0F, "a blow before blocking");
+			wielder.air();
+			check(helper, player.isBlocking(), "not blocking");
+			loses(helper, player, sources.playerAttack(enemy.player), 6.0F, "a blow from behind");
+			enemy.at(3.5, 5.0, 5.5);
+			loses(helper, player, sources.playerAttack(enemy.player), 6.0F, "a blow from the front");
+			enemy.player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.DIAMOND_AXE));
+			loses(helper, player, sources.playerAttack(enemy.player), 6.0F, "a blow with an axe");
+			loses(helper, player, sources.cactus(), 6.0F, "a cactus");
+			loses(helper, player, sources.fall(), 11.0F, "a fall");
+			check(helper, player.isBlocking() && !player.getCooldowns().isOnCooldown(wielder.tool), "the blows stopped it");
+		}
+	}
+
+	/** Checks what a blow of 11 takes from {@code player}. */
+	private static void loses(GameTestHelper helper, ServerPlayer player, DamageSource source, float expected, String blow) {
+		player.setHealth(player.getMaxHealth());
+		player.damageCooldownTime = 0;
+		player.hurtServer(helper.getLevel(), source, 11.0F);
+		float lost = player.getMaxHealth() - player.getHealth();
+		check(helper, lost == expected, blow + " takes " + lost);
 	}
 
 	private static void fill(GameTestHelper helper, Block block, BlockPos... places) {

@@ -66,3 +66,26 @@ O katar não tem forma: tesoura, machado, espada e enxada vermelhas e cinco mat�
 - **Minerar:** com o modo ligado pela tecla extra, 3 × 3 em volta do bloco quebrado, de graça.
 - **Clicar**, com carga 1 ou mais: um cubo de lado 2c+1 da face para dentro, a 1 unidade por bloco (`ItemDarkHammer.java:158-169`).
 - No ar e ao soltar a tecla ele não faz nada.
+
+## Machado
+
+- **Clicar, usar no ar ou soltar a tecla**, com carga 1 ou mais: troncos e folhas em volta, x e z até 2c-1 e y de 2c+1 para cima a 2 para baixo, começando de cima (`ItemDarkAxe.java:34-36,109-111`). Cada tronco gasta 1 unidade; as folhas não gastam, mas só caem enquanto há combustível (`ItemDarkAxe.java:42-63`).
+- O clique age em volta do bloco e, em seguida, em volta da cabeça. As duas trouxas são separadas.
+- **Som:** soa sempre, mesmo sem carga. No clique com carga o escuro soa duas vezes e o vermelho uma (`ItemDarkAxe.java:91,107`, `ItemRedAxe.java:93`); a ação no ar soma mais uma nos dois.
+
+## Enxada
+
+- **Clicar sem carga:** ara um bloco de graça. Terra, por qualquer face e mesmo coberta; grama, não por baixo e só com ar em cima (`ItemDarkHoe.java:144-165`). Caminho de terra segue a regra da grama; ele não existia. É o único clique que não continua no ar.
+- **Clicar com carga:** o quadrado de raio c²+1 na altura do bloco, a 1 unidade por bloco arado, enquanto houver combustível. Num clique numa planta vale o bloco de baixo (`ItemDarkHoe.java:94-142`).
+- **No ar ou ao soltar a tecla:** o mesmo quadrado, dois blocos abaixo da cabeça: o chão de quem está de pé nele (`ItemDarkHoe.java:35-80`).
+- Flores pequenas, cogumelos, grama, samambaia e arbusto morto em cima do quadrado saem de graça e caem no lugar, como colhidos com Fortuna I (`dropItems(…, 1.0F, 1)`, `ItemDarkHoe.java:62,118`).
+- O clique ara também debaixo da planta que tirou; no ar, não: ali o original testa o que havia em cima antes de tirar (`ItemDarkHoe.java:62-66` contra `:120`).
+
+## Espada
+
+- **Soltar a tecla**, com carga: paga 16 unidades por nível, um de cada vez, até não conseguir. Sem pagar nenhum, só soa. Pagos todos, m = c+1; senão m é o número de níveis pagos. Atinge o que estiver a até m/1,5 + 2 dos olhos em cada eixo (`ItemDarkSword.java:69-103`).
+- **Dano:** 12+2c na escura e 14+2c na vermelha, pela carga inteira, não pelos níveis pagos (`ItemDarkSword.java:106`, `ItemRedSword.java:94`).
+- **Alvos:** só monstros; no outro modo, toda criatura e os outros jogadores. A tecla extra da vermelha troca o modo; a da escura não faz nada, mas ela segue o modo do jogador (`ItemDarkSword.java:104`, `ItemRedSword.java:139-142`).
+- **Teia:** quebrada, cai inteira além da linha (`ItemDarkSword.java:24-30`).
+- **Bloquear.** Com o botão de usar, como toda espada da 1.2.5 (`ItemDarkSword.java:116-131`). De um golpe `d` que a armadura poderia deter sobra (1 + d) / 2, antes da armadura, venha de onde vier (`minecraft-1.2.5-forge/net/minecraft/entity/mob/player/PlayerEntity.java:718-720`). O que ignora a armadura (queda, fogo no corpo, magia) passa inteiro. Bloquear não gasta nem interrompe a espada, nem com um golpe de machado. Usa o componente `blocks_attacks` do jogo. A 1.2.5 só tinha dano inteiro e arredondava para baixo; aqui meio ponto fica. Um golpe que valha 1 ou menos passa como veio. O andar lento é o do jogo atual, igual ao de antes.
+- Uma flecha perfurante atravessa o bloqueio, regra do jogo atual que o componente não desliga; a 1.2.5 não tinha essa flecha.
