@@ -1,0 +1,3 @@
+{
+  "block/redpower/wiring.png": {"from": ["RedPowerWiring-2.0pr5b2.zip", "eloraam/wiring/redpower1.png"], "whole": true}
+}
