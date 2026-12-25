@@ -264,6 +264,25 @@ public class RedPowerWireRedstoneGameTests {
 		helper.succeed();
 	}
 
+	/** The same with a gate of the mod: a NOT gate that opens and closes. */
+	@GameTest(maxTicks = 60)
+	public void redAlloyReadsANotGateThroughTheBlockUnderIt(GameTestHelper helper) {
+		BlockPos block = MIDDLE.east();
+		onStone(helper, block.above(), WireKind.RED_ALLOY, NO_COLOUR);
+		gate(helper, GateKind.NOT);
+		helper.startSequence()
+				.thenExecuteAfter(10, () -> {
+					strengthIs(helper, block.above(), 0, 255);
+					helper.setBlock(MIDDLE.west(), Blocks.REDSTONE_BLOCK);
+				})
+				.thenExecuteAfter(10, () -> {
+					strengthIs(helper, block.above(), 0, 0);
+					helper.setBlock(MIDDLE.west(), Blocks.AIR);
+				})
+				.thenExecuteAfter(10, () -> strengthIs(helper, block.above(), 0, 255))
+				.thenSucceed();
+	}
+
 	/** The lever is on the far side of the block that the wire lies on, and only the lever is beyond the border. */
 	@GameTest(maxTicks = WirelessEtherGameTests.CHUNK_TICKS)
 	public void aSourceTwoBlocksAwayThatComesBackLightsTheWire(GameTestHelper helper) {
