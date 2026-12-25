@@ -125,7 +125,7 @@ O que um item faz só por estar entre os nove da barra rápida, ligado ou não (
 
 ## Projéteis
 
-`EssenceEntity` é a base dos cinco. Todos voam reto, sem gravidade, e só acabam no que atingem, na água ou em 64 blocos além da altura do mundo; onde o mundo não está carregado, somem. Não são salvos, nada os fere, e somem quando quem disparou sai do mundo ou muda de dimensão.
+`EssenceEntity` é a base dos cinco. Todos voam reto, sem gravidade, e só acabam no que atingem, na água ou em 64 blocos além da altura do mundo; ao entrar onde o mundo não está carregado ou não anda (longe de qualquer jogador), somem sem efeito. Não são salvos, nada os fere, e somem quando quem disparou sai do mundo ou muda de dimensão.
 
 - Saem 0,02 acima dos olhos e 0,16 para o lado: na 1.2.5 os olhos de um jogador ficavam 0,12 acima do seu `y`, menos 0,1 (`EntityHyperkinesis.java:48-51`, `PlayerEntity.java:601-603`).
 - Em cada tick andam e depois olham o trecho do próximo, a partir do **terceiro** tick (`:154`): a menos de uns 6 blocos, nada é atingido.

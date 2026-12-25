@@ -86,16 +86,17 @@ public abstract class EssenceEntity extends Entity {
 			discard();
 			return;
 		}
-		boolean ends = diesInWater() && isInWater();
-		if (ends) {
-			fizzle(level);
-		}
 		Vec3 from = position().add(velocity);
 		Vec3 to = from.add(velocity);
-		if (from.y > level.getMaxY() + BEYOND || from.y < level.getMinY() - BEYOND || !level.hasChunkAt(BlockPos.containing(from))
+		// Where nothing ticks it would hang, and go on when somebody came near.
+		if (from.y > level.getMaxY() + BEYOND || from.y < level.getMinY() - BEYOND || !level.isPositionEntityTicking(BlockPos.containing(from))
 				|| !level.hasChunkAt(BlockPos.containing(to))) {
 			discard();
 			return;
+		}
+		boolean ends = diesInWater() && isInWater();
+		if (ends) {
+			fizzle(level);
 		}
 		setPos(from);
 		age++;

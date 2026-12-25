@@ -13,6 +13,7 @@ import com.goodoldtimes.ee2.LootBallItem;
 import com.goodoldtimes.ee2.element.ElementComponents;
 import com.goodoldtimes.ee2.element.ElementItem;
 import com.goodoldtimes.ee2.element.EssenceEntity;
+import com.goodoldtimes.ee2.element.WaterEssenceEntity;
 import com.goodoldtimes.ee2.power.PowerPayer;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
@@ -22,6 +23,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
@@ -235,6 +237,23 @@ public class Ee2ElementGameTests {
 			check(helper, shot.isRemoved(), "the shot did not end");
 			leave(player);
 		});
+	}
+
+	/** A chunk far from everything, loaded only by asking for it, does not tick: the shot ends before the wall ahead. */
+	@GameTest
+	public void aShotEndsWhereNothingTicks(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos far = helper.absolutePos(BlockPos.ZERO).offset(3000, 0, 3000).atY(200);
+		level.getChunk(far);
+		ServerPlayer player = join(helper);
+		player.setNoGravity(true);
+		player.snapTo(Vec3.atCenterOf(far), 0.0F, -90.0F);
+		boolean ticks = level.isPositionEntityTicking(far);
+		EssenceEntity shot = WaterEssenceEntity.fire(level, player);
+		shot.tick();
+		leave(player);
+		check(helper, level.hasChunkAt(far) && !ticks && shot.isRemoved(), "ticks " + ticks + ", removed " + shot.isRemoved());
+		helper.succeed();
 	}
 
 	/** Without a charge one block beside the clicked face; with one, a line along the look, through what is in the way. */
