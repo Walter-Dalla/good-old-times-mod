@@ -3,6 +3,7 @@ package com.goodoldtimes.client.ee2;
 import java.util.List;
 
 import org.jspecify.annotations.Nullable;
+import org.lwjgl.sdl.SDLMouse;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.client.ic2.Ic2ItemsClient;
@@ -107,15 +108,19 @@ public final class Ee2PowerClient {
 	}
 
 	/**
-	 * Whether the bound key is held, read from the keyboard: R and G are also the Portal Gun's, and
-	 * this does not depend on how the game shares a key between two mappings. A mapping bound to a
-	 * mouse button keeps the game's state.
+	 * Whether the bound key or mouse button is held, read from the device: R and G are also the Portal Gun's, and this
+	 * does not depend on how the game shares a key between two mappings, nor on its option that makes the attack stay
+	 * on from one click to the next.
 	 */
 	private static boolean physicallyDown(KeyMapping mapping) {
 		InputConstants.Key bound = KeyMappingHelper.getBoundKeyOf(mapping);
-		if (bound.getType() == InputConstants.Type.KEYBOARD) {
-			return !bound.equals(InputConstants.UNKNOWN) && InputConstants.isKeyDown(bound.getValue());
+		if (bound.equals(InputConstants.UNKNOWN)) {
+			return false;
 		}
-		return mapping.isDown();
+		return switch (bound.getType()) {
+			case KEYBOARD -> InputConstants.isKeyDown(bound.getValue());
+			// SDL numbers the buttons from 1 and gives the state of each in the bit one lower.
+			case MOUSE -> (SDLMouse.nSDL_GetMouseState(0L, 0L) & 1 << bound.getValue() - 1) != 0;
+		};
 	}
 }
