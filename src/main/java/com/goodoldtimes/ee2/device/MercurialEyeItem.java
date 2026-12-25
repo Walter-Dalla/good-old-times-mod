@@ -83,7 +83,7 @@ public class MercurialEyeItem extends ChargedDevice {
 		return InteractionResult.SUCCESS_SERVER;
 	}
 
-	/** A nova has a block entity only to know who placed it; the original let the eye build and change it. */
+	/** The block entity of a nova holds nothing that could be lost; the original let the eye build and change it. */
 	private static boolean holdsContent(BlockState state) {
 		return state.hasBlockEntity() && !(state.getBlock() instanceof NovaBlock);
 	}
