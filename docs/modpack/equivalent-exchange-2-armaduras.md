@@ -47,3 +47,25 @@ As peças entram no passo de armadura do Forge da 1.2.5, o mesmo das peças do I
 | `hurricane_boots` | dois `swiftwolfs_rending_gale` |
 
 Os amuletos e o relógio servem em qualquer estado; os outros, só desligados, porque o original os pede com o dado 0. Os amuletos ficam na grade (`EEItem.java:173-174`); a estrela é gasta.
+
+## Poderes contínuos
+
+Só as quatro peças melhoradas têm poderes. A cada tick, depois do movimento do jogador, cada peça vestida faz a sua parte (`mod_EE.java:216-271`), para quem está vivo e não é espectador. Código: `RedPlusPassives`.
+
+- **Capacete.** Com menos de 20 de fôlego, volta a 20 (`:266-268`). As bolhas descem até a última, e o jogador nunca se afoga.
+- **Peitoral.** Nada do que queima fere, menos o acerto direto da bola do ghast, com a mesma regra dos itens da barra rápida (`mod_EE.java:602-617`, `EEMaps.java:981`; `equivalent-exchange-2-elementos.md` § Proteções).
+- **Peitoral e veneno.** O original parece curar o veneno, mas não cura: chama só o aviso de fim do efeito (`:222-224`), que não o tira da lista (`MobEntity.java:1509-1523`). O veneno continua, e aqui também.
+- **Calças.** Toda criatura que não é jogador, a até 5 blocos dos olhos, fica com um décimo da velocidade horizontal, mas só se vai para leste ou para o sul: o original testa se a velocidade em x ou em z é maior que zero (`:226-240`). O defeito é mantido.
+- **Botas, sempre.** A distância da queda volta a zero, e nenhuma queda fere. A pérola do Fim fere. Com uma maça na mão a distância fica, para o golpe dela, mas a queda não fere do mesmo jeito.
+- **Botas, com os poderes de movimento ligados:**
+  - o jogador corre sempre que anda para a frente;
+  - no ar, o empurrão ganha 0,04 por tick;
+  - a subida é limitada a 1 bloco por tick;
+  - a descida é multiplicada por 0,88 a cada tick, menos agachado: o jogador cai a 0,5 bloco por tick;
+  - segurar o pulo soma 0,1 por tick à subida (`EEBase.java:1160-1168`), depois do limite.
+
+**O limite de 0,3 do empurrão nunca é alcançado.** O original soma 0,04 ao campo `speedInAir` e corta em 0,3 (`:247-250`), mas o tick do jogador devolve o campo a 0,02, ou 0,026 correndo, logo depois de andar (`PlayerEntity.java:377-380`). O empurrão fica sempre em 0,06 ou 0,066.
+
+**Como é feito na 26.4.** O jogo de hoje não tem o campo: o empurrão do jogo no ar é de 0,02, ou 0,026 correndo, e as botas somam os seus 0,04 depois do tick, para o movimento do tick seguinte. O movimento é decidido no cliente do próprio jogador; o servidor diz a ele, com o payload `ee2_armor_moves`, que os poderes estão ligados. Num líquido ou voando, a corrida não é forçada nem há empurrão: na 1.2.5 nenhum dos dois tinha efeito ali.
+
+**Medida.** Segurando o pulo desde o chão, o original sobe 10,631 blocos em 20 ticks (contas do original refeitas passo a passo no jshell); o gametest exige a mesma altura.
