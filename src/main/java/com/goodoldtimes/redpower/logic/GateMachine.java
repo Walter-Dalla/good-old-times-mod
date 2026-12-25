@@ -78,6 +78,9 @@ public final class GateMachine {
 	/**
 	 * Goes on from a saved state, or from one with other settings. A configuration out of range is brought into it, and
 	 * the strengths and channel sets take the length the kind has.
+	 *
+	 * <p>It tells nobody, neither {@link GatePort#stateChanged} nor {@link GatePort#outputsChanged}: a caller that changes
+	 * a setting, as the screens do, saves and syncs the gate itself.
 	 */
 	public void state(GateState loaded) {
 		GateState placed = rule.placed();
