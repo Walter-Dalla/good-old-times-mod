@@ -649,6 +649,108 @@ public class Ee2ToolGameTests {
 		return dropped(helper).stream().map(ItemEntity::getItem).filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
 	}
 
+	@GameTest
+	public void aKatarWorksByTheBlockClickedAndThenBlocks(GameTestHelper helper) {
+		fill(helper, Blocks.BIRCH_LEAVES, MIDDLE, MIDDLE.offset(3, 3, 3));
+		try (Wielder wielder = new Wielder(helper, Ee2Tools.RED_KATAR, 1, 2).at(3.5, 12.0, 3.5)) {
+			// Unlike the shears it works with fuel.
+			check(helper, wielder.click(MIDDLE, Direction.UP) == InteractionResult.PASS, "the click ends the use");
+			assertAir(helper, MIDDLE, MIDDLE.offset(3, 3, 3));
+			check(helper, wielder.fuel() == 0 && count(helper, Items.BIRCH_LEAVES) == 2, "fuel " + wielder.fuel());
+
+			fill(helper, Blocks.OAK_LOG, MIDDLE, MIDDLE.above(3), MIDDLE.above(4));
+			PowerPayer.setFuel(wielder.tool, 9);
+			wielder.click(MIDDLE, Direction.UP);
+			assertAir(helper, MIDDLE, MIDDLE.above(3));
+			assertStands(helper, Blocks.OAK_LOG, MIDDLE.above(4));
+			check(helper, wielder.fuel() == 7, "fuel " + wielder.fuel());
+
+			fill(helper, Blocks.DIRT, MIDDLE, MIDDLE.east(2));
+			fill(helper, Blocks.STONE, MIDDLE.above());
+			wielder.click(MIDDLE, Direction.UP);
+			assertStands(helper, Blocks.DIRT, MIDDLE.east(2));
+			fill(helper, Blocks.AIR, MIDDLE.above());
+			wielder.click(MIDDLE, Direction.UP);
+			assertStands(helper, Blocks.FARMLAND, MIDDLE);
+			assertStands(helper, Blocks.FARMLAND, MIDDLE.east(2));
+			check(helper, wielder.fuel() == 5, "fuel " + wielder.fuel());
+
+			wielder.tool.set(Ee2Components.CHARGE, 0);
+			fill(helper, Blocks.DIRT, MIDDLE);
+			wielder.click(MIDDLE, Direction.UP);
+			assertStands(helper, Blocks.FARMLAND, MIDDLE);
+			check(helper, wielder.fuel() == 5, "a block tilled without charge costs");
+			mines(helper, wielder, Blocks.SPRUCE_LEAVES, Items.SPRUCE_LEAVES);
+			mines(helper, wielder, Blocks.FERN, Items.FERN);
+		}
+		blocks(helper, Ee2Tools.RED_KATAR);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aKatarStrikesAndShearsWithItsOwnNumbers(GameTestHelper helper) {
+		check(helper, struck(helper, Ee2Tools.RED_KATAR, 4, 64, 0, EntityTypes.RAVAGER, false) == 31.0F, "the damage");
+		check(helper, struck(helper, Ee2Tools.RED_KATAR, 4, 64, 0, EntityTypes.IRON_GOLEM, true) == 31.0F, "the damage in the second mode");
+		try (Wielder wielder = new Wielder(helper, Ee2Tools.RED_KATAR, 4, 40).at(2.5, 3.0, 1.5)) {
+			wielder.extra();
+			wielder.extra();
+			check(helper, wielder.modes().isOn(Mode.SWORD), "the mode");
+			Sheep sheep = helper.spawnWithNoFreeWill(EntityTypes.SHEEP, new Vec3(3.5, 3.0, 3.5));
+			sheep.setColor(DyeColor.WHITE);
+			wielder.player.attack(sheep);
+			int wool = fallen(helper, Items.WOOL.pick(DyeColor.WHITE));
+			check(helper, sheep.isAlive() && sheep.isSheared() && wielder.fuel() == 0 && (wool == 5 || wool == 6), wool + " wool, fuel " + wielder.fuel());
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aMorningStarWorksByTheBlockClicked(GameTestHelper helper) {
+		try (Wielder wielder = new Wielder(helper, Ee2Tools.RED_MORNING_STAR, 1, 0).at(3.5, 12.0, 3.5)) {
+			fill(helper, Blocks.COAL_ORE, MIDDLE, MIDDLE.east());
+			wielder.click(MIDDLE, Direction.UP);
+			assertAir(helper, MIDDLE, MIDDLE.east());
+			check(helper, wielder.fuel() == 0, "the vein costs");
+
+			// Stone: the box, earth in it too, at a unit a block.
+			cube(helper, MIDDLE, 1, Blocks.DIRT);
+			fill(helper, Blocks.STONE, MIDDLE);
+			PowerPayer.setFuel(wielder.tool, 30);
+			wielder.click(MIDDLE, Direction.UP);
+			check(helper, wielder.fuel() == 12 && standing(helper, MIDDLE, 1, Blocks.DIRT) == 9, "fuel " + wielder.fuel());
+
+			// Earth: the square, stone in it too, for nothing.
+			cube(helper, MIDDLE, 1, Blocks.STONE);
+			fill(helper, Blocks.DIRT, MIDDLE);
+			wielder.click(MIDDLE, Direction.UP);
+			check(helper, wielder.fuel() == 12 && standing(helper, MIDDLE, 1, Blocks.STONE) == 18, "fuel " + wielder.fuel());
+
+			// Neither the release nor a use in the air does anything.
+			wielder.at(3.5, 1.4, 3.5);
+			fill(helper, Blocks.COAL_ORE, MIDDLE);
+			wielder.release();
+			wielder.air();
+			assertStands(helper, Blocks.COAL_ORE, MIDDLE);
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aMorningStarGoesRoundFiveModes(GameTestHelper helper) {
+		try (Wielder wielder = new Wielder(helper, Ee2Tools.RED_MORNING_STAR, 0, 0)) {
+			int[] taken = {8, 2, 2, 2, 0, 8};
+			int[] tool = {0, 1, 2, 3, 0, 0};
+			for (int press = 0; press < taken.length; press++) {
+				wielder.extra();
+				check(helper, wielder.modes().get(Mode.TOOL) == tool[press] && wielder.modes().isOn(Mode.HAMMER) == (taken[press] == 8), "modes after press " + press);
+				cube(helper, MIDDLE, 2, Blocks.STONE);
+				wielder.mine(MIDDLE);
+				check(helper, standing(helper, MIDDLE, 2, Blocks.STONE) == 124 - taken[press], "press " + press + " leaves " + standing(helper, MIDDLE, 2, Blocks.STONE));
+			}
+		}
+		helper.succeed();
+	}
+
 	private static void fill(GameTestHelper helper, Block block, BlockPos... places) {
 		for (BlockPos pos : places) {
 			helper.getLevel().setBlock(helper.absolutePos(pos), block.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);

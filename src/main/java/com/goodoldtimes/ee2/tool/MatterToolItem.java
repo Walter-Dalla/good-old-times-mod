@@ -88,6 +88,12 @@ public abstract class MatterToolItem extends Item implements Ee2HotbarItem {
 	protected void click(ToolUse use, BlockPos pos, Face face) {
 	}
 
+	/** What a use on a block that was the tool's comes to: done, or {@code PASS} for the game to go on to the use in the air. */
+	protected InteractionResult afterClick() {
+		// The server swings the arm when the tool works.
+		return InteractionResult.CONSUME;
+	}
+
 	/** Runs on both sides: whether the tool does anything in the air. */
 	protected boolean answersAir(ItemStack stack) {
 		return false;
@@ -110,8 +116,7 @@ public abstract class MatterToolItem extends Item implements Ee2HotbarItem {
 		if (context.getLevel() instanceof ServerLevel level && context.getPlayer() instanceof ServerPlayer player) {
 			click(new ToolUse(level, player, stack, context.getHand()), context.getClickedPos(), Face.values()[context.getClickedFace().get3DDataValue()]);
 		}
-		// The server swings the arm when the tool works.
-		return InteractionResult.CONSUME;
+		return afterClick();
 	}
 
 	@Override

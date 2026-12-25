@@ -146,7 +146,7 @@ public class MatterHoeItem extends MatterToolItem {
 		return true;
 	}
 
-	private static boolean isTillable(BlockState state) {
+	static boolean isTillable(BlockState state) {
 		return state.is(BlockTags.TURNS_INTO_FARMLAND);
 	}
 

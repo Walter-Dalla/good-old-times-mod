@@ -98,9 +98,25 @@ Trabalha com folhas, trepadeira, teia, grama, samambaia e arbusto morto. "Inteir
 - **Clicar**, com carga: o mesmo cubo em volta do bloco, mas só enquanto o combustível está **abaixo de 1**, sem comprar, e cada bloco deixa 1 unidade de dívida (`ItemDarkShears.java:140,156`, `ItemRedShears.java:151,158`). É um engano do original, mantido. A escura dá os blocos inteiros; a vermelha, o que eles dariam a qualquer ferramenta (`ItemDarkShears.java:142-154`, `ItemRedShears.java:154-156`). Em seguida vem a ação no ar, que tem a dívida a pagar.
 - **Som do clique:** a escura só com carga, a vermelha sempre; e mais um da ação no ar.
 - **Minerar:** a planta dá o de sempre e mais um bloco inteiro, mas a tesoura esquece o tipo (`ItemDarkShears.java:24-48`): toda folha dá folha de carvalho, e grama ou samambaia dão o arbusto sem folhas da 1.2.5, hoje o arbusto morto.
-- **Golpe numa ovelha ou coguvaca:** tira 1 de dano, curado em seguida, e tosquia (`ItemDarkShears.java:343-361`). Uma ovelha já tosquiada só leva o golpe.
+- **Golpe numa ovelha ou coguvaca:** tira 1 de dano, curado em seguida, e tosquia (`ItemDarkShears.java:342-361`). Uma ovelha já tosquiada só leva o golpe.
   - **Sem carga**, de graça: a ovelha dá 3 ou 4 lãs da sua cor onde o jogador está; a coguvaca vira vaca, com a mesma vida, e solta 5 cogumelos.
   - **Com carga:** paga 10 unidades por nível, até onde der. Sem pagar nenhum, nada acontece. Pagando, a lã ganha mais c/8 na escura e c/4 na vermelha, em divisão inteira, o que nas duas dá 0 com a carga que elas têm.
-  - **Com carga, a coguvaca não dá cogumelos:** o original os cria e nunca os põe no mundo (`ItemDarkShears.java:291-296`).
+  - **Com carga, a coguvaca não dá cogumelos:** o original os cria e nunca os põe no mundo (`ItemDarkShears.java:281-286`).
   - **Mais um animal:** chance de 1% (escura) ou 2% (vermelha) por nível pago. O novo é adulto, tem a cor do outro e aparece à mesma distância do animal que o jogador, sempre para leste e sul, no primeiro chão livre entre 5 blocos abaixo e 5 acima; sem chão, não aparece.
   - A coguvaca marrom, que não existia, dá os cogumelos da sua cor. Um filhote também é tosquiado, e a vaca que sai é adulta; nome e corda passam para ela.
+
+## Katar
+
+- **Clicar** escolhe pelo bloco (`ItemRedKatar.java:147-167`): uma planta da tesoura, com carga, faz o cubo da tesoura em volta do bloco, inteiro e pago como no ar, sem a condição de dívida do clique dela; terra ou grama com ar em cima, o clique da enxada (sem carga, um bloco de graça); um tronco, com carga, o clique do machado. Soa uma vez e só quando age com carga.
+- Um clique não continua numa ação de área no ar. O que vem depois dele é o bloqueio, igual ao da espada, mesmo quando o clique trabalhou.
+- **Soltar a tecla:** o golpe da espada, com 23+2c de dano, a 16 unidades por nível. Só soa quando algum nível foi pago (`ItemRedKatar.java:125`).
+- **Tecla extra:** troca o modo de alvos da espada.
+- **Minerar** uma planta dá o bloco inteiro do tipo certo (`ItemRedKatar.java:33-56,89-90`).
+- **Ovelha e coguvaca:** como a tesoura, com 3% por nível pago e lã a mais de c/2 (`ItemRedKatar.java:422,451`).
+
+## Estrela da manhã
+
+- **Clicar**, com carga (`ItemRedMace.java:441-465`): num minério, o veio, de graça; em pedra, o cubo do martelo; em terra, areia, argila ou neve, o quadrado da pá, ou o veio de cascalho. O cubo e o quadrado levam pedra e terra, sem distinguir.
+- **Tecla extra:** cinco modos em roda (`ItemRedMace.java:311-320`): um bloco, 3 × 3, três na vertical, três na horizontal, três em profundidade.
+- **Minerar** segue o modo, de graça (`ItemRedMace.java:67-88`).
+- Ao soltar a tecla e no ar ela não faz nada: o original tem a busca de veios no ar e nunca a chama (`ItemRedMace.java:287,437`).
