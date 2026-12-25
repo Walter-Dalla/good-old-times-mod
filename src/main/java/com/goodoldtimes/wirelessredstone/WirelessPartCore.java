@@ -1,17 +1,29 @@
 package com.goodoldtimes.wirelessredstone;
 
+import org.jspecify.annotations.Nullable;
+
 import com.goodoldtimes.redpower.FacePartCore;
+import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.WireWorld;
 import com.goodoldtimes.redpower.logic.FaceFrame;
 import com.goodoldtimes.redpower.wiring.SignalWorld;
 import com.goodoldtimes.redpower.wiring.WireClass;
 import com.goodoldtimes.wirelessredstone.ether.Ether;
+import com.goodoldtimes.wirelessredstone.ether.JamRule;
 import com.goodoldtimes.wirelessredstone.ether.PartRule;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderGetter;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
@@ -27,6 +39,9 @@ import net.minecraft.world.phys.Vec3;
 public final class WirelessPartCore extends FacePartCore {
 	private static final String FREQUENCY = "frequency";
 	private static final String POWERED = "powered";
+	private static final String JAMMED = "jammed";
+	private static final String BLINK = "blink";
+	private static final String SPIN_OFFSET = "spin_offset";
 
 	private final int type;
 	private int frequency = Ether.NO_FREQUENCY;
@@ -36,6 +51,10 @@ public final class WirelessPartCore extends FacePartCore {
 	/** The bits of the blink of a jam, 0 for none. */
 	private int blink;
 	private int spinOffset;
+	/** Until a receiver is told the state of its frequency after it was placed or loaded: what is around may not match its saved light. */
+	private boolean untold = true;
+	/** While it is written for a client, which also gets what no disk keeps. */
+	private boolean sending;
 
 	/**
 	 * What is drawn of a wireless part.
@@ -60,13 +79,238 @@ public final class WirelessPartCore extends FacePartCore {
 		return type == PartRule.TRANSMITTER && !on ? -1 : 0;
 	}
 
-	/** The frequency it is tuned to, 0 for none; always 0 on a jammer. */
-	int frequency() {
-		return frequency;
+	/** The block entity of a part of the ether, which hands to the part what the ether, the screen and the remote ask. */
+	abstract static class TunedHost extends MicroHostBlockEntity
+			implements WirelessNode.Tuned, FrequencyPayloads.Tunable, RemoteItem.FrequencyHolder {
+		TunedHost(BlockEntityType<?> type, BlockPos pos, BlockState state) {
+			super(type, pos, state);
+		}
+
+		/** Null in a block that a command made with nothing in it. */
+		final @Nullable WirelessPartCore part() {
+			return (WirelessPartCore) core();
+		}
+
+		@Override
+		public int frequency() {
+			WirelessPartCore part = part();
+			return part == null ? Ether.NO_FREQUENCY : part.frequency;
+		}
+
+		@Override
+		public Vec3 focus(BlockPos pos) {
+			WirelessPartCore part = part();
+			return part == null ? Vec3.atCenterOf(pos) : part.focus();
+		}
+
+		@Override
+		public void jammed(boolean jammed) {
+			WirelessPartCore part = part();
+			if (part != null) {
+				part.jam(jammed);
+			}
+		}
+
+		@Override
+		public void tune(int frequency) {
+			WirelessPartCore part = part();
+			if (part != null) {
+				part.tune(frequency);
+			}
+		}
+
+		@Override
+		public void setFrequency(int frequency) {
+			tune(frequency);
+		}
+
+		@Override
+		public CompoundTag getUpdateTag(HolderGetter.Provider registries) {
+			WirelessPartCore part = part();
+			if (part == null) {
+				return super.getUpdateTag(registries);
+			}
+			part.sending = true;
+			try {
+				return super.getUpdateTag(registries);
+			} finally {
+				part.sending = false;
+			}
+		}
+	}
+
+	private ServerLevel level() {
+		return (ServerLevel) host().getLevel();
+	}
+
+	private BlockPos pos() {
+		return host().getBlockPos();
+	}
+
+	// ---- the ether ----
+
+	@Override
+	public void placed() {
+		on = type != PartRule.RECEIVER && hasSignal();
+		spinOffset = firstSpinOffset();
+		enter();
+		host().coreChanged();
+	}
+
+	/** Only the saved state counts here: the ether asks {@link #transmits} at the end of the tick, and tells a receiver then. */
+	@Override
+	public void loaded() {
+		super.loaded();
+		WirelessNode.loaded(level(), pos(), frequency, type == PartRule.RECEIVER);
+	}
+
+	@Override
+	public void removed() {
+		leave();
+	}
+
+	@Override
+	public void lifted() {
+		leave();
+	}
+
+	@Override
+	public void landed() {
+		enter();
+	}
+
+	private void enter() {
+		if (type == PartRule.TRANSMITTER) {
+			WirelessNode.setTransmitter(level(), pos(), frequency, transmits());
+		} else {
+			WirelessNode.addReceiver(level(), pos(), frequency);
+		}
+	}
+
+	private void leave() {
+		if (type == PartRule.TRANSMITTER) {
+			WirelessNode.removeTransmitter(level(), pos(), frequency);
+		} else {
+			WirelessNode.removeReceiver(level(), pos(), frequency);
+		}
+	}
+
+	/**
+	 * Whether there is signal on the back. The last one read holds while a block that may give it is in a chunk that is not
+	 * loaded: a part whose lever is beyond the border of the loaded area would go off, and hear nothing more.
+	 */
+	private boolean hasSignal() {
+		return input(FaceFrame.BACK, 0) != 0 || on && !isSourceLoaded();
+	}
+
+	/** Whether the chunks of the block behind and of those around it are loaded: a solid block hands on the power of its neighbours. */
+	private boolean isSourceLoaded() {
+		Level level = host().getLevel();
+		BlockPos behind = pos().relative(Direction.from3DDataValue(worldFace(FaceFrame.BACK)));
+		for (Direction side : Direction.Plane.HORIZONTAL) {
+			if (!level.hasChunkAt(behind.relative(side))) {
+				return false;
+			}
+		}
+		return true;
+	}
+
+	/** Keeps a new input. A transmitter turns its pearl with it. */
+	private void read(boolean signal) {
+		on = signal;
+		if (type == PartRule.TRANSMITTER) {
+			spinOffset = PartRule.spinOffset(spinOffset, level().getGameTime(), signal);
+		}
+	}
+
+	/**
+	 * What a transmitter sends when it enters the ether: the signal it has now, which it keeps. The original sends the one
+	 * it saved, and so comes back dark from a jam that a load cut short ({@code TileRPTransmitter.java:53-57}, 143-145).
+	 */
+	boolean transmits() {
+		if (jammed) {
+			return false;
+		}
+		boolean signal = hasSignal();
+		if (signal != on) {
+			read(signal);
+			changed();
+		}
+		return on;
+	}
+
+	/** A jammed transmitter may go off, and not on ({@code TileRPTransmitter.java:33-40}). */
+	@Override
+	public void inputChanged() {
+		if (type == PartRule.RECEIVER) {
+			return;
+		}
+		boolean signal = hasSignal();
+		if (signal == on || signal && jammed) {
+			return;
+		}
+		read(signal);
+		enter();
+		changed();
+	}
+
+	/** Told by the ether. A jammed receiver is out of it, but may still have been waiting for its chunk. */
+	void frequencyChanged(boolean lit) {
+		if (!jammed && (untold || lit != on)) {
+			light(lit);
+		}
+	}
+
+	private void light(boolean lit) {
+		untold = false;
+		on = lit;
+		host().coreChanged();
+		outputsChanged();
+	}
+
+	/**
+	 * A jam puts the part out, and stops the pearl of a receiver; that of a transmitter goes on turning, as in the original
+	 * ({@code TileRPTransmitter.java:53-57}, {@code TileRPReceiver.java:34-47}). After the end the ether asks a
+	 * transmitter for its signal and tells a receiver the state of its frequency.
+	 */
+	private void jam(boolean jams) {
+		jammed = jams;
+		if (type == PartRule.RECEIVER) {
+			spinOffset = PartRule.receiverSpinOffset(spinOffset, level().getGameTime(), !jams);
+		}
+		if (jams && type == PartRule.RECEIVER) {
+			light(false);
+			return;
+		}
+		if (jams) {
+			on = false;
+		}
+		changed();
+	}
+
+	/** A jammed part stays jammed on the new frequency, for a new term ({@code TileRPTransmitter.java:113-125}, {@code TileRPReceiver.java:110-124}). */
+	private void tune(int tuned) {
+		boolean wasJammed = jammed;
+		leave();
+		frequency = tuned;
+		enter();
+		if (wasJammed) {
+			JamServer.jamNode(level(), pos(), JamRule.term(level().getRandom()::nextInt));
+		}
+		if (type == PartRule.RECEIVER && tuned == Ether.NO_FREQUENCY && on) {
+			light(false);
+		}
+		changed();
+	}
+
+	/** Saves and sends the part, and tells the blocks around as the original does at each change ({@code TileExtended.java:71-75}). */
+	private void changed() {
+		host().coreChanged();
+		host().notifyAround();
 	}
 
 	/** The point of the level a bolt leaves a jammer from, or ends at in another part. */
-	Vec3 focus() {
+	private Vec3 focus() {
 		double[] offset = PartRule.focusOffset(type);
 		return Vec3.atCenterOf(host().getBlockPos())
 				.add(towards(worldFace(FaceFrame.FRONT)).scale(offset[0]))
@@ -96,15 +340,31 @@ public final class WirelessPartCore extends FacePartCore {
 		return type == PartRule.JAMMER ? -1 : WireClass.RIBBON;
 	}
 
+	/**
+	 * A click that does not sneak opens the screen of a transmitter or a receiver, but not one on its cover
+	 * ({@code TileRPWireless.java:120-137}).
+	 */
 	@Override
-	public void inputChanged() {
+	public boolean use(Player player, int part) {
+		if (type == PartRule.JAMMER || part != face() || player.isSecondaryUseActive()) {
+			return false;
+		}
+		if (player instanceof ServerPlayer server) {
+			FrequencyPayloads.openAt(server, pos());
+		}
+		return true;
 	}
 
-	/** The jam is forgotten with a load, as in the original ({@code TileRPWireless.java:43-46}). */
+	/** The jam is forgotten with a load, as in the original ({@code TileRPWireless.java:43-46}): only a client is told of it. */
 	@Override
 	protected void saveKind(ValueOutput output) {
 		output.putInt(FREQUENCY, frequency);
 		output.putBoolean(POWERED, on);
+		if (sending) {
+			output.putBoolean(JAMMED, jammed);
+			output.putInt(BLINK, blink);
+			output.putInt(SPIN_OFFSET, spinOffset);
+		}
 	}
 
 	@Override
@@ -112,9 +372,10 @@ public final class WirelessPartCore extends FacePartCore {
 		int saved = input.getIntOr(FREQUENCY, Ether.NO_FREQUENCY);
 		frequency = Ether.isFrequency(saved) ? saved : Ether.NO_FREQUENCY;
 		on = input.getBooleanOr(POWERED, false);
-		jammed = false;
-		blink = 0;
-		spinOffset = firstSpinOffset();
+		jammed = input.getBooleanOr(JAMMED, false);
+		blink = input.getIntOr(BLINK, 0);
+		spinOffset = input.getIntOr(SPIN_OFFSET, firstSpinOffset());
+		untold = true;
 	}
 
 	/** The item with the id of its block; empty while there is none. */
