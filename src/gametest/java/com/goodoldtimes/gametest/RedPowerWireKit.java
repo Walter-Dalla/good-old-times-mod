@@ -1,5 +1,10 @@
 package com.goodoldtimes.gametest;
 
+import java.util.HashMap;
+import java.util.Map;
+
+import org.jspecify.annotations.Nullable;
+
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.MicroHostSwap;
 import com.goodoldtimes.redpower.RedPowerWiring;
@@ -9,17 +14,65 @@ import com.goodoldtimes.redpower.wiring.WireMask;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.redstone.Orientation;
 
 /** What the gametests of the wires share: placing one with no item, and reading it. Beside {@link RedPowerMicroKit}. */
 final class RedPowerWireKit {
 	static final int NO_COLOUR = -1;
 	static final String NO_JACKET = "";
 
+	private static final Identifier COUNTER_ID = Identifier.fromNamespaceAndPath("good-old-times-gametest", "notice_counter");
+	private static final Map<BlockPos, Integer> COUNTS = new HashMap<>();
+	private static final Map<BlockPos, Runnable> ANSWERS = new HashMap<>();
+	/** A block that counts the notices of its neighbours, and may answer the first of them with something. */
+	static final Block COUNTER = Registry.register(BuiltInRegistries.BLOCK, COUNTER_ID,
+			new Counter(BlockBehaviour.Properties.of().setId(ResourceKey.create(Registries.BLOCK, COUNTER_ID))));
+
+	private static final class Counter extends Block {
+		private Counter(Properties properties) {
+			super(properties);
+		}
+
+		@Override
+		protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbour, @Nullable Orientation orientation,
+				boolean movedByPiston) {
+			super.neighborChanged(state, level, pos, neighbour, orientation, movedByPiston);
+			COUNTS.merge(pos.immutable(), 1, Integer::sum);
+			Runnable answer = ANSWERS.remove(pos);
+			if (answer != null) {
+				answer.run();
+			}
+		}
+	}
+
 	private RedPowerWireKit() {
+	}
+
+	/** Registers the kit's block; called from a static block of each class that uses it. */
+	static void register() {
+	}
+
+	/** How many notices the counter at a position of the level had since the last question. */
+	static int notices(BlockPos at) {
+		Integer count = COUNTS.remove(at);
+		return count == null ? 0 : count;
+	}
+
+	/** What the counter at a position of the level does inside its next notice. */
+	static void answer(BlockPos at, Runnable answer) {
+		ANSWERS.put(at, answer);
 	}
 
 	static int mask(Direction... faces) {

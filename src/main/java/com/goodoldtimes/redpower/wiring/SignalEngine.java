@@ -40,6 +40,7 @@ public final class SignalEngine {
 
 	private static final class Run {
 		final LinkedHashSet<Call> waiting = new LinkedHashSet<>();
+		final LinkedHashSet<Runnable> settled = new LinkedHashSet<>();
 		boolean busy;
 		boolean searching;
 		long floods;
@@ -67,15 +68,29 @@ public final class SignalEngine {
 		}
 		run.busy = true;
 		try {
-			while (!run.waiting.isEmpty()) {
+			while (!run.waiting.isEmpty() || !run.settled.isEmpty()) {
+				if (run.waiting.isEmpty()) {
+					run.settled.removeFirst().run();
+					continue;
+				}
 				Call call = run.waiting.removeFirst();
 				new Flood(call.world, run).run(call.cell);
 			}
 		} finally {
 			run.waiting.clear();
+			run.settled.clear();
 			run.searching = false;
 			run.busy = false;
 		}
+	}
+
+	/**
+	 * For a {@link SignalWorld#changed}: runs something once when no cell waits any more, before the outermost call
+	 * returns; the same object asked for again before that runs once. The calls it makes to {@link #changed} are queued as
+	 * any other, and may ask for it again.
+	 */
+	public static void whenSettled(Runnable then) {
+		RUN.get().settled.add(then);
 	}
 
 	/**

@@ -1,6 +1,7 @@
 package com.goodoldtimes.redpower;
 
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -19,6 +20,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
 
@@ -31,10 +33,16 @@ public final class WireWorld implements SignalWorld {
 	private static final Map<ServerLevel, WireWorld> WORLDS = new HashMap<>();
 	private static final WireWorld CLIENT = new WireWorld(null);
 	private static final int LAST_IN_CHUNK = 15;
+	/** How far a wire that changed is heard, in steps along the axes: 63 positions. */
+	private static final int NOTICE_STEPS = 3;
 
 	private final @Nullable ServerLevel level;
 	/** The cells at the border of their chunk that came from disk since the last tick ended. */
 	private final Set<BlockPos> loaded = new LinkedHashSet<>();
+	/** The positions to tell once the engine is done, each with the block that changed near it. */
+	private final Map<BlockPos, Block> untold = new LinkedHashMap<>();
+	/** Always the same object, by which the engine knows it was asked for already. */
+	private final Runnable tellTheGame = this::tellTheGame;
 
 	private WireWorld(@Nullable ServerLevel level) {
 		this.level = level;
@@ -170,9 +178,10 @@ public final class WireWorld implements SignalWorld {
 	}
 
 	/**
-	 * Saves and sends the new strength, for every kind of core, and tells the game: the 63 positions around, or for a kind
-	 * that does not tell them, as a cable, only the cells it is joined to. Our own nodes hear it as any block does and the
-	 * engine finds nothing to do.
+	 * Saves and sends the new strength, for every kind of core, and takes note of who is to be told: the 63 positions
+	 * around, or for a kind that does not tell them, as a cable, only the cells it is joined to. All are told when the
+	 * engine is done, once each however many wires changed near them. Our own nodes hear it as any block does and the engine
+	 * finds nothing to do.
 	 */
 	@Override
 	public void changed(Cell cell) {
@@ -181,11 +190,24 @@ public final class WireWorld implements SignalWorld {
 			return;
 		}
 		host.coreChanged();
+		Block source = host.getBlockState().getBlock();
 		if (wire.kind().tellsAround()) {
-			host.notifyAround();
-			return;
+			BlockPos.withinManhattan(host.getBlockPos(), NOTICE_STEPS).forEach(pos -> untold.put(pos.immutable(), source));
+		} else {
+			joinedCells(cell).forEach(other -> untold.put(pos(other), source));
 		}
-		joinedCells(cell).forEach(other -> level.neighborChanged(pos(other), host.getBlockState().getBlock(), null));
+		SignalEngine.whenSettled(tellTheGame);
+	}
+
+	private void tellTheGame() {
+		// A copy: who is told may change another wire.
+		Map<BlockPos, Block> told = new LinkedHashMap<>(untold);
+		untold.clear();
+		told.forEach((pos, source) -> {
+			if (level.hasChunkAt(pos)) {
+				level.neighborChanged(pos, source, null);
+			}
+		});
 	}
 
 	/** The cells of the nodes joined to a node, around the outer corners too. */

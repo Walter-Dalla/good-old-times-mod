@@ -65,6 +65,10 @@ import net.minecraft.world.level.storage.TagValueInput;
 
 /** The RedPower wires in the world: what holds one, how it is placed and what it joins. */
 public class RedPowerWireGameTests {
+	static {
+		RedPowerWireKit.register();
+	}
+
 	private static final BlockPos WIRE = new BlockPos(3, 3, 3);
 	/** Farther than any chunk the tests load. */
 	private static final int FAR = 100_000;
@@ -74,6 +78,7 @@ public class RedPowerWireGameTests {
 	private static final int FAR_BORDER = 62_000;
 	private static final int FAR_UNLOADED = 63_000;
 	private static final int FAR_DISK = 64_000;
+	private static final int FAR_NOTICES = 65_000;
 
 	static {
 		RedPowerMicroKit.register();
@@ -667,6 +672,60 @@ public class RedPowerWireGameTests {
 			}
 			if (lit) {
 				helper.assertTrue(level.getBlockState(lamp).getValue(RedstoneLampBlock.LIT), "the lamp at the far corner is dark");
+			}
+		}
+		helper.succeed();
+	}
+
+	/** Each block near a floor of wires hears of one toggle once, however many wires around it changed. */
+	@GameTest
+	public void aToggleTellsEachPositionOnce(GameTestHelper helper) {
+		int side = 24;
+		ServerLevel level = helper.getLevel();
+		BlockPos corner = helper.absolutePos(WIRE).offset(0, 0, FAR_NOTICES);
+		List<BlockPos> counters = new ArrayList<>();
+		for (int x = 0; x < side; x++) {
+			for (int z = 0; z < side; z++) {
+				BlockPos at = corner.offset(x, 0, z);
+				onStone(level, at, WireKind.RED_ALLOY, NO_COLOUR);
+				level.setBlock(at.above(), RedPowerWireKit.COUNTER.defaultBlockState(), Block.UPDATE_CLIENTS);
+				counters.add(at.above());
+			}
+		}
+		for (boolean lit : new boolean[] {true, false}) {
+			counters.forEach(RedPowerWireKit::notices);
+			level.setBlockAndUpdate(corner.west(), (lit ? Blocks.REDSTONE_BLOCK : Blocks.AIR).defaultBlockState());
+			int heard = 0;
+			for (BlockPos counter : counters) {
+				int notices = RedPowerWireKit.notices(counter);
+				helper.assertTrue(notices > 0, "nobody told " + counter);
+				heard += notices;
+			}
+			helper.assertValueEqual(heard, counters.size(), "the notices of one toggle over " + counters.size() + " positions");
+		}
+		helper.succeed();
+	}
+
+	/** A block told by one line lights another at once: that line and its lamp are done before the toggle returns. */
+	@GameTest
+	public void aNoticeThatLightsAnotherLineIsFollowed(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos first = helper.absolutePos(WIRE);
+		BlockPos second = first.offset(0, 0, 4);
+		WireCore told = onStone(level, first, WireKind.RED_ALLOY, NO_COLOUR);
+		WireCore near = onStone(level, second, WireKind.RED_ALLOY, NO_COLOUR);
+		WireCore far = onStone(level, second.east(), WireKind.RED_ALLOY, NO_COLOUR);
+		level.setBlockAndUpdate(second.east(2), Blocks.REDSTONE_LAMP.defaultBlockState());
+		level.setBlockAndUpdate(first.above(), RedPowerWireKit.COUNTER.defaultBlockState());
+		for (int strength : new int[] {255, 0}) {
+			BlockState source = (strength > 0 ? Blocks.REDSTONE_BLOCK : Blocks.AIR).defaultBlockState();
+			RedPowerWireKit.answer(first.above(), () -> level.setBlockAndUpdate(second.west(), source));
+			level.setBlockAndUpdate(first.west(), source);
+			helper.assertValueEqual(told.strength(0, 0), strength, "the line that tells");
+			helper.assertValueEqual(near.strength(0, 0), strength, "the first wire of the other line");
+			helper.assertValueEqual(far.strength(0, 0), Math.max(0, strength - 1), "the second wire of the other line");
+			if (strength > 0) {
+				helper.assertTrue(level.getBlockState(second.east(2)).getValue(RedstoneLampBlock.LIT), "the lamp of the other line is dark");
 			}
 		}
 		helper.succeed();
