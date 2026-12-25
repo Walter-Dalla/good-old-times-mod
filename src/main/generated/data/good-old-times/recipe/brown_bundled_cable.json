@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    "good-old-times:bundled_cable",
+    "#c:dyes/brown",
+    "minecraft:paper"
+  ],
+  "result": {
+    "id": "good-old-times:brown_bundled_cable"
+  }
+}

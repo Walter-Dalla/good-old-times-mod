@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "B": "good-old-times:blue_alloy_ingot",
+    "W": "#minecraft:wool"
+  },
+  "pattern": [
+    "WBW",
+    "WBW",
+    "WBW"
+  ],
+  "result": {
+    "count": 12,
+    "id": "good-old-times:blue_alloy_wire"
+  }
+}

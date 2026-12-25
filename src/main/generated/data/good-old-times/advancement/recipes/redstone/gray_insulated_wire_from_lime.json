@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_lime_insulated_wire": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:lime_insulated_wire"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "good-old-times:gray_insulated_wire_from_lime"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_lime_insulated_wire"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "good-old-times:gray_insulated_wire_from_lime"
+    ]
+  }
+}

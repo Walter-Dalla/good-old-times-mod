@@ -1,0 +1,13 @@
+{
+  "type": "good-old-times:alloy_smelting",
+  "ingredients": [
+    {
+      "count": 8,
+      "ingredient": "good-old-times:bundled_cable"
+    }
+  ],
+  "result": {
+    "count": 5,
+    "id": "good-old-times:red_alloy_ingot"
+  }
+}
