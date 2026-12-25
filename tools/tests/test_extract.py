@@ -290,7 +290,7 @@ def gate_models(options, folder):
     if not options.reference.is_dir():
         raise Skip(f"no reference at {options.reference}")
     expect("the committed models", run(GATE_MODELS, "--reference", options.reference, "--check"),
-           "redpower gate models OK: arraycells 16 groups, 95 faces, busxcvr 136 groups, 224 faces\n")
+           "redpower gate models OK: arraycells 16 groups, 95 faces, busxcvr 136 groups, 224 faces, 4 items\n")
 
     # an unknown line, a shade that is not the face's and a moved corner are errors, not a silent loss
     names = [f"eloraam/logic/{name}.obj" for name in ("arraycells", "busxcvr")]
@@ -299,6 +299,8 @@ def gate_models(options, folder):
     first = next(line for line in texts[names[0]].splitlines() if line.startswith("vtc"))
     changed = folder / "changed" / GATE_ARCHIVE
     changed.parent.mkdir(parents=True)
+    for module in ("RedPowerCore-2.0pr5b2", "RedPowerLogic-2.0pr5b2"):
+        shutil.copytree(options.reference / "decompiled-named" / module, folder / "changed/decompiled-named" / module)
     for known, change, complaint in ((first, "vn 0 0 1", "unknown line"), (first, first[:-8] + "0.300000", "a shade"),
                                      ("0.187500", "0.187000", "gate_models.json differs")):
         with zipfile.ZipFile(changed, "w") as archive:
@@ -308,7 +310,27 @@ def gate_models(options, folder):
         expect(f"{change} fails", failed.returncode != 0 and complaint in failed.stderr, True)
 
 
-CASES = {"bees": bees, "charm": charm, "covers": covers, "crates": crates, "emc": emc, "gate-models": gate_models, "gates": gates}
+def gate_items(options, folder):
+    if not options.reference.is_dir():
+        raise Skip(f"no reference at {options.reference}")
+    expect("the committed items", run(GATES, "--reference", options.reference, "--items", "--check"), "redpower gate items OK: 25 items\n")
+
+    # an item with other torches lit, or with the torches of another gate, is caught
+    for module in ("RedPowerCore-2.0pr5b2", "RedPowerLogic-2.0pr5b2"):
+        shutil.copytree(options.reference / "decompiled-named" / module, folder / "changed/decompiled-named" / module)
+    source = folder / "changed" / GATES_SOURCE
+    text = source.read_text(encoding="utf-8")
+    for method, known, change, complaint in (("int getInvTorchState(", "return 7;", "return 5;", "differs from the reference (--items)"),
+                                             ("[] getInvTorchVectors(", "return torchMapOr;", "return torchMapNor;", "are not those of the gate just placed")):
+        expect(f"places with {method}", text.count(method), 1)
+        at = text.index(known, text.index(method))
+        source.write_text(text[:at] + change + text[at + len(known):], encoding="utf-8")
+        failed = execute(GATES, "--reference", folder / "changed", "--items", "--check")
+        expect(f"{change} fails", failed.returncode != 0 and complaint in failed.stderr, True)
+
+
+CASES = {"bees": bees, "charm": charm, "covers": covers, "crates": crates, "emc": emc, "gate-items": gate_items, "gate-models": gate_models,
+         "gates": gates}
 
 
 def main(argv):

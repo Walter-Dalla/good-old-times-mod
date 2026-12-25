@@ -1,17 +1,119 @@
 package com.goodoldtimes.client.redpower;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 
+import java.io.IOException;
+import java.io.InputStreamReader;
+import java.io.Reader;
+import java.io.StringReader;
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.TreeSet;
+
+import com.goodoldtimes.client.redpower.GateGeometry.Look;
+import com.goodoldtimes.client.redpower.GateGeometry.Models;
+import com.goodoldtimes.client.redpower.GateGeometry.Picture;
+import com.goodoldtimes.client.redpower.GateGeometry.Point;
+import com.goodoldtimes.client.redpower.GateGeometry.Quad;
 import com.goodoldtimes.redpower.logic.GateKind;
 import com.goodoldtimes.redpower.logic.GateParts;
 import com.goodoldtimes.redpower.logic.GateState;
+import com.google.gson.JsonParseException;
 
 import org.junit.jupiter.api.Test;
 
 /** The models, the pointers, the items and the red dust of the gates. The whole drawing is compared by {@code tools/oracle}. */
 class GateModelsTest {
+	private static final double NEAR = 1.0E-9;
+	private static final String CORNER = "[0, 0.5, 1, 0.25, 0.75, 0, 0, 1]";
+	private static final String FACE = "[" + CORNER + ", " + CORNER + ", " + CORNER + ", " + CORNER + "]";
+
+	private static Models committed() throws IOException {
+		try (Reader file = new InputStreamReader(
+				GateModelsTest.class.getResourceAsStream("/assets/good-old-times/" + GateModels.FILE), StandardCharsets.UTF_8)) {
+			return GateModels.parse(file);
+		}
+	}
+
+	@Test
+	void theFileIsReadByModelAndGroup() {
+		Models models = GateModels.parse(new StringReader("{\"cells\": {\"0\": [" + FACE + "], \"1_1\": []}, \"items\": {\"null_cell\": [\"0\", \"1_1\"]}}"));
+		assertEquals(Set.of("cells"), models.groups().keySet());
+		// A face that looks along z has eight tenths of the light.
+		Point corner = new Point(0, 0.5, 1, 0.25, 0.75);
+		assertEquals(Map.of("0", List.of(new Quad(Picture.ARRAY, List.of(corner, corner, corner, corner), 0.8, false)), "1_1", List.of()),
+				models.groups().get("cells"));
+		assertEquals(Map.of("null_cell", List.of("0", "1_1")), models.items());
+	}
+
+	@Test
+	void aFileOfAnotherShapeIsRefused() {
+		for (String wrong : List.of("[]", "{\"cells\": 1}", "{\"cells\": {\"0\": [[" + CORNER + "]]}}", "{\"cells\": {\"0\": [[[1], [1], [1], [1]]]}}",
+				"{\"cells\": {\"0\": [" + FACE.replace("0.5", "\"x\"") + "]}}")) {
+			assertThrows(JsonParseException.class, () -> GateModels.parse(new StringReader(wrong)), wrong);
+		}
+	}
+
+	/** Every group that a cell or the transceiver may ask for, but the one with no end to draw, which the file has empty or not at all. */
+
+	@Test
+	void theCommittedFileHasEveryGroupTheGatesName() throws IOException {
+		Models models = committed();
+		Set<String> cells = new TreeSet<>(Set.of("0", "5", "2_1", "2_2", "3_1", "3_2", "4_1", "4_2", "4_3"));
+		for (int body = 1; body <= 7; body++) {
+			cells.add("1_" + body);
+		}
+		Set<String> transceiver = new TreeSet<>();
+		for (int state = 1; state <= 4; state++) {
+			transceiver.add("1_" + state);
+			transceiver.add("2_" + state);
+		}
+		for (int group = 3; group <= 10; group++) {
+			for (int four = 1; four <= 16; four++) {
+				transceiver.add(group + "_" + four);
+			}
+		}
+		assertHas(models, "arraycells", cells);
+		assertHas(models, "busxcvr", transceiver);
+		for (GateKind kind : List.of(GateKind.NULL_CELL, GateKind.INVERT_CELL, GateKind.NON_INVERT_CELL, GateKind.BUS_TRANSCEIVER)) {
+			assertHas(models, kind == GateKind.BUS_TRANSCEIVER ? "busxcvr" : "arraycells", Set.copyOf(models.items().get(kind.id())));
+		}
+	}
+
+	private static void assertHas(Models models, String model, Set<String> groups) {
+		for (String group : groups) {
+			assertFalse(models.groups().get(model).getOrDefault(group, List.of()).isEmpty(), model + " " + group);
+		}
+	}
+
+	/** The wire that is raised comes down at an end with nothing beside it; on the ceiling the two ends trade, as in the original. */
+
+	@Test
+	void theEndsOfTheRaisedWireTradeOnTheCeiling() throws IOException {
+		Models models = committed();
+		Look cell = new Look(GateKind.NULL_CELL, 0, 0, 0, 0, 0, 0, List.of(0, 0), List.of());
+		int both = GateGeometry.placed(cell, 0, 0, false, false, models).size();
+		int none = GateGeometry.placed(cell, 0, 0, true, true, models).size();
+		assertEquals(6, both - none);
+		// LEFT is north on the floor for a cell that looks east, and south on the ceiling.
+		List<Quad> plain = GateGeometry.placed(cell, 0, 0, true, true, models);
+		assertEquals(List.of(0.0, 0.125), endsAcrossZ(GateGeometry.placed(cell, 0, 0, false, true, models), plain));
+		assertEquals(endsAcrossZ(GateGeometry.placed(cell, 1, 0, false, true, models), GateGeometry.placed(cell, 1, 0, true, true, models)), List.of(0.0, 0.125));
+	}
+
+	/** Where the faces that only the first drawing has stand along z, of those that lie across it. */
+
+	private static List<Double> endsAcrossZ(List<Quad> quads, List<Quad> without) {
+		return quads.stream().filter(quad -> !without.contains(quad)).filter(quad -> quad.points().stream().mapToDouble(Point::z).distinct().count() == 1)
+				.map(quad -> quad.points().get(0).z()).sorted().toList();
+	}
+
 	@Test
 	void aPuffComesOnlyFromALitTorchChosenAmongAll() {
 		assertEquals(2, GateParts.torchCount(GateKind.OR, 0));
@@ -35,4 +137,6 @@ class GateModelsTest {
 		assertEquals(y, spot.y(), 1.0E-3);
 		assertEquals(z, spot.z(), 1.0E-3);
 	}
+
+	/** The OR item shows no output, though a dark OR just placed has another tile. */
 }

@@ -11,13 +11,16 @@ Usage (from any folder):
     python3 -I tools/extract/redpower-gate-models.py [--reference <dir>]          write the file
     python3 -I tools/extract/redpower-gate-models.py [--reference <dir>] --check  exit 1 if the committed file differs
 <dir> holds original/mods/ (default <repo>/.reference/ftb-retro; an agent worktree has none, so pass the main
-checkout's folder). When it is absent the script says so and exits 0.
+checkout's folder), and decompiled-named/. When it is absent the script says so and exits 0.
 
 File written: src/main/resources/assets/good-old-times/redpower/gate_models.json
     {"<model>": {"<group>": [face, ...]}}, a face = four corners, a corner = [x, y, z, u, v, nx, ny, nz]:
     the position in blocks, for a gate on the floor (x grows toward FRONT, z toward RIGHT, as in GateParts); the place
     in array.png, 0 to 1 from its top left corner; the normal of the face, by the order of the corners.
     The models shade a face by its normal alone: up 1, down 0.5, z 0.8, x 0.6. The script checks it; the file has none.
+    "items": {"<gate>": [group, ...]}: the groups its item draws, in drawing order, as the item renderers name them
+    (RenderLogicArray:148-183, RenderLogicAdv:67-86): the state of no signal, coloured by a strength of 0. The other
+    configuration of the transceiver than the one just placed, a quirk of the original.
 
 Groups each gate draws (RenderLogicArray:106-145, RenderLogicAdv:38-59). A group "n_0" is empty and has no entry.
   arraycells. BACK-FRONT is the net along x, RIGHT-LEFT the one along z, raised over the other. A net's colour is
@@ -40,6 +43,7 @@ Groups each gate draws (RenderLogicArray:106-145, RenderLogicAdv:38-59). A group
 
 import argparse
 import json
+import re
 import sys
 import zipfile
 from pathlib import Path
@@ -47,6 +51,14 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent.parent.parent
 FILE = ROOT / "src/main/resources/assets/good-old-times/redpower/gate_models.json"
 ARCHIVE = "original/mods/RedPowerLogic-2.0pr5b2.zip"
+LOGIC = "decompiled-named/RedPowerLogic-2.0pr5b2/eloraam/logic"
+# gate -> (its model, its renderer, the damage of its item, the groups in the colour of a strength)
+ITEMS = {
+    "null_cell": ("arraycells", "RenderLogicArray", 512, "234"),
+    "invert_cell": ("arraycells", "RenderLogicArray", 513, "234"),
+    "non_invert_cell": ("arraycells", "RenderLogicArray", 514, "234"),
+    "bus_transceiver": ("busxcvr", "RenderLogicAdv", 1024, ""),
+}
 SHADES = {(0, 1, 0): 1.0, (0, -1, 0): 0.5, (0, 0, 1): 0.8, (0, 0, -1): 0.8, (1, 0, 0): 0.6, (-1, 0, 0): 0.6}
 
 # every group a gate may draw
@@ -112,11 +124,44 @@ def convert(name, text):
     return groups
 
 
-def render(models):
+def item(gate, text):
+    """The groups an item draws, read from the method of the original."""
+    model, renderer, damage, coloured = ITEMS[gate]
+    found = re.findall(r"void renderInvPart\(int md\) \{\n(.*?)\n   \}\n", text, re.S)
+    if len(found) != 1:
+        fail(f"{renderer}: renderInvPart is there {len(found)} times")
+    before, _, cases = found[0].partition("switch (md) {")
+    case = re.search(rf"case {damage}:\n(.*?)(?=\n\s*case \d+:|\n\s*break;|\Z)", cases, re.S)
+    if not case:
+        fail(f"{renderer}: no item {damage}")
+    drawn = re.sub(r"for \(int i = 0; i < (\d+); i\+\+\) \{\s*this\.context\.renderModelGroup\((\d+) \+ i, (\d+)\);\s*\}",
+                   lambda loop: "\n".join(f"this.context.renderModelGroup({int(loop[2]) + i}, {loop[3]});" for i in range(int(loop[1]))), before + case[1])
+    calls = re.findall(r"(renderModelGroup|setTint)\(([^()]*)\)", drawn)
+    if len(calls) != len(re.findall(r"renderModelGroup|setTint", drawn)) or " if " in drawn or "for (" in drawn:
+        fail(f"{gate}: a call the script cannot read")
+    groups, red = [], False
+    for call, arguments in calls:
+        if call == "setTint":
+            if arguments not in ("1.0F, 1.0F, 1.0F", "0.3F, 0.0F, 0.0F"):
+                fail(f"{gate}: an item in the colour {arguments}")
+            red = arguments.startswith("0.3F")
+            continue
+        group, state = arguments.split(", ")
+        if red != (group in coloured):
+            fail(f"{gate}: the group {group} is {'' if red else 'not '}coloured")
+        name = group if group in DRAWN[model] else f"{group}_{state}"
+        if name not in DRAWN[model]:
+            fail(f"{gate}: no group {name}")
+        groups.append(name)
+    return groups
+
+
+def render(models, items):
     parts = []
     for name, groups in models.items():
         entries = [f'\t\t"{group}": [\n' + ",\n".join("\t\t\t" + json.dumps(face) for face in faces) + "\n\t\t]" for group, faces in groups.items()]
         parts.append(f'\t"{name}": {{\n' + ",\n".join(entries) + "\n\t}")
+    parts.append('\t"items": {\n' + ",\n".join(f'\t\t"{gate}": {json.dumps(groups)}' for gate, groups in items.items()) + "\n\t}")
     return "{\n" + ",\n".join(parts) + "\n}\n"
 
 
@@ -130,14 +175,17 @@ def main(argv):
         return 0
     with zipfile.ZipFile(options.reference / ARCHIVE) as archive:
         models = {name: convert(name, archive.read(f"eloraam/logic/{name}.obj").decode("ascii")) for name in DRAWN}
-    text = render(models)
+    items = {gate: item(gate, (options.reference / LOGIC / f"{renderer}.java").read_text(encoding="utf-8"))
+             for gate, (_, renderer, *_) in ITEMS.items()}
+    text = render(models, items)
     if not options.check:
         FILE.parent.mkdir(parents=True, exist_ok=True)
         FILE.write_text(text, encoding="utf-8")
     elif not FILE.exists() or FILE.read_text(encoding="utf-8") != text:
         print(f"redpower-gate-models: {FILE.relative_to(ROOT)} differs from the reference", file=sys.stderr)
         return 1
-    print("redpower gate models OK: " + ", ".join(f"{name} {len(groups)} groups, {sum(map(len, groups.values()))} faces" for name, groups in models.items()))
+    print("redpower gate models OK: " + ", ".join(f"{name} {len(groups)} groups, {sum(map(len, groups.values()))} faces" for name, groups in models.items())
+          + f", {len(items)} items")
     return 0
 
 

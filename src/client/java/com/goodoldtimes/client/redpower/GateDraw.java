@@ -1,5 +1,7 @@
 package com.goodoldtimes.client.redpower;
 
+import java.io.IOException;
+import java.io.Reader;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
@@ -16,9 +18,11 @@ import com.goodoldtimes.client.redpower.GateGeometry.Quad;
 import com.goodoldtimes.redpower.GateCore;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.logic.FaceFrame;
+import com.google.gson.JsonParseException;
 
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.MutableQuadView;
 import net.fabricmc.fabric.api.client.renderer.v1.mesh.QuadEmitter;
+import net.fabricmc.fabric.api.resource.v1.ResourceLoader;
 import net.fabricmc.fabric.api.util.TriState;
 
 import net.minecraft.client.Minecraft;
@@ -28,6 +32,8 @@ import net.minecraft.client.resources.model.sprite.Material;
 import net.minecraft.client.resources.model.sprite.SpriteId;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.packs.PackType;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 
 /**
  * The drawing of a gate in the world, but the pointers that move ({@link GatePointerRenderer}): {@link GateGeometry} says
@@ -47,7 +53,28 @@ final class GateDraw implements MicroModels.CoreGenerator {
 	/** How near a side of the block, or an axis, counts as on it. */
 	private static final float NEAR = 1.0E-4F;
 
-	private static final Models NO_MODELS = new Models(Map.of(), Map.of());
+	/** Read at the first use after each load of the resources, on whatever thread draws first. */
+	private static volatile @Nullable Models models;
+
+	static void register() {
+		ResourceLoader.get(PackType.CLIENT_RESOURCES).registerReloadListener(GoodOldTimes.id("redpower_gate_models"),
+				(ResourceManagerReloadListener) resources -> models = null);
+	}
+
+	/** The models of the array cells and of the transceiver; with none when a resource pack has a broken file. */
+	static Models models() {
+		Models known = models;
+		if (known == null) {
+			try (Reader file = Minecraft.getInstance().getResourceManager().openAsReader(GoodOldTimes.id(GateModels.FILE))) {
+				known = GateModels.parse(file);
+			} catch (IOException | JsonParseException exception) {
+				GoodOldTimes.LOGGER.error("The array cells and the bus transceiver are not drawn: cannot read {}", GateModels.FILE, exception);
+				known = new Models(Map.of(), Map.of());
+			}
+			models = known;
+		}
+		return known;
+	}
 
 	static SpriteId sprite(Picture picture) {
 		return SPRITES.get(picture);
@@ -89,7 +116,7 @@ final class GateDraw implements MicroModels.CoreGenerator {
 
 	private static void emit(QuadEmitter out, GateCore.View gate, boolean leftGoesOn, boolean rightGoesOn) {
 		Look look = new Look(gate.kind(), gate.inputs(), gate.outputs(), gate.flags(), gate.config(), gate.count(), gate.max(), gate.strengths(), gate.bus());
-		emit(out, GateGeometry.placed(look, gate.face(), gate.rotation(), leftGoesOn, rightGoesOn, NO_MODELS), true);
+		emit(out, GateGeometry.placed(look, gate.face(), gate.rotation(), leftGoesOn, rightGoesOn, models()), true);
 	}
 
 	@Override

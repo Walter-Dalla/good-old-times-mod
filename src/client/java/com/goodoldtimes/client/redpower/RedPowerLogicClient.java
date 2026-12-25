@@ -15,6 +15,7 @@ public final class RedPowerLogicClient {
 
 	static void register() {
 		ClientPlayNetworking.registerGlobalReceiver(GatePayloads.Open.TYPE, (payload, context) -> open(payload));
+		GateDraw.register();
 		MicroModels.registerCore(RedPowerLogic.GATE_BLOCK, new GateDraw());
 	}
 
