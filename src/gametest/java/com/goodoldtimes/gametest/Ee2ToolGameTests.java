@@ -83,6 +83,19 @@ public class Ee2ToolGameTests {
 			return player.gameMode.useItem(player, helper.getLevel(), tool, InteractionHand.MAIN_HAND);
 		}
 
+		/** The use key on a block, as the client sends it: each hand on the block and then in the air, until one of them works. */
+		void useKey(BlockPos pos) {
+			BlockPos absolute = helper.absolutePos(pos);
+			BlockHitResult hit = new BlockHitResult(Vec3.atCenterOf(absolute), Direction.UP, absolute, false);
+			for (InteractionHand hand : InteractionHand.values()) {
+				ItemStack held = player.getItemInHand(hand);
+				if (player.gameMode.useItemOn(player, helper.getLevel(), held, hand, hit).consumesAction()
+						|| !held.isEmpty() && player.gameMode.useItem(player, helper.getLevel(), held, hand).consumesAction()) {
+					return;
+				}
+			}
+		}
+
 		void release() {
 			((MatterToolItem) tool.getItem()).onRelease(tool, helper.getLevel(), player);
 		}
@@ -479,6 +492,37 @@ public class Ee2ToolGameTests {
 	public void aSwordBlocksWhatArmourStopsFromEverySide(GameTestHelper helper) {
 		blocks(helper, Ee2Tools.DARK_MATTER_SWORD);
 		blocks(helper, Ee2Tools.RED_MATTER_SWORD);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aChargedSwordBlocksWhenTheClickLandsOnABlock(GameTestHelper helper) {
+		fill(helper, Blocks.STONE, MIDDLE);
+		for (Item weapon : List.of(Ee2Tools.DARK_MATTER_SWORD, Ee2Tools.RED_MATTER_SWORD, Ee2Tools.RED_KATAR)) {
+			for (int charge = 0; charge <= 2; charge++) {
+				try (Wielder wielder = new Wielder(helper, weapon, charge, 0)) {
+					ServerPlayer player = wielder.player;
+					// Before an item in the other hand, which stays as it is.
+					player.setItemInHand(InteractionHand.OFF_HAND, new ItemStack(Items.TORCH));
+					wielder.useKey(MIDDLE);
+					check(helper, player.isBlocking() && player.getUsedItemHand() == InteractionHand.MAIN_HAND, weapon + " with charge " + charge);
+					assertAir(helper, MIDDLE.above());
+					player.stopUsingItem();
+					// In the other hand itself, behind an item that does nothing.
+					player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.STICK));
+					player.setItemInHand(InteractionHand.OFF_HAND, wielder.tool);
+					wielder.useKey(MIDDLE);
+					check(helper, player.isBlocking() && player.getUsedItemHand() == InteractionHand.OFF_HAND, weapon + " in the other hand, charge " + charge);
+				}
+			}
+		}
+		// A katar's click that worked blocks as well.
+		fill(helper, Blocks.OAK_LOG, MIDDLE);
+		try (Wielder wielder = new Wielder(helper, Ee2Tools.RED_KATAR, 1, 9)) {
+			wielder.useKey(MIDDLE);
+			assertAir(helper, MIDDLE);
+			check(helper, wielder.player.isBlocking(), "a katar after felling");
+		}
 		helper.succeed();
 	}
 

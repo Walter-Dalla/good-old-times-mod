@@ -21,6 +21,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.component.BlocksAttacks;
+import net.minecraft.world.item.context.UseOnContext;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
@@ -56,6 +57,12 @@ public class MatterSwordItem extends MatterToolItem {
 		return properties.delayedComponent(DataComponents.BLOCKS_ATTACKS, registries -> new BlocksAttacks(0.0F, 0.0F,
 				List.of(new BlocksAttacks.DamageReduction(EVERY_SIDE, Optional.empty(), -0.5F, 0.5F)), new BlocksAttacks.ItemDamageFunction(0.0F, 0.0F, 0.0F),
 				Optional.of(registries.getOrThrow(DamageTypeTags.BYPASSES_ARMOR)), Optional.empty(), Optional.empty()));
+	}
+
+	/** A click on a block is not the sword's, charged or not: it blocks there as in the air. */
+	@Override
+	protected boolean answersClick(ItemStack stack, UseOnContext context) {
+		return false;
 	}
 
 	/** The cobweb falls whole, besides what it gives to a sword. */
