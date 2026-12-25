@@ -32,6 +32,8 @@ CHARM_TABLE = REPO / "src/main/resources/data/good-old-times/ee2/repair_charm.js
 CHARM_SOURCE = "decompiled-named/EE2ClientV1.4.6.7/ee/ItemRepairCharm.java"
 COVERS = REPO / "tools/extract/redpower-covers.py"
 COVERS_BASE = "decompiled-named/RedPowerCore-2.0pr5b2/RedPowerBase.java"
+GATES = REPO / "tools/extract/redpower-gate-index.py"
+GATES_SOURCE = "decompiled-named/RedPowerLogic-2.0pr5b2/eloraam/logic/RenderLogicSimple.java"
 FORESTRY = "decompiled-named/forestry-client-A-1.4.4.5-FTB/forestry"
 
 
@@ -241,7 +243,26 @@ def charm(options, folder):
         expect(f"{complaint} fails", failed.returncode != 0 and complaint in failed.stderr, True)
 
 
-CASES = {"bees": bees, "charm": charm, "covers": covers, "crates": crates, "emc": emc}
+def gates(options, folder):
+    printed = run(GATES, "--reference", folder / "absent", "--check")
+    expect("lines without a reference", len(printed.splitlines()), 1)
+    if not options.reference.is_dir():
+        raise Skip(f"no reference at {options.reference}")
+    expect("the tiles", run(GATES, "--reference", options.reference).splitlines()[-1], "446 tiles: 197 of sheet 0, 247 of sheet 1, 2 of sheet 2")
+
+    # a call the stand-ins do not have is an error, not a silent loss
+    for module in ("RedPowerCore-2.0pr5b2", "RedPowerLogic-2.0pr5b2"):
+        shutil.copytree(options.reference / "decompiled-named" / module, folder / "changed/decompiled-named" / module)
+    source = folder / "changed" / GATES_SOURCE
+    text = source.read_text(encoding="utf-8")
+    for known, change, complaint, arguments in (("this.renderWafer(tx);", "this.renderWafer(tx); this.unknownCall();", "unknownCall", ()),):
+        expect(f"places with {known}", text.count(known), 1)
+        source.write_text(text.replace(known, change), encoding="utf-8")
+        failed = execute(GATES, "--reference", folder / "changed", *arguments)
+        expect(f"{change} fails", failed.returncode != 0 and complaint in failed.stderr, True)
+
+
+CASES = {"bees": bees, "charm": charm, "covers": covers, "crates": crates, "emc": emc, "gates": gates}
 
 
 def main(argv):
