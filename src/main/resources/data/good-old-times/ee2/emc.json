@@ -64,6 +64,8 @@
   "good-old-times:mixed_metal_ingot": {"emc": 1150, "order": [100000, 26], "listed": true},
   "good-old-times:mobius_fuel": {"emc": 2048, "order": [27540, 0], "listed": true},
   "good-old-times:nikolite": {"emc": 128, "order": [1257, 6], "listed": true},
+  "good-old-times:nova_cataclysm": {"emc": 4849, "order": [175, 11], "listed": true},
+  "good-old-times:nova_catalyst": {"emc": 1506, "order": [175, 10], "listed": true},
   "good-old-times:oil_bucket": {"emc": 2816, "order": [4063, 0], "listed": true},
   "good-old-times:orange_lumar": {"emc": 232, "order": [100000, 27], "listed": true},
   "good-old-times:pink_lumar": {"emc": 232, "order": [100000, 28], "listed": true},

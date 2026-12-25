@@ -1697,5 +1697,8 @@
 	"block.good-old-times.dark_matter_pedestal": "DM Pedestal",
 	"container.good-old-times.dark_matter_pedestal": "Pedestal",
 	"death.attack.combustion": "%1$s was caught in a combustion",
-	"death.attack.combustion.player": "%1$s was caught in a combustion while fighting %2$s"
+	"death.attack.combustion.player": "%1$s was caught in a combustion while fighting %2$s",
+	"block.good-old-times.nova_catalyst": "Nova Catalyst",
+	"block.good-old-times.nova_cataclysm": "Nova Cataclysm",
+	"entity.good-old-times.nova_primed": "Nova"
 }
