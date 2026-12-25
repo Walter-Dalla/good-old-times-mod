@@ -10,6 +10,7 @@ import org.joml.Vector3fc;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.client.redpower.GateGeometry.Held;
 import com.goodoldtimes.client.redpower.GateGeometry.Quad;
 import com.goodoldtimes.redpower.logic.GateKind;
 import com.mojang.serialization.MapCodec;
@@ -39,8 +40,20 @@ final class GateItemModel {
 		Registry.register(BuiltInClientRegistries.ITEM_MODEL_TYPE, GoodOldTimes.id("redpower_gate"), Unbaked.CODEC);
 	}
 
-	/** @param drawn what each kind draws, worked out at its first use after a load of the resources */
-	private record Baked(ItemTransforms transforms, Matrix4fc transform, Map<GateKind, List<Quad>> drawn) implements ItemModel {
+	private static Held held(ItemDisplayContext context) {
+		return switch (context) {
+			case GUI -> Held.SLOT;
+			case THIRD_PERSON_LEFT_HAND, THIRD_PERSON_RIGHT_HAND -> Held.THIRD_PERSON;
+			default -> Held.ELSEWHERE;
+		};
+	}
+
+	/** A gate, and where it is seen. */
+	private record Shown(GateKind kind, Held held) {
+	}
+
+	/** @param drawn what is drawn of each, worked out at its first use after a load of the resources */
+	private record Baked(ItemTransforms transforms, Matrix4fc transform, Map<Shown, List<Quad>> drawn) implements ItemModel {
 		@Override
 		public void update(ItemStackRenderState state, ItemStack stack, ItemModelResolver resolver, ItemDisplayContext context,
 				@Nullable ClientLevel level, @Nullable ItemOwner owner, int seed) {
@@ -49,8 +62,9 @@ final class GateItemModel {
 			if (kind == null) {
 				return;
 			}
-			state.appendModelIdentityElement(kind);
-			List<Quad> quads = drawn.computeIfAbsent(kind, gate -> GateGeometry.item(gate, GateDraw.models()));
+			Shown shown = new Shown(kind, held(context));
+			state.appendModelIdentityElement(shown);
+			List<Quad> quads = drawn.computeIfAbsent(shown, gate -> GateGeometry.item(gate.kind, GateDraw.models(), gate.held));
 			ItemStackRenderState.LayerRenderState layer = state.newLayer();
 			if (stack.hasFoil()) {
 				layer.setFoilType(ItemStackRenderState.FoilType.STANDARD);

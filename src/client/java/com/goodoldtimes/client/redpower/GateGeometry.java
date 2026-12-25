@@ -158,8 +158,33 @@ public final class GateGeometry {
 		return quads.stream().map(quad -> quad.placed(face, rotation)).toList();
 	}
 
-	/** What to draw of a gate as an item, on the floor and turned as an item of today's game shows what the original's did. */
-	public static List<Quad> item(GateKind kind, Models models) {
+	/**
+	 * Where an item is seen. The game now holds and shows a block by other angles than 1.2.5 did, so a gate is turned for its
+	 * FRONT to point where the player saw it ({@code ItemRenderer.java:154-164}, {@code PlayerRenderer.java:270-276},
+	 * {@code ItemInHandRenderer.java:340}). In the hand of a player seen from outside 1.2.5 showed every block as in a mirror,
+	 * which no turn gives: there FRONT and BACK are as they were, and RIGHT and LEFT trade.
+	 */
+	public enum Held {
+		SLOT(3),
+		/** In the hand of a player seen from outside. The turn is for the rotations 1 and 3, the only ones of the original's items. */
+		THIRD_PERSON(1),
+		/** In the player's own hand and on the ground, with the angles of 1.2.5; and where 1.2.5 had no items. */
+		ELSEWHERE(0);
+
+		private final int turns;
+
+		Held(int turns) {
+			this.turns = turns;
+		}
+
+		/** The rotation to draw today for the one that the original drew. */
+		public int rotation(int original) {
+			return original + turns & 3;
+		}
+	}
+
+	/** What to draw of a gate as an item, on the floor and turned for where it is seen. */
+	public static List<Quad> item(GateKind kind, Models models, Held held) {
 		GateParts.Item item = GateParts.item(kind);
 		List<Quad> quads = new ArrayList<>();
 		if (item.tile() == GateParts.NO_TILE) {
@@ -174,8 +199,7 @@ public final class GateGeometry {
 				piece(quads, piece, (item.lit() >> piece.bit() & 1) != 0, 1);
 			}
 		}
-		// The game now shows a block's item with the side to the player that was a quarter turn before it in 1.2.5.
-		return quads.stream().map(quad -> quad.placed(0, item.rotation() + 3 & 3)).toList();
+		return quads.stream().map(quad -> quad.placed(0, held.rotation(item.rotation()))).toList();
 	}
 
 	/** The pointer of a gate that moves by itself, in the world; nothing for another kind. */

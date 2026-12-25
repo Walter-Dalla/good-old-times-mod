@@ -1,4 +1,5 @@
 import com.goodoldtimes.client.redpower.GateGeometry;
+import com.goodoldtimes.client.redpower.GateGeometry.Held;
 import com.goodoldtimes.client.redpower.GateGeometry.Look;
 import com.goodoldtimes.client.redpower.GateGeometry.Models;
 import com.goodoldtimes.client.redpower.GateGeometry.Picture;
@@ -43,7 +44,7 @@ import net.minecraft.world.World;
  * Draws gates with the original's renderers and with GateGeometry and compares them face by face: the same picture, the
  * same four corners in the same order, the same place on the picture and the same colour. Every state of every gate on
  * every face and rotation, array cells with every neighbour, the pointers at random times, the red dust, and the items as the
- * player sees them in a slot. With --sample, each state on one face and rotation: enough for a planted fault.
+ * player sees them in a slot, in a hand and on the ground. With --sample, each state on one face and rotation: enough for a planted fault.
  */
 public class Compare {
 	private static final int TURNS = 24;
@@ -85,7 +86,9 @@ public class Compare {
 	public static void main(String[] args) throws IOException {
 		Compare compare = new Compare(models(), args.length > 0 && args[0].equals("--sample"));
 		for (GateKind kind : GateKind.values()) {
-			compare.item(kind);
+			for (Held held : Held.values()) {
+				compare.item(kind, held);
+			}
 			if (kind.family() == GateKind.Family.ARRAY) {
 				compare.cells(kind);
 			} else if (kind == GateKind.BUS_TRANSCEIVER) {
@@ -382,27 +385,38 @@ public class Compare {
 
 	// ---- the items ----
 
-	private void item(GateKind kind) {
+	private void item(GateKind kind, Held held) {
 		int damage = POINTERS.contains(kind) ? POINTERS.indexOf(kind) : SIMPLE.contains(kind) ? 256 + SIMPLE.indexOf(kind)
 				: CELLS.contains(kind) ? 512 + CELLS.indexOf(kind) : kind == GateKind.COUNTER ? 768 : 1024;
 		start();
 		renderer(kind).renderInvBlock(null, damage);
-		compare("item", kind.id(), original().stream().map(quad -> inSlot(quad, true)).toList(),
-				GateGeometry.item(kind, models).stream().map(quad -> inSlot(quad, false)).toList());
+		compare("item " + held, kind.id(), original().stream().map(quad -> seen(quad, held, true)).toList(),
+				GateGeometry.item(kind, models, held).stream().map(quad -> seen(quad, held, false)).toList());
 	}
 
 	/**
-	 * A face of an item as it is seen in a slot, in blocks: right, up and toward the player. Then: ItemRenderer:150-164, on a
-	 * screen whose y goes down, around the middle of the block. Now: the rotation "gui" of the game's block/block.json, (30, 225, 0).
+	 * A face of an item as it is seen, in blocks, around the middle of the block. Now: the angles of the game's block/block.json.
+	 *
+	 * <p>In a slot, right, up and toward the player: then ItemRenderer:150-164, on a screen whose y goes down; now (30, 225, 0).
+	 *
+	 * <p>In the hand of another player, from the frame of the arm: then PlayerRenderer:270-276, whose scale also mirrors the
+	 * block, here taken back across the gate, from RIGHT to LEFT, which no turn does; now (-90, 180, 0) and then (75, 45, 0). The game now
+	 * leans the item 5 degrees less, which is left out: 70 for 75.
+	 *
+	 * <p>Elsewhere the angles are the same.
 	 */
-	private static Quad inSlot(Quad quad, boolean then) {
+	private static Quad seen(Quad quad, Held held, boolean then) {
 		return new Quad(quad.picture(), quad.points().stream().map(point -> {
 			double[] at = {point.x(), point.y(), point.z()};
-			if (then) {
-				at = aroundX(aroundY(aroundY(at, -90), 45), 210);
-				at = new double[] {at[0], -at[1], -at[2]};
-			} else {
-				at = aroundX(aroundY(new double[] {at[0] - 0.5, at[1] - 0.5, at[2] - 0.5}, 225), 30);
+			if (!then) {
+				at = new double[] {at[0] - 0.5, at[1] - 0.5, at[2] - 0.5};
+			}
+			if (held == Held.SLOT) {
+				at = then ? aroundX(aroundY(aroundY(at, -90), 45), 210) : aroundX(aroundY(at, 225), 30);
+				at = then ? new double[] {at[0], -at[1], -at[2]} : at;
+			} else if (held == Held.THIRD_PERSON) {
+				// The original's items look along z, so x is across them.
+				at = then ? aroundX(aroundY(new double[] {-at[0], -at[1], at[2]}, 45), 20) : aroundX(aroundY(aroundX(aroundY(at, 45), 70), 180), -90);
 			}
 			return new Point(at[0], at[1], at[2], point.u(), point.v());
 		}).toList(), quad.light(), quad.red());
