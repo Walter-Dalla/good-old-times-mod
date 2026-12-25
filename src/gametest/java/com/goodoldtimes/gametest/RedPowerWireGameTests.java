@@ -226,7 +226,6 @@ public class RedPowerWireGameTests {
 		helper.succeed();
 	}
 
-	/** A wall wire, a floor wire and a jacket in one cell: without the floor, the other two stay. */
 	/** The cell stays lit through the wall, so the neighbour that the floor fed hears nothing; breaking the face tells it. */
 	@GameTest
 	public void aNeighbourOfAFallenFaceStaysLitUntilItsNextNotice(GameTestHelper helper) {
@@ -357,6 +356,7 @@ public class RedPowerWireGameTests {
 				.thenSucceed();
 	}
 
+	/** A wall wire, a floor wire and a jacket in one cell: without the floor, the other two stay. */
 	@GameTest
 	public void removingTheFloorDropsOnlyTheFloorWire(GameTestHelper helper) {
 		helper.setBlock(WIRE.below(), Blocks.STONE);

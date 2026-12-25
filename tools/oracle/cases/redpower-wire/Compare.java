@@ -175,10 +175,10 @@ public final class Compare {
 		}
 	}
 
-	/** Our wire in the cell of one of the original's: the same faces and covers, its own strengths. */
 	/** The sides of a block in the order in which the game tells them, then and now. */
 	private static final int[] TOLD_IN_ORDER = {4, 5, 0, 1, 2, 3};
 
+	/** Our wire in the cell of one of the original's: the same faces and covers, its own strengths. */
 	private static final class OurWire implements SignalNode.Wire {
 		final TileWiring original;
 		final WireKind kind;
