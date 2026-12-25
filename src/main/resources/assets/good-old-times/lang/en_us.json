@@ -1793,5 +1793,6 @@
 	"item.good-old-times.plate_assembly": "Plate Assembly",
 	"item.good-old-times.silicon_chip": "Silicon Chip",
 	"item.good-old-times.tainted_silicon_chip": "Tainted Silicon Chip",
-	"item.good-old-times.stone_bundle": "Stone Bundle"
+	"item.good-old-times.stone_bundle": "Stone Bundle",
+	"block.good-old-times.redpower_wire": "RedPower Wire"
 }
