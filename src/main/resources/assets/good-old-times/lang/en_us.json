@@ -1779,5 +1779,15 @@
 	"item.good-old-times.infernal_armor": "Infernal Armor",
 	"item.good-old-times.gravity_greaves": "Gravity Greaves",
 	"item.good-old-times.hurricane_boots": "Hurricane Boots",
-	"item.good-old-times.ring_of_arcana": "Ring of Arcana"
+	"item.good-old-times.ring_of_arcana": "Ring of Arcana",
+	"item.good-old-times.stone_wafer": "Stone Wafer",
+	"item.good-old-times.stone_wire": "Stone Wire",
+	"item.good-old-times.stone_anode": "Stone Anode",
+	"item.good-old-times.stone_cathode": "Stone Cathode",
+	"item.good-old-times.stone_pointer": "Stone Pointer",
+	"item.good-old-times.stone_redwire": "Stone Redwire",
+	"item.good-old-times.plate_assembly": "Plate Assembly",
+	"item.good-old-times.silicon_chip": "Silicon Chip",
+	"item.good-old-times.tainted_silicon_chip": "Tainted Silicon Chip",
+	"item.good-old-times.stone_bundle": "Stone Bundle"
 }

@@ -1779,5 +1779,15 @@
 	"item.good-old-times.infernal_armor": "Armadura Infernal",
 	"item.good-old-times.gravity_greaves": "Grevas da Gravidade",
 	"item.good-old-times.hurricane_boots": "Botas do Furacão",
-	"item.good-old-times.ring_of_arcana": "Anel dos Arcanos"
+	"item.good-old-times.ring_of_arcana": "Anel dos Arcanos",
+	"item.good-old-times.stone_wafer": "Pastilha de Pedra",
+	"item.good-old-times.stone_wire": "Fio de Pedra",
+	"item.good-old-times.stone_anode": "Ânodo de Pedra",
+	"item.good-old-times.stone_cathode": "Cátodo de Pedra",
+	"item.good-old-times.stone_pointer": "Ponteiro de Pedra",
+	"item.good-old-times.stone_redwire": "Fio Vermelho de Pedra",
+	"item.good-old-times.plate_assembly": "Conjunto de Placas",
+	"item.good-old-times.silicon_chip": "Chip de Silício",
+	"item.good-old-times.tainted_silicon_chip": "Chip de Silício Contaminado",
+	"item.good-old-times.stone_bundle": "Feixe de Pedra"
 }
