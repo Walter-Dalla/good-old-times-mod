@@ -6,6 +6,7 @@ import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.ee2.Ee2Pedestal;
 import com.goodoldtimes.ee2.Ee2Sounds;
+import com.goodoldtimes.ee2.energy.TimeFactor;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderGetter;
@@ -38,7 +39,7 @@ import net.minecraft.world.phys.Vec3;
  * The one slot of a pedestal and whether it is switched on. The held item's {@link PedestalEffect} runs every tick.
  * Any change of the slot switches the pedestal off, and an item without an effect is thrown out.
  */
-public class PedestalBlockEntity extends BaseContainerBlockEntity {
+public class PedestalBlockEntity extends BaseContainerBlockEntity implements TimeFactor.Pedestal {
 	/** As the original, whose distance is not squared: the screen stays open this many blocks away. */
 	private static final double MAX_USE_DISTANCE = 64.0;
 	private static final int ITEM_PICKUP_DELAY = 10;
@@ -79,6 +80,12 @@ public class PedestalBlockEntity extends BaseContainerBlockEntity {
 	}
 
 	public boolean isActivated() {
+		return activated;
+	}
+
+	/** The same, for the time factor: whatever it holds. */
+	@Override
+	public boolean activated() {
 		return activated;
 	}
 

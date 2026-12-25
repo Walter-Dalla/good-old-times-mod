@@ -4,6 +4,7 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
+import com.goodoldtimes.ee2.pedestal.ItemPedestalEffects;
 import com.goodoldtimes.ee2.pedestal.PedestalBlock;
 import com.goodoldtimes.ee2.pedestal.PedestalBlockEntity;
 import com.goodoldtimes.ee2.pedestal.PedestalMenu;
@@ -50,5 +51,6 @@ public final class Ee2Pedestal {
 	static void register() {
 		CoreCreativeTab.add(CoreCreativeTab.Tab.EQUIVALENT_EXCHANGE, DARK_MATTER_PEDESTAL_ITEM);
 		UseBlockCallback.EVENT.register(PedestalBlock::sneakingClick);
+		ItemPedestalEffects.register();
 	}
 }

@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "good-old-times:ring_of_ignition",
+    "good-old-times:zero_ring",
+    "good-old-times:swiftwolfs_rending_gale",
+    "good-old-times:harvest_goddess_band",
+    "good-old-times:red_matter",
+    "good-old-times:red_matter",
+    "good-old-times:red_matter",
+    "good-old-times:red_matter",
+    "good-old-times:red_matter"
+  ],
+  "result": {
+    "id": "good-old-times:ring_of_arcana"
+  }
+}

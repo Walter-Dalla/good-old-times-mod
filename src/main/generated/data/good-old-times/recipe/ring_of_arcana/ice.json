@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "ingredients": [
+    "good-old-times:ring_of_arcana",
+    "minecraft:water_bucket"
+  ],
+  "result": {
+    "id": "minecraft:ice"
+  }
+}
