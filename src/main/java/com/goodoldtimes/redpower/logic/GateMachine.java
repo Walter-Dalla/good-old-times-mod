@@ -236,6 +236,14 @@ public final class GateMachine {
 		return sides == 0 ? 0 : port.input(sides, 0);
 	}
 
+	/** The sides that were lit at the last reading. The pulse former keeps only that its input has not gone dark since. */
+	public int litInputs() {
+		if (kind == GateKind.PULSE_FORMER) {
+			return state.flags() == 0 ? 0 : BACK;
+		}
+		return kind.family() == GateKind.Family.ARRAY ? 0 : state.inputs() & rule.inputSides();
+	}
+
 	/** Takes the next state: tells what the gate gives when that changed, and then what it reads may be new. */
 	private void follow(GateState next) {
 		GateState before = state;

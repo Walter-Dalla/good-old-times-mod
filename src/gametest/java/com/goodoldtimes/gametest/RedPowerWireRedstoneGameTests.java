@@ -311,8 +311,8 @@ public class RedPowerWireRedstoneGameTests {
 					helper.assertValueEqual(WireWorld.of(level).outside(WireWorld.cell(wire), WireMask.CENTRES + Direction.EAST.get3DDataValue()), 0,
 							"what the block gives while the lever is away");
 					level.neighborChanged(wire, Blocks.STONE, null);
-					helper.assertValueEqual(core.strength(0, 0), 0, "the wire told while the lever is away");
-					helper.assertTrue(chunks.getChunkNow(beyond.x(), beyond.z()) == null, "the wire that went dark loaded the chunk beyond");
+					helper.assertValueEqual(core.strength(0, 0), 255, "the wire told while the lever is away");
+					helper.assertTrue(chunks.getChunkNow(beyond.x(), beyond.z()) == null, "the wire that was told loaded the chunk beyond");
 					level.getChunk(lever);
 				})
 				.thenExecuteAfter(1, () -> helper.assertValueEqual(core.strength(0, 0), 255, "the wire once the lever came back"))

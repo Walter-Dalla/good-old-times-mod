@@ -861,7 +861,7 @@ public class RedPowerWireGameTests {
 				.thenSucceed();
 	}
 
-	/** The same with a chunk that really leaves and is read from disk again. */
+	/** The same with a chunk that really leaves and is read from disk again; the wire may have its signal from the next one until that is there. */
 	@GameTest(maxTicks = WirelessEtherGameTests.CHUNK_TICKS)
 	public void aChunkReadFromDiskHealsItsBorder(GameTestHelper helper) {
 		ServerLevel level = helper.getLevel();
@@ -886,7 +886,11 @@ public class RedPowerWireGameTests {
 					helper.assertTrue(read.get() != wire, "the core did not come from disk");
 					helper.assertValueEqual(read.get().strength(0, 0), 200, "the strength as it was saved");
 				})
-				.thenExecuteAfter(1, () -> helper.assertValueEqual(read.get().strength(0, 0), 0, "the strength once the tick ended"))
+				.thenExecuteAfter(1, () -> {
+					helper.assertValueEqual(read.get().strength(0, 0), 200, "the strength while the chunk beyond is away");
+					level.getChunk(border.east());
+				})
+				.thenExecuteAfter(1, () -> helper.assertValueEqual(read.get().strength(0, 0), 0, "the strength once the chunk beyond was there"))
 				.thenSucceed();
 	}
 
@@ -907,7 +911,7 @@ public class RedPowerWireGameTests {
 				.thenWaitUntil(() -> helper.assertTrue(isGone(level, border.east()), "the chunk of the lever is still loaded"))
 				.thenExecute(() -> {
 					level.neighborChanged(border, Blocks.STONE, null);
-					helper.assertValueEqual(wire.strength(0, 0), 0, "the wire told while the lever is away");
+					helper.assertValueEqual(wire.strength(0, 0), 255, "the wire told while the lever is away");
 					level.getChunk(border.east());
 				})
 				.thenExecuteAfter(1, () -> {
@@ -937,7 +941,7 @@ public class RedPowerWireGameTests {
 				})
 				.thenExecuteAfter(1, () -> {
 					helper.assertTrue(isGone(level, border.east()), "the chunk of the source came with the other");
-					helper.assertValueEqual(read.get().strength(0, 0), 0, "the wire while its source is away");
+					helper.assertValueEqual(read.get().strength(0, 0), 255, "the wire while its source is away");
 					level.getChunk(border.east());
 				})
 				.thenExecuteAfter(1, () -> helper.assertValueEqual(read.get().strength(0, 0), 255, "the wire once its source is there"))

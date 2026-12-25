@@ -45,6 +45,7 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
 import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
+import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
@@ -92,6 +93,7 @@ public class WirelessPartGameTests {
 	private static final int WATCHED_TICKS = 1000;
 
 	static {
+		RedPowerWireKit.register();
 		WirelessTestKit.register();
 		// Its covers.
 		RedPowerMicroKit.register();
@@ -1017,6 +1019,32 @@ public class WirelessPartGameTests {
 			check(helper, !WirelessTestKit.isOn(helper, frequency), "the transmitter is held on with its source gone, " + back);
 		}
 		helper.succeed();
+	}
+
+	/** The torch under the stone behind it is loaded; a chunk that the stone could have power from is not. */
+	@GameTest(maxTicks = CHUNK_TICKS)
+	public void aTransmitterGoesOffWithItsLoadedSourceBehindABlockAtTheEdge(GameTestHelper helper) {
+		int frequency = 3898;
+		ServerLevel level = helper.getLevel();
+		int quietly = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+		BlockPos stone = chunkEdge(far(helper, 18), floorBack());
+		BlockPos at = stone.relative(floorBack(), -1);
+		level.setBlock(stone, Blocks.STONE.defaultBlockState(), quietly);
+		level.setBlock(stone.below(), Blocks.REDSTONE_TORCH.defaultBlockState(), quietly);
+		farPart(helper, at, PartRule.TRANSMITTER, frequency);
+		frequencyIs(helper, frequency, true);
+		ServerChunkCache chunks = level.getChunkSource();
+		chunks.addTicketWithRadius(RedPowerWireKit.HELD, ChunkPos.containing(at), 0);
+		helper.runBeforeTestEnd(() -> chunks.removeTicketWithRadius(RedPowerWireKit.HELD, ChunkPos.containing(at), 0));
+		helper.startSequence()
+				.thenWaitUntil(() -> check(helper, chunkNow(level, stone.relative(floorBack())) == null, "the chunk beyond the stone is loaded"))
+				.thenExecute(() -> {
+					frequencyIs(helper, frequency, true);
+					level.setBlock(stone.below(), Blocks.AIR.defaultBlockState(), quietly);
+					level.neighborChanged(at, Blocks.STONE, null);
+					frequencyIs(helper, frequency, false);
+				})
+				.thenSucceed();
 	}
 
 	/** A load ends a jam: the transmitter sends the signal it has, and the receiver hears its frequency. */

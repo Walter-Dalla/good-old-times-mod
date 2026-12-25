@@ -199,6 +199,11 @@ public class GateCore extends FacePartCore {
 	}
 
 	@Override
+	protected int litInputs() {
+		return machine.litInputs();
+	}
+
+	@Override
 	protected int partLight() {
 		return kind == GateKind.LIGHT_SENSOR ? 0 : super.partLight();
 	}

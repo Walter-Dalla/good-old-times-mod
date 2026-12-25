@@ -203,6 +203,31 @@ public final class SignalEngine {
 		return joined;
 	}
 
+	/** What {@link #unexplained} finds: a network of the cell, its places, and the lowest channel of the lane. */
+	public interface Unexplained {
+		void found(int net, int places, int channel, int strength);
+	}
+
+	/**
+	 * The networks of a cell that hold more than their sources and joined neighbours give now, by {@link SignalWorld}. Beside
+	 * a chunk that is not there it is what came from it. Nothing is worked out.
+	 */
+	public static void unexplained(SignalWorld world, Cell cell, Unexplained to) {
+		Run run = RUN.get();
+		boolean searching = run.searching;
+		run.searching = true;
+		try {
+			Flood flood = new Flood(world, run);
+			for (Strand strand : flood.spot(cell).strands()) {
+				if (strand.before > flood.right(strand)) {
+					to.found(strand.net, strand.places, strand.channel(), strand.before);
+				}
+			}
+		} finally {
+			run.searching = searching;
+		}
+	}
+
 	/** Whether a flood is reading the world: until it ends every wire and array answers "no signal" to the game. */
 	public static boolean searching() {
 		return RUN.get().searching;
@@ -478,6 +503,11 @@ public final class SignalEngine {
 		}
 
 		private boolean agrees(Strand strand) {
+			return right(strand) == strand.before;
+		}
+
+		/** What its sources and its neighbours, as they are, give a strand. */
+		private int right(Strand strand) {
 			feed(strand);
 			int right = strand.own;
 			for (int places = strand.places; places != 0; places &= places - 1) {
@@ -488,7 +518,7 @@ public final class SignalEngine {
 					}
 				}
 			}
-			return right == strand.before;
+			return right;
 		}
 
 		Meeting meet(Spot spot, int place) {
@@ -535,6 +565,10 @@ public final class SignalEngine {
 			}
 			strand.fed = true;
 			strand.own = 0;
+			int held = world.held(strand.spot.cell, strand.net, strand.channel());
+			if (held > 0) {
+				source(strand, held);
+			}
 			boolean readsSources = strand.spot.wire.kind().readsSources();
 			if (powers(strand.spot.node, strand.places, strand.channels)) {
 				source(strand, FULL);

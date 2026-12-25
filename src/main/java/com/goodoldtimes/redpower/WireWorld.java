@@ -41,8 +41,8 @@ import net.minecraft.world.level.redstone.Redstone;
 
 /**
  * A level as {@link SignalEngine} sees it: its nodes are the cores of {@link MicroHostBlockEntity} that are a
- * {@link SignalNode}. Nothing here loads a chunk: a line cut by a chunk that is not loaded is worked out without the far
- * half, and again at the end of the tick in which that chunk loads; so is a wire whose source lies beyond the border.
+ * {@link SignalNode}. Nothing here loads a chunk: what a line or a part has from a chunk
+ * that is not loaded it keeps ({@link Hold}), and that is worked out at the end of the tick in which the chunk loads.
  * On the client there is no node.
  */
 public final class WireWorld implements SignalWorld {
@@ -80,9 +80,28 @@ public final class WireWorld implements SignalWorld {
 	private final Set<BlockPos> changedNow = new HashSet<>();
 	/** Lit dust that could not be worked out, being too near a chunk that is not there. The game tells it again when one comes. */
 	private final Set<BlockPos> waiting = new LinkedHashSet<>();
+	/** What came from chunks that are not there, by the node that has it. */
+	private final Map<BlockPos, Hold> holds = new HashMap<>();
+	/** The chunks that left since the last tick ended, though the game may still give them. */
+	private final Set<ChunkPos> leaving = new HashSet<>();
 	private boolean settling;
 	/** Always the same object, by which the engine knows it was asked for already. */
 	private final Runnable tellTheGame = this::tellTheGame;
+
+	/**
+	 * The signal that a node keeps because it came from a chunk that is not there: a strength of a wire, by network and
+	 * channel, or lit sides of a part. It is what the node had, by its save or when the chunk left, that nothing in the loaded
+	 * chunks gives; what they do give is not held. It ends when one of those chunks comes, and then only a true change is told.
+	 *
+	 * @param missing the chunks it may have come from
+	 * @param sides a mask of directions
+	 */
+	private record Hold(SignalNode node, Set<ChunkPos> missing, Map<Lane, Integer> strengths, int sides) {
+		static final Hold NONE = new Hold(null, Set.of(), Map.of(), 0);
+	}
+
+	private record Lane(int net, int channel) {
+	}
 
 	private WireWorld(@Nullable ServerLevel level) {
 		this.level = level;
@@ -120,11 +139,16 @@ public final class WireWorld implements SignalWorld {
 
 	/** A chunk can be read from now on, or in a moment: only noted, as it may still be loading. */
 	void noteArrived(ChunkPos chunk) {
+		leaving.remove(chunk);
 		arrived.add(chunk);
 	}
 
+	/** What the nodes around have from a chunk that leaves is looked at now, before anything changes near them. */
 	void noteGone(ChunkPos chunk) {
 		arrived.remove(chunk);
+		leaving.add(chunk);
+		holds.keySet().removeIf(pos -> ChunkPos.containing(pos).equals(chunk));
+		nodesAround(chunk).forEach(this::hold);
 	}
 
 	/** Everything that waits for the end of a tick, in every level. */
@@ -292,15 +316,19 @@ public final class WireWorld implements SignalWorld {
 		for (ChunkPos chunk : List.copyOf(arrived)) {
 			if (chunkNow(chunk.x(), chunk.z()) != null) {
 				arrived.remove(chunk);
-				noteAround(chunk);
+				loaded.addAll(nodesAround(chunk));
 				tellWaitingDust();
 			}
 		}
+		leaving.clear();
 		if (loaded.isEmpty()) {
 			return;
 		}
 		List<BlockPos> cells = List.copyOf(loaded);
+		// All of them before the first change.
+		cells.forEach(this::hold);
 		loaded.clear();
+		holds.values().removeIf(hold -> hold == Hold.NONE);
 		for (BlockPos pos : cells) {
 			if (host(pos) != null) {
 				heal(cell(pos));
@@ -321,8 +349,9 @@ public final class WireWorld implements SignalWorld {
 		}
 	}
 
-	/** Takes note of the nodes that read a chunk from the loaded chunks around it: what they read there may have changed. */
-	private void noteAround(ChunkPos chunk) {
+	/** The nodes that read a chunk from the loaded chunks around it. */
+	private List<BlockPos> nodesAround(ChunkPos chunk) {
+		List<BlockPos> nodes = new ArrayList<>();
 		for (int x = chunk.x() - 1; x <= chunk.x() + 1; x++) {
 			for (int z = chunk.z() - 1; z <= chunk.z() + 1; z++) {
 				LevelChunk beside = x == chunk.x() && z == chunk.z() ? null : chunkNow(x, z);
@@ -331,10 +360,123 @@ public final class WireWorld implements SignalWorld {
 				}
 				beside.getBlockEntities().forEach((pos, entity) -> {
 					if (entity instanceof MicroHostBlockEntity host && host.core() instanceof SignalNode && reads(pos, chunk)) {
-						loaded.add(pos);
+						nodes.add(pos);
 					}
 				});
 			}
+		}
+		return nodes;
+	}
+
+	/** Looks at what a node has from chunks that are not there, and keeps that. */
+	private void hold(BlockPos pos) {
+		// While it is looked at nothing is held, or it would explain itself.
+		Hold old = holds.put(pos, Hold.NONE);
+		Cell cell = cell(pos);
+		SignalNode node = node(cell);
+		Set<ChunkPos> missing = new HashSet<>();
+		Map<Lane, Integer> strengths = new HashMap<>();
+		int sides = 0;
+		if (node instanceof SignalNode.Wire) {
+			SignalEngine.unexplained(this, cell, (net, places, channel, strength) -> {
+				Set<ChunkPos> beyond = missingBeyond(cell, node, places);
+				if (!beyond.isEmpty()) {
+					missing.addAll(beyond);
+					strengths.put(new Lane(net, channel), strength);
+				}
+			});
+		}
+		if (node instanceof FacePartCore part) {
+			for (int unexplained = part.unexplainedInputs(); unexplained != 0; unexplained &= unexplained - 1) {
+				int side = Integer.numberOfTrailingZeros(unexplained);
+				Set<ChunkPos> beyond = missingBehind(pos.relative(Direction.from3DDataValue(side)));
+				if (!beyond.isEmpty()) {
+					missing.addAll(beyond);
+					sides |= 1 << side;
+				}
+			}
+		}
+		if (old != null && old != Hold.NONE && old.node == node && old.missing.stream().allMatch(this::isMissing)) {
+			// Another chunk left: what was held stays, also where a loaded source gives more for now.
+			missing.addAll(old.missing);
+			old.strengths.forEach((lane, strength) -> strengths.merge(lane, strength, Math::max));
+			sides |= old.sides;
+		}
+		if (!missing.isEmpty()) {
+			holds.put(pos, new Hold(node, missing, strengths, sides));
+		} else if (!loaded.contains(pos)) {
+			holds.remove(pos);
+		}
+	}
+
+	/** What is held at a position; looked at first when the node came from disk in this tick. */
+	private Hold holdAt(BlockPos pos) {
+		if (holds.isEmpty() && loaded.isEmpty()) {
+			return Hold.NONE;
+		}
+		Hold hold = holds.get(pos);
+		if (hold == null && loaded.contains(pos)) {
+			hold(pos.immutable());
+			hold = holds.get(pos);
+		}
+		return hold == null ? Hold.NONE : hold;
+	}
+
+	@Override
+	public int held(Cell cell, int net, int channel) {
+		Hold hold = holdAt(pos(cell));
+		int strength = hold.strengths.getOrDefault(new Lane(net, channel), 0);
+		// A wire put there since, or one closed on that side, has nothing from beyond.
+		return strength > 0 && node(cell) == hold.node && hold.node instanceof SignalNode.Wire wire
+				&& !missingBeyond(cell, wire, wire.nets()[net] & wire.offered()).isEmpty() ? strength : 0;
+	}
+
+	/** Whether a side of a part, as a direction, stays lit by a chunk that is not there. */
+	boolean holds(BlockPos pos, int side) {
+		Hold hold = level == null ? Hold.NONE : holdAt(pos);
+		return (hold.sides >> side & 1) != 0 && node(cell(pos)) == hold.node;
+	}
+
+	/** Not there, or just come and not looked at yet. */
+	private boolean isMissing(ChunkPos chunk) {
+		return arrived.contains(chunk) || chunkNow(chunk.x(), chunk.z()) == null;
+	}
+
+	/** The missing chunks that a network with these places reads; a wire was joined there, or reads through the block it lies on. */
+	private Set<ChunkPos> missingBeyond(Cell cell, SignalNode node, int places) {
+		Set<ChunkPos> missing = new HashSet<>();
+		int joined = node instanceof WireCore wire ? places & wire.joinedPlaces() : places;
+		for (int left = joined; left != 0; left &= left - 1) {
+			int place = Integer.numberOfTrailingZeros(left);
+			addMissing(pos(cell.at(WireMask.towards(place))), missing);
+			if (place < WireMask.CENTRES) {
+				addMissing(pos(around(cell, place)), missing);
+			}
+		}
+		for (Direction face : Direction.values()) {
+			if (liesOn(cell, face)) {
+				missing.addAll(missingBehind(pos(cell).relative(face)));
+			}
+		}
+		return missing;
+	}
+
+	/** The missing chunks from which a block gives signal: its own, and those of its neighbours when it hands on their power. */
+	private Set<ChunkPos> missingBehind(BlockPos pos) {
+		Set<ChunkPos> missing = new HashSet<>();
+		addMissing(pos, missing);
+		if (missing.isEmpty() && isConductor(pos)) {
+			for (Direction side : Direction.Plane.HORIZONTAL) {
+				addMissing(pos.relative(side), missing);
+			}
+		}
+		return missing;
+	}
+
+	private void addMissing(BlockPos pos, Set<ChunkPos> to) {
+		ChunkPos chunk = ChunkPos.containing(pos);
+		if (isMissing(chunk)) {
+			to.add(chunk);
 		}
 	}
 
@@ -346,7 +488,7 @@ public final class WireWorld implements SignalWorld {
 
 	/** Null while the chunk is not there; never waits for it, as asking whether it has a ticket would make the next read do. */
 	private @Nullable LevelChunk chunkNow(int x, int z) {
-		return level.getChunkSource().getChunkNow(x, z);
+		return !leaving.isEmpty() && leaving.contains(new ChunkPos(x, z)) ? null : level.getChunkSource().getChunkNow(x, z);
 	}
 
 	private @Nullable LevelChunk chunkNow(BlockPos pos) {

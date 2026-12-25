@@ -746,7 +746,7 @@ public class RedPowerGateGameTests {
 				.thenExecute(() -> {
 					level.neighborChanged(border, Blocks.STONE, null);
 					reads.tick();
-					helper.assertValueEqual(reads.state().inputs(), 0, "read from a chunk that is not loaded");
+					helper.assertValueEqual(reads.state().inputs(), BACK, "kept of a chunk that is not loaded");
 					helper.assertTrue(chunks.getChunkNow(beyond.getX() >> 4, beyond.getZ() >> 4) == null, "the gate loaded the chunk beyond");
 					level.getChunk(beyond);
 				})
