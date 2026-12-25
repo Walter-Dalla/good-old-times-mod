@@ -1,0 +1,19 @@
+{
+  "class": "RedPowerLogicParts",
+  "package": "redpower",
+  "label": "RedPower logic parts",
+  "section": "### RedPower 2: lógica",
+  "run": "redpower-signals",
+  "rows": [
+    {"id": "stone_wafer", "kind": "item", "en": "Stone Wafer", "pt": "Pastilha de Pedra", "tab": "REDPOWER_LOGIC", "sprite": {"from": "RP_BASE_ITEMS", "tile": 0}},
+    {"id": "stone_wire", "kind": "item", "en": "Stone Wire", "pt": "Fio de Pedra", "tab": "REDPOWER_LOGIC", "sprite": {"from": "RP_BASE_ITEMS", "tile": 1}},
+    {"id": "stone_anode", "kind": "item", "en": "Stone Anode", "pt": "Ânodo de Pedra", "tab": "REDPOWER_LOGIC", "sprite": {"from": "RP_BASE_ITEMS", "tile": 2}},
+    {"id": "stone_cathode", "kind": "item", "en": "Stone Cathode", "pt": "Cátodo de Pedra", "tab": "REDPOWER_LOGIC", "sprite": {"from": "RP_BASE_ITEMS", "tile": 3}},
+    {"id": "stone_pointer", "kind": "item", "en": "Stone Pointer", "pt": "Ponteiro de Pedra", "tab": "REDPOWER_LOGIC", "sprite": {"from": "RP_BASE_ITEMS", "tile": 4}},
+    {"id": "stone_redwire", "kind": "item", "en": "Stone Redwire", "pt": "Fio Vermelho de Pedra", "tab": "REDPOWER_LOGIC", "sprite": {"from": "RP_BASE_ITEMS", "tile": 5}},
+    {"id": "plate_assembly", "kind": "item", "en": "Plate Assembly", "pt": "Conjunto de Placas", "tab": "REDPOWER_LOGIC", "sprite": {"from": "RP_BASE_ITEMS", "tile": 6}},
+    {"id": "silicon_chip", "kind": "item", "en": "Silicon Chip", "pt": "Chip de Silício", "tab": "REDPOWER_LOGIC", "sprite": {"from": "RP_BASE_ITEMS", "tile": 7}},
+    {"id": "tainted_silicon_chip", "kind": "item", "en": "Tainted Silicon Chip", "pt": "Chip de Silício Contaminado", "tab": "REDPOWER_LOGIC", "sprite": {"from": "RP_BASE_ITEMS", "tile": 8}},
+    {"id": "stone_bundle", "kind": "item", "en": "Stone Bundle", "pt": "Feixe de Pedra", "tab": "REDPOWER_LOGIC", "sprite": {"from": "RP_BASE_ITEMS", "tile": 9}}
+  ]
+}
