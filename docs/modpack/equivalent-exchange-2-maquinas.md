@@ -110,3 +110,40 @@ Três defeitos que perdiam itens não são repetidos. O caso `ee2-furnace` do or
 - **Canos do BuildCraft:** põem combustível no 0 e o que tem produto nas entradas (DM:107-178); tiram um item por vez das saídas (DM:180-217, RM:180-207). Na escura, por cima, sai antes a estrela de Klein do combustível.
 - **Salvo:** `Items`, `BurnTime`, `CookTime`, `TimeFactor`, `direction` e `player` (DM:224-261, `TileEE.java:31-44`). Ao carregar, o original recalcula a altura da chama pelo espaço 1, que é a entrada (DM:240, RM:230). `FurnaceRule.load` recebe também o tempo do último combustível, para a chama voltar igual.
 - **Tela:** a chama é fogo × altura / tempo do último combustível, com 10 no lugar de 0 (DM:267-273). A seta é progresso × largura / 10 na escura, e por isso nunca enche (DM:263-265), e (progresso + 1 enquanto funde) × largura / 3 na vermelha (RM:253-255).
+
+## Condensador
+
+`CondenserRule`. As linhas são de `TileCondenser.java`.
+
+São 92 espaços (linha 23): o 0 é o alvo e os de 1 a 91 guardam o resto. O condensador transforma energia, e um item do próprio conteúdo por tick, em cópias do alvo. Nada pergunta se um jogador conhece o alvo.
+
+### Poder condensar
+
+Só com um alvo de valor diferente de zero e com lugar (linhas 321-337): um espaço vazio, contando o do alvo, ou uma pilha igual ao alvo onde caiba a pilha **inteira** do alvo. Com o condensador cheio, um alvo de 2 itens pede lugar para 2.
+
+O valor do alvo (linhas 308-319) é o EMC do item. Para um item que se gasta, a fração de durabilidade é cortada para inteiro antes da conta, e qualquer desgaste leva o valor a zero. **Um alvo gasto para o condensador.**
+
+### O tick, em ordem
+
+1. **Fazer.** Enquanto houver energia para o alvo (EMC × 80) e lugar, um item do alvo entra e a energia desce (linhas 630-634). São tantos por tick quantos couberem.
+2. **Comer.** Um item, só um, da primeira pilha dos espaços 1 a 91 que tenha EMC, não seja o item do alvo com o mesmo desgaste, não seja estrela de Klein e cujo valor caiba no limite (linhas 636-647). Red Matter e blocos com conteúdo, como o baú, **são comidos**. A lista que os poupa é só da gema (linhas 256-273). Aqui um item gasto vale a sua fração, e não zero.
+3. **Gema ou Void Ring** dentro dele: condensam como no baú alquímico (linha 652).
+4. **Black Hole Band ou Void Ring** dentro dele: atraem (linha 656).
+
+Os passos 1 e 2 dependem de poder condensar; os passos 3 e 4, não. O item comido num tick só vira alvo no tick seguinte.
+
+A procura do lugar (linhas 210-226, 812-831) é a do baú: o primeiro espaço vazio ou com pilha igual onde caiba tudo.
+
+### Energia
+
+Guarda até 800 000 000 na escala, ou 10 000 000 de EMC. Uma entrega é aceita inteira ou recusada, e só enquanto pode condensar (linhas 340-350).
+
+### Para o bloco
+
+- **Canos e funis:** entram e saem pelos espaços 1-91, por qualquer lado (linhas 858-864). Só sai o que é igual ao alvo; sem alvo, sai qualquer coisa (linha 437, `CondenserRule.givesOut`).
+- **Gema, anel e faixa:** o original os procura em todos os espaços, o do alvo entre eles, e guarda o último na ordem (linhas 526-572). Procura na primeira vez que roda e a cada mudança do conteúdo.
+- **Condensador cheio e bola de saque** (decisões do dono): o original apagava o item atraído que não cabia (linhas 745-757) e pulava a primeira pilha da bola (linha 730). Aqui o item fica no mundo e a bola entrega todas. `StorageAdapter.attract` já faz as duas coisas.
+- **Salvo:** `Items`, `scaledEnergy`, `eternalDensity`, `direction` e `player` (linhas 460-497).
+- **Tela:** o EMC inteiro (energia / 80) e a barra, que é cheia quando o EMC passa do valor do alvo e senão é EMC × largura / valor (linhas 574-580).
+
+Diferença nossa: o nome ou outra marca do alvo não conta. O produto sai sem ela, como no original, e continua sendo reconhecido como o alvo.
