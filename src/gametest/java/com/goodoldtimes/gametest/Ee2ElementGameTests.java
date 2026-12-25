@@ -23,6 +23,7 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageSources;
@@ -659,24 +660,41 @@ public class Ee2ElementGameTests {
 		helper.succeed();
 	}
 
-	/** Enough turns for every cell to be drawn: stone beside a log goes, stone away from it stays. The log is out of reach, or it could go first. */
+	/** Each block touches a log out of the ring's reach. Turns enough for every cell to be drawn many times. */
 	@GameTest
-	public void theIgnitionBurnsAwayWhatIsBesideWood(GameTestHelper helper) {
+	public void theIgnitionBurnsAwayOnlyWhatBurns(GameTestHelper helper) {
 		ServerPlayer player = onFloor(helper);
-		BlockPos log = new BlockPos(6, 7, 6);
-		helper.setBlock(log, Blocks.OAK_LOG);
-		helper.setBlock(log.below(), Blocks.STONE);
-		helper.setBlock(new BlockPos(1, 5, 1), Blocks.STONE);
+		List<Block> stay = List.of(Blocks.STONE, Blocks.BEDROCK, Blocks.CHEST, Blocks.SHULKER_BOX, Blocks.LECTERN);
+		List<Block> go = List.of(Blocks.OAK_PLANKS, Blocks.OAK_LEAVES);
+		List<BlockPos> places = new ArrayList<>();
+		for (int i = 0; i < stay.size() + go.size(); i++) {
+			BlockPos pos = new BlockPos(i % 4 * 2, 6, i / 4 * 4);
+			places.add(pos);
+			helper.setBlock(pos.above(), Blocks.OAK_LOG);
+			helper.setBlock(pos, i < stay.size() ? stay.get(i) : go.get(i - stay.size()));
+			if (helper.getLevel().getBlockEntity(helper.absolutePos(pos)) instanceof Container container) {
+				container.setItem(0, new ItemStack(Items.DIAMOND));
+			}
+		}
 		ItemStack ring = new ItemStack(Ee2Elements.RING_OF_IGNITION);
-		for (int turn = 0; turn < 3000 && !helper.getBlockState(log.below()).is(Blocks.FIRE) && !helper.getBlockState(log.below()).isAir(); turn++) {
+		for (int turn = 0; turn < 3000; turn++) {
 			Ee2Elements.RING_OF_IGNITION.active(ring, helper.getLevel(), player);
 		}
-		boolean gone = !helper.getBlockState(log.below()).is(Blocks.STONE);
-		boolean stays = helper.getBlockState(new BlockPos(1, 5, 1)).is(Blocks.STONE);
+		List<String> wrong = new ArrayList<>();
+		for (int i = 0; i < places.size(); i++) {
+			Block put = i < stay.size() ? stay.get(i) : go.get(i - stay.size());
+			if (helper.getBlockState(places.get(i)).is(put) != i < stay.size()) {
+				wrong.add(put.getDescriptionId());
+			}
+			if ((i == 2 || i == 3) && !(helper.getLevel().getBlockEntity(helper.absolutePos(places.get(i))) instanceof Container container
+					&& container.getItem(0).is(Items.DIAMOND))) {
+				wrong.add("content of " + put.getDescriptionId());
+			}
+		}
 		noFire(helper);
-		helper.setBlock(log, Blocks.AIR);
+		places.forEach(pos -> helper.setBlock(pos.above(), Blocks.AIR));
 		leave(player);
-		check(helper, gone && stays, "beside the log gone " + gone + ", away from it kept " + stays);
+		check(helper, wrong.isEmpty(), "wrong: " + wrong);
 		helper.succeed();
 	}
 

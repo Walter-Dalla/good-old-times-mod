@@ -100,7 +100,8 @@ Ring of Ignition (`ItemIgnitionRing.java`) e Zero Ring (`ItemZeroRing.java`), ca
 | Só por estar na barra | não queima (§ Proteções) e apaga o fogo nos 3 por 3 **na altura dos pés** (`:151-159`) | nada |
 
 - "Blocos" é um cubo de 4 para cada lado da cabeça, menos uma cruz de 3 de largura na altura dela (`x` ou `z` de −1 a 1): o original a pula (`ItemIgnitionRing.java:92`, `ItemZeroRing.java:74`).
-- Na ignição ligada, o fogo entra no ar que tem algo embaixo. Senão, se o bloco sorteado ou um dos seis vizinhos é tronco ou folha, o fogo **toma o lugar dele**, seja o que for: pedra, baú (o conteúdo cai) ou rocha-mãe. É do original.
+- Na ignição ligada, o fogo entra no ar que tem algo embaixo. Senão, se o bloco sorteado ou um dos seis vizinhos é tronco ou folha, o fogo toma o lugar do bloco sorteado, mas só se ele queima (a tabela de inflamáveis do jogo) ou se um bloco posto o substituiria. Qualquer outro fica, e nunca some um que guarda dados, como baú ou máquina, mesmo que queime.
+- **Diferença do original**: lá o fogo tomava o lugar de qualquer bloco, e pedra, rocha-mãe, baús e máquinas sumiam sem cair (`ItemIgnitionRing.java:96-129`). Foi tratado como defeito que apaga itens (decisão provisória, à espera do dono).
 - O anel zero visita `z`, depois `y`, depois `x`, de baixo para cima: a obsidiana que acabou de fazer já recebe neve no mesmo uso.
 - Fogo onde ele não se sustenta apaga na hora e deixa ar.
 - Decisão do dono, EC1: a bola de fogo da ignição é só um clarão. No original ela acaba no primeiro tick, com 1 fumaça e 9 chamas, e o código do impacto nunca roda (`EntityPyrokinesis.java:42-66,87-89,168`). Ela também nunca é desenhada.

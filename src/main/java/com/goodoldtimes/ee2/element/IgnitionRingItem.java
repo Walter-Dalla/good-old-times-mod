@@ -3,6 +3,8 @@ package com.goodoldtimes.ee2.element;
 import com.goodoldtimes.ee2.Ee2Sounds;
 import com.goodoldtimes.ee2.area.Shape.Look;
 
+import net.fabricmc.fabric.api.registry.FlammableBlockRegistry;
+
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
@@ -86,11 +88,17 @@ public class IgnitionRingItem extends ElementRingItem implements HotbarGift {
 			if (level.getRandom().nextInt(BLOCK_CHANCE) != 0) {
 				return;
 			}
-			// Beside wood whatever is there is burnt away.
-			if (look(level, pos).isAir() && !look(level, pos.below()).isAir() || besideWood(level, pos)) {
+			BlockState there = look(level, pos);
+			if (there.isAir() && !look(level, pos.below()).isAir() || burnsAway(there) && besideWood(level, pos)) {
 				light(level, player, pos, stack);
 			}
 		});
+	}
+
+	/** Beside wood the original burnt away any block, with what it held. Here only what burns goes, or what a placed block replaces. */
+	private static boolean burnsAway(BlockState state) {
+		return !state.hasBlockEntity() && (state.canBeReplaced()
+				|| state.getFluidState().isEmpty() && FlammableBlockRegistry.getDefaultInstance().get(state.getBlock()).getIgniteOdds() > 0);
 	}
 
 	/** Whether the block, or one of the six that touch it, is a log or leaves. */
