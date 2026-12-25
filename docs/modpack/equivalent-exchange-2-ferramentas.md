@@ -89,3 +89,18 @@ O katar não tem forma: tesoura, machado, espada e enxada vermelhas e cinco mat�
 - **Teia:** quebrada, cai inteira além da linha (`ItemDarkSword.java:24-30`).
 - **Bloquear.** Com o botão de usar, como toda espada da 1.2.5 (`ItemDarkSword.java:116-131`). De um golpe `d` que a armadura poderia deter sobra (1 + d) / 2, antes da armadura, venha de onde vier (`minecraft-1.2.5-forge/net/minecraft/entity/mob/player/PlayerEntity.java:718-720`). O que ignora a armadura (queda, fogo no corpo, magia) passa inteiro. Bloquear não gasta nem interrompe a espada, nem com um golpe de machado. Usa o componente `blocks_attacks` do jogo. A 1.2.5 só tinha dano inteiro e arredondava para baixo; aqui meio ponto fica. Um golpe que valha 1 ou menos passa como veio. O andar lento é o do jogo atual, igual ao de antes.
 - Uma flecha perfurante atravessa o bloqueio, regra do jogo atual que o componente não desliga; a 1.2.5 não tinha essa flecha.
+
+## Tesoura
+
+Trabalha com folhas, trepadeira, teia, grama, samambaia e arbusto morto. "Inteiro" quer dizer que cai o próprio bloco.
+
+- **No ar ou ao soltar a tecla**, com carga 1 ou mais: um cubo de raio c+2 em volta da cabeça, tudo inteiro, a 1 unidade por bloco (`ItemDarkShears.java:78-115`). O som sai mesmo sem carga.
+- **Clicar**, com carga: o mesmo cubo em volta do bloco, mas só enquanto o combustível está **abaixo de 1**, sem comprar, e cada bloco deixa 1 unidade de dívida (`ItemDarkShears.java:140,156`, `ItemRedShears.java:151,158`). É um engano do original, mantido. A escura dá os blocos inteiros; a vermelha, o que eles dariam a qualquer ferramenta (`ItemDarkShears.java:142-154`, `ItemRedShears.java:154-156`). Em seguida vem a ação no ar, que tem a dívida a pagar.
+- **Som do clique:** a escura só com carga, a vermelha sempre; e mais um da ação no ar.
+- **Minerar:** a planta dá o de sempre e mais um bloco inteiro, mas a tesoura esquece o tipo (`ItemDarkShears.java:24-48`): toda folha dá folha de carvalho, e grama ou samambaia dão o arbusto sem folhas da 1.2.5, hoje o arbusto morto.
+- **Golpe numa ovelha ou coguvaca:** tira 1 de dano, curado em seguida, e tosquia (`ItemDarkShears.java:343-361`). Uma ovelha já tosquiada só leva o golpe.
+  - **Sem carga**, de graça: a ovelha dá 3 ou 4 lãs da sua cor onde o jogador está; a coguvaca vira vaca, com a mesma vida, e solta 5 cogumelos.
+  - **Com carga:** paga 10 unidades por nível, até onde der. Sem pagar nenhum, nada acontece. Pagando, a lã ganha mais c/8 na escura e c/4 na vermelha, em divisão inteira, o que nas duas dá 0 com a carga que elas têm.
+  - **Com carga, a coguvaca não dá cogumelos:** o original os cria e nunca os põe no mundo (`ItemDarkShears.java:291-296`).
+  - **Mais um animal:** chance de 1% (escura) ou 2% (vermelha) por nível pago. O novo é adulto, tem a cor do outro e aparece à mesma distância do animal que o jogador, sempre para leste e sul, no primeiro chão livre entre 5 blocos abaixo e 5 acima; sem chão, não aparece.
+  - A coguvaca marrom, que não existia, dá os cogumelos da sua cor. Um filhote também é tosquiado, e a vaca que sai é adulta; nome e corda passam para ela.

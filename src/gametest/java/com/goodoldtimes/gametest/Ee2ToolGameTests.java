@@ -28,7 +28,11 @@ import net.minecraft.world.damagesource.DamageSources;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.animal.cow.Cow;
+import net.minecraft.world.entity.animal.cow.MushroomCow;
+import net.minecraft.world.entity.animal.sheep.Sheep;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -505,6 +509,144 @@ public class Ee2ToolGameTests {
 		player.hurtServer(helper.getLevel(), source, 11.0F);
 		float lost = player.getMaxHealth() - player.getHealth();
 		check(helper, lost == expected, blow + " takes " + lost);
+	}
+
+	@GameTest
+	public void shearsInTheAirTakePlantsWholeInOrderUntilTheFuelEnds(GameTestHelper helper) {
+		for (Item shears : List.of(Ee2Tools.DARK_MATTER_SHEARS, Ee2Tools.RED_MATTER_SHEARS)) {
+			// The head is in (3, 6, 3), the reach 3 blocks.
+			fill(helper, Blocks.SPRUCE_LEAVES, new BlockPos(1, 6, 3));
+			fill(helper, Blocks.COBWEB, new BlockPos(2, 4, 3));
+			fill(helper, Blocks.FERN, new BlockPos(5, 6, 3));
+			fill(helper, Blocks.VINE, new BlockPos(3, 2, 3));
+			try (Wielder wielder = new Wielder(helper, shears, 1, 2)) {
+				wielder.air();
+				assertAir(helper, new BlockPos(1, 6, 3), new BlockPos(2, 4, 3));
+				assertStands(helper, Blocks.FERN, new BlockPos(5, 6, 3));
+				assertStands(helper, Blocks.VINE, new BlockPos(3, 2, 3));
+				check(helper, wielder.fuel() == 0 && count(helper, Items.SPRUCE_LEAVES) == 1 && count(helper, Items.COBWEB) == 1,
+						"fuel " + wielder.fuel() + ", balls " + contents(helper));
+			}
+			dropped(helper).forEach(ItemEntity::discard);
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aClickOfTheShearsWorksOnlyWithoutFuelAndLeavesADebt(GameTestHelper helper) {
+		for (boolean red : new boolean[] {false, true}) {
+			cube(helper, MIDDLE, 1, Blocks.COBWEB);
+			// From far above, where the use in the air that follows finds nothing.
+			try (Wielder wielder = new Wielder(helper, red ? Ee2Tools.RED_MATTER_SHEARS : Ee2Tools.DARK_MATTER_SHEARS, 1, 1).at(3.5, 12.0, 3.5)) {
+				wielder.click(MIDDLE, Direction.UP);
+				check(helper, standing(helper, MIDDLE, 1, Blocks.COBWEB) == 27 && wielder.fuel() == 1, "it works with fuel");
+				PowerPayer.setFuel(wielder.tool, 0);
+				wielder.click(MIDDLE, Direction.UP);
+				check(helper, standing(helper, MIDDLE, 1, Blocks.COBWEB) == 0 && wielder.fuel() == -27, "fuel " + wielder.fuel());
+				check(helper, count(helper, red ? Items.STRING : Items.COBWEB) == 27 && contents(helper).stream().distinct().count() == 1, "balls " + contents(helper));
+			}
+			dropped(helper).forEach(ItemEntity::discard);
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void aPlantMinedWithShearsFallsWholeButTheyForgetItsKind(GameTestHelper helper) {
+		try (Wielder wielder = new Wielder(helper, Ee2Tools.RED_MATTER_SHEARS, 0, 0)) {
+			mines(helper, wielder, Blocks.SPRUCE_LEAVES, Items.OAK_LEAVES);
+			mines(helper, wielder, Blocks.FERN, Items.DEAD_BUSH);
+			mines(helper, wielder, Blocks.VINE, Items.VINE);
+			mines(helper, wielder, Blocks.COBWEB, Items.COBWEB);
+		}
+		helper.succeed();
+	}
+
+	/** Checks that {@code block}, mined, gives one {@code whole}, whatever else it gives, and not itself if that is another. */
+	private static void mines(GameTestHelper helper, Wielder wielder, Block block, Item whole) {
+		fill(helper, Blocks.STONE, MIDDLE.north());
+		fill(helper, block, MIDDLE);
+		wielder.mine(MIDDLE);
+		List<ItemStack> given = dropped(helper).stream().map(ItemEntity::getItem).toList();
+		check(helper, given.stream().filter(stack -> stack.is(whole)).count() == 1, block + " gives " + given);
+		check(helper, whole == block.asItem() || given.stream().noneMatch(stack -> stack.is(block.asItem())), block + " gives " + given);
+		dropped(helper).forEach(ItemEntity::discard);
+	}
+
+	@GameTest
+	public void shearsHitASheepForItsWool(GameTestHelper helper) {
+		try (Wielder wielder = new Wielder(helper, Ee2Tools.DARK_MATTER_SHEARS, 0, 0).at(2.5, 3.0, 1.5)) {
+			Sheep sheep = helper.spawnWithNoFreeWill(EntityTypes.SHEEP, new Vec3(3.5, 3.0, 3.5));
+			sheep.setColor(DyeColor.LIME);
+			wielder.player.attack(sheep);
+			check(helper, sheep.isSheared() && sheep.getHealth() == sheep.getMaxHealth(), "health " + sheep.getHealth());
+			int wool = fallen(helper, Items.WOOL.pick(DyeColor.LIME));
+			check(helper, wool == 3 || wool == 4, wool + " wool");
+			// A second hit finds no wool, a charge without fuel shears nothing, and 10 units pay a level.
+			sheep.damageCooldownTime = 0;
+			wielder.player.attack(sheep);
+			check(helper, fallen(helper, Items.WOOL.pick(DyeColor.LIME)) == wool, "wool from a sheared sheep");
+			sheep.setSheared(false);
+			wielder.tool.set(Ee2Components.CHARGE, 2);
+			PowerPayer.setFuel(wielder.tool, 9);
+			sheep.damageCooldownTime = 0;
+			wielder.player.attack(sheep);
+			check(helper, !sheep.isSheared() && wielder.fuel() == 9, "sheared without fuel");
+			PowerPayer.setFuel(wielder.tool, 15);
+			sheep.damageCooldownTime = 0;
+			wielder.player.attack(sheep);
+			check(helper, sheep.isSheared() && wielder.fuel() == 5, "fuel " + wielder.fuel());
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void shearsMayBringOneMoreSheepOfTheSameColour(GameTestHelper helper) {
+		fill(helper, Blocks.STONE, new BlockPos(4, 2, 5));
+		try (Wielder wielder = new Wielder(helper, Ee2Tools.RED_MATTER_SHEARS, 3, 0).at(2.5, 3.0, 1.5)) {
+			Sheep sheep = helper.spawnWithNoFreeWill(EntityTypes.SHEEP, new Vec3(3.5, 3.0, 3.5));
+			sheep.setColor(DyeColor.PINK);
+			List<Sheep> clones = List.of();
+			// 6 in 100 each time: none in 500 has a chance of one in ten million millions.
+			for (int i = 0; i < 500 && clones.isEmpty(); i++) {
+				PowerPayer.setFuel(wielder.tool, 30);
+				sheep.setSheared(false);
+				sheep.damageCooldownTime = 0;
+				wielder.player.attack(sheep);
+				clones = helper.getLevel().getEntitiesOfClass(Sheep.class, new AABB(helper.absolutePos(MIDDLE)).inflate(9.0), other -> other != sheep);
+			}
+			dropped(helper).forEach(ItemEntity::discard);
+			check(helper, clones.size() == 1, clones.size() + " clones");
+			Sheep clone = clones.getFirst();
+			Vec3 at = helper.absoluteVec(new Vec3(4.5, 3.0, 5.5));
+			check(helper, clone.getColor() == DyeColor.PINK && !clone.isBaby() && Math.abs(clone.getX() - at.x) < 0.01 && Math.abs(clone.getZ() - at.z) < 0.01,
+					"clone at " + clone.position());
+			clone.discard();
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void shearsTurnAMooshroomIntoACow(GameTestHelper helper) {
+		for (int charge = 0; charge <= 1; charge++) {
+			try (Wielder wielder = new Wielder(helper, Ee2Tools.DARK_MATTER_SHEARS, charge, 10).at(2.5, 3.0, 1.5)) {
+				MushroomCow mooshroom = helper.spawnWithNoFreeWill(EntityTypes.MOOSHROOM, new Vec3(3.5, 3.0, 3.5));
+				mooshroom.setHealth(6.0F);
+				wielder.player.attack(mooshroom);
+				List<Cow> cows = helper.getLevel().getEntitiesOfClass(Cow.class, new AABB(helper.absolutePos(MIDDLE)).inflate(3.0));
+				check(helper, mooshroom.isRemoved() && cows.size() == 1 && cows.getFirst().getHealth() == 5.0F, "cows " + cows);
+				// With charge the mushrooms are lost.
+				check(helper, fallen(helper, Items.RED_MUSHROOM) == (charge == 0 ? 5 : 0), fallen(helper, Items.RED_MUSHROOM) + " mushrooms");
+				check(helper, wielder.fuel() == (charge == 0 ? 10 : 0), "fuel " + wielder.fuel());
+				cows.forEach(Cow::discard);
+				dropped(helper).forEach(ItemEntity::discard);
+			}
+		}
+		helper.succeed();
+	}
+
+	/** How many of {@code item} lie outside the loot balls. */
+	private static int fallen(GameTestHelper helper, Item item) {
+		return dropped(helper).stream().map(ItemEntity::getItem).filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
 	}
 
 	private static void fill(GameTestHelper helper, Block block, BlockPos... places) {
