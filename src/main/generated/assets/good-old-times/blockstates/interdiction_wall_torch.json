@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "good-old-times:block/interdiction_wall_torch"
+    },
+    "facing=north": {
+      "model": "good-old-times:block/interdiction_wall_torch",
+      "y": 270
+    },
+    "facing=south": {
+      "model": "good-old-times:block/interdiction_wall_torch",
+      "y": 90
+    },
+    "facing=west": {
+      "model": "good-old-times:block/interdiction_wall_torch",
+      "y": 180
+    }
+  }
+}

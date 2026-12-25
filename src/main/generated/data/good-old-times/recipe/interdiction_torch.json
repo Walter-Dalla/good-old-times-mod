@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "D": "minecraft:diamond",
+    "G": "minecraft:glowstone_dust",
+    "P": "good-old-times:philosophers_stone",
+    "T": "minecraft:redstone_torch"
+  },
+  "pattern": [
+    "TDT",
+    "DPD",
+    "GGG"
+  ],
+  "result": {
+    "count": 2,
+    "id": "good-old-times:interdiction_torch"
+  }
+}

@@ -43,6 +43,7 @@
   "good-old-times:hydrated_coal_dust": {"emc": 128, "order": [100000, 21], "listed": true},
   "good-old-times:indigo_dye": {"emc": 8, "order": [1259, 0], "listed": true},
   "good-old-times:indigo_flower": {"emc": 16, "order": [142, 0], "listed": true},
+  "good-old-times:interdiction_torch": {"emc": 12932, "order": [178, 0], "listed": true},
   "good-old-times:iron_chest": {"emc": 2112, "order": [181, 0], "listed": true},
   "good-old-times:iron_dust": {"emc": 256, "order": [30255, 0], "listed": true},
   "good-old-times:iron_sickle": {"emc": 772, "order": [1269, 0], "listed": true},

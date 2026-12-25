@@ -1731,6 +1731,10 @@ Tipo de entidade: `good-old-times:loot_ball` (`Ee2Bag.LOOT_BALL_ENTITY`). Compon
 
 | Id | Tipo | Pacote | Execução |
 |---|---|---|---|
+| `good-old-times:interdiction_torch` | bloco | `ee2` | ee2-finish |
+| `good-old-times:interdiction_wall_torch` | bloco | `ee2` | ee2-finish |
+| `good-old-times:interdiction_torch` | item | `ee2` | ee2-finish |
+| `good-old-times:interdiction_torch` | entidade de bloco | `ee2` | ee2-finish |
 
 ### Equivalent Exchange 2: novas
 
