@@ -75,7 +75,7 @@ public final class WireCore implements HostCore, SignalNode.Wire {
 	 * @param jacket the id of the material of the jacket; "" for none
 	 * @param connected the places of {@link SignalNode} joined to a node or a block beside this one
 	 * @param connectedOutside the edges joined around an outer corner
-	 * @param strength of channel 0, 0-255
+	 * @param strength of channel 0: 0-255 for red alloy, which is tinted by it; only 0 or 1 for an insulated wire
 	 */
 	public record View(WireKind kind, int colour, int faces, String jacket, int connected, int connectedOutside, int strength) {
 	}
@@ -230,7 +230,8 @@ public final class WireCore implements HostCore, SignalNode.Wire {
 
 	@Override
 	public View renderData() {
-		return new View(kind, colour, faces, jacket, connected, connectedOutside, Math.max(0, strength(0, 0)));
+		int strength = Math.max(0, strength(0, 0));
+		return new View(kind, colour, faces, jacket, connected, connectedOutside, kind == WireKind.INSULATED ? Math.min(strength, 1) : strength);
 	}
 
 	// ---- notices ----

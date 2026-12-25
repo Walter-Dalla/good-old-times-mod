@@ -550,6 +550,8 @@ public class MicroHostBlockEntity extends BlockEntity implements Rotatable {
 		// A command writes over a block that is in the level.
 		boolean live = level != null && !level.isClientSide() && !landing && !isRemoved();
 		HostCore before = live ? core : null;
+		boolean seen = level != null && level.isClientSide();
+		Object drawn = seen ? getRenderData() : null;
 		if (before != null && saved.isPresent()) {
 			before.unloaded();
 		}
@@ -568,7 +570,8 @@ public class MicroHostBlockEntity extends BlockEntity implements Rotatable {
 		}
 		loadCore(saved.orElse(null));
 		measure();
-		if (level != null && level.isClientSide()) {
+		// Most of what a cable or a lit wire sends changes nothing that is drawn, and a redraw builds the whole section.
+		if (seen && !getRenderData().equals(drawn)) {
 			redraw();
 		}
 		if (live) {

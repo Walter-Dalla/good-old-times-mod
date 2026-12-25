@@ -300,6 +300,7 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 			mining(context, world);
 			coreMining(context, world);
 			aRealCoreIsDrawn(context, world);
+			onlyWhatChangedIsRedrawn(context, world);
 			item(context, world);
 			wireItems(context, world);
 			cost(context, world);
@@ -631,9 +632,91 @@ public class MicroDrawClientTest implements FabricClientGameTest {
 	}
 
 	private static void wire(ServerLevel level, BlockPos pos) {
-		if (!MicroHostSwap.place(level, pos, RedPowerWiring.WIRE_BLOCK, new WireCore(WireKind.RED_ALLOY, -1, 1 << Direction.DOWN.get3DDataValue(), ""))) {
+		wire(level, pos, WireKind.RED_ALLOY, -1);
+	}
+
+	private static void wire(ServerLevel level, BlockPos pos, WireKind kind, int colour) {
+		if (!MicroHostSwap.place(level, pos, RedPowerWiring.WIRE_BLOCK, new WireCore(kind, colour, 1 << Direction.DOWN.get3DDataValue(), ""))) {
 			throw new AssertionError("the wire was refused at " + pos);
 		}
+	}
+
+	/**
+	 * {@code onlyWhatChangedIsRedrawn=pass} when a strength that shows builds the section again and one that does not leaves
+	 * its mesh alone, though the client has it; and when a cover that comes, one that is mined and a red wire still build it.
+	 */
+	private void onlyWhatChangedIsRedrawn(ClientGameTestContext context, TestSingleplayerContext world) {
+		BlockPos insulated = SCENE;
+		BlockPos bare = SCENE.east(2);
+		world.getServer().runOnServer(server -> {
+			for (BlockPos pos : List.of(insulated, bare)) {
+				server.overworld().setBlock(pos.below(), Blocks.STONE.defaultBlockState(), Block.UPDATE_ALL);
+			}
+			wire(server.overworld(), insulated, WireKind.INSULATED, 14);
+			wire(server.overworld(), bare, WireKind.RED_ALLOY, -1);
+		});
+		lookFrom(context, world, Vec3.atLowerCornerOf(insulated).add(0.5, 0.5, 3), Vec3.atLowerCornerOf(insulated).add(0.5, 0.5, 1));
+		List<String> wrong = new ArrayList<>();
+		redrawn(context, world, "insulated 0 to 9", true, wrong, () -> strength(world, insulated, 9));
+		redrawn(context, world, "insulated 9 to 200", false, wrong, () -> strength(world, insulated, 200));
+		if (clientStrength(context, insulated) != 200) {
+			wrong.add("the client does not have the new strength");
+		}
+		redrawn(context, world, "red alloy 0 to 9", true, wrong, () -> strength(world, bare, 9));
+		redrawn(context, world, "red alloy 9 to 200", true, wrong, () -> strength(world, bare, 200));
+		redrawn(context, world, "a cover comes", true, wrong, () -> world.getServer().runOnServer(server -> {
+			if (!((MicroHostBlockEntity) server.overworld().getBlockEntity(insulated)).add(Direction.SOUTH.get3DDataValue(), part("cover_1", "lime_wool"))) {
+				throw new AssertionError("the cover does not fit beside the wire");
+			}
+		}));
+		world.getServer().runCommand("gamemode creative @a");
+		settle(context, world);
+		redrawn(context, world, "the cover is mined", true, wrong,
+				() -> context.runOnClient(client -> client.gameMode.startDestroyBlock(insulated, Direction.SOUTH)));
+		// The wire that stays is drawn again, after the client took the whole block away.
+		BufferedImage image = shot(context, "micro-wire-after-mining");
+		int[] at = pixel(context, Vec3.atLowerCornerOf(insulated).add(0.5, 1 / 16.0, 0.74), image);
+		int[] left = average(image, at[0], at[1], 1);
+		if (!isRed(left)) {
+			wrong.add("the wire is not seen after mining: " + Arrays.toString(left));
+		}
+		report("onlyWhatChangedIsRedrawn.wrong", wrong.toString());
+		report("onlyWhatChangedIsRedrawn", wrong.isEmpty() ? "pass" : "fail");
+		world.getServer().runCommand("gamemode spectator @a");
+		world.getServer().runOnServer(server -> {
+			for (BlockPos pos : List.of(insulated, bare, insulated.below(), bare.below())) {
+				server.overworld().setBlock(pos, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+			}
+		});
+		settle(context, world);
+	}
+
+	/** Whether the section of the scene has another mesh after a change; every mesh is made by one build. */
+	private static void redrawn(ClientGameTestContext context, TestSingleplayerContext world, String what, boolean expected, List<String> wrong, Runnable change) {
+		SectionMesh before = sceneMesh(context);
+		change.run();
+		settle(context, world);
+		if (sceneMesh(context) != before != expected) {
+			wrong.add(what + (expected ? " built nothing" : " built the section again"));
+		}
+	}
+
+	private static SectionMesh sceneMesh(ClientGameTestContext context) {
+		return context.computeOnClient(client -> client.levelRenderer.viewArea().getRenderSectionAt(SCENE).getSectionMesh());
+	}
+
+	/** Gives a wire a strength as the engine does, with no source beside it. */
+	private static void strength(TestSingleplayerContext world, BlockPos pos, int strength) {
+		world.getServer().runOnServer(server -> {
+			MicroHostBlockEntity host = (MicroHostBlockEntity) server.overworld().getBlockEntity(pos);
+			((WireCore) host.core()).strength(0, 0, strength);
+			host.coreChanged();
+		});
+	}
+
+	private static int clientStrength(ClientGameTestContext context, BlockPos pos) {
+		return context.computeOnClient(client -> client.level.getBlockEntity(pos) instanceof MicroHostBlockEntity host && host.core() instanceof WireCore wire
+				? wire.strength(0, 0) : -1);
 	}
 
 	/** The colour of the wire between the squares, near the end of a cell: 13/16 of the west one, 3/16 of the east one. */
