@@ -79,7 +79,7 @@ Quem calcula é `SignalEngine`. Ele acha a rede, parte das fontes mais fortes e 
 
 - **Sem apagão de um instante** (decisão do dono, 2026-12-22). Com duas fontes na linha, tirar uma fazia o original, em certas posições, mostrar o fio apagado a um vizinho e acender de novo no mesmo tique. Aqui o vizinho só vê o resultado.
 - **Laços sempre apagam** (decisão do dono, 2026-12-25). Veja abaixo.
-- **Um fio nunca carrega um chunk** (decisão do dono, 2026-12-25). O original carregava o vizinho ao procurar a fonte (`C/CoreLib.java:59-61`). Aqui a linha é calculada sem a metade que falta e corrigida no fim do tique em que o chunk chega (`WireWorld.healBorders`). A correção vale para fios e portas a até 2 blocos da borda.
+- **Um fio nunca carrega um chunk** (decisão do dono, 2026-12-25). O original carregava o vizinho ao procurar a fonte (`C/CoreLib.java:59-61`). Aqui o sinal que veio de um chunk ausente fica guardado: o fio, a porta ou a peça sem fio que o recebia continua como estava, mesmo que um bloco vizinho o avise (`WireWorld.Hold`). No fim do tique em que o chunk chega a linha é calculada de novo, e só uma mudança de verdade é avisada (`WireWorld.healBorders`). Ir embora e voltar não conta no contador nem troca o biestável. O que vem de chunks carregados não fica guardado: tirada a fonte, apaga na hora. Quando a fonte carregada dava tanto quanto a ausente, também apaga na hora, e a ausente só volta a valer quando o seu chunk chega.
 
 ## Fronteira com a redstone
 
@@ -201,4 +201,4 @@ Na fornalha de liga os fios voltam a ser lingote: 4 fios (liga vermelha, isolado
 | `redpower-wire` | a tabela de classes, os lugares que cada bloco oferece, os cantos e a força de cada fio depois de cada acontecimento |
 | `redpower-wire-draw` | as caixas, o desenho e a luz das faces |
 
-No jogo: `RedPowerWireGameTests` (fios, apoio, encapados, chunks) e `RedPowerWireRedstoneGameTests` (fronteira com a redstone e laços).
+No jogo: `RedPowerWireGameTests` (fios, apoio, encapados, chunks), `RedPowerWireRedstoneGameTests` (fronteira com a redstone e laços) e `RedPowerVisitGameTests` (chunks que saem e voltam).

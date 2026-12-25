@@ -41,6 +41,14 @@ public interface SignalWorld {
 	 */
 	boolean cornerOpen(Cell cell, int face, int towards);
 
+	/**
+	 * The strength that a network of this cell keeps, on the lane whose lowest channel is given, because it came from a
+	 * chunk that is not there now: to the engine a source of that strength. 0 for none.
+	 */
+	default int held(Cell cell, int net, int channel) {
+		return 0;
+	}
+
 	/** After the flood, once per wire cell whose strength changed: tell the game. */
 	void changed(Cell cell);
 

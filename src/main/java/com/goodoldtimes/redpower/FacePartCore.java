@@ -257,7 +257,8 @@ public abstract class FacePartCore implements HostCore, SignalNode {
 	 * <p>Beside a node of the network only what reaches the places of that side counts
 	 * ({@link SignalEngine#powered}, so nothing on a side whose {@link #sideClass} is -1), and the game is not asked: a
 	 * lit gate on another face of that block gives nothing, though its power to the game reaches this one. Beside any
-	 * other block, the game's signal: see {@link #gameSignal}. Nothing in a chunk that is not loaded.
+	 * other block, the game's signal: see {@link #gameSignal}. A side lit from a chunk that is not loaded stays lit until
+	 * that chunk comes ({@link WireWorld#holds}).
 	 *
 	 * <p>The original asks each side on its own, in the order down, up, north, south, west, east, and only the sides in
 	 * the set ({@code RedPowerLib.java:263-290}, through {@code getRotPowerState}, 292-296, which turns the set to the
@@ -274,11 +275,26 @@ public abstract class FacePartCore implements HostCore, SignalNode {
 			int side = worldFace(local);
 			boolean on = world.node(cell().at(side)) != null ? SignalEngine.powered(world, cell(), places(local), channel) > 0
 					: channel == 0 && gameSignal(host.getLevel(), host.getBlockPos().relative(Direction.from3DDataValue(side)), Direction.from3DDataValue(side));
-			if (on) {
+			if (on || channel == 0 && WireWorld.of(host.getLevel()).holds(host.getBlockPos(), side)) {
 				powered |= local;
 			}
 		}
 		return powered;
+	}
+
+	/** The local sides that had signal when the part last read them, as it saves them; what is lit from beyond a missing chunk is held by it. */
+	protected int litInputs() {
+		return 0;
+	}
+
+	/** The sides, as a mask of directions, that were lit at the last reading and that nothing lights now. */
+	final int unexplainedInputs() {
+		int lit = litInputs();
+		int sides = 0;
+		for (int left = lit == 0 ? 0 : lit & ~input(lit, 0); left != 0; left &= left - 1) {
+			sides |= 1 << worldFace(Integer.lowestOneBit(left));
+		}
+		return sides;
 	}
 
 	/**

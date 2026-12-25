@@ -21,7 +21,6 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -217,33 +216,14 @@ public final class WirelessPartCore extends FacePartCore {
 		}
 	}
 
-	/**
-	 * Whether there is signal on the back. The last one read holds while a block that may give it is in a chunk that is not
-	 * loaded: a part whose lever is beyond the border of the loaded area would go off, and hear nothing more.
-	 */
 	private boolean hasSignal() {
-		return input(FaceFrame.BACK, 0) != 0 || on && !isSourceLoaded();
+		return input(FaceFrame.BACK, 0) != 0;
 	}
 
-	/**
-	 * Whether the chunk of the block behind is loaded and, when that block is solid and so hands on the power of its
-	 * neighbours, those of the blocks around it.
-	 */
-	private boolean isSourceLoaded() {
-		Level level = host().getLevel();
-		BlockPos behind = pos().relative(Direction.from3DDataValue(worldFace(FaceFrame.BACK)));
-		if (!level.hasChunkAt(behind)) {
-			return false;
-		}
-		if (!level.getBlockState(behind).isRedstoneConductor(level, behind)) {
-			return true;
-		}
-		for (Direction side : Direction.Plane.HORIZONTAL) {
-			if (!level.hasChunkAt(behind.relative(side))) {
-				return false;
-			}
-		}
-		return true;
+	/** A part whose lever is beyond the border of the loaded area would go off otherwise, and hear nothing more. */
+	@Override
+	protected int litInputs() {
+		return on && type != PartRule.RECEIVER ? FaceFrame.BACK : 0;
 	}
 
 	/** Keeps a new input. A transmitter turns its pearl with it. */
