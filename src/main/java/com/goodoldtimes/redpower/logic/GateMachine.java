@@ -55,6 +55,10 @@ public final class GateMachine {
 			case REPEATER -> EdgeRules.REPEATER;
 			case SYNCHRONIZER -> EdgeRules.SYNCHRONISER;
 			case RANDOMIZER -> EdgeRules.RANDOMISER;
+			case TIMER -> ClockRules.TIMER;
+			case SEQUENCER -> ClockRules.SEQUENCER;
+			case STATE_CELL -> ClockRules.STATE_CELL;
+			case COUNTER -> new CounterRule();
 			default -> throw new IllegalArgumentException(kind.id());
 		};
 		state = rule.placed();
@@ -172,8 +176,15 @@ public final class GateMachine {
 		save();
 	}
 
+	/**
+	 * Whether what the gate gives changed, by the state its rule left. The counter tells when its number changes, so
+	 * that sides the screen changed in silence are told then, and not at a rise that moves nothing.
+	 */
 	private boolean givesOther(GateState before, GateState next) {
-		return before.outputs() != next.outputs();
+		return switch (kind.family()) {
+			case COUNTER -> before.count() != next.count();
+			default -> before.outputs() != next.outputs();
+		};
 	}
 
 	/** Nested calls and what the signal engine wrote are told once. */

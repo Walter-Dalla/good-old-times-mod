@@ -321,6 +321,116 @@ class GateMachineTest {
 	}
 
 	@Test
+	void aTimerJustMadeBeatsAtOnceAndThenEveryFortyTicks() {
+		for (boolean wired : new boolean[] {false, true}) {
+			Host timer = new Host(GateKind.TIMER, wired);
+			List<Integer> lit = timer.lit(165);
+			for (int tick = 0; tick < lit.size(); tick++) {
+				assertEquals(tick % 40 < 2 ? RIGHT | LEFT | FRONT : 0, lit.get(tick), "tick " + tick + ", wired " + wired);
+			}
+		}
+	}
+
+	@Test
+	void anInputHoldsTheTimer() {
+		Host timer = new Host(GateKind.TIMER);
+		timer.run(10).on(BACK).run(100);
+		assertEquals(0, timer.machine.outputs());
+		timer.off(BACK);
+		List<Integer> lit = timer.lit(38);
+		assertEquals(37, lit.lastIndexOf(0) + 1);
+		assertEquals(RIGHT | LEFT | FRONT, lit.get(37), "the whole interval, but the 2 ticks of the pulse");
+	}
+
+	@Test
+	void theTimerAndTheStateCellHandleAChangeAtOnce() {
+		Host timer = new Host(GateKind.TIMER);
+		timer.run(2);
+		timer.now++;
+		assertTrue(timer.machine.state().isDue(timer.now));
+		timer.on(BACK);
+		assertEquals(BACK, timer.machine.state().inputs());
+		Host cell = new Host(GateKind.STATE_CELL);
+		cell.on(BACK).run(1);
+		cell.now++;
+		assertTrue(cell.machine.state().isDue(cell.now));
+		cell.off(BACK);
+		assertEquals(0, cell.machine.state().inputs());
+		assertFalse(cell.machine.state().is(GateState.DISABLED));
+	}
+
+	@Test
+	void aJumpOfTheClockMakesEveryPendingTickDue() {
+		Host repeater = new Host(GateKind.REPEATER);
+		repeater.machine.state(repeater.machine.state().withConfig(8));
+		repeater.on(BACK).run(5);
+		repeater.now += 10_000;
+		assertEquals(List.of(FRONT), repeater.lit(1));
+		Host timer = new Host(GateKind.TIMER);
+		timer.machine.state(ClockRules.TIMER.withShown(timer.machine.state(), 24_000));
+		timer.now = 40_000;
+		timer.run(5);
+		assertEquals(0, timer.machine.outputs());
+		timer.now += 24_000;
+		assertEquals(List.of(RIGHT | LEFT | FRONT), timer.lit(1));
+	}
+
+	@Test
+	void aClockSetBackHoldsNoTickMoreThanTwelveHundred() {
+		for (GateKind kind : List.of(GateKind.STATE_CELL, GateKind.COUNTER, GateKind.TOGGLE_LATCH, GateKind.PULSE_FORMER)) {
+			Host gate = new Host(kind);
+			gate.now = 50_000;
+			gate.on(BACK | RIGHT);
+			gate.off(BACK | RIGHT).on(RIGHT);
+			assertTrue(gate.machine.state().tickAt() >= 0, kind.id());
+			gate.now = 100;
+			int waited = 0;
+			while (gate.machine.state().tickAt() >= 0) {
+				gate.run(1);
+				waited++;
+				assertTrue(waited <= 1201, kind.id());
+			}
+		}
+	}
+
+	@Test
+	void theSequencerFollowsTheDayClock() {
+		Host sequencer = new Host(GateKind.SEQUENCER);
+		sequencer.machine.state(sequencer.machine.state().withInterval(6000));
+		List<Integer> sides = new ArrayList<>();
+		for (int quarter = 0; quarter < 4; quarter++) {
+			sequencer.dayTime = quarter * 6000L;
+			sequencer.machine.tick();
+			sides.add(sequencer.machine.outputs());
+		}
+		assertEquals(List.of(RIGHT, BACK, LEFT, FRONT), sides);
+		assertEquals(3, sequencer.told, "the first quarter is the side a new one lights");
+		sequencer.now += 6000;
+		sequencer.machine.tick();
+		assertEquals(3, sequencer.told, "the gate clock is nothing to it");
+	}
+
+	@Test
+	void aCounterTellsWhenItsNumberChanges() {
+		Host counter = new Host(GateKind.COUNTER);
+		CounterRule rule = new CounterRule();
+		counter.machine.state(rule.withSettings(counter.machine.state(), 3, 3, 1));
+		counter.on(RIGHT).run(2);
+		assertEquals(3, counter.machine.state().count());
+		assertEquals(FRONT, counter.machine.outputs());
+		assertEquals(1, counter.told);
+		counter.off(RIGHT).on(RIGHT).run(2);
+		assertEquals(1, counter.told, "a rise at the maximum moves nothing");
+		// The screen turns the front dark, and nobody is told until the number moves.
+		counter.machine.state(rule.withSettings(counter.machine.state(), 5, 1, 1));
+		assertEquals(0, counter.machine.outputs());
+		assertEquals(1, counter.told);
+		counter.off(RIGHT).on(RIGHT).run(2);
+		assertEquals(4, counter.machine.state().count());
+		assertEquals(2, counter.told, "no side changed with the number, and yet the front is told now");
+	}
+
+	@Test
 	void aSavedGateGoesOnWhereItStopped() {
 		Host repeater = new Host(GateKind.REPEATER);
 		repeater.machine.state(repeater.machine.state().withConfig(8));
