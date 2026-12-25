@@ -5,6 +5,7 @@ import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 import com.goodoldtimes.ee2.device.MindStoneItem;
 import com.goodoldtimes.ee2.device.StoneItem;
+import com.goodoldtimes.ee2.device.WatchItem;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
@@ -36,7 +37,7 @@ public final class Ee2Devices {
 			.attributes(StoneItem.HARMLESS));
 	public static final MindStoneItem MIND_STONE = CoreItems.register("mind_stone", MindStoneItem::new, new Item.Properties()
 			.stacksTo(1));
-	public static final Item WATCH_OF_FLOWING_TIME = CoreItems.register("watch_of_flowing_time", Item::new, new Item.Properties()
+	public static final WatchItem WATCH_OF_FLOWING_TIME = CoreItems.register("watch_of_flowing_time", WatchItem::new, new Item.Properties()
 			.stacksTo(1));
 	public static final Item MERCURIAL_EYE = CoreItems.register("mercurial_eye", Item::new, new Item.Properties()
 			.stacksTo(1));
@@ -53,5 +54,6 @@ public final class Ee2Devices {
 	static void register() {
 		CoreCreativeTab.add(CoreCreativeTab.Tab.EQUIVALENT_EXCHANGE, BODY_STONE, SOUL_STONE, LIFE_STONE, MIND_STONE,
 				WATCH_OF_FLOWING_TIME, MERCURIAL_EYE, LOW_DIVINING_ROD, MEDIUM_DIVINING_ROD, HIGH_DIVINING_ROD);
+		WatchItem.register();
 	}
 }

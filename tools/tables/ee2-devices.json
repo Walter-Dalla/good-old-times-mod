@@ -20,7 +20,7 @@
      "class": "com.goodoldtimes.ee2.device.MindStoneItem", "properties": ["stacksTo(1)"], "model": "none",
      "recipe": {"type": "shaped", "count": 1, "pattern": ["LLL", "DXD", "LLL"], "key": {"L": "minecraft:book", "D": "good-old-times:red_matter", "X": "minecraft:lapis_lazuli"}}},
     {"id": "watch_of_flowing_time", "kind": "item", "en": "Watch of Flowing Time", "pt": "Relógio do Tempo Fluente", "tab": "EQUIVALENT_EXCHANGE",
-     "properties": ["stacksTo(1)"], "model": "none",
+     "class": "com.goodoldtimes.ee2.device.WatchItem", "properties": ["stacksTo(1)"], "model": "none",
      "recipes": [
        {"id": "watch_of_flowing_time", "type": "shaped", "count": 1, "pattern": ["DOD", "GCG", "DOD"], "key": {"D": "good-old-times:dark_matter", "O": "minecraft:obsidian", "G": "minecraft:glowstone", "C": "minecraft:clock"}},
        {"id": "watch_of_flowing_time_turned", "type": "shaped", "count": 1, "pattern": ["DGD", "OCO", "DGD"], "key": {"D": "good-old-times:dark_matter", "O": "minecraft:obsidian", "G": "minecraft:glowstone", "C": "minecraft:clock"}}]},

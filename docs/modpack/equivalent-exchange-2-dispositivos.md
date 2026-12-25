@@ -39,3 +39,21 @@ O contador de 10 ticks era do item, um só para o jogo inteiro; aqui é de cada 
 Um nível vale o que o jogo de hoje pede por ele (7 + 2n, depois 5 e 9 a mais por nível), e não o que a 1.2.5 pedia. É o mais perto do original: a pedra sempre guardou "um nível" pela conta do próprio jogo, e assim tirar e devolver continuam a se equilibrar.
 
 Na 1.2.5 a experiência ganha abatia a dívida (`PlayerEntity.java:1246-1258`); hoje o primeiro ponto a perdoaria, e o que a pedra guardou sairia de graça. `ExperienceDebtMixin` mantém a dívida. A barra abaixo de zero aparece vazia, é salva com o jogador e acaba quando ele morre, como no original.
+
+## Relógio
+
+`WatchItem`; carga máxima 4 (`ItemWatchOfTime.java:15`), chamada `c` abaixo. Dois efeitos são passivos e grátis: valem a cada tick na barra rápida, com o relógio ligado ou não.
+
+- **Frear** (`ItemWatchOfTime.java:22-41,57-61`): tudo o que estiver a até 10 blocos dos olhos do jogador, para cada lado, tem a velocidade horizontal dividida por 2, 6, 12, 257 ou 626, com carga 0 a 4: `(c+1)·(c+2)` até a carga 2 e `(c+1)⁴ + 1` nas outras. A velocidade vertical não muda. Escapam os itens caídos, a experiência, a flecha do Archangel's Smite e os projéteis do mod (essências e lentes). O jogador dono também escapa; aqui escapam todos os jogadores, porque o original só conhecia um.
+- **Hora do dia** (`ItemWatchOfTime.java:49-55`): a tecla de função extra roda o ciclo parado, para a frente, para trás (`PowerState.Mode.WATCH`). A cada tick a hora anda `2c` a mais ou a menos, além do tick normal. Com carga 0 nada anda.
+- **Apressar as máquinas:** ligado, conta no fator de tempo da dimensão com peso `c + 1` (`mod_EE.java:345-362`; `TimeFactor`). Só isso é pago: `(c + 1)²` ticks de duração por tick (`mod_EE.java:459-467`).
+
+**Dois relógios ligados** (`ItemWatchOfTime.java:63-73`): no seu turno, o relógio se liga ou desliga uma vez para cada par ordenado de relógios ligados na barra. O alvo é sempre ele mesmo, e não o outro, o que dá resultados curiosos, conferidos executando o laço do original: de dois ligados, o primeiro se desliga; de três, só o primeiro fica; um desligado antes de dois ligados se liga, e os outros se desligam.
+
+Diferenças:
+
+- A 1.2.5 tinha uma hora só para todas as dimensões. Aqui o relógio move a do mundo normal, de onde quer que o jogador esteja.
+- A hora de hoje não desce abaixo de zero. Ao passar dali para trás, ela salta oito dias para a frente: a hora do dia e a lua ficam as mesmas.
+- Um barco ou uma montaria guiados por um jogador são movidos hoje pelo cliente dele, e não são freados.
+
+`WatchItem.slow(level, box, charge)` freia uma vez o que estiver na caixa e devolve o que freou; é também a regra do relógio no pedestal, que além disso freia a queda (`TilePedestal.java:1137-1155`).
