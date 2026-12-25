@@ -6,5 +6,7 @@ public final class RedPowerLogic {
 	}
 
 	public static void register() {
+		RedPowerClock.register();
+		GatePayloads.register();
 	}
 }
