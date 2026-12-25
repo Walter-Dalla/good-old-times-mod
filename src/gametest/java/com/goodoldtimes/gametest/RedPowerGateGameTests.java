@@ -17,6 +17,7 @@ import com.goodoldtimes.redpower.GateBlockEntity;
 import com.goodoldtimes.redpower.GateCore;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.MicroHostSwap;
+import com.goodoldtimes.redpower.RedPowerClock;
 import com.goodoldtimes.redpower.RedPowerGates;
 import com.goodoldtimes.redpower.RedPowerHandTools;
 import com.goodoldtimes.redpower.RedPowerLogic;
@@ -591,6 +592,57 @@ public class RedPowerGateGameTests {
 			helper.setBlock(POS, Blocks.AIR);
 		}
 		helper.succeed();
+	}
+
+	/** The day jumps ahead as in a slept night, in this one tick, and the timer ticks after it. */
+	private static void jump(GameTestHelper helper, int ticks, Runnable then) {
+		ServerLevel level = helper.getLevel();
+		RedPowerGateClockGameTests.withClock(level, clock -> {
+			level.clockManager().addTicks(clock, ticks);
+			RedPowerClock.observe(level.getServer());
+			gate(helper, POS).tick();
+			then.run();
+		});
+	}
+
+	/** What the players were last sent: it is made again only when the gate is sent. */
+	private static GateCore.View sent(GameTestHelper helper) {
+		return (GateCore.View) ((MicroHostBlockEntity.CoreRenderData) host(helper, POS).getRenderData()).core();
+	}
+
+	/**
+	 * A slept night moves no state of a timer that goes on waiting, but the players see its pointer by the time of the
+	 * game: they are sent its start again, also when it came from disk meanwhile.
+	 */
+	@GameTest(maxTicks = 60)
+	public void aTimerSendsItsStartAgainAfterASleptNight(GameTestHelper helper) {
+		place(helper, POS, RedPowerGates.REDPOWER_TIMER);
+		((GateBlockEntity) host(helper, POS)).settings(new int[] {12_000});
+		// It counts from the first tick of the world until something holds it once.
+		helper.startSequence().thenExecuteAfter(SETTLE, () -> {
+			source(helper, POS.west(), true);
+			source(helper, POS.west(), false);
+		}).thenExecuteAfter(1, () -> {
+			long start = gate(helper, POS).state().start() - RedPowerClock.jumps(helper.getLevel());
+			long age = helper.getLevel().getGameTime() - start;
+			helper.assertTrue(age >= 0 && age <= SETTLE, "the count began " + age + " ticks ago, in the time of the game");
+			helper.assertValueEqual(sent(helper).start(), start, "the start sent before the night");
+			helper.assertTrue(sent(helper).running(), "the pointer stands still");
+			GateState waiting = gate(helper, POS).state();
+			jump(helper, 5000, () -> {
+				helper.assertValueEqual(gate(helper, POS).state(), waiting, "the state after the night");
+				helper.assertValueEqual(sent(helper).start(), start - 5000, "the start sent after the night");
+				MicroHostBlockEntity client = (MicroHostBlockEntity) RedPowerLogic.GATE_BLOCK.newBlockEntity(BlockPos.ZERO, helper.getBlockState(POS));
+				read(helper, client, host(helper, POS).getUpdateTag(helper.getLevel().registryAccess()));
+				helper.assertValueEqual(((GateCore.View) client.core().renderData()).start(), start - 5000, "the start read by a client");
+			});
+
+			RedPowerHostKit.unloadAndLoad(helper, POS);
+			helper.assertValueEqual(sent(helper).start(), start, "the start after the reload");
+			jump(helper, 700, () -> helper.assertValueEqual(sent(helper).start(), start - 700, "the start sent after the reload and a night"));
+			source(helper, POS.west(), true);
+			helper.assertFalse(sent(helper).running(), "the pointer of a held timer goes on");
+		}).thenSucceed();
 	}
 
 	/** The client keeps the block entity when a gate takes the place of another in one tick; one of the server may meet a kind unknown to it. */
