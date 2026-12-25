@@ -23,6 +23,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.SortedSet;
+import java.util.TreeSet;
 import net.minecraft.block.Block;
 import net.minecraft.world.World;
 
@@ -876,6 +878,15 @@ public final class Compare {
 	/** At how many other places a world is built again, and how far apart: not a power of two, for the hash to change. */
 	private static final int PLACES = 32;
 	private static final int PLACE_APART = 37;
+	/**
+	 * World, event and cell of what is unlike ours here and as ours at another of those places: there is no one behaviour
+	 * to copy. By name, so that a new one is a difference.
+	 */
+	private static final List<String> SET_APART = List.of("6:0:0,3,1", "549:6:2,2,1", "549:6:3,2,2", "549:6:3,3,2");
+
+	/** What a cell holds on the two sides. */
+	private record Held(String original, String ours) {
+	}
 
 	/** Counts of the falling and breaking faces. */
 	private static final class Faces {
@@ -883,7 +894,6 @@ public final class Compare {
 		long after;
 		long afterNotice;
 		long behind;
-		long unsettled;
 
 		/** Compares after the event, and again when every wire has had a notice. */
 		void compare(Both both) {
@@ -897,8 +907,7 @@ public final class Compare {
 
 		void report(String name) {
 			Compare.report(name + ": events=" + events + " cells the original leaves as they were until a notice=" + behind
-					+ " unlike ours after the event=" + after + " after the notice=" + afterNotice
-					+ " known: cells that in the original hang on where the world stands=" + unsettled, after + afterNotice);
+					+ " unlike ours after the event=" + after + " after the notice=" + afterNotice, after + afterNotice);
 		}
 	}
 
@@ -1095,45 +1104,56 @@ public final class Compare {
 		Faces falls = new Faces();
 		Faces broken = new Faces();
 		long[] differences = new long[1];
+		SortedSet<String> set = new TreeSet<>();
 		for (int i = 0; i < worlds; i++) {
 			long seed = SEED + i * 0x9E3779B97F4A7C15L;
-			List<Map<SignalWorld.Cell, String>> here = facesGo(seed, 0, falls, broken, differences);
+			List<Map<SignalWorld.Cell, Held>> here = facesGo(seed, 0, falls, broken, differences);
 			// What the two sides have unlike, event by event; empty for nearly every world.
 			if (here.stream().allMatch(Map::isEmpty)) {
 				continue;
 			}
-			// The original tells the 63 positions in the order of a hash of their coordinates: elsewhere it may end otherwise.
-			List<Set<SignalWorld.Cell>> unsettled = new ArrayList<>();
-			here.forEach(event -> unsettled.add(new LinkedHashSet<>()));
+			// The original tells the 63 positions in the order of a hash of their coordinates: elsewhere it may end otherwise,
+			// and a cell is set apart only when somewhere it ends as ours.
+			List<Set<SignalWorld.Cell>> apart = new ArrayList<>();
+			here.forEach(event -> apart.add(new LinkedHashSet<>()));
 			for (int place = 1; place <= PLACES; place++) {
-				List<Map<SignalWorld.Cell, String>> there = facesGo(seed, place * PLACE_APART, null, null, null);
+				List<Map<SignalWorld.Cell, Held>> there = facesGo(seed, place * PLACE_APART, null, null, null);
 				for (int event = 0; event < here.size(); event++) {
 					int at = event;
-					here.get(event).forEach((cell, original) -> {
-						if (!original.equals(there.get(at).get(cell))) {
-							unsettled.get(at).add(cell);
+					here.get(event).forEach((cell, held) -> {
+						Held other = there.get(at).get(cell);
+						if (other != null && held.ours.equals(other.original)) {
+							apart.get(at).add(cell);
 						}
 					});
 				}
 			}
 			for (int event = 0; event < here.size(); event++) {
-				Faces faces = event % 2 == 0 ? falls : broken;
-				faces.after -= unsettled.get(event).size();
-				faces.unsettled += unsettled.get(event).size();
+				(event % 2 == 0 ? falls : broken).after -= apart.get(event).size();
+				for (SignalWorld.Cell cell : apart.get(event)) {
+					set.add(i + ":" + event + ":" + cell.x() + "," + cell.y() + "," + cell.z());
+				}
 			}
 		}
 		falls.report("random walls, a stone goes and faces fall");
 		broken.report("random walls, a face is broken");
 		report("random walls, levers:", differences[0]);
+		SortedSet<String> pinned = new TreeSet<>(SET_APART.stream()
+				.filter(name -> Integer.parseInt(name.substring(0, name.indexOf(':'))) < worlds).toList());
+		if (!set.equals(pinned)) {
+			System.out.println("  NOT THE PINNED CELLS, now: " + set);
+		}
+		pinned.removeIf(set::remove);
+		report("random walls, cells that in the original hang on where the world stands, not as pinned:", set.size() + pinned.size());
 	}
 
 	/**
-	 * One world, so many blocks to the east. With counts to fill, what the original holds after each event in the cells
-	 * where ours is unlike it; without them, all that the original holds.
+	 * One world, so many blocks to the east. With counts to fill, what the two sides hold after each event in the cells
+	 * where they are unlike; without them, in all the cells. Nothing for an event that did not happen.
 	 */
-	private static List<Map<SignalWorld.Cell, String>> facesGo(long seed, int east, Faces falls, Faces broken, long[] differences) {
+	private static List<Map<SignalWorld.Cell, Held>> facesGo(long seed, int east, Faces falls, Faces broken, long[] differences) {
 		Random random = new Random(seed);
-		List<Map<SignalWorld.Cell, String>> events = new ArrayList<>();
+		List<Map<SignalWorld.Cell, Held>> events = new ArrayList<>();
 		Both both = new Both();
 		both.world.falls = true;
 		List<SignalWorld.Cell> stones = new ArrayList<>();
@@ -1199,13 +1219,15 @@ public final class Compare {
 					}
 				}
 			}
-			Map<SignalWorld.Cell, String> holds = new HashMap<>();
+			Map<SignalWorld.Cell, Held> holds = new HashMap<>();
 			Map<SignalWorld.Cell, String> ours = both.state(false);
-			both.state(true).forEach((cell, original) -> {
-				if (differences == null || !original.equals(ours.get(cell))) {
-					holds.put(cell(cell.x() - east, cell.y(), cell.z()), original);
-				}
-			});
+			if (went) {
+				both.state(true).forEach((cell, original) -> {
+					if (differences == null || !original.equals(ours.get(cell))) {
+						holds.put(cell(cell.x() - east, cell.y(), cell.z()), new Held(original, ours.get(cell)));
+					}
+				});
+			}
 			events.add(holds);
 			if (went && differences != null) {
 				(event % 2 == 0 ? falls : broken).compare(both);
