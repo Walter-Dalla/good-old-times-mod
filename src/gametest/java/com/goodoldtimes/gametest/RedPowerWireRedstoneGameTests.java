@@ -31,7 +31,10 @@ import net.minecraft.gametest.framework.GameTestSequence;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.flag.FeatureFlagSet;
+import net.minecraft.world.flag.FeatureFlags;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.WorldDataConfiguration;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ComposterBlock;
@@ -45,6 +48,7 @@ import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.RedstoneSide;
+import net.minecraft.world.level.storage.WorldData;
 
 /** The RedPower wires beside the game's own redstone, both ways. */
 public class RedPowerWireRedstoneGameTests {
@@ -635,19 +639,59 @@ public class RedPowerWireRedstoneGameTests {
 		loopAtABorder(helper, FAR_LOOP + 2000, 12, BORDER_TRAIL, true);
 	}
 
+	/**
+	 * The wire goes dark and the dust at the border, too weak to light it, stays: with the experiment dust does not listen
+	 * to dust, and only the notice that it gets with the chunk can put it out.
+	 */
+	@GameTest(maxTicks = WirelessEtherGameTests.CHUNK_TICKS)
+	public void dustLeftLitAtTheBorderGoesOutWithTheRedstoneExperimentToo(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos start = helper.absolutePos(MIDDLE).offset(0, 0, FAR_LOOP + 3000);
+		BlockPos at = new BlockPos(start.getX() & ~15 | 12, start.getY(), start.getZ() & ~15 | 8);
+		List<BlockPos> dust = FADING_TRAIL.stream().map(pos -> at.offset(pos.subtract(MIDDLE))).toList();
+		WireCore wire = loopAt(helper, at, dust);
+		BlockPos last = dust.getLast();
+		helper.assertValueEqual(level.getBlockState(last).getValue(RedstoneWireBlock.POWER), 4, "the last dust while the source is there");
+		ServerChunkCache chunks = level.getChunkSource();
+		ChunkPos own = ChunkPos.containing(at);
+		chunks.addTicketWithRadius(RedPowerWireKit.HELD, own, 0);
+		helper.runBeforeTestEnd(() -> chunks.removeTicketWithRadius(RedPowerWireKit.HELD, own, 0));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(chunks.getChunkNow(own.x() + 1, own.z()) == null, "the chunk beyond is still loaded"))
+				.thenExecute(() -> withTheExperiment(helper, () -> {
+					level.setBlockAndUpdate(dust.getFirst().west(), Blocks.AIR.defaultBlockState());
+					WireWorld.endOfTick(level.getServer());
+					helper.assertTrue(chunks.getChunkNow(own.x() + 1, own.z()) == null, "the loop loaded the chunk beyond");
+					helper.assertValueEqual(wire.strength(0, 0), 0, "the wire while the chunk beyond is away");
+					helper.assertValueEqual(level.getBlockState(last).getValue(RedstoneWireBlock.POWER), 4, "the last dust while the chunk beyond is away");
+					level.getChunk(own.x() + 1, own.z());
+					WireWorld.endOfTick(level.getServer());
+					dust.forEach(pos -> helper.assertValueEqual(level.getBlockState(pos).getValue(RedstoneWireBlock.POWER), 0, "the dust at " + pos));
+				}))
+				.thenSucceed();
+	}
+
+	/** Within the call only: the setting is of the whole server, and the other scenes run without it. */
+	private static void withTheExperiment(GameTestHelper helper, Runnable scene) {
+		WorldData world = helper.getLevel().getServer().getWorldData();
+		WorldDataConfiguration before = world.getDataConfiguration();
+		world.setDataConfiguration(before.expandFeatures(FeatureFlagSet.of(FeatureFlags.REDSTONE_EXPERIMENTS)));
+		try {
+			helper.assertTrue(helper.getLevel().enabledFeatures().contains(FeatureFlags.REDSTONE_EXPERIMENTS), "the experiment is off");
+			scene.run();
+		} finally {
+			world.setDataConfiguration(before);
+		}
+	}
+
 	/** The game would load the chunk beyond for dust that near it, so that dust keeps its level, and the loop with it, until the chunk comes. */
 	private static void loopAtABorder(GameTestHelper helper, int far, int wireX, List<BlockPos> trail, boolean saved) {
 		ServerLevel level = helper.getLevel();
 		BlockPos start = helper.absolutePos(MIDDLE).offset(0, 0, far);
 		BlockPos at = new BlockPos(start.getX() & ~15 | wireX, start.getY(), start.getZ() & ~15 | 8);
 		List<BlockPos> dust = trail.stream().map(pos -> at.offset(pos.subtract(MIDDLE))).toList();
-		level.setBlockAndUpdate(at.west(), Blocks.STONE.defaultBlockState());
-		dust.forEach(pos -> level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState()));
-		dust.forEach(pos -> level.setBlockAndUpdate(pos, Blocks.REDSTONE_WIRE.defaultBlockState()));
-		WireCore wire = new WireCore(WireKind.RED_ALLOY, NO_COLOUR, RedPowerWireKit.mask(Direction.WEST), RedPowerWireKit.NO_JACKET);
-		helper.assertTrue(RedPowerWireKit.place(level, at, wire), "the wire was refused");
+		WireCore wire = loopAt(helper, at, dust);
 		BlockPos source = dust.getFirst().west();
-		level.setBlockAndUpdate(source, Blocks.REDSTONE_BLOCK.defaultBlockState());
 		MicroHostBlockEntity host = (MicroHostBlockEntity) level.getBlockEntity(at);
 		int lit = 15 - dust.size();
 		helper.assertValueEqual(wire.strength(0, 0), lit, "the wire while the source is there");
@@ -680,6 +724,18 @@ public class RedPowerWireRedstoneGameTests {
 					dust.forEach(pos -> helper.assertValueEqual(level.getBlockState(pos).getValue(RedstoneWireBlock.POWER), 0, "the dust at " + pos));
 				})
 				.thenSucceed();
+	}
+
+	/** {@link #loop} at a position of the level, with its source beside the first dust. */
+	private static WireCore loopAt(GameTestHelper helper, BlockPos at, List<BlockPos> dust) {
+		ServerLevel level = helper.getLevel();
+		level.setBlockAndUpdate(at.west(), Blocks.STONE.defaultBlockState());
+		dust.forEach(pos -> level.setBlockAndUpdate(pos.below(), Blocks.STONE.defaultBlockState()));
+		dust.forEach(pos -> level.setBlockAndUpdate(pos, Blocks.REDSTONE_WIRE.defaultBlockState()));
+		WireCore wire = new WireCore(WireKind.RED_ALLOY, NO_COLOUR, RedPowerWireKit.mask(Direction.WEST), RedPowerWireKit.NO_JACKET);
+		helper.assertTrue(RedPowerWireKit.place(level, at, wire), "the wire was refused");
+		level.setBlockAndUpdate(dust.getFirst().west(), Blocks.REDSTONE_BLOCK.defaultBlockState());
+		return wire;
 	}
 
 	/** An array cell gives the dust beside it full signal, and reads it: the two alone are a loop, fed here through 13 more. */
@@ -777,6 +833,11 @@ public class RedPowerWireRedstoneGameTests {
 	/** From the block of the wire of {@link #loop} round to its other side, two blocks east of it at the farthest. */
 	private static final List<BlockPos> BORDER_TRAIL = List.of(new BlockPos(2, 3, 4), new BlockPos(2, 3, 5), new BlockPos(3, 3, 5), new BlockPos(4, 3, 5),
 			new BlockPos(5, 3, 5), new BlockPos(5, 3, 4), new BlockPos(5, 3, 3), new BlockPos(5, 3, 2), new BlockPos(4, 3, 2), new BlockPos(3, 3, 2));
+
+	/** {@link #SHORT_TRAIL}, and on from the wire until the dust is at 4, two blocks east of the wire. */
+	private static final List<BlockPos> FADING_TRAIL = List.of(new BlockPos(2, 3, 4), new BlockPos(3, 3, 4), new BlockPos(3, 3, 5), new BlockPos(3, 3, 6),
+			new BlockPos(2, 3, 6), new BlockPos(1, 3, 6), new BlockPos(1, 3, 7), new BlockPos(1, 3, 8), new BlockPos(2, 3, 8), new BlockPos(3, 3, 8),
+			new BlockPos(4, 3, 8), new BlockPos(5, 3, 8));
 
 	/** A wire on the west wall of {@link #MIDDLE}, and dust. */
 	private static void loop(GameTestHelper helper, List<BlockPos> trail) {

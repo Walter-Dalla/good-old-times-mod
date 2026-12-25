@@ -315,7 +315,8 @@ public final class WireWorld implements SignalWorld {
 		now.forEach(waiting::remove);
 		for (BlockPos pos : now) {
 			if (isDust(pos)) {
-				level.neighborChanged(pos, Blocks.REDSTONE_WIRE, null);
+				// Not from dust: with the redstone experiment on, dust does not listen to dust.
+				level.neighborChanged(pos, Blocks.AIR, null);
 			}
 		}
 	}
