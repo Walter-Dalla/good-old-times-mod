@@ -33,7 +33,7 @@ Groups each gate draws (RenderLogicArray:106-145, RenderLogicAdv:38-59). A group
                      ceiling the other way, so a row's end is drawn where the row goes on. The item draws 4_3.
   busxcvr. State1 is the set of channels it feeds to FRONT, State2 the one it feeds to BACK. Never coloured.
     bus_transceiver  1_n: n = 1 + (2 in configuration 0) + (1 when bit face * 4 + rotation of 3552867 is 0)
-                     2_n: n = 1 + (1 when RIGHT is lit) + (2 when LEFT is lit)
+                     2_n: n = 1 + (1 when the RIGHT input is on) + (2 when the LEFT input is on)
                      3_n to 6_n and 7_n to 10_n: n = 1 + four channels as a number, channels 0-3 in the first group;
                      3-6 show State2 and 7-10 State1 in configuration 0, the other way round in configuration 1
 """
