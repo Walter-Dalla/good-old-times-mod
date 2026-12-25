@@ -121,6 +121,14 @@ final class GateScreen extends Screen {
 		return false;
 	}
 
+	/** The world is dimmed behind the counter's screen alone, as in the original; an in-game screen has no blur either. */
+	@Override
+	public void extractTransparentBackground(GuiGraphicsExtractor graphics) {
+		if (isCounter()) {
+			super.extractTransparentBackground(graphics);
+		}
+	}
+
 	@Override
 	public void extractBackground(GuiGraphicsExtractor graphics) {
 		super.extractBackground(graphics);
