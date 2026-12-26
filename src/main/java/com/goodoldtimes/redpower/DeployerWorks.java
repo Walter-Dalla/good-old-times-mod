@@ -304,7 +304,9 @@ final class DeployerWorks {
 			if (id == CURRENT_MARK) {
 				return mode == IN_SEQUENCE ? current : NOWHERE;
 			}
-			return mode == IN_SEQUENCE && AssemblerRule.isSkipped(id, marks(machine)) ? 1 : 0;
+			// Asked in both modes: by channel too, an item takes the mark away.
+			boolean isSkipped = AssemblerRule.isSkipped(id, marks(machine));
+			return mode == IN_SEQUENCE && isSkipped ? 1 : 0;
 		}
 
 		/** The marks change only in sequence, and not under an item. */

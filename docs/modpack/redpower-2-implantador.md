@@ -56,6 +56,8 @@ O original perdia itens que iam para fora dos 9 primeiros lugares do jogador; aq
 
 Diferenças pedidas pelo jogo atual: uma armadura não é vestida (na 1.2.5 usá-la no ar não fazia nada), e um item que se usa segurando o botão, como o pincel, conta como quem não fez nada.
 
+**Intervalo entre dois usos.** Os itens do jogo não têm nenhum: na 1.2.5 uma pérola do Ender saía logo depois da outra, e a espera de hoje não vale para a máquina. O REP tem a sua, de 40 ticks entre dois lançamentos (`docs/modpack/wireless-redstone.md`, REP). O original a contava num relógio só, que valia também para o implantador; aqui também vale. Dentro dela o uso não faz nada, e a máquina tenta o próximo slot. A contagem é uma por dimensão, para todas as máquinas, e não se mistura com a dos jogadores.
+
 A máquina não age, e fica ativa como sempre, se o mundo ao alcance dela não está carregado.
 
 ## Acendedor
@@ -86,7 +88,7 @@ As duas regras são Java puro em `AssemblerRule`:
 
 A comparação é a de `ItemMatch.sameKind`: item e subtipo, sem olhar o desgaste nem a quantidade.
 
-**Casas puladas.** Começam todas puladas, menos a 0. Pôr um item numa casa tira a marca dela; tirar o item **não** a repõe, então uma casa esvaziada continua na volta e gasta um pulso à toa. Na tela, em sequência, o clique numa casa troca a marca.
+**Casas puladas.** Começam todas puladas, menos a 0. Pôr um item numa casa tira a marca dela, nos dois modos; tirar o item **não** a repõe, então uma casa esvaziada continua na volta e gasta um pulso à toa. Na tela, em sequência, o clique numa casa troca a marca.
 
 Exemplos em sequência, com pedra na casa 0, terra na 1 e areia na 5, e as outras puladas:
 

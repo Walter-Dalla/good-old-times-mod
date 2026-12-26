@@ -3,9 +3,11 @@ package com.goodoldtimes.redpower;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.WeakHashMap;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.enderstorage.EnderPouchItem;
@@ -39,6 +41,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.BucketItem;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemCooldowns;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.JukeboxPlayable;
@@ -76,6 +79,10 @@ final class DeployerHand {
 	private static final double EYE_HEIGHT = 1.62;
 	private static final int HOTBAR = Inventory.SELECTION_SIZE;
 
+	/** The longest delay between two uses that is counted to its end, in ticks: a minute. */
+	private static final long LONGEST_DELAY = 1200;
+	/** When the player of a level last used something. */
+	private static final Map<ServerLevel, Long> LAST_USE = new WeakHashMap<>();
 	/** The items whose use ended in an error, each told in the log once. */
 	private static final Set<Item> FAILED = new HashSet<>();
 
@@ -103,6 +110,7 @@ final class DeployerHand {
 		try {
 			stand(player, machine);
 			lend(machine, player, first, count, acting);
+			coolDown(player, level);
 			return tryUse(player, level, machine, front);
 		} catch (RuntimeException error) {
 			if (FAILED.add(item)) {
@@ -154,6 +162,21 @@ final class DeployerHand {
 		player.snapTo(pos.getX() + 0.5 + TO_EYES * face.getStepX(), pos.getY() + feet, pos.getZ() + 0.5 + TO_EYES * face.getStepZ(),
 				yaw, -90 * face.getStepY());
 		player.setYHeadRot(yaw);
+	}
+
+	/**
+	 * This player has no tick of its own, in which delays run out: the time since the last use is made up for here. The
+	 * item's own cooldown is of today's game and goes at once; what is left is a delay that a mod counts by itself.
+	 */
+	private static void coolDown(FakePlayer player, ServerLevel level) {
+		ItemCooldowns cooldowns = player.getCooldowns();
+		long now = level.getGameTime();
+		Long last = LAST_USE.put(level, now);
+		long passed = last == null ? 0 : Math.min(now - last, LONGEST_DELAY);
+		for (long tick = 0; tick < passed; tick++) {
+			cooldowns.tick();
+		}
+		cooldowns.removeCooldown(cooldowns.getCooldownGroup(player.getMainHandItem()));
 	}
 
 	/**
