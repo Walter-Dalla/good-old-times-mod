@@ -12,6 +12,66 @@ public interface TubeWorld<P, S> {
 	/** The cell beside this one; sides 0-5 = down, up, north, south, west, east. */
 	P beyond(P cell, int side);
 
+	/**
+	 * What is at a cell now, for the questions that a search asks of it one after the other while nothing changes. A world in
+	 * which finding a cell is dear finds it once here. It is not to be kept: the next look at the same cell is another.
+	 */
+	default Look<S> look(P cell) {
+		return new Look<>() {
+			@Override
+			public int sides() {
+				return TubeWorld.this.sides(cell);
+			}
+
+			@Override
+			public int tubeClass() {
+				return TubeWorld.this.tubeClass(cell);
+			}
+
+			@Override
+			public boolean routes() {
+				return TubeWorld.this.routes(cell);
+			}
+
+			@Override
+			public boolean canEnter(int side, int mode, TubeItem<S> item) {
+				return TubeWorld.this.canEnter(cell, side, mode, item);
+			}
+
+			@Override
+			public int weight(int side, int mode) {
+				return TubeWorld.this.weight(cell, side, mode);
+			}
+
+			@Override
+			public boolean showsSlot(int side) {
+				return TubeWorld.this.showsSlot(cell, side);
+			}
+
+			@Override
+			public boolean hasRoom(int side, S stack) {
+				return TubeWorld.this.hasRoom(cell, side, stack);
+			}
+		};
+	}
+
+	/** The questions of {@link TubeWorld} with the same names, about the cell that was looked at. */
+	interface Look<S> {
+		int sides();
+
+		int tubeClass();
+
+		boolean routes();
+
+		boolean canEnter(int side, int mode, TubeItem<S> item);
+
+		int weight(int side, int mode);
+
+		boolean showsSlot(int side);
+
+		boolean hasRoom(int side, S stack);
+	}
+
 	// ---- the port at a cell: a tube or a machine ----
 
 	/** The faces it leaves open, as a mask; 0 where there is no port. */

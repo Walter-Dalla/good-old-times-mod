@@ -41,26 +41,28 @@ public final class TubeRouter {
 
 	/** The joined sides of the port at a cell, as a mask; 0 where there is none. */
 	public static <P, S> int connections(TubeWorld<P, S> world, P cell) {
-		int open = world.sides(cell);
+		TubeWorld.Look<S> here = world.look(cell);
+		int open = here.sides();
 		if (open == 0) {
 			return 0;
 		}
-		int own = world.tubeClass(cell);
+		int own = here.tubeClass();
 		int joined = 0;
 		for (int side = 0; side < 6; side++) {
-			if ((open >> side & 1) != 0 && joins(world, own, world.beyond(cell, side), side ^ 1)) {
+			if ((open >> side & 1) != 0 && joins(own, world.look(world.beyond(cell, side)), side ^ 1)) {
 				joined |= 1 << side;
 			}
 		}
 		return joined;
 	}
 
-	private static <P, S> boolean joins(TubeWorld<P, S> world, int own, P beside, int facing) {
-		if (compatible(own, PLAIN) && world.showsSlot(beside, facing)) {
+	/** Either will do, so the port, which is cheap to ask, is asked first. */
+	private static boolean joins(int own, TubeWorld.Look<?> beside, int facing) {
+		int open = beside.sides();
+		if ((open >> facing & 1) != 0 && compatible(own, beside.tubeClass())) {
 			return true;
 		}
-		int open = world.sides(beside);
-		return (open >> facing & 1) != 0 && compatible(own, world.tubeClass(beside));
+		return compatible(own, PLAIN) && beside.showsSlot(facing);
 	}
 
 	/**
@@ -150,7 +152,8 @@ public final class TubeRouter {
 		private int from(P cell, int sides, int startDir) {
 			for (int side = 0; side < 6; side++) {
 				if ((sides >> side & 1) != 0) {
-					reach(world.beyond(cell, side), side, side ^ 1, side == startDir ? 0 : 1);
+					P beyond = world.beyond(cell, side);
+					reach(beyond, world.look(beyond), side, side ^ 1, side == startDir ? 0 : 1);
 				}
 			}
 			crossedLast = 0;
@@ -160,23 +163,34 @@ public final class TubeRouter {
 					return step.start;
 				}
 				crossedLast++;
-				int joined = connections(world, step.cell);
-				for (int side = 0; side < 6; side++) {
-					if (side != step.entry && (joined >> side & 1) != 0) {
-						reach(world.beyond(step.cell, side), step.start, side ^ 1, step.weight + STEP);
-					}
-				}
+				cross(step);
 			}
 			return -1;
 		}
 
-		private void reach(P cell, int start, int entry, int weight) {
-			if (mode != TubeItem.CALLED && world.hasRoom(cell, entry, item.stack)) {
+		/** Its {@link #connections}, each reached as soon as it is found, so that the cell beyond is looked at once. */
+		private void cross(Step<P> step) {
+			TubeWorld.Look<S> here = world.look(step.cell);
+			int open = here.sides();
+			int own = here.tubeClass();
+			for (int side = 0; side < 6; side++) {
+				if (side != step.entry && (open >> side & 1) != 0) {
+					P beyond = world.beyond(step.cell, side);
+					TubeWorld.Look<S> there = world.look(beyond);
+					if (joins(own, there, side ^ 1)) {
+						reach(beyond, there, step.start, side ^ 1, step.weight + STEP);
+					}
+				}
+			}
+		}
+
+		private void reach(P cell, TubeWorld.Look<S> there, int start, int entry, int weight) {
+			if (mode != TubeItem.CALLED && there.hasRoom(entry, item.stack)) {
 				queue.add(new Step<>(cell, start, entry, weight, true));
-			} else if (world.canEnter(cell, entry, mode, item)) {
-				queue.add(new Step<>(cell, start, entry, weight + world.weight(cell, entry, mode), true));
-			} else if (world.canEnter(cell, entry, TubeItem.PUSHED, item) && world.routes(cell) && crossed.add(cell)) {
-				queue.add(new Step<>(cell, start, entry, weight + world.weight(cell, entry, mode), false));
+			} else if (there.canEnter(entry, mode, item)) {
+				queue.add(new Step<>(cell, start, entry, weight + there.weight(entry, mode), true));
+			} else if (there.canEnter(entry, TubeItem.PUSHED, item) && there.routes() && crossed.add(cell)) {
+				queue.add(new Step<>(cell, start, entry, weight + there.weight(entry, mode), false));
 			}
 		}
 	}

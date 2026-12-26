@@ -18,21 +18,25 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.concurrent.atomic.AtomicInteger;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
+import com.goodoldtimes.buildcraft.GenericPipeBlockEntity;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.logisticspipes.LogisticsBlocks;
 import com.goodoldtimes.logisticspipes.LogisticsPipeKind;
 import com.goodoldtimes.redpower.CraftToolItem;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.MicroHostSwap;
+import com.goodoldtimes.redpower.RedPowerMachines;
 import com.goodoldtimes.redpower.RedPowerPaint;
 import com.goodoldtimes.redpower.RedPowerTubes;
 import com.goodoldtimes.redpower.TubeBlockEntity;
 import com.goodoldtimes.redpower.TubeBlockItem;
 import com.goodoldtimes.redpower.TubeCore;
+import com.goodoldtimes.redpower.TubeLevel;
 import com.goodoldtimes.redpower.TubePort;
 import com.goodoldtimes.redpower.WireCore;
 import com.goodoldtimes.redpower.machine.TubeFlow;
@@ -46,6 +50,10 @@ import com.goodoldtimes.redpower.world.PaintRule;
 import io.netty.channel.embedded.EmbeddedChannel;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.storage.StorageUtil;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -73,12 +81,14 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.RedstoneWireBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.level.block.state.properties.AttachFace;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.block.state.properties.ChestType;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
 
@@ -87,6 +97,8 @@ public final class RedPowerTubeGameTests {
 	private static final BlockPos MIDDLE = new BlockPos(3, 3, 3);
 	private static final int ALL_FACES = 0b111111;
 	private static final String STONE = "minecraft:stone";
+	/** Tells no neighbour, which the game would load a chunk for. */
+	private static final int QUIETLY = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
 	/** Enough for an item to cross the longest line here and come back. */
 	private static final int JOURNEY = 300;
 	/** Out of the way of every other test that needs chunks of its own. */
@@ -981,6 +993,242 @@ public final class RedPowerTubeGameTests {
 			helper.assertValueEqual(strength(helper, MIDDLE), -1, "strength of a plain tube");
 			helper.assertValueEqual(strength(helper, MIDDLE.south()), 0, "of a redstone tube joined to it");
 			helper.assertTrue((tubeAt(helper, MIDDLE.south()).joined() & 1 << Direction.NORTH.get3DDataValue()) != 0, "the two tubes join for items");
+		}).thenSucceed();
+	}
+
+	// ---- the cost of a search ----
+
+	/**
+	 * The network of {@code TubeRouterTest.searchCostIsBounded} built in the level: 1000 tubes, 60 junctions, 20 chests. The
+	 * times are printed, for the table of docs/modpack/redpower-2-tubos.md; the limit is only for a search gone wild.
+	 */
+	@GameTest(maxTicks = WirelessEtherGameTests.CHUNK_TICKS * 8)
+	public void searchCostInTheLevel(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ServerChunkCache chunks = level.getChunkSource();
+		BlockPos base = helper.absolutePos(BlockPos.ZERO).offset(0, 3, FAR + 4_000);
+		BlockPos corner = new BlockPos(base.getX() & ~15, base.getY(), base.getZ() & ~15);
+		ChunkPos middle = ChunkPos.containing(corner.offset(32, 0, 32));
+		// Two chunks around the middle one tick, which is all of the network.
+		chunks.addTicketWithRadius(TICKING, middle, 3);
+		helper.runBeforeTestEnd(() -> chunks.removeTicketWithRadius(TICKING, middle, 3));
+		helper.startSequence().thenWaitUntil(() -> {
+			for (BlockPos pos : List.of(corner, corner.offset(63, 0, 0), corner.offset(0, 0, 63), corner.offset(63, 0, 63))) {
+				helper.assertTrue(!RedPowerBorderGameTests.gone(level, pos) && level.shouldTickBlocksAt(pos), "the chunks do not tick yet");
+			}
+		}).thenExecute(() -> {
+			List<BlockPos> tubes = new ArrayList<>();
+			List<BlockPos> ends = new ArrayList<>();
+			for (int row = 0; row < 16; row++) {
+				BlockPos start = corner.offset(1, 0, 1 + row * 3);
+				int length = row < 12 ? 59 : 58;
+				for (int x = 1; x <= length; x++) {
+					tubes.add(start.east(x));
+				}
+				ends.add(start);
+				if (row < 4) {
+					ends.add(start.east(1 + length));
+				}
+				for (int x : row == 15 ? new int[0] : row % 2 == 0 ? new int[] {10, 40} : new int[] {20, 50}) {
+					tubes.add(start.east(x).south());
+					tubes.add(start.east(x).south(2));
+				}
+			}
+			helper.assertValueEqual(List.of(tubes.size(), ends.size()), List.of(1000, 20), "tubes and chests of the network");
+			for (BlockPos pos : tubes) {
+				helper.assertTrue(MicroHostSwap.place(level, pos, RedPowerTubes.TUBE_BLOCK, new TubeCore(TubeKind.PNEUMATIC)), "the tube was refused");
+			}
+			for (BlockPos pos : ends) {
+				level.setBlockAndUpdate(pos, Blocks.CHEST.defaultBlockState());
+			}
+			double withRoom = searchTime(helper, tubes, true);
+			for (BlockPos pos : ends) {
+				ChestBlockEntity chest = (ChestBlockEntity) level.getBlockEntity(pos);
+				for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+					chest.setItem(slot, new ItemStack(Items.STONE, 64));
+				}
+			}
+			double full = searchTime(helper, tubes, false);
+			GoodOldTimes.LOGGER.info("A search in the level over 1000 tubes: {} ms with room in the chests, {} ms with every chest full", withRoom, full);
+			helper.assertTrue(full < 50, "a search takes a whole tick: " + full + " ms");
+		}).thenSucceed();
+	}
+
+	/** The mean time of a search, in milliseconds: the last of some rounds, each started above 200 tubes drawn at random. */
+	private static double searchTime(GameTestHelper helper, List<BlockPos> tubes, boolean expected) {
+		int searches = 200;
+		int above = Direction.UP.get3DDataValue();
+		double time = 0;
+		for (int round = 0; round < 8; round++) {
+			Random random = new Random(1);
+			List<TubePort> asked = random.ints(searches, 0, tubes.size()).mapToObj(n -> TubePort.LOOKUP.find(helper.getLevel(), tubes.get(n), null)).toList();
+			TubePort.Travel item = travel(new ItemStack(Items.EMERALD));
+			long start = System.nanoTime();
+			for (TubePort port : asked) {
+				helper.assertValueEqual(port.hasRoute(above, item), expected, "whether there is a route");
+			}
+			time = (System.nanoTime() - start) / 1e6 / searches;
+		}
+		return time;
+	}
+
+	/** The level with each question looked up from the start, as slow as it gets: what {@link TubeLevel} has to answer. */
+	private record Plain(ServerLevel level) implements TubeWorld<BlockPos, ItemStack> {
+		private TubePort port(BlockPos cell) {
+			return RedPowerBorderGameTests.gone(level, cell) ? null : TubePort.LOOKUP.find(level, cell, null);
+		}
+
+		private boolean isPipe(BlockPos cell) {
+			return !RedPowerBorderGameTests.gone(level, cell) && level.getBlockEntity(cell) instanceof GenericPipeBlockEntity;
+		}
+
+		private Storage<ItemVariant> storage(BlockPos cell, int side) {
+			return RedPowerBorderGameTests.gone(level, cell) || isPipe(cell) ? null : ItemStorage.SIDED.find(level, cell, Direction.from3DDataValue(side));
+		}
+
+		@Override
+		public BlockPos beyond(BlockPos cell, int side) {
+			return cell.relative(Direction.from3DDataValue(side));
+		}
+
+		@Override
+		public int sides(BlockPos cell) {
+			return port(cell) == null ? 0 : port(cell).sides();
+		}
+
+		@Override
+		public int tubeClass(BlockPos cell) {
+			return port(cell) == null ? 0 : port(cell).tubeClass();
+		}
+
+		@Override
+		public boolean routes(BlockPos cell) {
+			return port(cell) != null && port(cell).routes();
+		}
+
+		@Override
+		public boolean canEnter(BlockPos cell, int side, int mode, TubeItem<ItemStack> item) {
+			TubePort.Travel travel = travel(item.stack);
+			travel.mode = item.mode;
+			travel.colour = item.colour;
+			return port(cell) != null && port(cell).canEnter(side, mode, travel) && (!routes(cell) || level.shouldTickBlocksAt(cell));
+		}
+
+		@Override
+		public int weight(BlockPos cell, int side, int mode) {
+			return port(cell) == null ? 0 : port(cell).weight(side, mode);
+		}
+
+		@Override
+		public boolean showsSlot(BlockPos cell, int side) {
+			Storage<ItemVariant> storage = storage(cell, side);
+			return isPipe(cell) || storage != null && (storage.supportsInsertion() || storage.iterator().hasNext());
+		}
+
+		@Override
+		public boolean hasRoom(BlockPos cell, int side, ItemStack stack) {
+			Storage<ItemVariant> storage = storage(cell, side);
+			return storage != null && StorageUtil.simulateInsert(storage, ItemVariant.of(stack), stack.getCount(), null) > 0;
+		}
+
+		@Override
+		public boolean enter(BlockPos cell, int side, int mode, TubeItem<ItemStack> item) {
+			throw new IllegalStateException("a search gives nothing");
+		}
+
+		@Override
+		public boolean fill(BlockPos cell, int side, ItemStack stack) {
+			throw new IllegalStateException("a search gives nothing");
+		}
+
+		@Override
+		public void hand(BlockPos cell, TubeItem<ItemStack> item) {
+			throw new IllegalStateException("a search gives nothing");
+		}
+
+		@Override
+		public void throwUp(BlockPos cell, ItemStack stack) {
+			throw new IllegalStateException("a search gives nothing");
+		}
+	}
+
+	private static void mixedCell(ServerLevel level, BlockPos pos, Random random) {
+		int drawn = random.nextInt(100);
+		if (drawn < 62) {
+			TubeKind kind = drawn < 45 ? TubeKind.PNEUMATIC : drawn < 53 ? TubeKind.REDSTONE : TubeKind.RESTRICTION;
+			TubeCore core = new TubeCore(kind);
+			MicroHostSwap.place(level, pos, RedPowerTubes.TUBE_BLOCK, core);
+			if (random.nextInt(4) == 0) {
+				core.paint(1 + random.nextInt(2));
+			}
+			if (random.nextInt(4) == 0) {
+				String shape = List.of("cover_1", "cover_3", "hollow_1").get(random.nextInt(3));
+				((MicroHostBlockEntity) level.getBlockEntity(pos)).add(random.nextInt(6), part(shape, STONE));
+			}
+		} else if (drawn < 74) {
+			level.setBlock(pos, Blocks.CHEST.defaultBlockState(), QUIETLY);
+			ChestBlockEntity chest = (ChestBlockEntity) level.getBlockEntity(pos);
+			int left = List.of(0, 1, 27).get(random.nextInt(3));
+			for (int slot = left; slot < 27; slot++) {
+				chest.setItem(slot, new ItemStack(Items.STONE, slot == 26 && random.nextBoolean() ? 63 : 64));
+			}
+		} else if (drawn < 90) {
+			level.setBlock(pos, List.of(RedPowerMachines.REDPOWER_FILTER, RedPowerMachines.TRANSPOSER, RedPowerMachines.REGULATOR, RedPowerMachines.BUFFER_CHEST,
+					Blocks.FURNACE, Blocks.HOPPER, Blocks.STONE, BuildCraftTransport.block(PipeKind.STONE_TRANSPORT_PIPE)).get(random.nextInt(8)).defaultBlockState(), QUIETLY);
+		}
+	}
+
+	/**
+	 * A drawn network of every kind of neighbour, over a chunk that ticks, one that is only loaded, and the edge of what is
+	 * loaded: the joined sides of every cell, and the way out of it in every mode, are those of the plain reading.
+	 */
+	@GameTest(maxTicks = WirelessEtherGameTests.CHUNK_TICKS * 4)
+	public void searchAnswersAsThePlainReading(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ServerChunkCache chunks = level.getChunkSource();
+		BlockPos base = helper.absolutePos(BlockPos.ZERO).offset(0, 3, FAR + 6_000);
+		BlockPos corner = new BlockPos(base.getX() & ~15, base.getY(), base.getZ() & ~15);
+		chunks.addTicketWithRadius(TICKING, ChunkPos.containing(corner), 1);
+		helper.runBeforeTestEnd(() -> chunks.removeTicketWithRadius(TICKING, ChunkPos.containing(corner), 1));
+		BlockPos last = corner.offset(31, 0, 0);
+		helper.startSequence().thenWaitUntil(() -> helper.assertTrue(!RedPowerBorderGameTests.gone(level, corner) && !RedPowerBorderGameTests.gone(level, last)
+				&& level.shouldTickBlocksAt(corner), "the chunks do not tick yet")).thenExecute(() -> {
+			helper.assertTrue(RedPowerBorderGameTests.gone(level, last.east()) && !level.shouldTickBlocksAt(last), "the scene has no edge");
+			Random random = new Random(7);
+			List<BlockPos> cells = new ArrayList<>();
+			for (BlockPos pos : BlockPos.betweenClosed(corner.offset(0, 0, 3), last.offset(0, 2, 12))) {
+				cells.add(pos.immutable());
+			}
+			cells.forEach(pos -> mixedCell(level, pos, random));
+			for (int row = 3; row < 12; row += 4) {
+				// Double chests, some of them with a half on each side of the border between the two chunks.
+				BlockPos half = corner.offset(row == 3 ? 15 : 5 + row, 2, row);
+				level.setBlock(half, Blocks.CHEST.defaultBlockState().setValue(ChestBlock.TYPE, ChestType.LEFT), QUIETLY);
+				level.setBlock(ChestBlock.getConnectedBlockPos(half, level.getBlockState(half)), Blocks.CHEST.defaultBlockState().setValue(ChestBlock.TYPE, ChestType.RIGHT), QUIETLY);
+			}
+			helper.assertTrue(RedPowerBorderGameTests.gone(level, last.east()), "building the scene loaded the chunk past the edge");
+			TubeWorld<BlockPos, ItemStack> plain = new Plain(level);
+			TubeWorld<BlockPos, ItemStack> ours = new TubeLevel(level);
+			int found = 0;
+			int none = 0;
+			for (BlockPos pos : cells) {
+				int joined = TubeRouter.connections(plain, pos);
+				helper.assertValueEqual(TubeRouter.connections(ours, pos), joined, "joined sides at " + pos);
+				for (int mode = TubeItem.SEEKING; mode <= TubeItem.CALLED; mode++) {
+					TubeItem<ItemStack> item = item(new ItemStack(random.nextBoolean() ? Items.STONE : Items.EMERALD, 1 + random.nextInt(64)), Direction.DOWN);
+					item.colour = random.nextInt(3);
+					item.mode = mode;
+					int sides = random.nextBoolean() ? ALL_FACES : joined;
+					int startDir = random.nextInt(6);
+					int way = TubeRouter.find(plain, pos, sides, item, mode, startDir);
+					helper.assertValueEqual(TubeRouter.find(ours, pos, sides, item, mode, startDir), way, "the way from " + pos + " in mode " + mode);
+					found += way >= 0 ? 1 : 0;
+					none += way < 0 ? 1 : 0;
+				}
+			}
+			GoodOldTimes.LOGGER.info("Searches compared with the plain reading: {} with a way, {} without", found, none);
+			helper.assertTrue(found > 500 && none > 500, "the scene tells little: " + found + " with a way, " + none + " without");
+			helper.assertTrue(RedPowerBorderGameTests.gone(level, last.east()), "a search loaded the chunk past the edge");
 		}).thenSucceed();
 	}
 }
