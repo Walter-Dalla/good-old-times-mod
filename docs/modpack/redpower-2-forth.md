@@ -231,7 +231,7 @@ O original faz assim, e um programa escrito para ele depende disso:
 - `PAGE` deixa o cursor na coluna 1, e não na 0.
 - `2OVER` copia um número, e não o par.
 - `U>>` por 0 lugares deixa 0, e não o número.
-- `PP` não confere o número da linha: abaixo de 0 ou acima de 15 grava fora do bloco, por cima do que houver ali.
+- `PP` não confere o número da linha: abaixo de 0 ou acima de 15 grava 64 bytes fora do bloco, por cima do que houver ali. Isso pode apagar palavras do jogador ou do próprio sistema, que então falha até ser reiniciado pelo disquete.
 - `FORGET` de uma palavra mais velha que o bloco não solta o lugar dele, que passa a ser escrito por cima.
 - Um erro de leitura do disquete não aparece: `DISKRS` copia o que estava na unidade.
 - `" texto"` pula aspas no começo, então `" "` não é um texto de um espaço: vai até as próximas aspas ou o fim da linha.
