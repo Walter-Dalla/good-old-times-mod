@@ -1,0 +1,283 @@
+# RedPower 2: máquinas de itens
+
+Fonte: **RedPower 2 pr5b2**, lido como especificação em `.reference/ftb-retro/decompiled-named/`. Texto em palavras próprias. `M/` = `RedPowerMachine-2.0pr5b2/eloraam/machine/`, `C/` = `RedPowerCore-2.0pr5b2/eloraam/core/`, `B/` = `RedPowerCore-2.0pr5b2/eloraam/base/`, `G/` = `minecraft-1.2.5-forge/net/minecraft/`.
+
+São onze máquinas. Dez são subtipos de um bloco só (`M/BlockMachine.java`); o baú intermediário é um baú com faces, sem motor (`M/TileBufferChest.java`). As regras comuns são Java puro em `com.goodoldtimes.redpower.machine`:
+
+| Classe | Responde |
+|---|---|
+| `ItemMatch` | dois itens são o mesmo para um filtro? o que falta de um molde? |
+| `MachineOutput` | para onde vai o que a máquina solta |
+| `MachineBuffer` | o que espera para sair, o entupimento e os dois relógios |
+| `MachineWorld` | o que a saída pergunta ao mundo |
+
+## Motor
+
+### Faces
+
+As faces são 0 a 5: baixo, cima, norte, sul, oeste, leste. A máquina guarda uma rotação de 0 a 5:
+
+- **face de saída** = a rotação;
+- **face de trabalho** = a oposta (`rotação ^ 1`): de onde tira, onde quebra, onde usa.
+
+**Ao colocar** (`M/TileMachine.java:24-47`), a saída aponta para onde o jogador olha na horizontal, em quatro direções, e a face de trabalho fica virada para ele. Se ele está a menos de 2 blocos nos dois eixos horizontais, conta-se a altura: pés + 1,82 menos a base do bloco. Acima de 2, a saída vai para baixo; abaixo de 0, para cima.
+
+**A chave de fenda** passa à rotação seguinte, de 0 a 5 e de volta a 0. Agachado, não gira (`M/TileMachine.java:57-70`).
+
+O bloco tem dureza 2, é inteiro e sólido nas seis faces, e não conduz redstone (`M/BlockMachine.java:9-33`).
+
+### Os quatro sinais
+
+| Sinal | Significado |
+|---|---|
+| ativa | está num ciclo de trabalho; muda o desenho e impede outro ciclo |
+| energizada | a redstone que lê está ligada. No detector e no regulador é o contrário: o sinal que **emitem** |
+| espera | meio passo do pulso do detector; pausa do acendedor |
+| carregada | só das máquinas azuis, que são de outra execução |
+
+### Quando trabalha
+
+| Gatilho | Máquinas |
+|---|---|
+| a redstone liga | transpositor, filtro, ejetor, quebrador |
+| a redstone está ligada e a máquina não está ativa | implantador, montador no modo sequencial |
+| um canal do cabo está ligado e a máquina não está ativa | montador no modo por canal |
+| sozinha, de tempo em tempo | relé, regulador |
+| a redstone liga ou desliga | acendedor |
+| um item passa | detector |
+
+Um pulso que chega com a máquina ainda ativa se perde: fica anotado como "energizada", e só uma nova subida trabalha.
+
+### Saída
+
+Uma tentativa depois da outra (`C/MachineLib.java:142-168`), na célula diante da face de saída:
+
+1. **Tubo com destino.** Uma busca que parte da máquina, por aquela face, precisa achar um destino; só então o tubo recebe o item (`C/TubeLib.java:102-111`). Uma máquina na frente nunca aceita por aqui.
+2. **Inventário.** Entra o que couber. O que sobra segue para a próxima regra.
+3. **Há tubo ou inventário na frente:** recusa.
+4. **A face da frente é sólida:** recusa.
+5. **Senão, joga no mundo**, no centro da célula da frente, com velocidade 0,3 para fora e 10 ticks até poder ser pego (`C/MachineLib.java:111-140`).
+
+Uma pilha vazia conta como entregue, sem perguntar nada.
+
+O transpositor e o filtro tentam antes disso um carrinho com inventário parado num trilho diante da saída (`M/TileTranspose.java:232-250`).
+
+### Buffer e entupimento
+
+- O que a máquina produz entra no fim da fila (`C/TubeBuffer.java`, `add`). Sai primeiro o que espera há mais tempo.
+- **Vários drops de uma vez** (quebrador) entram na frente da fila, e o **último** da lista sai primeiro (`addAll`).
+- **Um item que volta pelo tubo** entra pela face de saída, na frente da fila, e entope a máquina (`addBounce`). A volta é sempre aceita.
+- **Uma recusa entope.** O que sobrou continua na frente da fila.
+- Um item continua na fila enquanto é oferecido. Por isso uma máquina que só aceita com a fila vazia nunca é destino da própria saída, num tubo em laço.
+- Sem entupimento, a fila inteira sai de uma vez. Entupida, sai **uma pilha por ciclo**; ao esvaziar, desentope (`M/TileBreaker.java:110-123`).
+
+**Relógio** (`M/TileBreaker.java:129-143`): depois de um ciclo que deixou algo na fila, o próximo vem em 10 ticks; depois de um que a esvaziou, em 5. O ciclo que acha a fila vazia termina o trabalho: a máquina deixa de estar ativa, se a redstone já desligou. Um item que volta marca um ciclo para dali a 5 ticks. Com dois ciclos marcados vale o mais próximo (`C/TileExtended.java`, `scheduleTick`).
+
+**Quem marca o primeiro ciclo** depois de um pulso não é igual em todas:
+
+| Máquina | Depois do pulso |
+|---|---|
+| quebrador | 5 ticks, se sobrou algo na fila |
+| transpositor e filtro, sugando itens soltos | 5 ticks |
+| transpositor e filtro, tirando de um inventário; ejetor | nada: o ciclo só é marcado quando a redstone **desliga**, 5 ticks depois. Com o sinal ligado, uma máquina entupida não tenta de novo (`M/TileTranspose.java:91-118`, `M/TileEject.java:12-31`) |
+
+A regra do buffer dá os intervalos; marcar o primeiro ciclo é de cada máquina.
+
+**Itens com dados:** o original juntava duas pilhas do mesmo item e desgaste sem olhar os dados extras, e os de uma delas sumiam (`C/MachineLib.java:65`). Aqui uma pilha com dados nunca se junta a uma sem eles. Quem decide o que é "a mesma pilha" é o mundo (`MachineWorld.insert`).
+
+### O que é salvo
+
+| Original | Conteúdo |
+|---|---|
+| `rot` | rotação |
+| `ps` | os quatro sinais, um bit cada: ativa 1, energizada 2, espera 4, carregada 8 |
+| `sched` | a hora do próximo ciclo; ao ler, no máximo 1200 ticks à frente |
+| `Buffer`, `Plug` | a fila, com a cor de cada item, e o entupimento |
+| `Items` | os slots, onde há |
+
+Depois de recarregar, a máquina continua de onde parou: a fila, o entupimento e o ciclo marcado são os mesmos. `MachineBuffer.waiting()` e `restore` levam a fila inteira, na ordem. As chaves próprias estão na seção de cada máquina.
+
+## Comparação de itens
+
+A regra é `ItemMatch` (`C/MachineLib.java:202-218`). Dois itens são o mesmo quando:
+
+1. o item é o mesmo;
+2. o que os distingue é igual. Na 1.2.5 era o número de subtipo (a cor da lã, a poção). Hoje é o que quem chama responder em `distinction`: tudo que separa itens que antes tinham id ou subtipo próprio;
+3. o desgaste é igual, ou cai na mesma faixa:
+
+| Faixa | Desgaste |
+|---|---|
+| nova | 0 ou 1 |
+| no fim | exatamente o máximo menos 1 |
+| usada | todo o resto, inclusive o próprio máximo |
+
+A primeira faixa vence: um item com máximo 1 ou 2 nunca está "no fim" com desgaste 0 ou 1.
+
+Encantamento e nome não contam (decisão do dono).
+
+**Molde** é uma lista de slots com o que se quer e quanto:
+
+- **Vazio** aceita tudo no filtro e no detector. No regulador não: sem molde de entrada ele não aceita nada.
+- **Aceitar um item** olha só o tipo, não a quantidade.
+- **Primeiro que se completa:** a varredura soma as pilhas do inventário, na ordem dos slots, e vence o primeiro molde cuja quantidade foi atingida. Não é a ordem do molde que decide (`C/MachineLib.java`, `matchAnyStack`).
+- **Dois slots com o mesmo item:** cada um pede a quantidade do **primeiro** deles, e o que chega só é descontado do primeiro. O segundo nunca é satisfeito. No regulador, um item repetido no molde o deixa para sempre incompleto. É a conta do original (`genMatchCounts`, `decMatchCount`), mantida.
+
+**O montador compara diferente** (`C/CoreLib.java:90-98`): item e subtipo, sem olhar o desgaste. É `ItemMatch.sameKind`.
+
+## As onze máquinas
+
+Todas são da classe de tubo 0: ligam-se a qualquer cor. "Eixo" = a face de saída e a de trabalho.
+
+| Id | Gatilho | Face de trabalho | Face de saída | Tubos | Slots, e por onde se alcançam | Tela | Redstone que emite |
+|---|---|---|---|---|---|---|---|
+| good-old-times:deployer | redstone ligada e máquina inativa; não lê a face de trabalho | usa um item, como um jogador faria | nada | nenhum | 9, por todas as faces menos a de trabalho | 9 slots | nenhuma |
+| good-old-times:block_breaker | redstone liga; não lê a face de trabalho | quebra o bloco | solta os drops | saída | nenhum | não tem | nenhuma |
+| good-old-times:transposer | redstone liga; sem redstone, itens que o tocam ou chegam por tubo | tira 1 item do inventário, ou suga as pilhas soltas | solta o que pegou | eixo | nenhum | não tem | nenhuma |
+| good-old-times:redpower_filter | o do transpositor | o do transpositor, só o que casa com o molde e na quantidade dele; sem molde, uma pilha inteira | solta com a cor escolhida | eixo | 9 de molde, pelas quatro faces fora do eixo | 9 slots e cor | nenhuma |
+| good-old-times:item_detector | item que chega por tubo na face de trabalho | recebe do tubo | passa adiante | eixo | 9 de molde, pelas quatro faces fora do eixo | 9 slots e modo | pulsos, ou aviso de entupimento; em todas as faces |
+| good-old-times:regulator | sozinho, a cada 10 ticks | recebe do tubo o que falta do molde de entrada | solta o conjunto, com a cor escolhida | eixo | 27: molde de entrada, estoque, molde de saída; só o estoque se alcança, pelas quatro faces fora do eixo | 27 slots, cor e modo | ligada quando o destino está completo; em todas as faces menos a de saída |
+| good-old-times:ejector | redstone liga | nada | solta 1 item dos seus slots | saída | 9, por todas as faces menos a de saída | 9 slots | nenhuma |
+| good-old-times:redpower_relay | sozinho: procura a cada 10 ticks | nada | solta uma pilha dos seus slots | saída | 9, por todas as faces menos a de saída | 9 slots | nenhuma |
+| good-old-times:buffer_chest | nenhum | mostra os 20 slots | é uma face comum, com 4 slots | nenhum | 20: todos pela face de trabalho, 4 por cada outra | 20 slots | nenhuma |
+| good-old-times:igniter | redstone liga ou desliga | acende fogo no ar, ou apaga fogo e portal do Nether | nada | nenhum | nenhum | não tem | nenhuma |
+| good-old-times:assembler | sequencial: o do implantador. Por canal: um canal do cabo ligado e máquina inativa | usa um item, como o implantador | nada | nenhum | 34: 16 de molde e 18 de estoque; só o estoque se alcança, por todas as faces menos a de trabalho | 34 slots, modo e casas puladas | nenhuma |
+
+### Implantador
+
+`M/TileDeploy.java`, `M/TileDeployBase.java`. Percorre os 9 slots e para no primeiro cujo uso funciona. Fica ativo enquanto houver redstone; 5 ticks depois de um aviso sem redstone volta a poder trabalhar. Salva só os slots, além do comum. Não tem fila.
+
+### Quebrador de blocos
+
+`M/TileBreaker.java`. Quebra tudo menos o ar e o inquebrável, água e lava inclusive, na hora. Os drops vão para a fila. Salva a fila. Lê redstone pelas cinco faces que não são a de trabalho (`M/TileBreaker.java:32-34,76`).
+
+### Transpositor
+
+`M/TileTranspose.java`.
+
+- **No pulso:** com um bloco sólido, um inventário ou um tubo diante da face de trabalho, tira 1 item do primeiro slot ocupado. Sem nada disso (`canSuck`), suga as pilhas soltas, inteiras, de uma caixa que vai até 2,05 blocos além da face e 1,55 para cada lado do centro. Um carrinho não conta no pulso.
+- **Sem pulso:** com a fila vazia e sem redstone, suga o que encosta na face de trabalho (0,05 além dela, 0,55 para cada lado do centro). Só assim tira de um carrinho, 1 item.
+- **Por tubo:** aceita um item pela face de trabalho com a fila vazia e sem redstone. Com redstone é uma válvula fechada.
+
+Salva a fila.
+
+### Filtro
+
+`M/TileFilter.java`. Um transpositor com molde e cor.
+
+- **Do inventário:** com molde, tira a quantidade exata do primeiro que se completa, e nada se nenhum se completa. Sem molde, tira a primeira **pilha inteira**, não 1 item. A quantidade pode vir de vários slots.
+- **Solto ou por tubo:** passa se o tipo casa, em qualquer quantidade.
+- **Os 9 slots guardam itens de verdade**: caem quando o bloco é quebrado, e outras máquinas os enchem pelas laterais.
+
+Salva a fila, `Items` e `color` (0 nenhuma, 1 a 16).
+
+### Detector de itens
+
+`M/TileItemDetect.java`. Aceita um item pela face de trabalho com a fila vazia, com ou sem sinal, e o passa adiante. Molde vazio conta tudo.
+
+| Modo | Sinal |
+|---|---|
+| 0 | um pulso por item |
+| 1 | um pulso por pilha |
+| 2 | ligado enquanto está entupido |
+
+Cada pulso é de 2 ticks ligado e 2 desligado; os que faltam ficam contados. Salva a fila, `Items`, `cnt` (pulsos que faltam) e `mode`.
+
+### Regulador
+
+`M/TileRegulator.java`. Slots 0 a 8: molde de entrada; 9 a 17: estoque; 18 a 26: molde de saída.
+
+- **Entrada:** recebe do tubo só o que ainda falta do molde de entrada; o resto da pilha volta pelo tubo.
+- **Destino:** compara o inventário diante da saída com o molde de saída. Completo: liga o sinal. Incompleto, e com o estoque completo: solta o conjunto.
+- **Modo 0:** solta o estoque inteiro, só com ele completo. **Modo 1:** solta apenas o que falta no destino, mesmo com o estoque incompleto.
+- **Sem molde de saída, ou sem inventário na frente:** solta o estoque inteiro quando ele se completa, nos dois modos.
+- **Sinal:** também fica ligado enquanto o conjunto sai (`handleTransfer`).
+
+Salva a fila, `Items`, `mode` e `col` (a cor).
+
+### Ejetor e relé
+
+`M/TileEjectBase.java`, `M/TileEject.java`, `M/TileRelay.java`. Os dois têm 9 slots e soltam do primeiro ocupado: o ejetor, 1 item por pulso; o relé, a pilha inteira, sem redstone. Com itens e saída livre, o relé solta uma pilha a cada 5 ticks. Salvam a fila e `Items`.
+
+### Baú intermediário
+
+`M/TileBufferChest.java:158-163`. Não é uma máquina: não tem motor, sinais, fila nem porta de tubo; um tubo o vê como inventário. É posto e girado como as máquinas. Slots que cada face alcança, por rotação:
+
+| Rotação | baixo | cima | norte | sul | oeste | leste |
+|---|---|---|---|---|---|---|
+| 0 baixo | 0-3 | todos | 8-11 | 4-7 | 16-19 | 12-15 |
+| 1 cima | todos | 16-19 | 4-7 | 0-3 | 12-15 | 8-11 |
+| 2 norte | 16-19 | 12-15 | 0-3 | todos | 8-11 | 4-7 |
+| 3 sul | 12-15 | 8-11 | todos | 16-19 | 4-7 | 0-3 |
+| 4 oeste | 8-11 | 4-7 | 16-19 | 12-15 | 0-3 | todos |
+| 5 leste | 4-7 | 0-3 | 12-15 | 8-11 | todos | 16-19 |
+
+Salva `Items` e a rotação.
+
+### Acendedor
+
+`M/TileIgniter.java`. Quando a redstone liga, põe fogo na célula da face de trabalho, se for ar. Quando desliga, apaga ali o fogo ou o portal do Nether. Depois de agir espera 5 ticks; se nesse meio a redstone mudou, age de novo no fim. Ativo e com a saída para baixo, o fogo em cima dele não se apaga sozinho (`M/BlockMachine.java:52-59`). Não salva nada além do comum.
+
+### Montador
+
+`M/TileAssemble.java`. Slots 0 a 15: molde; 16 a 33: estoque. No modo sequencial cada pulso usa o item da casa atual e passa à próxima que não é pulada. No modo por canal, o menor canal ligado escolhe a casa. Salva `Items`, `mode`, `sel` (casa atual), `ssl` (casas puladas) e `psex` (canais ligados).
+
+## Verificações
+
+### V1: para onde a redstone se vira
+
+**`g()` de `M/BlockMachine.java:39` é a pergunta "este bloco é fonte de sinal?".** O `BlockMicro` do mesmo mod traz o método com o nome `g()` em `decompiled/` e `isSignalSource()` em `decompiled-named/` (`B/BlockMicro.java`); é o `isSignalSource` de `G/block/Block.java:786`. Em `BlockMachine` o tradutor de nomes não o alcançou.
+
+Quem pergunta, e o que segue disso:
+
+- **O pó de redstone** (`G/block/RedstoneWireBlock.java:397`): vira-se para o bloco que diz sim, só na horizontal. Logo, o pó se vira para **as dez máquinas**, embora só o detector e o regulador emitam. Em 26.4: `shouldRedstoneWireConnectTo` responde sim sempre que `direction` não é nula.
+- **Os fios do RedPower** (`C/RedPowerLib.java:388-437`): os que leem a redstone (liga vermelha e isolado) ligam-se em qualquer face da máquina. O quebrador, o implantador e o montador respondem por si, e a **face de trabalho não liga** (`M/TileBreaker.java:32-34`, `M/TileDeployBase.java`, `getConnectableMask`).
+- **O baú intermediário** é outro bloco (`B/BlockAppliance.java`), que não diz sim: nem o pó nem os fios se viram para ele.
+
+**Quem emite** (`M/BlockMachine.java:43-50`): só o detector (4) e o regulador (10), com força fraca. A forte é sempre nenhuma (`C/TileExtended.java`, `isBlockStrongPoweringTo`): o sinal não atravessa um bloco sólido.
+
+**O lado mudo do regulador é a face de saída.** `isPoweringTo` recebe a direção de quem pergunta até a máquina: quem está acima pergunta com 0 (`G/world/World.java:2622-2633`). A resposta é não para `rotação ^ 1` (`M/TileRegulator.java:127-129`), isto é, para quem está do lado da saída. A direção de `getSignal` em 26.4 tem o mesmo sentido.
+
+### V1b: quando a máquina está energizada
+
+`C/RedPowerLib.java:221-244`, chamado com todas as bordas e todas as faces. Para cada vizinho, vale uma destas:
+
+1. ele dá sinal fraco na direção da máquina;
+2. é um bloco condutor que recebe sinal forte de outro lado;
+3. é pó de redstone aceso, ao lado ou em cima, mesmo que o desenho não aponte para ela. Pó embaixo não conta.
+
+Em 26.4 é a mesma pergunta de `level.hasNeighborSignal(pos)`: 1 e 2 são `SignalGetter.getSignal`, e 3 dá no mesmo porque, por V1, o pó ao lado sempre se vira para a máquina.
+
+O quebrador, o implantador e o montador ignoram a face de trabalho: são as outras cinco, uma a uma, com `level.hasSignal(pos.relative(d), d)`.
+
+### V1c: que face mostra o quê
+
+`M/RenderMachine.java:24-77`, `M/RenderBreaker.java`, `M/RenderBufferChest.java`, e o giro em `C/RenderContext.java:384-424`. As contas dos giros foram executadas, não deduzidas.
+
+O desenho tem quatro papéis: a face de saída, a face de trabalho e dois pares de lados.
+
+| Saída | Par A | Par B |
+|---|---|---|
+| para baixo ou para cima | norte e sul | oeste e leste |
+| na horizontal | os dois lados horizontais | cima e baixo |
+
+**Giro:** nos quatro lados, o topo do sprite aponta para a face de **trabalho**. Nas faces de saída e de trabalho, o topo aponta para cima quando a máquina está na horizontal; com a saída para baixo aponta para leste, e com ela para cima, para oeste.
+
+Sprites de `machine1.png` (16 por linha), parada → ativa:
+
+| Máquina | Saída | Trabalho | Par A | Par B |
+|---|---|---|---|---|
+| implantador | 48 | 53 → 54 | 56 | 55 |
+| quebrador de blocos | 58 | 49 → 50 | 51 → 52 | 51 → 52 |
+| transpositor | 58 | 57 | 59 → 60 | 59 → 60 |
+| filtro | 58 | 57 | 61 → 62 | 61 → 62 |
+| detector de itens | 102 | 103 | 96 → 97 | 98 → 99; emitindo, 100 → 101 |
+| regulador | 102 | 103 | 104 → 105 | 106 → 107; emitindo, 108 → 109 |
+| acendedor | 48 | 164 → 165 | 167 | 166 |
+| montador | 172 → 173 | 168 → 169 | 171 | 170 |
+| ejetor | 58 | 89 | 91 → 92 | 90 |
+| relé | 58 | 89 | 93 → 94 | 90 |
+| baú intermediário | 87 | 89 | 88 | 88 |
+
+A frente que o jogador reconhece (a broca, a mão, a boca do acendedor) é a de **trabalho**, que ao colocar fica virada para ele.
+
+**Na mão e no inventário** o desenho é o da máquina parada com a saída para baixo. O detector e o regulador trocam os pares: 98 em A e 96 em B; 106 em A e 104 em B.
