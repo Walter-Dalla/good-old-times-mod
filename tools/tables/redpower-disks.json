@@ -1,0 +1,27 @@
+{
+  "class": "RedPowerDisks",
+  "package": "redpower",
+  "label": "RedPower disks",
+  "section": "### RedPower 2: disco",
+  "run": "redpower-machines",
+  "rows": [
+    {"id": "floppy_disk", "kind": "item", "en": "Blank Floppy", "pt": "Disquete Vazio", "tab": "REDPOWER_CONTROL",
+     "class": "DiskItem", "properties": ["stacksTo(1)"],
+     "sprite": {"from": ["RedPowerControl-2.0pr5b2.zip", "eloraam/control/control1.png"], "tile": 3},
+     "recipe": {"type": "shaped", "pattern": ["WWW", "W W", "WIW"], "count": 1, "criterion": "has_iron_ingot",
+                "key": {"W": "#minecraft:planks", "I": "minecraft:iron_ingot"}}},
+    {"id": "forth_boot_disk", "kind": "item", "en": "FORTH Boot Disk", "pt": "Disco de Partida FORTH", "tab": "REDPOWER_CONTROL",
+     "class": "DiskItem", "properties": ["stacksTo(1)", "rarity(net.minecraft.world.item.Rarity.UNCOMMON)"],
+     "sprite": {"from": ["RedPowerControl-2.0pr5b2.zip", "eloraam/control/control1.png"], "tile": 4},
+     "recipe": {"type": "shapeless", "in": ["floppy_disk", "minecraft:redstone"], "count": 1}},
+    {"id": "disk_drive", "kind": "block", "en": "Disk Drive", "pt": "Unidade de Disco", "tab": "REDPOWER_CONTROL",
+     "class": "DiskDriveBlock", "model": "none",
+     "properties": ["isRedstoneConductor((state, level, pos) -> false)", "isSuffocating((state, level, pos) -> false)",
+                    "isViewBlocking((state, level, pos, box) -> false)"],
+     "hardness": 1.0, "resistance": 2.0, "color": "STONE", "tool": "PICKAXE", "tier": "ANY", "requires_tool": true, "drop": "self",
+     "sprites": {"item/copper_coil.png": {"from": "RP_BASE_ITEMS", "tile": 74}, "item/blulectric_motor.png": {"from": "RP_BASE_ITEMS", "tile": 75}},
+     "recipe": {"type": "shaped", "pattern": ["WWW", "WMR", "WBW"], "count": 1, "category": "redstone", "criterion": "has_blulectric_motor",
+                "key": {"M": "good-old-times:blulectric_motor", "W": "#minecraft:planks", "R": "good-old-times:red_doped_wafer",
+                        "B": "good-old-times:ribbon_cable"}}}
+  ]
+}

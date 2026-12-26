@@ -1406,6 +1406,8 @@ Componente de dados da área: `good-old-times:ender_frequency` (a frequência de
 | `good-old-times:green_lumar` | item | `redpower` | redpower-world |
 | `good-old-times:red_lumar` | item | `redpower` | redpower-world |
 | `good-old-times:black_lumar` | item | `redpower` | redpower-world |
+| `good-old-times:copper_coil` | item | `redpower` | redpower-machines |
+| `good-old-times:blulectric_motor` | item | `redpower` | redpower-machines |
 
 ### RedPower 2: minérios
 

@@ -1877,5 +1877,7 @@
 	"block.good-old-times.redpower_tube": "RedPower Tube",
 	"item.good-old-times.pneumatic_tube": "Pneumatic Tube",
 	"item.good-old-times.redstone_tube": "Redstone Tube",
-	"item.good-old-times.restriction_tube": "Restriction Tube"
+	"item.good-old-times.restriction_tube": "Restriction Tube",
+	"item.good-old-times.copper_coil": "Copper Coil",
+	"item.good-old-times.blulectric_motor": "Blulectric Motor"
 }

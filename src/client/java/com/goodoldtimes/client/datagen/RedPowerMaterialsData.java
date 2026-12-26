@@ -65,7 +65,7 @@ final class RedPowerMaterialsData {
 
 	/**
 	 * The 16 lumar (redstone, two dyes of the colour and glowstone dust make two) and the nuggets of
-	 * silver and tin: nine from an ingot, nine back to the ingot.
+	 * silver and tin: nine from an ingot, nine back to the ingot; the coil and the motor.
 	 */
 	static final class Recipes extends FabricRecipeProvider {
 		Recipes(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
@@ -86,6 +86,12 @@ final class RedPowerMaterialsData {
 					});
 					nuggets(RedPowerMaterials.SILVER_NUGGET, CoreItems.SILVER_INGOT, CoreTags.SILVER_INGOTS, SILVER_NUGGETS, "silver");
 					nuggets(RedPowerMaterials.TIN_NUGGET, CoreItems.TIN_INGOT, CoreTags.TIN_INGOTS, TIN_NUGGETS, "tin");
+					shaped(RecipeCategory.MISC, RedPowerMaterials.COPPER_COIL).pattern("FBF").pattern("BIB").pattern("FBF")
+							.define('F', RedPowerMaterials.FINE_COPPER_WIRE).define('B', Items.IRON_BARS).define('I', Items.IRON_INGOT)
+							.unlockedBy("has_fine_copper_wire", has(RedPowerMaterials.FINE_COPPER_WIRE)).save(output, key("copper_coil"));
+					shaped(RecipeCategory.MISC, RedPowerMaterials.BLULECTRIC_MOTOR).pattern("ICI").pattern("ICI").pattern("IBI")
+							.define('C', RedPowerMaterials.COPPER_COIL).define('B', RedPowerMaterials.BLUE_ALLOY_INGOT).define('I', Items.IRON_INGOT)
+							.unlockedBy("has_copper_coil", has(RedPowerMaterials.COPPER_COIL)).save(output, key("blulectric_motor"));
 				}
 
 				private void nuggets(Item nugget, Item ingot, TagKey<Item> ingots, TagKey<Item> nuggets, String metal) {
@@ -124,6 +130,8 @@ final class RedPowerMaterialsData {
 			generators.generateFlatItem(RedPowerMaterials.TINPLATE, ModelTemplates.FLAT_ITEM);
 			generators.generateFlatItem(RedPowerMaterials.FINE_COPPER_WIRE, ModelTemplates.FLAT_ITEM);
 			generators.generateFlatItem(RedPowerMaterials.FINE_IRON_WIRE, ModelTemplates.FLAT_ITEM);
+			generators.generateFlatItem(RedPowerMaterials.COPPER_COIL, ModelTemplates.FLAT_ITEM);
+			generators.generateFlatItem(RedPowerMaterials.BLULECTRIC_MOTOR, ModelTemplates.FLAT_ITEM);
 			generators.generateFlatItem(RedPowerMaterials.SILVER_NUGGET, ModelTemplates.FLAT_ITEM);
 			generators.generateFlatItem(RedPowerMaterials.TIN_NUGGET, ModelTemplates.FLAT_ITEM);
 			for (Item lumar : RedPowerMaterials.lumar().values()) {

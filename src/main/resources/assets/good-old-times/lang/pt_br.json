@@ -1877,5 +1877,7 @@
 	"block.good-old-times.redpower_tube": "Tubo do RedPower",
 	"item.good-old-times.pneumatic_tube": "Tubo Pneumático",
 	"item.good-old-times.redstone_tube": "Tubo de Redstone",
-	"item.good-old-times.restriction_tube": "Tubo de Restrição"
+	"item.good-old-times.restriction_tube": "Tubo de Restrição",
+	"item.good-old-times.copper_coil": "Bobina de Cobre",
+	"item.good-old-times.blulectric_motor": "Motor Bluelétrico"
 }
