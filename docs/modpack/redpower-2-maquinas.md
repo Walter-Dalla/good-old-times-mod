@@ -150,6 +150,12 @@ Todas são da classe de tubo 0: ligam-se a qualquer cor. "Eixo" = a face de saí
 
 `M/TileBreaker.java`. Quebra tudo menos o ar e o inquebrável, água e lava inclusive, na hora. Os drops vão para a fila. Salva a fila. Lê redstone pelas cinco faces que não são a de trabalho (`M/TileBreaker.java:32-34,76`).
 
+- **Que drops.** O original chamava o método de drops do próprio bloco, sem jogador nem ferramenta: pedra dava pedregulho e obsidiana dava obsidiana, porque a exigência de picareta só era conferida para quem minera. Hoje é igual com a tabela de loot do bloco lida **sem ferramenta** (`Block.getDrops` com a mão vazia): a exigência de ferramenta continua fora da tabela. O que a própria tabela pede (tesoura, Toque Suave) não vem: vidro não dá nada, folhas dão muda por sorte.
+- **O inquebrável fica**: tempo de quebra abaixo de 0 (rocha-mãe, barreira, bloco de comando, portal). A máquina nem fica ativa.
+- **Água e lava** somem sem drop, fonte ou corrente.
+- **Um baú** sai pela máquina, e o que tinha dentro cai no lugar onde estava, como em qualquer quebra.
+- Com a fila ocupada a máquina está ativa, então o pulso se perde e nada é quebrado.
+
 ### Transpositor
 
 `M/TileTranspose.java`.

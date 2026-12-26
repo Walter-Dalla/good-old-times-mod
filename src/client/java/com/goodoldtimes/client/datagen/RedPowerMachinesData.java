@@ -322,7 +322,7 @@ final class RedPowerMachinesData {
 		}
 	}
 
-	/** One more of the "RedPower 2" tab, each earned by having the machine. */
+	/** Two more of the "RedPower 2" tab, each earned by having the machine. */
 	static final class Advancements extends FabricAdvancementProvider {
 		Advancements(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 			super(output, registries);
@@ -332,7 +332,7 @@ final class RedPowerMachinesData {
 		public void generateAdvancement(HolderLookup.Provider registries, Consumer<AdvancementHolder> writer) {
 			// Only the id of a parent is written, so an empty holder stands for the root, which RedPowerAlloyData writes.
 			AdvancementHolder root = Advancement.Builder.advancement().build(GoodOldTimes.id("redpower/root"));
-			for (MachineKind kind : List.of(MachineKind.TRANSPOSER)) {
+			for (MachineKind kind : List.of(MachineKind.TRANSPOSER, MachineKind.BLOCK_BREAKER)) {
 				Item machine = kind.block().asItem();
 				String key = "advancements.good-old-times.redpower." + kind.id();
 				writer.accept(Advancement.Builder.advancement().parent(root)

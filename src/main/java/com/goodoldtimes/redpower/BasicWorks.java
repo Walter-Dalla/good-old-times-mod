@@ -21,9 +21,12 @@ import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.vehicle.minecart.AbstractMinecartContainer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.BaseRailBlock;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 
-/** The work of the transposer. */
+/** The works of the transposer and of the block breaker. */
 final class BasicWorks {
 	private BasicWorks() {
 	}
@@ -162,6 +165,36 @@ final class BasicWorks {
 			machine.schedule(MachineBuffer.EMPTIED_DELAY);
 			machine.drain();
 			return true;
+		}
+	}
+
+	/** Breaks the block at its work face when it gets a pulse, whatever it is made of, and puts out what it drops. */
+	static final class Breaker implements MachineWork {
+		/** Water and lava go too, and drop nothing; air and what no tool breaks stay, and the machine at rest with them. */
+		@Override
+		public void pulse(MachineBlockEntity machine) {
+			ServerLevel level = machine.server();
+			BlockPos front = machine.getBlockPos().relative(machine.workFace());
+			if (!LoadedLevel.isThere(level, front)) {
+				return;
+			}
+			BlockState state = level.getBlockState(front);
+			if (state.isAir() || state.getDestroySpeed(level, front) < 0) {
+				return;
+			}
+			machine.set(Flag.ACTIVE, true);
+			// The loot itself asks for no tool: that a block needs one is asked only of a player who mines it.
+			machine.queueDrops(Block.getDrops(state, level, front, level.getBlockEntity(front), null, ItemStack.EMPTY));
+			level.setBlock(front, Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+			machine.drain();
+			if (machine.isWaiting()) {
+				machine.schedule(MachineBuffer.EMPTIED_DELAY);
+			}
+		}
+
+		@Override
+		public int tubeSides(MachineBlockEntity machine) {
+			return 1 << machine.rotation();
 		}
 	}
 }

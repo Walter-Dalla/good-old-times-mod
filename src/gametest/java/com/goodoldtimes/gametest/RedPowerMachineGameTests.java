@@ -27,6 +27,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.RailBlock;
 import net.minecraft.world.level.block.RedstoneWireBlock;
@@ -203,6 +204,14 @@ public final class RedPowerMachineGameTests {
 		return helper.getBlockEntity(pos, ChestBlockEntity.class);
 	}
 
+	private static ChestBlockEntity fullChest(GameTestHelper helper, BlockPos pos) {
+		ChestBlockEntity chest = chest(helper, pos);
+		for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+			chest.setItem(slot, new ItemStack(Items.GRAVEL, 64));
+		}
+		return chest;
+	}
+
 	private static TubePort.Travel travel(Item item, int count) {
 		TubePort.Travel travel = new TubePort.Travel();
 		travel.stack = new ItemStack(item, count);
@@ -352,6 +361,130 @@ public final class RedPowerMachineGameTests {
 		redstone(helper, false);
 		transposer.queue(new ItemStack(Items.BREAD), 0);
 		helper.assertFalse(port.canEnter(in, 1, travel(Items.APPLE, 1)), "it is open with something waiting");
+		helper.succeed();
+	}
+
+	// ---- the block breaker ----
+
+	/** Blocks that ask for a pickaxe drop as if mined with one. */
+	@GameTest(maxTicks = 60)
+	public void breakerBreaksObsidianAndSendsTheDrop(GameTestHelper helper) {
+		MachineBlockEntity breaker = place(helper, POS, MachineKind.BLOCK_BREAKER, Direction.EAST);
+		ChestBlockEntity to = chest(helper, OUT);
+		helper.setBlock(FRONT, Blocks.OBSIDIAN);
+		redstone(helper, true);
+		helper.assertBlockPresent(Blocks.AIR, FRONT);
+		helper.assertValueEqual(to.countItem(Items.OBSIDIAN), 1, "obsidian");
+		redstone(helper, false);
+		helper.startSequence()
+				.thenIdle(7)
+				.thenExecute(() -> {
+					helper.assertFalse(breaker.is(Flag.ACTIVE), "it is still active");
+					helper.setBlock(FRONT, Blocks.STONE);
+					redstone(helper, true);
+					helper.assertValueEqual(to.countItem(Items.COBBLESTONE), 1, "cobblestone");
+				})
+				.thenSucceed();
+	}
+
+	@GameTest
+	public void breakerLeavesBedrock(GameTestHelper helper) {
+		MachineBlockEntity breaker = place(helper, POS, MachineKind.BLOCK_BREAKER, Direction.EAST);
+		for (Block block : new Block[] {Blocks.BEDROCK, Blocks.BARRIER, Blocks.COMMAND_BLOCK}) {
+			helper.setBlock(FRONT, block);
+			pulse(helper);
+			helper.assertBlockPresent(block, FRONT);
+			helper.assertFalse(breaker.is(Flag.ACTIVE), "it is active before " + block);
+		}
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 60)
+	public void breakerDeletesWaterAndLava(GameTestHelper helper) {
+		place(helper, POS, MachineKind.BLOCK_BREAKER, Direction.EAST);
+		ChestBlockEntity to = chest(helper, OUT);
+		cageFront(helper);
+		helper.setBlock(FRONT, Blocks.WATER);
+		redstone(helper, true);
+		helper.assertBlockPresent(Blocks.AIR, FRONT);
+		redstone(helper, false);
+		helper.startSequence()
+				.thenIdle(7)
+				.thenExecute(() -> {
+					helper.setBlock(FRONT, Blocks.LAVA);
+					redstone(helper, true);
+					helper.assertBlockPresent(Blocks.AIR, FRONT);
+					helper.assertTrue(to.isEmpty(), "something came out");
+				})
+				.thenSucceed();
+	}
+
+	private static void cageFront(GameTestHelper helper) {
+		for (Direction side : Direction.values()) {
+			if (side != Direction.EAST) {
+				helper.setBlock(FRONT.relative(side), Blocks.STONE);
+			}
+		}
+	}
+
+	@GameTest(maxTicks = 60)
+	public void breakerDoesNothingWhilePlugged(GameTestHelper helper) {
+		MachineBlockEntity breaker = place(helper, POS, MachineKind.BLOCK_BREAKER, Direction.EAST);
+		ChestBlockEntity to = fullChest(helper, OUT);
+		helper.setBlock(FRONT, Blocks.DIRT);
+		redstone(helper, true);
+		helper.setBlock(FRONT, Blocks.STONE);
+		helper.startSequence()
+				.thenIdle(8)
+				.thenExecute(() -> pulse(helper))
+				.thenIdle(12)
+				.thenExecute(() -> {
+					pulse(helper);
+					helper.assertBlockPresent(Blocks.STONE, FRONT);
+					helper.assertTrue(breaker.isPlugged() && breaker.is(Flag.ACTIVE), "it is not plugged");
+					to.setItem(0, ItemStack.EMPTY);
+					redstone(helper, false);
+				})
+				.thenIdle(20)
+				.thenExecute(() -> {
+					helper.assertTrue(to.getItem(0).is(Items.DIRT), "the chest got " + to.getItem(0));
+					redstone(helper, true);
+					helper.assertBlockPresent(Blocks.AIR, FRONT);
+				})
+				.thenSucceed();
+	}
+
+	/** The chest goes out by the machine; what was in it falls where it stood, as when a player breaks it. */
+	@GameTest
+	public void breakerSpillsAChest(GameTestHelper helper) {
+		place(helper, POS, MachineKind.BLOCK_BREAKER, Direction.EAST);
+		ChestBlockEntity to = chest(helper, OUT);
+		chest(helper, FRONT).setItem(2, new ItemStack(Items.APPLE, 9));
+		redstone(helper, true);
+		helper.assertValueEqual(to.countItem(Items.CHEST), 1, "chests");
+		helper.assertItemEntityCountIs(Items.APPLE, FRONT, 1.5, 9);
+		helper.succeed();
+	}
+
+	/** Redstone in front of the drill is only a block to break. */
+	@GameTest
+	public void breakerDoesNotReadRedstoneOnItsWorkFace(GameTestHelper helper) {
+		MachineBlockEntity breaker = place(helper, POS, MachineKind.BLOCK_BREAKER, Direction.EAST);
+		helper.setBlock(FRONT, Blocks.REDSTONE_BLOCK);
+		helper.assertFalse(breaker.is(Flag.POWERED), "it is powered by its work face");
+		redstone(helper, true);
+		helper.assertBlockPresent(Blocks.AIR, FRONT);
+		helper.succeed();
+	}
+
+	/** A wire on the floor beside it gives it a pulse. */
+	@GameTest
+	public void wirePulsesTheBreaker(GameTestHelper helper) {
+		place(helper, POS, MachineKind.BLOCK_BREAKER, Direction.EAST);
+		helper.setBlock(FRONT, Blocks.DIRT);
+		onStone(helper, POS.south(), WireKind.RED_ALLOY, NO_COLOUR);
+		helper.setBlock(POS.south(2), Blocks.REDSTONE_BLOCK);
+		helper.assertBlockPresent(Blocks.AIR, FRONT);
 		helper.succeed();
 	}
 }
