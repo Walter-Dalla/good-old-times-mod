@@ -1910,5 +1910,10 @@
 	"block.good-old-times.disk_drive": "Unidade de Disco",
 	"gui.good-old-times.redpower.machine_colour": "Cor do que ele envia",
 	"gui.good-old-times.redpower.detector_mode": "Sinal: um pulso por item, um por pilha, ou aceso enquanto a saída está entupida",
-	"gui.good-old-times.redpower.regulator_mode": "Envia: o estoque inteiro quando completo, ou só o que falta no inventário da frente"
+	"gui.good-old-times.redpower.regulator_mode": "Envia: o estoque inteiro quando completo, ou só o que falta no inventário da frente",
+	"tag.item.good-old-times.deployer_blocked": "Itens que o Implantador Recusa",
+	"advancements.good-old-times.redpower.deployer.title": "Sem as Mãos",
+	"advancements.good-old-times.redpower.deployer.description": "Fabrique um implantador para colocar blocos no seu lugar",
+	"gui.good-old-times.redpower.assembler_mode": "Em sequência ou por canal",
+	"gui.good-old-times.redpower.assembler_skip": "Pular esta casa na sequência"
 }
