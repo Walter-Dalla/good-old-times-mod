@@ -4,6 +4,9 @@ import java.nio.ByteBuffer;
 
 import com.goodoldtimes.redpower.control.CpuBus;
 import com.goodoldtimes.redpower.control.CpuCore;
+import com.goodoldtimes.redpower.wiring.SignalNode;
+import com.goodoldtimes.redpower.wiring.WireClass;
+import com.goodoldtimes.redpower.wiring.WireMask;
 import com.mojang.serialization.Codec;
 
 import org.jspecify.annotations.Nullable;
@@ -20,11 +23,12 @@ import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * The processor in the world: runs its {@link CpuCore} once per tick and answers what that asks outside itself.
+ * A ribbon cable joins it on every side, and it is itself a device of the bus: a window into its memory.
  *
  * <p>Every register is saved whole, with the two widths and the break flag: the original cut each to 16 bits and forgot
  * the 8-bit widths of a processor under emulation, so a program could go on differently after a reload.
  */
-public class CpuBlockEntity extends BlockEntity {
+public class CpuBlockEntity extends BlockEntity implements WireWorld.PlainNode, BusDevice {
 	private static final String MEMORY = "memory";
 	private static final String START_ADDRESS = "start_address";
 	private static final String BREAK_ADDRESS = "break_address";
@@ -55,6 +59,33 @@ public class CpuBlockEntity extends BlockEntity {
 	/** What a place of the memory with no module answers. */
 	private static final int NO_MEMORY = 255;
 
+	/** Joins a ribbon cable on any face of a block beside it, and gives and reads no signal. */
+	private static final SignalNode NODE = new SignalNode() {
+		@Override
+		public int offered() {
+			return WireMask.ALL_EDGES;
+		}
+
+		@Override
+		public int connectClass(int face) {
+			return WireClass.RIBBON;
+		}
+
+		@Override
+		public int cornerMode() {
+			return 0;
+		}
+
+		@Override
+		public int powering(int channel) {
+			return 0;
+		}
+
+		@Override
+		public void inputChanged() {
+		}
+	};
+
 	private final CpuCore core = new CpuCore();
 	private final CpuBus bus = new Outside();
 	private int address;
@@ -76,14 +107,31 @@ public class CpuBlockEntity extends BlockEntity {
 		}
 	}
 
-	/** Its own address on the bus. */
+	@Override
+	public SignalNode signalNode() {
+		return NODE;
+	}
+
+	@Override
 	public int address() {
 		return address;
 	}
 
+	@Override
 	public void address(int address) {
 		this.address = address & LARGEST_ADDRESS;
 		setChanged();
+	}
+
+	@Override
+	public int read(int register) {
+		return core.windowRead(bus, register);
+	}
+
+	@Override
+	public void write(int register, int value) {
+		core.windowWrite(bus, register, value);
+		level.blockEntityChanged(worldPosition);
 	}
 
 	void serverTick() {
@@ -167,11 +215,25 @@ public class CpuBlockEntity extends BlockEntity {
 		return bytes;
 	}
 
+	/** A device of the bus as the processor talks to it. */
+	private record Found(BusDevice device) implements CpuBus.Device {
+		@Override
+		public int read(int register) {
+			return device.read(register);
+		}
+
+		@Override
+		public void write(int register, int value) {
+			device.write(register, value);
+		}
+	}
+
 	/** What the processor finds around the block. */
 	private final class Outside implements CpuBus {
 		@Override
 		public @Nullable Device find(int address) {
-			return null;
+			BusDevice found = level instanceof ServerLevel server ? BusLevel.find(server, worldPosition, address) : null;
+			return found == null ? null : new Found(found);
 		}
 
 		@Override

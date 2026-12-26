@@ -9,12 +9,16 @@ import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.redpower.CpuBlockEntity;
 import com.goodoldtimes.redpower.RedPowerControl;
+import com.goodoldtimes.redpower.WireWorld;
 import com.goodoldtimes.redpower.control.CpuBus;
 import com.goodoldtimes.redpower.control.CpuCore;
+import com.goodoldtimes.redpower.wiring.SignalEngine;
+import com.goodoldtimes.redpower.wiring.WireKind;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.util.ProblemReporter;
@@ -24,12 +28,25 @@ import net.minecraft.world.level.storage.TagValueInput;
 
 /** The computer in the world: the processor, its bus and its memory. The programs are written straight into the memory. */
 public final class RedPowerComputerGameTests {
+	static {
+		RedPowerWireKit.register();
+	}
+
 	private static final BlockPos PROCESSOR = new BlockPos(1, 1, 1);
 	/** Fields of the core that last one tick and are not saved. */
 	private static final Set<String> OF_THE_TICK = Set.of("device", "timedOut", "waiting");
 	/** Adds 3 to A, keeps it at 16, counts in X, and starts over. */
 	private static final int[] COUNTING = {0x69, 3, 0x85, 16, 0xE8, 0x4C, 0x00, 0x04};
 	private static final int HALT = 0xDB;
+
+	/** Where the programs below see the device. */
+	private static final int BUS = 0x0300;
+	private static final int DEVICE_WINDOW = 0x0800;
+	private static final int DEVICE_ADDRESS = 5;
+	/** Copies the first register of the device to 16 and halts. */
+	private static final int[] READING = {0xAD, 0x00, 0x03, 0x85, 16, HALT};
+	/** The same, over and over. */
+	private static final int[] READING_ON = {0xAD, 0x00, 0x03, 0x85, 16, 0x4C, 0x00, 0x04};
 
 	/** Nothing around the processor. */
 	private static final CpuBus ALONE = new CpuBus() {
@@ -115,6 +132,110 @@ public final class RedPowerComputerGameTests {
 			helper.setBlock(PROCESSOR.above(), Blocks.AIR);
 			helper.succeed();
 		});
+	}
+
+	/** A ribbon cable on the floor joins the processor beside it, placed before it or after; a red alloy wire does not. */
+	@GameTest
+	public void ribbonCableJoinsAProcessor(GameTestHelper helper) {
+		BlockPos before = PROCESSOR.east();
+		BlockPos after = PROCESSOR.south();
+		BlockPos red = PROCESSOR.north();
+		cable(helper, before);
+		RedPowerWireKit.onStone(helper, red, WireKind.RED_ALLOY, RedPowerWireKit.NO_COLOUR);
+		processor(helper, PROCESSOR);
+		cable(helper, after);
+		helper.assertValueEqual(joined(helper, before), RedPowerWireKit.edge(Direction.DOWN, Direction.WEST), "the cable placed before");
+		helper.assertValueEqual(joined(helper, after), RedPowerWireKit.edge(Direction.DOWN, Direction.NORTH), "the cable placed after");
+		helper.assertValueEqual(joined(helper, red), 0, "the red alloy wire");
+		helper.setBlock(PROCESSOR, Blocks.AIR);
+		helper.assertValueEqual(joined(helper, before), 0, "the cable once the processor is gone");
+		helper.succeed();
+	}
+
+	/** A program reads a byte of another processor at the end of three cables. */
+	@GameTest
+	public void deviceThreeCablesAwayAnswers(GameTestHelper helper) {
+		for (int i = 1; i <= 3; i++) {
+			cable(helper, PROCESSOR.east(i));
+		}
+		device(helper, PROCESSOR.east(4), 42);
+		CpuCore core = started(helper, PROCESSOR, READING);
+		openBus(core, DEVICE_ADDRESS);
+		helper.runAfterDelay(2, () -> {
+			helper.assertFalse(core.running(), "the program did not end");
+			helper.assertValueEqual((int) core.memory[16], 42, "the byte of the device");
+			helper.succeed();
+		});
+	}
+
+	/** Two parts that touch need no cable. */
+	@GameTest
+	public void deviceTouchingTheProcessorNeedsNoCable(GameTestHelper helper) {
+		device(helper, PROCESSOR.above(), 43);
+		CpuCore core = started(helper, PROCESSOR, READING);
+		openBus(core, DEVICE_ADDRESS);
+		helper.runAfterDelay(2, () -> {
+			helper.assertValueEqual((int) core.memory[16], 43, "the byte of the device");
+			helper.succeed();
+		});
+	}
+
+	/** With the cable cut nothing answers: the program reads 0 and rests until the next tick; mended, it goes on. */
+	@GameTest
+	public void cutCableStopsTheAnswer(GameTestHelper helper) {
+		for (int i = 1; i <= 3; i++) {
+			cable(helper, PROCESSOR.east(i));
+		}
+		CpuCore device = device(helper, PROCESSOR.east(4), 44);
+		CpuCore core = started(helper, PROCESSOR, READING_ON);
+		openBus(core, DEVICE_ADDRESS);
+		helper.startSequence()
+				.thenExecuteAfter(2, () -> {
+					helper.assertValueEqual((int) core.memory[16], 44, "the byte of the device");
+					helper.setBlock(PROCESSOR.east(2), Blocks.AIR);
+				})
+				.thenExecuteAfter(2, () -> {
+					helper.assertValueEqual((int) core.memory[16], 0, "the byte with the cable cut");
+					helper.assertTrue(core.running(), "the processor stopped");
+					helper.assertTrue(core.timedOut, "the tick did not end at the read");
+					device.memory[DEVICE_WINDOW] = 45;
+					cable(helper, PROCESSOR.east(2));
+				})
+				.thenExecuteAfter(2, () -> {
+					helper.assertValueEqual((int) core.memory[16], 45, "the byte with the cable mended");
+					core.halt();
+				})
+				.thenSucceed();
+	}
+
+	private static void cable(GameTestHelper helper, BlockPos pos) {
+		RedPowerWireKit.onStone(helper, pos, WireKind.RIBBON, RedPowerWireKit.NO_COLOUR);
+	}
+
+	/** The places on which the wire of a cell is joined straight. */
+	private static int joined(GameTestHelper helper, BlockPos pos) {
+		return SignalEngine.joined(WireWorld.of(helper.getLevel()), WireWorld.cell(helper.absolutePos(pos)));
+	}
+
+	/**
+	 * A halted processor that shows one byte in the first register of its window. Not at address 0: along a cable a
+	 * processor meets itself there first.
+	 */
+	private static CpuCore device(GameTestHelper helper, BlockPos pos, int shown) {
+		CpuBlockEntity processor = processor(helper, pos);
+		processor.address(DEVICE_ADDRESS);
+		CpuCore core = processor.core();
+		core.windowEnabled = true;
+		core.windowBase = DEVICE_WINDOW;
+		core.memory[DEVICE_WINDOW] = (byte) shown;
+		return core;
+	}
+
+	/** Shows the registers of a device from {@link #BUS} on. */
+	private static void openBus(CpuCore core, int address) {
+		core.busEnabled = true;
+		core.busBase = BUS;
+		core.deviceAddress = address;
 	}
 
 	private static CpuBlockEntity processor(GameTestHelper helper, BlockPos pos) {

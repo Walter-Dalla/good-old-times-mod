@@ -36,13 +36,20 @@ public class CpuBlock extends BaseEntityBlock {
 		return defaultBlockState().setValue(FACING, context.getHorizontalDirection().getOpposite());
 	}
 
-	/** Loads the boot program; a block placed with saved data gets that after this. */
+	/** Loads the boot program, and the cables beside it join; a block placed with saved data gets that after this. */
 	@Override
 	protected void onPlace(BlockState state, Level level, BlockPos pos, BlockState oldState, boolean movedByPiston) {
 		super.onPlace(state, level, pos, oldState, movedByPiston);
-		if (level instanceof ServerLevel && !oldState.is(this) && level.getBlockEntity(pos) instanceof CpuBlockEntity processor) {
+		if (level instanceof ServerLevel server && !oldState.is(this) && level.getBlockEntity(pos) instanceof CpuBlockEntity processor) {
 			processor.coldBoot();
+			WireWorld.plainNodeChanged(server, pos);
 		}
+	}
+
+	@Override
+	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
+		super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
+		WireWorld.plainNodeChanged(level, pos);
 	}
 
 	@Override

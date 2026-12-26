@@ -36,6 +36,7 @@ public final class RedPowerControl {
 
 	static void register() {
 		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_CONTROL, REDPOWER_CPU_ITEM);
+		BusDevice.LOOKUP.registerForBlockEntity((processor, context) -> processor, CPU_ENTITY);
 		RedPowerDisks.register();
 	}
 }
