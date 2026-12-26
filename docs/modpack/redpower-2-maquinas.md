@@ -87,13 +87,15 @@ A regra do buffer dá os intervalos; marcar o primeiro ciclo é de cada máquina
 
 ### O que é salvo
 
-| Original | Conteúdo |
-|---|---|
-| `rot` | rotação |
-| `ps` | os quatro sinais, um bit cada: ativa 1, energizada 2, espera 4, carregada 8 |
-| `sched` | a hora do próximo ciclo; ao ler, no máximo 1200 ticks à frente |
-| `Buffer`, `Plug` | a fila, com a cor de cada item, e o entupimento |
-| `Items` | os slots, onde há |
+| Original | O que salvamos | Conteúdo |
+|---|---|---|
+| `rot` | propriedade `facing` do estado do bloco | rotação: a face de saída |
+| `ps` | `flags` | os quatro sinais, um bit cada: ativa 1, energizada 2, espera 4, carregada 8 |
+| `sched` | `due` | a hora do próximo ciclo, no máximo 1200 ticks à frente |
+| `Buffer` | `waiting`: lista de `stack` e `colour` | a fila, na ordem de saída, com a cor de cada item |
+| `Plug` | `plugged` | o entupimento |
+| `Items` | `Items` | os slots, onde há |
+| as chaves próprias | `work` | o que é só de uma máquina, na seção dela |
 
 Depois de recarregar, a máquina continua de onde parou: a fila, o entupimento e o ciclo marcado são os mesmos. `MachineBuffer.waiting()` e `restore` levam a fila inteira, na ordem. As chaves próprias estão na seção de cada máquina.
 
@@ -163,7 +165,7 @@ Todas são da classe de tubo 0: ligam-se a qualquer cor. "Eixo" = a face de saí
 - **No pulso:** com um bloco sólido, um inventário ou um tubo diante da face de trabalho, tira 1 item do primeiro slot ocupado. Sem nada disso (`canSuck`), suga as pilhas soltas, inteiras, de uma caixa que vai até 2,05 blocos além da face e 1,55 para cada lado do centro. Um carrinho não conta no pulso.
 - **Sem pulso:** com a fila vazia e sem redstone, suga o que encosta na face de trabalho (0,05 além dela, 0,55 para cada lado do centro). Só assim tira de um carrinho, 1 item.
 - **Por tubo:** aceita um item pela face de trabalho com a fila vazia e sem redstone. Com redstone é uma válvula fechada.
-- **Carrinho na saída:** com um trilho diante da face de saída, os carrinhos com inventário numa caixa de 1,05 além dela e 0,8 para cada lado recebem primeiro; o resto segue a saída comum.
+- **Carrinho na saída:** com um trilho diante da face de saída, os carrinhos com inventário numa caixa de 1,05 além dela e 0,8 para cada lado recebem primeiro; o resto segue a saída comum. O que cabe inteiro num carrinho não espera o relógio: mesmo entupida, a máquina esvazia a fila nele de uma vez (`drainBuffer`).
 - **De que slots:** os que o bloco mostra na face virada para a máquina. Na 1.2.5 era a faixa de slots daquela face; hoje são as faces dos blocos atuais (a fornalha dá o resultado por baixo).
 
 Salva a fila.

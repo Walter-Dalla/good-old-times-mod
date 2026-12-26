@@ -163,6 +163,22 @@ public final class RedPowerMachineGameTests {
 		helper.succeed();
 	}
 
+	/** The wire that was there first lets the work face be, and joins any other face. */
+	@GameTest
+	public void wireThatWasThereFirstDoesNotJoinAWorkFaceApart(GameTestHelper helper) {
+		for (MachineKind kind : List.of(MachineKind.BLOCK_BREAKER, MachineKind.DEPLOYER, MachineKind.ASSEMBLER)) {
+			for (Direction output : Direction.values()) {
+				WireCore wire = onStone(helper, POS.west(), WireKind.RED_ALLOY, NO_COLOUR);
+				helper.assertValueEqual(wire.renderData().connected(), 0, "joined to nothing");
+				place(helper, POS, kind, output);
+				helper.assertValueEqual(wire.renderData().connected() != 0, output != Direction.EAST, "a wire to the west joins " + kind + " placed with the output to the " + output);
+				helper.setBlock(POS, Blocks.AIR);
+				helper.setBlock(POS.west(), Blocks.AIR);
+			}
+		}
+		helper.succeed();
+	}
+
 	/** A turn that puts the work face before a wire lets it go, and the next turn joins it again. */
 	@GameTest
 	public void wireFollowsAMachineThatTurns(GameTestHelper helper) {
@@ -643,6 +659,24 @@ public final class RedPowerMachineGameTests {
 		redstone(helper, true);
 		helper.assertTrue(cart.getItem(0).is(Items.APPLE) && !transposer.isWaiting(), "the cart has " + cart.getItem(0));
 		helper.succeed();
+	}
+
+	/** Plugged, it sends one stack at a time; but a cart takes all that waits in one round. */
+	@GameTest(maxTicks = 40)
+	public void pluggedTransposerEmptiesItsQueueIntoACart(GameTestHelper helper) {
+		MachineBlockEntity transposer = place(helper, POS, MachineKind.TRANSPOSER, Direction.EAST);
+		MinecartChest cart = cart(helper, OUT, 0.5);
+		for (Item item : List.of(Items.APPLE, Items.BREAD, Items.CARROT)) {
+			helper.assertTrue(transposer.enter(Direction.EAST.get3DDataValue(), 2, travel(item, 2)), "it refused what came back");
+		}
+		helper.assertTrue(transposer.isPlugged() && cart.isEmpty(), "it is not plugged, or it sent before its time");
+		helper.startSequence()
+				.thenIdle(7)
+				.thenExecute(() -> {
+					helper.assertValueEqual(cart.countItem(Items.APPLE) + cart.countItem(Items.BREAD) + cart.countItem(Items.CARROT), 6, "items in the cart after one round");
+					helper.assertFalse(transposer.isWaiting() || transposer.isPlugged(), "it is still plugged");
+				})
+				.thenSucceed();
 	}
 
 	@GameTest(maxTicks = 40)

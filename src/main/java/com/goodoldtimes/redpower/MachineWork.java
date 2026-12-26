@@ -57,7 +57,12 @@ public interface MachineWork {
 	/** An entity touches the work face of a machine that is {@link MachineKind.Trait#TOUCHED}; every tick while it does. */
 	default void touched(MachineBlockEntity machine) { }
 
-	/** Puts out a stack that waits; an answer that is not empty is what is left of it, and plugs the machine. */
+	/** Offers a stack that waits to what comes before the output; answers what is left. What goes whole here frees the next one at once, even in a plugged machine. */
+	default ItemStack putFirst(MachineBlockEntity machine, ItemStack stack) {
+		return stack;
+	}
+
+	/** Puts out a stack that waits, or what {@link #putFirst} left of it; an answer that is not empty is what is left of it, and plugs the machine. */
 	default ItemStack putOut(MachineBlockEntity machine, ItemStack stack, int colour) {
 		return machine.send(stack, colour);
 	}
