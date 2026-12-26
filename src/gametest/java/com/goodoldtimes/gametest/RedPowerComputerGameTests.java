@@ -15,6 +15,7 @@ import org.slf4j.LoggerFactory;
 import com.goodoldtimes.redpower.BackplaneBlock;
 import com.goodoldtimes.redpower.BackplaneBlockEntity;
 import com.goodoldtimes.redpower.BusDevice;
+import com.goodoldtimes.redpower.BusIdMenu;
 import com.goodoldtimes.redpower.BusLevel;
 import com.goodoldtimes.redpower.ControlImages;
 import com.goodoldtimes.redpower.CpuBlockEntity;
@@ -25,6 +26,8 @@ import com.goodoldtimes.redpower.DisplayPayloads;
 import com.goodoldtimes.redpower.ExpanderBlockEntity;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.RedPowerControl;
+import com.goodoldtimes.redpower.RedPowerDisks;
+import com.goodoldtimes.redpower.RedPowerHandTools;
 import com.goodoldtimes.redpower.WireWorld;
 import com.goodoldtimes.redpower.control.CpuBus;
 import com.goodoldtimes.redpower.control.CpuCore;
@@ -56,6 +59,7 @@ import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
@@ -824,6 +828,91 @@ public final class RedPowerComputerGameTests {
 					helper.assertTrue(RedPowerWireKit.wireAt(helper, pos.east().north()).strength(0, 1 + BLACK) > 0, "the black wire is dark");
 				})
 				.thenSucceed();
+	}
+
+	/** The sneaking screwdriver opens the screen of each device but the processor; standing, or with an empty hand, it does not. */
+	@GameTest
+	public void screwdriverOpensTheAddressScreen(GameTestHelper helper) {
+		ServerPlayer player = viewer(helper, new EmbeddedChannel());
+		ItemStack screwdriver = new ItemStack(RedPowerHandTools.SCREWDRIVER);
+		for (Block block : List.of(RedPowerControl.IO_EXPANDER, RedPowerControl.REDPOWER_MONITOR, RedPowerDisks.DISK_DRIVE, RedPowerControl.REDPOWER_CPU)) {
+			helper.setBlock(PROCESSOR, block);
+			BusDevice device = (BusDevice) helper.getBlockEntity(PROCESSOR, BlockEntity.class);
+			for (boolean sneaking : new boolean[] {true, false}) {
+				for (ItemStack held : new ItemStack[] {ItemStack.EMPTY, screwdriver}) {
+					player.setShiftKeyDown(sneaking);
+					onDevice(helper, player, held);
+					boolean opens = sneaking && !held.isEmpty() && block != RedPowerControl.REDPOWER_CPU;
+					helper.assertValueEqual(player.containerMenu instanceof BusIdMenu, opens,
+							"the screen of " + block + ", sneaking " + sneaking + ", with " + held);
+					if (player.containerMenu instanceof BusIdMenu menu) {
+						helper.assertValueEqual(menu.address(), device.address(), "the address shown of " + block);
+					}
+					player.closeContainer();
+				}
+			}
+		}
+		helper.assertValueEqual(screwdriver.getDamageValue(), 0, "the wear of the screwdriver");
+		player.setShiftKeyDown(false);
+		helper.succeed();
+	}
+
+	/** Set to 7 on the screen, the expander is found there by a program and no longer at 3, and keeps it across a reload. */
+	@GameTest
+	public void addressSetIsSavedAndAnswersTheBus(GameTestHelper helper) {
+		ExpanderBlockEntity expander = expander(helper, PROCESSOR.east());
+		ServerPlayer player = viewer(helper, new EmbeddedChannel());
+		BusIdMenu menu = openAddress(helper, player, PROCESSOR.east());
+		BusIdMenu.set(new BusIdMenu.Set(menu.containerId, 0x107), from(player));
+		helper.assertValueEqual(menu.address(), 7, "the address on the screen");
+		helper.assertValueEqual(reloaded(helper, expander).address(), 7, "the address after a reload");
+		BlockPos from = helper.absolutePos(PROCESSOR);
+		processor(helper, PROCESSOR);
+		helper.assertTrue(BusLevel.find(helper.getLevel(), from, 7) == expander, "nothing answers at 7");
+		helper.assertTrue(BusLevel.find(helper.getLevel(), from, EXPANDER_ADDRESS) == null, "something answers at 3");
+		expander.write(2, 42);
+		CpuCore core = started(helper, PROCESSOR, 0xAD, 0x02, 0x03, 0x85, 16, HALT);
+		openBus(core, 7);
+		helper.runAfterDelay(2, () -> {
+			helper.assertValueEqual((int) core.memory[16], 42, "the byte a program reads at 7");
+			helper.succeed();
+		});
+	}
+
+	/** Taken only from who has the screen of a device that is there, within reach. */
+	@GameTest
+	public void addressFromAPlayerWithoutTheMenuIsDropped(GameTestHelper helper) {
+		BlockPos pos = PROCESSOR.east();
+		ExpanderBlockEntity expander = expander(helper, pos);
+		ServerPlayer player = viewer(helper, new EmbeddedChannel());
+		BusIdMenu.set(new BusIdMenu.Set(0, 9), from(player));
+		helper.assertValueEqual(expander.address(), EXPANDER_ADDRESS, "the address set with no screen");
+		BusIdMenu menu = openAddress(helper, player, pos);
+		BusIdMenu.set(new BusIdMenu.Set(menu.containerId + 1, 9), from(player));
+		helper.assertValueEqual(expander.address(), EXPANDER_ADDRESS, "the address set for another screen");
+		Vec3 near = player.position();
+		player.snapTo(near.add(0, 20, 0));
+		BusIdMenu.set(new BusIdMenu.Set(menu.containerId, 9), from(player));
+		helper.assertValueEqual(expander.address(), EXPANDER_ADDRESS, "the address set from afar");
+		player.snapTo(near);
+		helper.setBlock(pos, Blocks.STONE);
+		helper.assertFalse(menu.stillValid(player), "the screen of a device that is gone stays");
+		BusIdMenu.set(new BusIdMenu.Set(menu.containerId, 9), from(player));
+		helper.assertValueEqual(expander.address(), EXPANDER_ADDRESS, "the address set once the device is gone");
+		player.closeContainer();
+		helper.succeed();
+	}
+
+	private static void onDevice(GameTestHelper helper, ServerPlayer player, ItemStack held) {
+		RedPowerMicroKit.click(helper, player, held, PROCESSOR, Direction.SOUTH, new Vec3(0.5, 0.25, 1));
+	}
+
+	private static BusIdMenu openAddress(GameTestHelper helper, ServerPlayer player, BlockPos pos) {
+		player.setShiftKeyDown(true);
+		RedPowerMicroKit.click(helper, player, new ItemStack(RedPowerHandTools.SCREWDRIVER), pos, Direction.SOUTH, new Vec3(0.5, 0.25, 1));
+		player.setShiftKeyDown(false);
+		helper.assertTrue(player.containerMenu instanceof BusIdMenu, "the screen of the address did not open");
+		return (BusIdMenu) player.containerMenu;
 	}
 
 	/** An expander whose bundled cable goes to the east. */

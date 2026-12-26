@@ -1900,6 +1900,8 @@
 	"gui.good-old-times.redpower.cpu_start": "Partir",
 	"gui.good-old-times.redpower.cpu_halt": "Parar",
 	"gui.good-old-times.redpower.cpu_reset": "Reiniciar",
+	"gui.good-old-times.redpower.bus_id": "Endereço",
+	"gui.good-old-times.redpower.bus_id_number": "Número: %s",
 	"block.good-old-times.io_expander": "Expansor de E/S",
 	"item.good-old-times.copper_coil": "Bobina de Cobre",
 	"item.good-old-times.blulectric_motor": "Motor Bluelétrico",

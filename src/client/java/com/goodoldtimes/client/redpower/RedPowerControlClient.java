@@ -18,6 +18,7 @@ public final class RedPowerControlClient {
 		ExpanderModel.register();
 		MenuScreens.register(ClientRegistries.menuScreens(), RedPowerControl.CPU_MENU, CpuScreen::new);
 		MenuScreens.register(ClientRegistries.menuScreens(), RedPowerControl.MONITOR_MENU, DisplayScreen::new);
+		MenuScreens.register(ClientRegistries.menuScreens(), RedPowerControl.BUS_ID_MENU, BusIdScreen::new);
 		ClientPlayNetworking.registerGlobalReceiver(DisplayPayloads.Rows.TYPE, (payload, context) -> {
 			if (context.player().containerMenu instanceof DisplayMenu menu && menu.containerId == payload.containerId()) {
 				menu.show(payload);

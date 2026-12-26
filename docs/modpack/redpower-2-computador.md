@@ -55,7 +55,9 @@ Todo par de registradores vem com o byte baixo primeiro. Registrador que não ex
 - **Expansor:** a saída pedida chega ao cabo 2 tiques depois. A entrada é lida quando um vizinho muda.
 - **Sem fio:** a frequência só muda se estiver entre 0 e 5000 e se o dono da peça puder transmitir nela. Senão fica a antiga.
 
-O endereço do monitor, da unidade de disco, do expansor e das peças sem fio se troca agachado com a chave de fenda. O do processador se troca na tela dele.
+O endereço do monitor, da unidade de disco, do expansor e das peças sem fio se troca agachado com a chave de fenda. O do processador se troca na tela dele, e nele a chave de fenda não faz nada.
+
+A tela do endereço (`BusIdMenu`, `BusIdScreen`; `K/GuiBusId.java`, `K/ContainerBusId.java`) é a mesma para todas as partes: oito chaves, uma por bit, com o de menor valor à esquerda, e o número embaixo. Um clique vira a chave e vale na hora. A chave de fenda não se gasta com isso. O servidor só aceita a mudança de quem está com a tela aberta e ao alcance da parte, enquanto ela existe, e corta o endereço em um byte; o original não conferia nada disso.
 
 **A leitura não é cortada em um byte.** Um caractere de 128 a 255 lido da tela do monitor chega ao processador como número negativo, de -128 a -1. O original faz assim, e o resultado de um programa depende disso (`K/TileDisplay.java:51-54`).
 

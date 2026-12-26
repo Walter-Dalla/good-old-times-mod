@@ -1900,6 +1900,8 @@
 	"gui.good-old-times.redpower.cpu_start": "Start",
 	"gui.good-old-times.redpower.cpu_halt": "Halt",
 	"gui.good-old-times.redpower.cpu_reset": "Reset",
+	"gui.good-old-times.redpower.bus_id": "Bus Address",
+	"gui.good-old-times.redpower.bus_id_number": "Number: %s",
 	"block.good-old-times.io_expander": "IO Expander",
 	"item.good-old-times.copper_coil": "Copper Coil",
 	"item.good-old-times.blulectric_motor": "Blulectric Motor",

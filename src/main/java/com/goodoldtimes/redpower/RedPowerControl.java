@@ -85,6 +85,10 @@ public final class RedPowerControl {
 	public static final MenuType<CpuMenu> CPU_MENU = Registry.register(BuiltInRegistries.MENU,
 			GoodOldTimes.id("redpower_cpu"), new MenuType<>(CpuMenu::client, FeatureFlags.VANILLA_SET));
 
+	/** Of any device of the bus. */
+	public static final MenuType<BusIdMenu> BUS_ID_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id("redpower_bus_id"), new MenuType<>(BusIdMenu::client, FeatureFlags.VANILLA_SET));
+
 	private RedPowerControl() {
 	}
 
@@ -95,6 +99,7 @@ public final class RedPowerControl {
 		BusDevice.LOOKUP.registerForBlockEntity((monitor, context) -> monitor, MONITOR_ENTITY);
 		BusDevice.LOOKUP.registerForBlockEntity((expander, context) -> expander, EXPANDER_ENTITY);
 		CpuMenu.register();
+		BusIdMenu.register();
 		DisplayPayloads.register();
 		BackplaneBlock.register();
 		RedPowerDisks.register();
