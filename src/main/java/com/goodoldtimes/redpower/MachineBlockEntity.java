@@ -18,6 +18,7 @@ import com.mojang.serialization.codecs.RecordCodecBuilder;
 
 import org.jspecify.annotations.Nullable;
 
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuProvider;
 import net.fabricmc.fabric.api.transfer.v1.item.ContainerStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
@@ -27,7 +28,9 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.Container;
 import net.minecraft.world.ContainerHelper;
 import net.minecraft.world.Containers;
@@ -35,6 +38,7 @@ import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.WorldlyContainer;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.SignalGetter;
 import net.minecraft.world.level.block.Block;
@@ -54,7 +58,7 @@ import net.minecraft.world.phys.Vec3;
  * <p>Saves {@code flags} (one bit per {@link Flag}), {@code due} (the time of the next tick asked for), {@code waiting}
  * and {@code plugged} (the queue, the next to leave first), the slots in the game's form and {@code work}.
  */
-public final class MachineBlockEntity extends BlockEntity implements TubePort, Rotatable, WireWorld.PlainNode {
+public final class MachineBlockEntity extends BlockEntity implements TubePort, Rotatable, WireWorld.PlainNode, ExtendedMenuProvider<MachineKind> {
 	/** Their order is the order of the bits of the save. */
 	public enum Flag {
 		/** In the middle of its work: it is drawn otherwise and begins no other. */
@@ -565,6 +569,24 @@ public final class MachineBlockEntity extends BlockEntity implements TubePort, R
 		public boolean canTakeItemThroughFace(int slot, ItemStack stack, Direction side) {
 			return true;
 		}
+	}
+
+	// ---- the screen ----
+
+	@Override
+	public Component getDisplayName() {
+		return getBlockState().getBlock().getName();
+	}
+
+	/** Null for a machine with no screen. */
+	@Override
+	public @Nullable AbstractContainerMenu createMenu(int containerId, net.minecraft.world.entity.player.Inventory inventory, Player player) {
+		return work.layout() == null ? null : MachineMenu.server(containerId, inventory, this, work);
+	}
+
+	@Override
+	public MachineKind getScreenOpeningData(ServerPlayer player) {
+		return kind;
 	}
 
 	@Override

@@ -6,23 +6,37 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.IntStream;
 
 import com.goodoldtimes.redpower.MachineBlock;
 import com.goodoldtimes.redpower.MachineBlockEntity;
 import com.goodoldtimes.redpower.MachineBlockEntity.Flag;
 import com.goodoldtimes.redpower.MachineKind;
+import com.goodoldtimes.redpower.MachineMenu;
+import com.goodoldtimes.redpower.MachinePayloads;
+import com.goodoldtimes.redpower.MachineWork;
 import com.goodoldtimes.redpower.RedPowerHandTools;
 import com.goodoldtimes.redpower.TubePort;
 import com.goodoldtimes.redpower.WireCore;
 import com.goodoldtimes.redpower.wiring.WireKind;
 
+import io.netty.channel.embedded.EmbeddedChannel;
+
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.networking.v1.PacketSender;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
+import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
+import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
+import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -821,6 +835,417 @@ public final class RedPowerMachineGameTests {
 		onStone(helper, POS.south(), WireKind.RED_ALLOY, NO_COLOUR);
 		helper.setBlock(POS.south(2), Blocks.REDSTONE_BLOCK);
 		helper.assertBlockPresent(Blocks.AIR, FRONT);
+		helper.succeed();
+	}
+
+	// ---- the buffer ----
+
+	/** By output face and then by face asked, the first of the four slots shown; {@code ALL} for the face that shows the twenty. */
+	private static final int ALL = -1;
+	private static final int[][] WINDOWS = {
+			{0, ALL, 8, 4, 16, 12},
+			{ALL, 16, 4, 0, 12, 8},
+			{16, 12, 0, ALL, 8, 4},
+			{12, 8, ALL, 16, 4, 0},
+			{8, 4, 16, 12, 0, ALL},
+			{4, 0, 12, 8, ALL, 16}
+	};
+
+	/** Puts gravel in by a face until it is refused; how many went in. */
+	private static int fill(GameTestHelper helper, BlockPos pos, Direction face) {
+		Storage<ItemVariant> storage = ItemStorage.SIDED.find(helper.getLevel(), helper.absolutePos(pos), face);
+		try (Transaction transaction = Transaction.openOuter()) {
+			int moved = (int) storage.insert(ItemVariant.of(Items.GRAVEL), 10_000, transaction);
+			transaction.commit();
+			return moved;
+		}
+	}
+
+	private static List<Integer> occupied(MachineBlockEntity machine) {
+		return IntStream.range(0, machine.inventory().getContainerSize()).filter(slot -> !machine.inventory().getItem(slot).isEmpty()).boxed().toList();
+	}
+
+	@GameTest
+	public void bufferShowsFourSlotsToASideAndTwentyToTheFront(GameTestHelper helper) {
+		for (Direction output : Direction.values()) {
+			for (Direction face : Direction.values()) {
+				helper.setBlock(POS, Blocks.AIR);
+				MachineBlockEntity buffer = place(helper, POS, MachineKind.BUFFER_CHEST, output);
+				int first = WINDOWS[output.get3DDataValue()][face.get3DDataValue()];
+				int from = first == ALL ? 0 : first;
+				int count = first == ALL ? 20 : 4;
+				String where = "by the face " + face + " with the output " + output;
+				helper.assertValueEqual(fill(helper, POS, face), count * 64, "gravel taken " + where);
+				helper.assertValueEqual(occupied(buffer), IntStream.range(from, from + count).boxed().toList(), "slots filled " + where);
+				buffer.inventory().clearContent();
+			}
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void bufferKeepsItsItemsAcrossAReload(GameTestHelper helper) {
+		MachineBlockEntity before = place(helper, POS, MachineKind.BUFFER_CHEST, Direction.WEST);
+		for (int slot = 0; slot < 20; slot++) {
+			before.inventory().setItem(slot, new ItemStack(Items.APPLE, slot + 1));
+		}
+		RedPowerHostKit.unloadAndLoad(helper, POS);
+		MachineBlockEntity after = machine(helper, POS);
+		helper.assertValueEqual(after.outputFace(), Direction.WEST, "output");
+		for (int slot = 0; slot < 20; slot++) {
+			ItemStack stack = after.inventory().getItem(slot);
+			helper.assertTrue(stack.is(Items.APPLE) && stack.getCount() == slot + 1, "in slot " + slot + ": " + stack);
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void breakingABufferDropsItsSlots(GameTestHelper helper) {
+		MachineBlockEntity buffer = place(helper, POS, MachineKind.BUFFER_CHEST, Direction.WEST);
+		buffer.inventory().setItem(0, new ItemStack(Items.APPLE, 7));
+		buffer.inventory().setItem(19, new ItemStack(Items.APPLE, 5));
+		helper.setBlock(POS, Blocks.AIR);
+		helper.assertItemEntityCountIs(Items.APPLE, POS, 2, 12);
+		helper.succeed();
+	}
+
+	// ---- the screen ----
+
+	/** A player beside the machine. */
+	private static ServerPlayer visitor(GameTestHelper helper) {
+		ServerPlayer player = RedPowerMicroKit.recordedPlayer(helper, GameType.SURVIVAL, new EmbeddedChannel());
+		player.snapTo(helper.absoluteVec(new Vec3(3.5, 3, 5.5)));
+		return player;
+	}
+
+	private static void clickOn(GameTestHelper helper, ServerPlayer player) {
+		RedPowerMicroKit.click(helper, player, POS, Direction.UP, new Vec3(0.5, 1, 0.5));
+	}
+
+	/** Opens the menu with a click and checks how many slots of the machine it has. */
+	private static MachineMenu open(GameTestHelper helper, ServerPlayer player, int slots) {
+		clickOn(helper, player);
+		helper.assertTrue(player.containerMenu instanceof MachineMenu, "no screen opened");
+		MachineMenu menu = (MachineMenu) player.containerMenu;
+		helper.assertValueEqual(menu.layout().slots().size(), slots, "slots of the layout");
+		helper.assertValueEqual(menu.slots.size(), slots + 36, "slots of the menu");
+		return menu;
+	}
+
+	@GameTest
+	public void bufferOpensItsMenu(GameTestHelper helper) {
+		MachineBlockEntity buffer = place(helper, POS, MachineKind.BUFFER_CHEST, Direction.WEST);
+		buffer.inventory().setItem(6, new ItemStack(Items.APPLE, 7));
+		ServerPlayer player = visitor(helper);
+		player.setShiftKeyDown(true);
+		clickOn(helper, player);
+		helper.assertTrue(player.containerMenu == player.inventoryMenu, "it opened for a player who sneaks");
+		player.setShiftKeyDown(false);
+		MachineMenu menu = open(helper, player, 20);
+		helper.assertTrue(menu.getSlot(6).getItem().is(Items.APPLE), "slot 6 shows " + menu.getSlot(6).getItem());
+		menu.quickMoveStack(player, 6);
+		helper.assertTrue(buffer.inventory().isEmpty() && player.getInventory().getItem(8).getCount() == 7, "the apples did not go to the end of the hotbar");
+		menu.quickMoveStack(player, 20 + 35);
+		helper.assertValueEqual(buffer.inventory().getItem(0).getCount(), 7, "apples back in the first slot");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void machineWithNoLayoutOpensNothing(GameTestHelper helper) {
+		ServerPlayer player = visitor(helper);
+		for (MachineKind kind : new MachineKind[] {MachineKind.TRANSPOSER, MachineKind.BLOCK_BREAKER, MachineKind.IGNITER}) {
+			place(helper, POS, kind, Direction.WEST);
+			clickOn(helper, player);
+			helper.assertTrue(player.containerMenu == player.inventoryMenu, kind + " opened a screen");
+		}
+		helper.succeed();
+	}
+
+	/** A work with a pattern of four slots, a stock of four, and all that a screen can have. */
+	private static final class Panel implements MachineWork {
+		private static final int MODE = 1;
+		private static final int COLOUR = 2;
+		private static final int SKIP = 3;
+		private static final int CURRENT = 9;
+		private final Map<Integer, Integer> states = new HashMap<>(Map.of(CURRENT, 2));
+
+		@Override
+		public Layout layout() {
+			Identifier sheet = Identifier.withDefaultNamespace("dispenser");
+			return new Layout(sheet, 166, 60,
+					IntStream.range(0, 8).mapToObj(slot -> new Slot(slot, 8 + 18 * slot, 18, slot >= 4)).toList(),
+					List.of(new Button(MODE, 100, 50, 14, 14, 3, "mode", 176, 0), new Button(COLOUR, 120, 50, 12, 12, Button.COLOURS, "colour", 176, 0),
+							new Button(SKIP, 8, 18, 16, 16, 2, "skip", -1, 0)),
+					List.of(new Mark(CURRENT, 2, 6, 16, 20, 20, sheet, 176, 0), new Mark(SKIP, 1, 8, 18, 16, 16, sheet, 176, 20)), 8, 84);
+		}
+
+		@Override
+		public int button(MachineBlockEntity machine, int id) {
+			return states.getOrDefault(id, 0);
+		}
+
+		@Override
+		public void press(MachineBlockEntity machine, int id, int state) {
+			states.put(id, state);
+		}
+	}
+
+	/** The menu of a {@link Panel} over a buffer, open for the player. */
+	private static MachineMenu open(GameTestHelper helper, ServerPlayer player, Panel panel) {
+		MachineBlockEntity machine = place(helper, POS, MachineKind.BUFFER_CHEST, Direction.WEST);
+		MachineMenu menu = MachineMenu.server(7, player.getInventory(), machine, panel);
+		player.containerMenu = menu;
+		return menu;
+	}
+
+	/** What the server does with a press that a client sends. */
+	private static void press(GameTestHelper helper, ServerPlayer player, int containerId, int id, boolean back) {
+		MachinePayloads.press(new MachinePayloads.Press(containerId, id, back), new ServerPlayNetworking.Context() {
+			@Override
+			public MinecraftServer server() {
+				return helper.getLevel().getServer();
+			}
+
+			@Override
+			public ServerPlayer player() {
+				return player;
+			}
+
+			@Override
+			public PacketSender responseSender() {
+				// the receiver answers nothing
+				return null;
+			}
+		});
+	}
+
+	@GameTest
+	public void buttonGoesRoundItsStatesBothWays(GameTestHelper helper) {
+		ServerPlayer player = visitor(helper);
+		Panel panel = new Panel();
+		MachineMenu menu = open(helper, player, panel);
+		for (int expected : new int[] {1, 2, 0}) {
+			press(helper, player, 7, Panel.MODE, false);
+			helper.assertValueEqual(menu.state(Panel.MODE), expected, "mode after a left click");
+		}
+		press(helper, player, 7, Panel.MODE, true);
+		helper.assertValueEqual(menu.state(Panel.MODE), 2, "mode one back from 0");
+		press(helper, player, 7, Panel.COLOUR, true);
+		helper.assertValueEqual(menu.state(Panel.COLOUR), 16, "colour one back from none");
+		press(helper, player, 7, Panel.COLOUR, false);
+		helper.assertValueEqual(menu.state(Panel.COLOUR), 0, "colour after the last");
+		helper.assertValueEqual(menu.state(Panel.CURRENT), 2, "state of a mark");
+		helper.succeed();
+	}
+
+	/** No button of that id (a mark has one that is no button), another menu, a player too far, a spectator, a machine that is gone. */
+	@GameTest
+	public void pressThatIsNotOfTheOpenScreenIsIgnored(GameTestHelper helper) {
+		ServerPlayer player = visitor(helper);
+		Panel panel = new Panel();
+		MachineMenu menu = open(helper, player, panel);
+		Map<Integer, Integer> before = Map.copyOf(panel.states);
+		for (int id : new int[] {Panel.CURRENT, 0, -1, 4, Integer.MAX_VALUE}) {
+			press(helper, player, 7, id, false);
+		}
+		press(helper, player, 8, Panel.MODE, false);
+		Vec3 near = player.position();
+		player.snapTo(near.add(0, 0, 8));
+		press(helper, player, 7, Panel.MODE, false);
+		player.snapTo(near);
+		player.gameMode.changeGameModeForPlayer(GameType.SPECTATOR);
+		press(helper, player, 7, Panel.MODE, false);
+		player.gameMode.changeGameModeForPlayer(GameType.SURVIVAL);
+		player.containerMenu = player.inventoryMenu;
+		press(helper, player, 7, Panel.MODE, false);
+		player.containerMenu = menu;
+		helper.assertValueEqual(panel.states, before, "states after presses that do not count");
+		press(helper, player, 7, Panel.MODE, false);
+		helper.assertValueEqual(menu.state(Panel.MODE), 1, "mode after a press that counts");
+		helper.setBlock(POS, Blocks.AIR);
+		press(helper, player, 7, Panel.MODE, false);
+		helper.assertValueEqual(menu.state(Panel.MODE), 1, "mode after the machine is gone");
+		helper.succeed();
+	}
+
+	/** The rest of the stack stays with the player, though the pattern has room; a button over a slot leaves the click to an item. */
+	@GameTest
+	public void shiftClickFillsOnlyTheSlotsTheLayoutSays(GameTestHelper helper) {
+		ServerPlayer player = visitor(helper);
+		MachineMenu menu = open(helper, player, new Panel());
+		for (int slot = 4; slot < 8; slot++) {
+			menu.getSlot(slot).set(new ItemStack(Items.APPLE, 60));
+		}
+		player.getInventory().setItem(0, new ItemStack(Items.APPLE, 20));
+		menu.quickMoveStack(player, 8 + 27);
+		helper.assertValueEqual(player.getInventory().getItem(0).getCount(), 4, "apples left to the player");
+		helper.assertFalse(menu.getSlot(0).hasItem(), "the pattern was filled");
+		MachineWork.Button skip = menu.layout().buttons().get(2);
+		helper.assertTrue(menu.takesClick(skip), "a button over an empty slot takes no click");
+		menu.setCarried(new ItemStack(Items.APPLE));
+		helper.assertFalse(menu.takesClick(skip), "a button takes the click that puts an item in the slot");
+		helper.assertTrue(menu.takesClick(menu.layout().buttons().get(0)), "a button away from the slots minds the cursor");
+		menu.setCarried(ItemStack.EMPTY);
+		menu.getSlot(0).set(new ItemStack(Items.APPLE));
+		helper.assertFalse(menu.takesClick(skip), "a button takes the click on an item");
+		helper.succeed();
+	}
+
+	// ---- the ejector and the relay ----
+
+	/** Nothing by the output face, the nine slots by any other; no tube but at the output, and no item in from it. */
+	@GameTest
+	public void ejectorAndRelayAreFilledByAllFacesButTheOutput(GameTestHelper helper) {
+		for (MachineKind kind : new MachineKind[] {MachineKind.EJECTOR, MachineKind.RELAY}) {
+			for (Direction output : Direction.values()) {
+				for (Direction face : Direction.values()) {
+					helper.setBlock(POS, Blocks.AIR);
+					MachineBlockEntity machine = place(helper, POS, kind, output);
+					String where = " by the face " + face + " of " + kind + " with the output " + output;
+					helper.assertValueEqual(fill(helper, POS, face), face == output ? 0 : 9 * 64, "gravel taken" + where);
+					int side = face.get3DDataValue();
+					helper.assertValueEqual((machine.sides() >> side & 1) == 1, face == output, "a tube joins" + where);
+					helper.assertFalse(machine.canEnter(side, 1, travel(Items.APPLE, 1)), "an item enters" + where);
+					machine.inventory().clearContent();
+				}
+			}
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void ejectorAndRelayOpenTheirMenu(GameTestHelper helper) {
+		ServerPlayer player = visitor(helper);
+		for (MachineKind kind : new MachineKind[] {MachineKind.EJECTOR, MachineKind.RELAY}) {
+			place(helper, POS, kind, Direction.EAST);
+			open(helper, player, 9);
+			player.closeContainer();
+		}
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 60)
+	public void ejectorSendsOneItemPerPulse(GameTestHelper helper) {
+		MachineBlockEntity ejector = place(helper, POS, MachineKind.EJECTOR, Direction.EAST);
+		ChestBlockEntity to = chest(helper, OUT);
+		ejector.inventory().setItem(3, new ItemStack(Items.APPLE, 5));
+		ejector.inventory().setItem(7, new ItemStack(Items.BREAD, 5));
+		redstone(helper, true);
+		helper.assertValueEqual(to.countItem(Items.APPLE), 1, "apples after a pulse");
+		helper.startSequence()
+				.thenIdle(15)
+				.thenExecute(() -> {
+					helper.assertValueEqual(to.countItem(Items.APPLE), 1, "apples while the redstone stays on");
+					// Still active: the pulse is lost.
+					pulse(helper);
+					helper.assertValueEqual(to.countItem(Items.APPLE), 1, "apples after a pulse too soon");
+					redstone(helper, false);
+				})
+				.thenIdle(7)
+				.thenExecute(() -> {
+					redstone(helper, true);
+					helper.assertValueEqual(to.countItem(Items.APPLE), 2, "apples after the second pulse");
+					helper.assertValueEqual(ejector.inventory().getItem(3).getCount(), 3, "apples left");
+					helper.assertValueEqual(to.countItem(Items.BREAD), 0, "bread");
+				})
+				.thenSucceed();
+	}
+
+	@GameTest(maxTicks = 80)
+	public void pluggedEjectorWaitsForTheRedstoneToGoOff(GameTestHelper helper) {
+		MachineBlockEntity ejector = place(helper, POS, MachineKind.EJECTOR, Direction.EAST);
+		ChestBlockEntity to = fullChest(helper, OUT);
+		ejector.inventory().setItem(0, new ItemStack(Items.APPLE, 5));
+		redstone(helper, true);
+		helper.assertTrue(ejector.isPlugged(), "it is not plugged");
+		to.setItem(4, ItemStack.EMPTY);
+		helper.startSequence()
+				.thenIdle(30)
+				.thenExecute(() -> {
+					helper.assertTrue(to.getItem(4).isEmpty(), "it sent with the redstone on");
+					redstone(helper, false);
+				})
+				.thenIdle(7)
+				.thenExecute(() -> {
+					helper.assertValueEqual(to.getItem(4).getCount(), 1, "apples in the chest");
+					helper.assertValueEqual(ejector.inventory().getItem(0).getCount(), 4, "apples left");
+				})
+				.thenSucceed();
+	}
+
+	/** A whole stack every 5 ticks, the first within 10; redstone does not stop it. */
+	@GameTest(maxTicks = 60)
+	public void relayPassesItemsOnWithoutAPulse(GameTestHelper helper) {
+		MachineBlockEntity relay = place(helper, POS, MachineKind.RELAY, Direction.EAST);
+		ChestBlockEntity to = chest(helper, OUT);
+		redstone(helper, true);
+		relay.inventory().setItem(2, new ItemStack(Items.APPLE, 40));
+		relay.inventory().setItem(5, new ItemStack(Items.BREAD, 30));
+		long[] first = new long[1];
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertValueEqual(to.countItem(Items.APPLE), 40, "apples"))
+				.thenExecute(() -> {
+					first[0] = helper.getTick();
+					helper.assertTrue(first[0] <= 12, "the first stack left at tick " + first[0]);
+					helper.assertValueEqual(to.countItem(Items.BREAD), 0, "bread with the apples");
+				})
+				.thenWaitUntil(() -> helper.assertValueEqual(to.countItem(Items.BREAD), 30, "bread"))
+				.thenExecute(() -> helper.assertValueEqual(helper.getTick() - first[0], 5L, "ticks between two stacks"))
+				.thenIdle(12)
+				.thenExecute(() -> helper.assertFalse(relay.is(Flag.ACTIVE), "it is active with nothing to send"))
+				.thenSucceed();
+	}
+
+	/** The stack that waits is saved apart from the slots, which wait too. */
+	@GameTest(maxTicks = 100)
+	public void relayPluggedGoesOnAfterAReload(GameTestHelper helper) {
+		MachineBlockEntity relay = place(helper, POS, MachineKind.RELAY, Direction.EAST);
+		ChestBlockEntity to = fullChest(helper, OUT);
+		relay.inventory().setItem(2, new ItemStack(Items.APPLE, 40));
+		relay.inventory().setItem(5, new ItemStack(Items.BREAD, 30));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(relay.isPlugged(), "it is not plugged"))
+				.thenIdle(12)
+				.thenExecute(() -> {
+					RedPowerHostKit.unloadAndLoad(helper, POS);
+					MachineBlockEntity after = machine(helper, POS);
+					helper.assertTrue(after.isPlugged() && after.isWaiting() && after.isScheduled() && after.is(Flag.ACTIVE), "it forgot what waits");
+					helper.assertTrue(after.inventory().getItem(2).isEmpty(), "the apples are in the slot too");
+					helper.assertValueEqual(after.inventory().getItem(5).getCount(), 30, "bread in the slot");
+					to.setItem(4, ItemStack.EMPTY);
+					to.setItem(6, ItemStack.EMPTY);
+				})
+				.thenWaitUntil(() -> helper.assertValueEqual(to.countItem(Items.BREAD), 30, "bread"))
+				.thenExecute(() -> helper.assertValueEqual(to.countItem(Items.APPLE), 40, "apples"))
+				.thenSucceed();
+	}
+
+	/** A painted stack that waits leaves with its colour after a reload. */
+	@GameTest(maxTicks = 40)
+	public void waitingStackKeepsItsColourAcrossAReload(GameTestHelper helper) {
+		MachineBlockEntity relay = place(helper, POS, MachineKind.RELAY, Direction.EAST);
+		tube(helper, new Tube(false));
+		relay.queue(new ItemStack(Items.APPLE, 3), 11);
+		relay.drain();
+		helper.assertTrue(relay.isPlugged(), "it is not plugged");
+		RedPowerHostKit.unloadAndLoad(helper, POS);
+		Tube open = tube(helper, new Tube(true));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(open.entered != null, "nothing came out"))
+				.thenExecute(() -> {
+					helper.assertValueEqual(open.entered.colour, 11, "colour");
+					helper.assertValueEqual(open.entered.stack.getCount(), 3, "apples");
+				})
+				.thenSucceed();
+	}
+
+	@GameTest
+	public void breakingAnEjectorDropsItsSlots(GameTestHelper helper) {
+		MachineBlockEntity ejector = place(helper, POS, MachineKind.EJECTOR, Direction.EAST);
+		ejector.inventory().setItem(8, new ItemStack(Items.APPLE, 7));
+		ejector.queue(new ItemStack(Items.APPLE, 2), 0);
+		helper.setBlock(POS, Blocks.AIR);
+		helper.assertItemEntityCountIs(Items.APPLE, POS, 2, 9);
 		helper.succeed();
 	}
 }

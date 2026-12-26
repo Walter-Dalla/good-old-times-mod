@@ -7,6 +7,7 @@ import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 
+import net.fabricmc.fabric.api.menu.v1.ExtendedMenuType;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 
@@ -116,6 +117,10 @@ public final class RedPowerMachines {
 			BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id("redpower_machine"),
 			FabricBlockEntityTypeBuilder.create(MachineBlockEntity::new, Arrays.stream(MachineKind.values()).map(MachineKind::block).toArray(Block[]::new)).build());
 
+	/** The screen of all of them, id {@code good-old-times:redpower_machine}; the opening data says which one it is. */
+	public static final ExtendedMenuType<MachineMenu, MachineKind> MACHINE_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id("redpower_machine"), new ExtendedMenuType<>(MachineMenu::client, MachineKind.STREAM_CODEC));
+
 	private RedPowerMachines() {
 	}
 
@@ -125,5 +130,6 @@ public final class RedPowerMachines {
 				BUFFER_CHEST_ITEM, IGNITER_ITEM, ASSEMBLER_ITEM);
 		TubePort.LOOKUP.registerForBlockEntity((machine, context) -> machine.kind().has(MachineKind.Trait.TUBE_PORT) ? machine : null, MACHINE_ENTITY);
 		ItemStorage.SIDED.registerForBlockEntity(MachineBlockEntity::storage, MACHINE_ENTITY);
+		MachinePayloads.register();
 	}
 }

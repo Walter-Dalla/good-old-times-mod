@@ -7,6 +7,7 @@ import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.InsideBlockEffectApplier;
 import net.minecraft.world.entity.player.Player;
@@ -26,6 +27,7 @@ import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.BooleanProperty;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
 import net.minecraft.world.level.redstone.Orientation;
+import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.shapes.CollisionContext;
 import net.minecraft.world.phys.shapes.Shapes;
 import net.minecraft.world.phys.shapes.VoxelShape;
@@ -103,6 +105,19 @@ public class MachineBlock extends BaseEntityBlock {
 		return level instanceof ServerLevel && kind.has(Trait.MACHINE)
 				? createTickerHelper(type, RedPowerMachines.MACHINE_ENTITY, (tickLevel, pos, tickState, machine) -> machine.serverTick())
 				: null;
+	}
+
+	/** A click without sneaking opens the screen of a machine that has one. */
+	@Override
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+		MachineBlockEntity machine = machine(level, pos);
+		if (player.isSecondaryUseActive() || machine == null || machine.work().layout() == null) {
+			return InteractionResult.PASS;
+		}
+		if (level instanceof ServerLevel) {
+			player.openMenu(machine);
+		}
+		return InteractionResult.SUCCESS;
 	}
 
 	private static @Nullable MachineBlockEntity machine(BlockGetter level, BlockPos pos) {

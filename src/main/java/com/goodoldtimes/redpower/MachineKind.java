@@ -4,7 +4,11 @@ import java.util.Set;
 
 import com.goodoldtimes.GoodOldTimes;
 
+import io.netty.buffer.ByteBuf;
+
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.level.block.Block;
 
 /** The eleven item machines of RedPower 2: what differs between them that is not work. */
@@ -35,6 +39,8 @@ public enum MachineKind {
 		TOUCHED
 	}
 
+	static final StreamCodec<ByteBuf, MachineKind> STREAM_CODEC = ByteBufCodecs.VAR_INT.map(index -> values()[index], MachineKind::ordinal);
+
 	private final String id;
 	private final Set<Trait> traits;
 
@@ -61,7 +67,9 @@ public enum MachineKind {
 		return switch (this) {
 			case TRANSPOSER -> new BasicWorks.Transposer();
 			case BLOCK_BREAKER -> new BasicWorks.Breaker();
-			case EJECTOR, RELAY, BUFFER_CHEST -> MachineWork.IDLE;
+			case BUFFER_CHEST -> new StoreWorks.Buffer();
+			case EJECTOR -> new StoreWorks.Ejector();
+			case RELAY -> new StoreWorks.Relay();
 			case FILTER, ITEM_DETECTOR, REGULATOR -> SorterWorks.of(this);
 			case DEPLOYER, IGNITER, ASSEMBLER -> DeployerWorks.of(this);
 		};

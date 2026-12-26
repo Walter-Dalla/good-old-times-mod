@@ -206,7 +206,12 @@ Salva a fila, `Items`, `mode` e `col` (a cor).
 
 ### Ejetor e relé
 
-`M/TileEjectBase.java`, `M/TileEject.java`, `M/TileRelay.java`. Os dois têm 9 slots e soltam do primeiro ocupado: o ejetor, 1 item por pulso; o relé, a pilha inteira, sem redstone. Com itens e saída livre, o relé solta uma pilha a cada 5 ticks. Salvam a fila e `Items`.
+`M/TileEjectBase.java`, `M/TileEject.java`, `M/TileRelay.java`. Os dois têm 9 slots e soltam do primeiro ocupado: o ejetor, 1 item por pulso; o relé, a pilha inteira, sem redstone. Salvam a fila e `Items`.
+
+- **Ejetor:** o pulso o deixa ativo mesmo sem item. Entupido, só tenta de novo 5 ticks depois que a redstone desliga.
+- **Relé:** vazio, olha os slots a cada 10 ticks. Com itens e saída livre, solta uma pilha a cada 5. Entupido, tenta a mesma pilha a cada 10, e não tira outra dos slots enquanto ela espera. A redstone não muda nada nele.
+- **Entrada:** os dois recebem itens pelas cinco faces que não são a de saída, de funis e de máquinas. Um tubo só se liga à face de saída, e por ali só entra um item que volta.
+- **Tela:** a do dispensador do jogo, como no original.
 
 ### Baú intermediário
 
@@ -221,6 +226,8 @@ Salva a fila, `Items`, `mode` e `col` (a cor).
 | 4 oeste | 8-11 | 4-7 | 16-19 | 12-15 | 0-3 | todos |
 | 5 leste | 4-7 | 0-3 | 12-15 | 8-11 | todos | 16-19 |
 
+A tela tem os 20 slots em 5 colunas de 4, uma coluna por janela: a primeira coluna são os slots 0 a 3.
+
 Salva `Items` e a rotação.
 
 ### Acendedor
@@ -230,6 +237,30 @@ Salva `Items` e a rotação.
 ### Montador
 
 `M/TileAssemble.java`. Slots 0 a 15: molde; 16 a 33: estoque. No modo sequencial cada pulso usa o item da casa atual e passa à próxima que não é pulada; a casa 0 nunca é pulada. No modo por canal, o menor canal ligado escolhe a casa. Salva `Items`, `mode`, `sel` (casa atual), `ssl` (casas puladas) e `psex` (canais ligados).
+
+## Telas
+
+Uma tela só para todas (`MachineMenu`, `MachineScreen`), montada com os dados que cada máquina dá (`MachineWork.Layout`). Fontes: os pares `M/Gui*.java` e `M/Container*.java`.
+
+- **Abrir:** clique direito sem agachar. O transpositor, o quebrador e o acendedor não têm tela.
+- **Botões:** o clique esquerdo passa ao estado seguinte, qualquer outro volta ao anterior, em círculo. O original não tinha dica ao passar o mouse; aqui cada botão tem uma.
+- **Cor:** um quadrado de 4 × 4 no meio do botão, com uma das 16 tintas; sem cor, o quadrado vazio da folha.
+- **Shift-clique:** da máquina vai para o jogador, a partir do fim. Do jogador vai para todos os slots da máquina, menos no regulador (só o estoque) e no montador (só o estoque).
+- **Todos os slots guardam itens de verdade**, os de molde também.
+- **O servidor confere** que a tela aberta é aquela, que o jogador ainda alcança a máquina e que o botão existe. O original aceitava o valor que o cliente mandasse.
+
+O título é o nome do bloco e começa onde o original o punha. Um nome mais longo que o espaço começa mais à esquerda, e termina a 8 da borda. A conferir na tela pelo dono, em português:
+
+| Máquina | Título | Começa em | Largura da tela |
+|---|---|---|---|
+| implantador | Implantador | 60 | 176 |
+| filtro | Filtro | 60 | 176 |
+| detector de itens | Detector de Itens | 60 | 176 |
+| regulador | Regulador | 79 | 212 |
+| ejetor | Ejetor | 60 | 176 |
+| relé | Relé | 60 | 176 |
+| baú intermediário | Baú Intermediário | 70 | 176 |
+| montador | Montador | 65 | 176 |
 
 ## Verificações
 
