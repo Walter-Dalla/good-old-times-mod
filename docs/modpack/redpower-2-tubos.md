@@ -205,6 +205,46 @@ O tubo manda **todos** os itens que viajam nele (decisão do dono, 2026-12-25); 
 
 Medido em 2026-12-25 por `fortyItemsAreAllSent`: um tubo com 40 pilhas diferentes, sem componentes, manda 5 168 bytes; um vazio, 97.
 
+## O que é desenhado
+
+A regra é o `TubeShape`, conferida ao lado do original pelo caso `redpower-tube-draw` de `tools/oracle/run.sh`. O `TubeDraw` só passa as faces ao jogo.
+
+As medidas são em 1/16 de bloco (`M/RenderTube.java:126-239`). A caixa de um lado negativo vai de 0 a 4, e a do lado oposto, de 12 a 16.
+
+| Parte | Quando | Caixa | Faces |
+|---|---|---|---|
+| Peça inteira | ligado só a dois lados opostos | 4 a 12 nos outros dois eixos, 0 a 16 no da peça | as quatro ao longo dela |
+| Centro | qualquer outro caso | 4 a 12 nos três eixos | as dos lados sem braço |
+| Braço | um para cada lado ligado, junto com o centro | 4 a 12, por 4 de comprimento | as quatro ao longo dele |
+
+A parede é furada, então cada face é desenhada duas vezes: vista de fora e vista de dentro. A ponta aberta de um braço não tem face. A luz é a do bloco do tubo, sem sombra nos cantos: 0,5 embaixo, 1 em cima, 0,8 em norte e sul, 0,6 em leste e oeste.
+
+O tubo de redstone tem braço também para o lado em que só o sinal se liga, como uma alavanca (`M/RenderRedstoneTube.java:34`).
+
+A folha é a `machine1.png`, 16 por 16 quadros, contados por linha:
+
+| Tipo | Ao longo | Centro | Faixa da pintura ao longo | Faixa no centro |
+|---|---|---|---|---|
+| pneumático | 64 | 65 | 67 | 66 |
+| de redstone, com brilho de 0 a 3 | 68 + brilho | 72 + brilho | 67 | 66 |
+| de restrição | 76 | 77 | 79 | 78 |
+
+O brilho é a força do sinal, de 0 a 255, em passos de 85 arredondados para cima. A pintura é uma segunda camada, da cor da tinta, sobre as mesmas caixas. Um tubo que não se liga a nada **não mostra a pintura**, como no original.
+
+O quadro do centro fica virado como o original o deixa. No tubo de redstone, isso lá dependia do que tinha sido desenhado antes; aqui é sempre como no pneumático.
+
+### Os itens que viajam
+
+São desenhados todos (`M/TileTubeRenderer.java:22-67`). O meio do item vai em linha reta da face por onde entrou até o centro, e do centro até a face por onde sai. O original mudava o lugar uma vez por tique; aqui o movimento é contínuo entre os tiques.
+
+Cada um é o item pequeno que fica no chão, parado: o bloco com um quarto do tamanho e 0,025 de bloco abaixo da linha, o item plano com metade do tamanho, na linha e virado para a câmera. Uma pilha de mais de 1, 5 ou 20 mostra 2, 3 ou 4 cópias.
+
+Um item pintado por uma máquina leva em volta uma moldura da cor, com o quadro 3 da folha, numa caixa de 0,26 a 0,74 que anda com ele.
+
+### Na mão e no inventário
+
+Uma peça inteira em pé, fechada em cima e embaixo, e outra igual vista por dentro, 0,01 de bloco menor de cada lado (`M/RenderTube.java:70-94`). O tubo de redstone aparece apagado. O de restrição tem nas pontas o quadro do pneumático, o 65, como no original.
+
 ## Custo da busca
 
 O original procura de novo para cada item em cada centro com duas saídas ou mais, sem limite de células nem memória do resultado (`C/TubeLib.java:249-277`). Aqui também não há memória: guardar rotas mudaria a divisão entre os destinos.

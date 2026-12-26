@@ -85,7 +85,7 @@ public final class TubeCore implements HostCore, TubePort, SignalNode.Wire {
 	 * What the client draws, besides the items on their way.
 	 *
 	 * @param paint 0 for none, or 1 more than the number of the dye
-	 * @param joined the joined sides, as a mask of the faces 0 to 5
+	 * @param joined the sides with an arm, as a mask of the faces 0 to 5: joined for items, or for the signal
 	 * @param glow of a redstone tube, from 0 with no signal to 3
 	 */
 	public record View(TubeKind kind, int paint, int joined, int glow) {
@@ -360,7 +360,7 @@ public final class TubeCore implements HostCore, TubePort, SignalNode.Wire {
 
 	@Override
 	public View renderData() {
-		return new View(kind, paint, joined, (strength + GLOW_STEP - 1) / GLOW_STEP);
+		return new View(kind, paint, joined | connected >> WireMask.CENTRES, (strength + GLOW_STEP - 1) / GLOW_STEP);
 	}
 
 	// ---- notices ----
