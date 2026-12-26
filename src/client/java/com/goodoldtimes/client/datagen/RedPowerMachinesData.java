@@ -64,6 +64,7 @@ final class RedPowerMachinesData {
 		pack.addProvider(Loot::new);
 		pack.addProvider(Models::new);
 		pack.addProvider(Advancements::new);
+		CoreData.itemTag(itemTag("good-old-times:deployer_blocked"));
 	}
 
 	static final class Recipes extends FabricRecipeProvider {
@@ -330,7 +331,7 @@ final class RedPowerMachinesData {
 		}
 	}
 
-	/** Two more of the "RedPower 2" tab, each earned by having the machine. */
+	/** Three more of the "RedPower 2" tab, each earned by having the machine. */
 	static final class Advancements extends FabricAdvancementProvider {
 		Advancements(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
 			super(output, registries);
@@ -340,7 +341,7 @@ final class RedPowerMachinesData {
 		public void generateAdvancement(HolderLookup.Provider registries, Consumer<AdvancementHolder> writer) {
 			// Only the id of a parent is written, so an empty holder stands for the root, which RedPowerAlloyData writes.
 			AdvancementHolder root = Advancement.Builder.advancement().build(GoodOldTimes.id("redpower/root"));
-			for (MachineKind kind : List.of(MachineKind.TRANSPOSER, MachineKind.BLOCK_BREAKER)) {
+			for (MachineKind kind : List.of(MachineKind.TRANSPOSER, MachineKind.BLOCK_BREAKER, MachineKind.DEPLOYER)) {
 				Item machine = kind.block().asItem();
 				String key = "advancements.good-old-times.redpower." + kind.id();
 				writer.accept(Advancement.Builder.advancement().parent(root)

@@ -1899,5 +1899,8 @@
 	"gui.good-old-times.redpower.cpu_address": "Address: %s",
 	"gui.good-old-times.redpower.cpu_start": "Start",
 	"gui.good-old-times.redpower.cpu_halt": "Halt",
-	"gui.good-old-times.redpower.cpu_reset": "Reset"
+	"gui.good-old-times.redpower.cpu_reset": "Reset",
+	"tag.item.good-old-times.deployer_blocked": "Items a Deployer Refuses",
+	"advancements.good-old-times.redpower.deployer.title": "Hands Off",
+	"advancements.good-old-times.redpower.deployer.description": "Craft a deployer to place blocks in your stead"
 }
