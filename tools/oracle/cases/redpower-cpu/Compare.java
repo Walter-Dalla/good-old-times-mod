@@ -414,7 +414,8 @@ public final class Compare {
 		int rows = 0;
 		for (int opcode = 0; opcode <= NO_OPCODE; opcode++) {
 			if (!regular || opcode == NO_OPCODE || Opcodes.of(opcode).regular()) {
-				opcode(opcode, sample ? 200 : 2000);
+				// The memory map is fourteen instructions in one.
+				opcode(opcode, (sample ? 200 : 2000) * (opcode == 239 ? 14 : 1));
 				rows++;
 			}
 		}

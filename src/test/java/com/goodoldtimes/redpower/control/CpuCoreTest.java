@@ -192,4 +192,151 @@ class CpuCoreTest {
 		assertNull(core.device);
 		assertEquals(List.of("find 1", "find 1", "find 1"), bus.asked, "each access after a failure asks again");
 	}
+
+	@Test
+	void immediateBitTestDoesNotInvertZero() {
+		core.a = 0x0F;
+		core.zero = true;
+		run(137, 0x0F);
+		assertFalse(core.zero, "they share bits");
+		run(137, 0xF0);
+		assertTrue(core.zero, "they share none");
+	}
+
+	@Test
+	void indexStepTakesNegativeFromTheAccumulatorWidth() {
+		core.shortX = false;
+		core.x = 0x7FFF;
+		run(232);
+		assertEquals(0x8000, core.x);
+		assertFalse(core.negative);
+	}
+
+	@Test
+	void transferOfYToATakesFlagsFromY() {
+		core.shortX = false;
+		core.y = 0x8000;
+		run(152);
+		assertEquals(0, core.a);
+		assertTrue(core.negative);
+		assertFalse(core.zero);
+		core.x = 0x8000;
+		run(138);
+		assertEquals(0, core.a);
+		assertFalse(core.negative);
+		assertTrue(core.zero);
+	}
+
+	@Test
+	void transferOfXToTheReturnStackWithShortXMovesTheStack() {
+		core.x = 0x34;
+		core.rp = 0x5600;
+		run(139);
+		assertEquals(0x5634, core.sp);
+		assertEquals(0x5600, core.rp);
+		core.shortX = false;
+		core.x = 0x1234;
+		run(139);
+		assertEquals(0x1234, core.rp);
+	}
+
+	private void emulating() {
+		core.emulation = true;
+		core.shortA = true;
+		core.shortX = true;
+	}
+
+	private void assertWide() {
+		assertFalse(core.shortA || core.shortX);
+	}
+
+	@Test
+	void flagsWrittenUnderEmulationMakeTheRegistersWide() {
+		core.memory[512] = 0x30;
+		emulating();
+		run(40);
+		assertWide();
+		emulating();
+		run(194, 0x00);
+		assertWide();
+		emulating();
+		run(226, 0x30);
+		assertWide();
+		core.memory[512] = 0x30;
+		core.memory[513] = 0x34;
+		core.memory[514] = 0x12;
+		core.sp = 512;
+		emulating();
+		run(64);
+		assertWide();
+		assertEquals(0x1234, core.pc);
+	}
+
+	@Test
+	void flagsOfASaveUnderEmulationComeBackWide() {
+		emulating();
+		core.flags(core.flags());
+		assertWide();
+	}
+
+	@Test
+	void registerIPassesSixteenBits() {
+		core.shortA = false;
+		core.shortX = false;
+		core.i = 0xFFFF;
+		core.memory[0] = 0x12;
+		load(66, 220);
+		core.step(bus);
+		assertEquals(0x12FF, core.a, "the last byte, of a module that is not there, and the first of the memory");
+		assertEquals(0x10001, core.i);
+		core.step(bus);
+		assertEquals(0x10001, core.x);
+	}
+
+	@Test
+	void busWindowIsTestedOnTheUnmaskedAddress() {
+		window(0xFF80);
+		bus.answer = 7;
+		core.memory[0] = 0x12;
+		core.i = 0x10000;
+		run(66);
+		assertEquals(7, core.a);
+		assertEquals(List.of("find 1", "read 128"), bus.asked);
+		core.busBase = 0xFE80;
+		core.i = 0x10000;
+		run(66);
+		assertEquals(0x12, core.a, "past the window it wraps to the start of the memory");
+	}
+
+	@Test
+	void changingTheDeviceAddressEndsTheRunOnlyWithADeviceKept() {
+		core.deviceAddress = 1;
+		core.a = 2;
+		run(239, 0);
+		assertFalse(core.timedOut, "none kept");
+		assertEquals(2, core.deviceAddress);
+		core.device = bus;
+		run(239, 0);
+		assertFalse(core.timedOut, "the same address");
+		core.a = 3;
+		run(239, 0);
+		assertTrue(core.timedOut);
+		assertEquals(3, core.deviceAddress);
+	}
+
+	@Test
+	void waitAsksForTheNextTick() {
+		core.debt = 55;
+		run(203);
+		assertTrue(core.waiting);
+		assertEquals(55, core.debt);
+	}
+
+	@Test
+	void haltLightsTheFire() {
+		core.debt = 55;
+		run(219);
+		assertEquals(-1, core.debt);
+		assertEquals(List.of("fire"), bus.asked);
+	}
 }

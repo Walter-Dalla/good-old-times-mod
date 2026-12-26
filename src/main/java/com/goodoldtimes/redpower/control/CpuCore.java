@@ -168,7 +168,300 @@ public final class CpuCore {
 			case CLEAR_DECIMAL -> decimal = false;
 			case SET_DECIMAL -> decimal = true;
 			case CLEAR_OVERFLOW -> overflow = false;
+			default -> runOther(row);
+		}
+	}
+
+	/** The instructions that share no shape with others. */
+	private void runOther(Opcodes.Row row) {
+		switch (row.operation()) {
+			case NOTHING -> {
+			}
+			case BREAK -> {
+				pushWord(pc);
+				push(flags());
+				broke = true;
+				pc = breakAddress;
+			}
+			case RETURN_FROM_BREAK -> {
+				flags(pull());
+				pc = pullWord();
+			}
+			case JUMP -> pc = address(row.mode());
+			case CALL -> {
+				// The address kept is that of the last byte of the call, pushed before the operand is read.
+				pushWord(pc + 1);
+				pc = address(row.mode());
+			}
+			// Not masked: the next fetch asks for what lies past the end of the memory.
+			case RETURN -> pc = pullWord() + 1;
+			case WAIT -> waiting = true;
+			case HALT -> {
+				debt = -1;
+				bus.fire();
+			}
+
+			case THREAD_ENTER -> {
+				returnPushWord(i);
+				i = pc + 2;
+				pc = word(pc);
+			}
+			case THREAD_JUMP -> {
+				pc = word(i);
+				i += 2;
+			}
+			case THREAD_LOAD_A -> {
+				a = read(i, wide(row.width()));
+				i += wide(row.width()) ? 2 : 1;
+			}
+			case X_TO_I -> {
+				i = x;
+				sign(x, row.flags());
+			}
+			case I_TO_X -> x = moved(i, row);
+
+			case INCREMENT_A -> a = stepped(a, 1, row);
+			case DECREMENT_A -> a = stepped(a, -1, row);
+			case INCREMENT_X -> x = stepped(x, 1, row);
+			case DECREMENT_X -> x = stepped(x, -1, row);
+			case INCREMENT_Y -> y = stepped(y, 1, row);
+			case DECREMENT_Y -> y = stepped(y, -1, row);
+			case SHIFT_LEFT_A -> changeA(Opcodes.Operation.SHIFT_LEFT, row);
+			case SHIFT_RIGHT_A -> changeA(Opcodes.Operation.SHIFT_RIGHT, row);
+			case ROTATE_LEFT_A -> changeA(Opcodes.Operation.ROTATE_LEFT, row);
+			case ROTATE_RIGHT_A -> changeA(Opcodes.Operation.ROTATE_RIGHT, row);
+			// The one bit test whose zero flag means that no bit is shared.
+			case BIT_TEST_IMMEDIATE -> zero = (operand(row) & a) == 0;
+
+			case X_TO_A -> a = moved(x, row);
+			case D_TO_A -> a = moved(d, row);
+			case Y_TO_A -> {
+				a = wide(row.width()) ? y : y & 0xFF;
+				// Of Y, not of what A now holds.
+				sign(y, row.flags());
+			}
+			case A_TO_X -> x = moved(a, row);
+			case A_TO_Y -> y = moved(a, row);
+			case S_TO_X -> x = moved(sp, row);
+			case R_TO_X -> x = moved(rp, row);
+			case X_TO_Y -> {
+				y = x;
+				sign(y, row.flags());
+			}
+			case Y_TO_X -> {
+				x = y;
+				sign(x, row.flags());
+			}
+			case X_TO_S -> {
+				sp = wide(row.width()) ? x : sp & 0xFF00 | x & 0xFF;
+				sign(x, row.flags());
+			}
+			case X_TO_R -> {
+				if (wide(row.width())) {
+					rp = x;
+				} else {
+					// With a short X it is the other stack pointer that moves, to the page of this one.
+					sp = rp & 0xFF00 | x & 0xFF;
+				}
+				sign(rp, row.flags());
+			}
+			case A_TO_D -> {
+				d = wide(row.width()) ? a : a | b << 8;
+				sign(a, row.flags());
+			}
+			case CLEAR_HIGH_HALVES -> {
+				d = 0;
+				b = 0;
+			}
+			case EXTEND_SIGN -> {
+				d = (a & top(row.width())) > 0 ? 0xFFFF : 0;
+				b = d & 0xFF;
+			}
+			case EXCHANGE_HALVES -> {
+				if (wide(row.width())) {
+					a = a >> 8 & 0xFF | a << 8 & 0xFF00;
+				} else {
+					int low = a;
+					a = b;
+					b = low;
+				}
+			}
+
+			case PUSH_FLAGS -> push(flags());
+			case PULL_FLAGS -> flags(pull());
+			case CLEAR_FLAGS -> {
+				int kept = flags();
+				flags(kept & ~fetch());
+			}
+			case SET_FLAGS -> {
+				int kept = flags();
+				flags(kept | fetch());
+			}
+			case EXCHANGE_EMULATION -> exchangeEmulation();
+			case MEMORY_MAP -> map(fetch());
+
+			case PUSH_A -> push(a, row);
+			case PUSH_X -> push(x, row);
+			case PUSH_Y -> push(y, row);
+			case PUSH_D -> push(d, row);
+			case PUSH_WORD -> pushWord(address(row.mode()));
+			case PULL_A -> {
+				a = pull(row);
+				sign(a, row.flags());
+			}
+			case PULL_X -> {
+				x = pull(row);
+				sign(x, row.flags());
+			}
+			case PULL_Y -> {
+				y = pull(row);
+				sign(y, row.flags());
+			}
+			case PULL_D -> d = pull(row);
+
+			case RETURN_PUSH_A -> returnPush(a, row);
+			case RETURN_PUSH_X -> returnPush(x, row);
+			case RETURN_PUSH_Y -> returnPush(y, row);
+			case RETURN_PUSH_I -> returnPushWord(i);
+			case RETURN_PUSH_WORD -> returnPushWord(address(row.mode()));
+			case RETURN_PULL_A -> {
+				a = returnPull(row);
+				sign(a, row.flags());
+			}
+			case RETURN_PULL_X -> {
+				x = returnPull(row);
+				sign(x, row.flags());
+			}
+			case RETURN_PULL_Y -> {
+				y = returnPull(row);
+				sign(y, row.flags());
+			}
+			case RETURN_PULL_I -> {
+				i = returnPullWord();
+				sign(i, row.flags());
+			}
 			default -> throw new IllegalStateException("No such operation: " + row.operation());
+		}
+	}
+
+	/** What a register takes from another: cut only when it is itself 8 bits wide. */
+	private int moved(int value, Opcodes.Row row) {
+		int taken = wide(row.width()) ? value : value & 0xFF;
+		sign(taken, row.flags());
+		return taken;
+	}
+
+	private int stepped(int value, int by, Opcodes.Row row) {
+		int next = value + by & (wide(row.width()) ? 0xFFFF : 0xFF);
+		sign(next, row.flags());
+		return next;
+	}
+
+	private void changeA(Opcodes.Operation operation, Opcodes.Row row) {
+		a = change(operation, a);
+		sign(a, row.flags());
+	}
+
+	/** The flags as one byte, as the stack and a save hold them; the break and emulation flags are not in it. */
+	public int flags() {
+		return bit(carry, 0) | bit(zero, 1) | bit(interruptsOff, 2) | bit(decimal, 3) | bit(shortX, 4) | bit(shortA, 5) | bit(overflow, 6)
+				| bit(negative, 7);
+	}
+
+	private static int bit(boolean flag, int place) {
+		return flag ? 1 << place : 0;
+	}
+
+	/**
+	 * Takes the flags from one byte. Under emulation the two widths are not taken: both become 16 bits, the opposite of
+	 * what emulation starts with, and A is not joined with {@link #b}.
+	 */
+	public void flags(int flags) {
+		carry = (flags & 1) != 0;
+		zero = (flags & 1 << 1) != 0;
+		interruptsOff = (flags & 1 << 2) != 0;
+		decimal = (flags & 1 << 3) != 0;
+		overflow = (flags & 1 << 6) != 0;
+		negative = (flags & 1 << 7) != 0;
+		if (emulation) {
+			shortX = false;
+			shortA = false;
+			return;
+		}
+		shortX = (flags & 1 << 4) != 0;
+		if (shortX) {
+			x &= 0xFF;
+			y &= 0xFF;
+		}
+		boolean toShort = (flags & 1 << 5) != 0;
+		if (toShort && !shortA) {
+			splitA();
+		} else if (!toShort && shortA) {
+			a |= b << 8;
+		}
+		shortA = toShort;
+	}
+
+	/** Leaves the low half in A and the rest in B. */
+	private void splitA() {
+		b = a >> 8;
+		a &= 0xFF;
+	}
+
+	/** Swaps the carry and the emulation flag; entering emulation makes every register 8 bits wide. */
+	private void exchangeEmulation() {
+		if (emulation == carry) {
+			return;
+		}
+		carry = emulation;
+		emulation = !emulation;
+		if (emulation) {
+			if (!shortA) {
+				b = a >> 8;
+			}
+			shortA = true;
+			shortX = true;
+			a &= 0xFF;
+			x &= 0xFF;
+			y &= 0xFF;
+		}
+	}
+
+	/** The instruction of the memory map: below 128 a function sets one thing, from 128 on it reads it back or turns it off. */
+	private void map(int function) {
+		switch (function) {
+			case 0 -> {
+				int address = a & 0xFF;
+				if (address != deviceAddress) {
+					// The device kept stays until the next tick, so this tick is over.
+					if (device != null) {
+						timedOut = true;
+					}
+					deviceAddress = address;
+				}
+			}
+			case 1 -> busBase = a;
+			case 2 -> busEnabled = true;
+			case 3 -> windowBase = a;
+			case 4 -> windowEnabled = true;
+			case 5 -> breakAddress = a;
+			case 6 -> startAddress = a;
+			case 128 -> a = deviceAddress;
+			case 129 -> readBack(busBase);
+			case 130 -> busEnabled = false;
+			case 131 -> readBack(windowBase);
+			case 132 -> windowEnabled = false;
+			case 133 -> readBack(breakAddress);
+			case 134 -> readBack(startAddress);
+			default -> {
+			}
+		}
+	}
+
+	private void readBack(int address) {
+		a = address;
+		if (shortA) {
+			splitA();
 		}
 	}
 
@@ -349,6 +642,77 @@ public final class CpuCore {
 	private int direct(int index) {
 		int address = fetch() + index;
 		return shortX ? address & 0xFF : address;
+	}
+
+	/** Under emulation the stack stays in its page. */
+	private int movedStack(int by) {
+		return emulation ? sp + by & 0xFF | sp & 0xFF00 : sp + by & 0xFFFF;
+	}
+
+	private void push(int value) {
+		sp = movedStack(-1);
+		write(sp, value);
+	}
+
+	private void pushWord(int value) {
+		push(value >> 8);
+		push(value & 0xFF);
+	}
+
+	private void push(int value, Opcodes.Row row) {
+		if (wide(row.width())) {
+			pushWord(value);
+		} else {
+			push(value);
+		}
+	}
+
+	private int pull() {
+		int value = read(sp);
+		sp = movedStack(1);
+		return value;
+	}
+
+	private int pullWord() {
+		int low = pull();
+		return low | pull() << 8;
+	}
+
+	private int pull(Opcodes.Row row) {
+		return wide(row.width()) ? pullWord() : pull();
+	}
+
+	private void returnPush(int value) {
+		rp = rp - 1 & 0xFFFF;
+		write(rp, value);
+	}
+
+	private void returnPushWord(int value) {
+		returnPush(value >> 8);
+		returnPush(value & 0xFF);
+	}
+
+	private void returnPush(int value, Opcodes.Row row) {
+		if (wide(row.width())) {
+			returnPushWord(value);
+		} else {
+			returnPush(value);
+		}
+	}
+
+	private int returnPull() {
+		int value = read(rp);
+		rp = rp + 1 & 0xFFFF;
+		return value;
+	}
+
+	private int returnPullWord() {
+		int low = returnPull();
+		return low | returnPull() << 8;
+	}
+
+	private int returnPull(Opcodes.Row row) {
+		return wide(row.width()) ? returnPullWord() : returnPull();
 	}
 
 	private int fetch() {
