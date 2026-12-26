@@ -3,6 +3,7 @@ package com.goodoldtimes.client.redpower;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import java.util.stream.IntStream;
 
 import org.jspecify.annotations.Nullable;
@@ -28,9 +29,18 @@ import net.minecraft.client.renderer.rendertype.RenderTypes;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.core.Direction;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.ItemDisplayContext;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.AbstractCauldronBlock;
+import net.minecraft.world.level.block.BrewingStandBlock;
+import net.minecraft.world.level.block.CakeBlock;
+import net.minecraft.world.level.block.DiodeBlock;
+import net.minecraft.world.level.block.DoorBlock;
+import net.minecraft.world.level.block.SignBlock;
+import net.minecraft.world.level.block.SugarCaneBlock;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
@@ -43,6 +53,11 @@ final class TubeItemsRenderer implements BlockEntityRenderer<TubeBlockEntity, Tu
 	private static final Identifier SHEET = GoodOldTimes.id("textures/block/redpower/machine1.png");
 	/** How far below the line of the items the middle of a block item is; a flat one is on the line. */
 	private static final float BLOCK_DROP = 0.025F;
+	/** How far above that line the middle of a block that is drawn flat is. */
+	private static final float FLAT_BLOCK_RISE = 0.1F;
+	/** The mod's own blocks that are drawn flat and were blocks in the bag too; its pipes and cables were items there. */
+	private static final Set<Identifier> FLAT_BLOCKS = Set.of(GoodOldTimes.id("rubber_sapling"), GoodOldTimes.id("indigo_flower"),
+			GoodOldTimes.id("interdiction_torch"), GoodOldTimes.id("land_mark"), GoodOldTimes.id("path_mark"));
 	/** Largest scatter of the copies of a stack, in blocks. */
 	private static final float BLOCK_SCATTER = 0.2F;
 	private static final float FLAT_SCATTER = 0.15F;
@@ -78,9 +93,31 @@ final class TubeItemsRenderer implements BlockEntityRenderer<TubeBlockEntity, Tu
 			ItemStackRenderState render = new ItemStackRenderState();
 			itemModelResolver.updateForTopItem(render, item.stack, ItemDisplayContext.GROUND, tube.getLevel(), null, seed + state.items.size());
 			if (!render.isEmpty()) {
-				state.items.add(new Shown(render, place, copies(item.stack.getCount()), render.getModelBoundingBox()));
+				state.items.add(new Shown(render, place, copies(item.stack.getCount()), wasABlock(item.stack), render.getModelBoundingBox()));
 			}
 		}
+	}
+
+	/**
+	 * Whether 1.2.5 had it as a block and not as an item that places one, by its number: a door, a sign, a repeater, a cake,
+	 * a reed, a brewing stand and a cauldron were items, and so is what has the name of an item today, as redstone and seeds.
+	 */
+	private static boolean wasABlock(ItemStack stack) {
+		if (!(stack.getItem() instanceof BlockItem item) || !item.getDescriptionId().startsWith("block.")) {
+			return false;
+		}
+		Identifier id = BuiltInRegistries.ITEM.getKey(item);
+		if (!id.getNamespace().equals(Identifier.DEFAULT_NAMESPACE)) {
+			return FLAT_BLOCKS.contains(id);
+		}
+		return switch (item.getBlock()) {
+			case DoorBlock _, SignBlock _, DiodeBlock _, CakeBlock _, SugarCaneBlock _, BrewingStandBlock _, AbstractCauldronBlock _ -> false;
+			default -> true;
+		};
+	}
+
+	private static float rise(boolean flat, boolean block) {
+		return flat ? block ? FLAT_BLOCK_RISE : 0 : -BLOCK_DROP;
 	}
 
 	private static int copies(int count) {
@@ -106,7 +143,7 @@ final class TubeItemsRenderer implements BlockEntityRenderer<TubeBlockEntity, Tu
 		Random random = new Random(SCATTER_SEED);
 		AABB box = shown.box;
 		poseStack.pushPose();
-		poseStack.translate(shown.place.x(), shown.place.y() - (flat ? 0 : BLOCK_DROP), shown.place.z());
+		poseStack.translate(shown.place.x(), shown.place.y() + rise(flat, shown.block), shown.place.z());
 		for (int copy = 0; copy < shown.copies; copy++) {
 			poseStack.pushPose();
 			if (copy > 0) {
@@ -143,8 +180,8 @@ final class TubeItemsRenderer implements BlockEntityRenderer<TubeBlockEntity, Tu
 		}
 	}
 
-	/** One item to draw: its model, where its middle is, how many copies and the model's box. */
-	private record Shown(ItemStackRenderState render, TubeShape.Place place, int copies, AABB box) {
+	/** One item to draw: its model, where its middle is, how many copies, whether it is a block to {@link #wasABlock} and the model's box. */
+	private record Shown(ItemStackRenderState render, TubeShape.Place place, int copies, boolean block, AABB box) {
 	}
 
 	/** The frame of a painted item. */
