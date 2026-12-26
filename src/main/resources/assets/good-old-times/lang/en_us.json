@@ -1892,5 +1892,12 @@
 	"advancements.good-old-times.redpower.transposer.title": "From Here to There",
 	"advancements.good-old-times.redpower.transposer.description": "Build a transposer",
 	"advancements.good-old-times.redpower.block_breaker.title": "A Drill for Every Stone",
-	"advancements.good-old-times.redpower.block_breaker.description": "Let a machine break what stands in front of it"
+	"advancements.good-old-times.redpower.block_breaker.description": "Let a machine break what stands in front of it",
+	"block.good-old-times.redpower_monitor": "Monitor",
+	"gui.good-old-times.redpower.cpu_disk": "Disk drive: %s",
+	"gui.good-old-times.redpower.cpu_console": "Monitor: %s",
+	"gui.good-old-times.redpower.cpu_address": "Address: %s",
+	"gui.good-old-times.redpower.cpu_start": "Start",
+	"gui.good-old-times.redpower.cpu_halt": "Halt",
+	"gui.good-old-times.redpower.cpu_reset": "Reset"
 }

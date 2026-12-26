@@ -91,6 +91,24 @@ O retângulo é cortado na borda direita e na de baixo. Se o destino, ou a orige
 
 Outro número com medidas válidas **nunca termina**: o registrador 7 fica como está até o programa escrever nele.
 
+**O bloco.** O vidro fica virado para quem coloca (`K/TileDisplay.java:158-160`); de resto é o mesmo bloco do processador: a mesma dureza, a mesma picareta, sem conduzir sinal (`DisplayBlock`). O vidro é um desenho fixo: o texto só aparece na tela aberta.
+
+**A tela.** Abre com um clique, com qualquer coisa na mão; agachado, não (`K/TileDisplay.java:162-187`). Mostra a tela inteira de uma vez, em verde, com a fonte do original, e não tem inventário (`DisplayScreen`; `K/GuiDisplay.java:46-77`). O cursor inverte o caractere onde está; piscando, fica 4 tiques invertido e 4 normal. O servidor manda a tela inteira ao abrir e, a cada tique, só o cursor e as linhas que mudaram, a quem está com ela aberta (`DisplayMenu`, `DisplayPayloads`; o original mandava um pacote por caractere mudado, `K/ContainerDisplay.java:31-59`).
+
+**O teclado.** Escape fecha a tela e nunca é enviado (`K/GuiDisplay.java:34-44`). Toda outra tecla vai para o computador, a do inventário também:
+
+| Tecla | Byte |
+|---|---|
+| uma que escreve um caractere | o byte baixo do código dele |
+| Enter, dos dois teclados | 13 |
+| Backspace | 8; com Ctrl, 127 |
+| Tab | 9 |
+| Ctrl e uma letra | 1 a 26, a posição da letra no alfabeto |
+| Ctrl e `[`, `\` ou `]` | 27, 28 ou 29 |
+| setas, Delete, F1 e outras sem caractere | nada |
+
+Segurar uma tecla manda um byte só: o original ligava a repetição do teclado no bate-papo e nas placas, e não aqui. O servidor só aceita a tecla de quem está com a tela daquele monitor aberta e ao alcance dele.
+
 ## Disco
 
 Um disquete tem 2049 setores de 128 bytes, de 0 a 2048 (`DiskRule`; `K/TileDiskDrive.java`). O programa põe o número do setor em 128 e 129, escreve o comando em 130 e espera. A unidade cumpre no tique dela e deixa o resultado em 130: 0 deu certo, 255 deu errado.
@@ -136,6 +154,17 @@ Não tem arquivo: o conteúdo vem do mod e é igual em todos. Recusa gravar seto
 - **Programa de partida e disquete de sistema** são recursos de dados, `redpower/boot.bin` e `redpower/system_disk.img`, que um pacote de dados pode trocar (`ControlImages`). Sem o arquivo, a memória do programa fica como está e nada trava.
 - **A instrução de parada (0xDB)** desliga o processador e, se houver ar em cima dele, acende fogo ali, com o som do isqueiro (`K/TileCPU.java:1719-1725`).
 
+### A tela do processador
+
+Abre com um clique; agachado, não (`K/TileCPU.java:154-165`). Não tem inventário (`CpuMenu`, `CpuScreen`; `K/GuiCPU.java`, `K/ContainerCPU.java`).
+
+- **Três endereços,** cada um em oito chaves, uma por bit, com o bit de menor valor à esquerda, e o número escrito em cima: o da unidade de disco, o do monitor e o do próprio processador. Um clique vira a chave.
+- **Os dois primeiros** só valem na próxima partida a frio, quando vão para os bytes 0 e 1 da memória. O do processador vale na hora.
+- **Partir, Parar e Reiniciar.** Partir liga, ou recomeça no endereço de partida se já estiver ligado. Parar deixa tudo como está, e Partir continua dali. Reiniciar é a partida a frio: deixa o processador parado, e é preciso Partir depois.
+- **A luz** fica ao lado de Partir quando ele roda e ao lado de Parar quando não.
+
+O servidor só aceita uma mudança de quem está com a tela daquele processador aberta e ao alcance dele, e corta o endereço em um byte.
+
 ## Gabinete e módulo de memória
 
 O gabinete (no jogo, "Painel Traseiro") é uma placa de 2/16 de altura. Com um módulo dentro, o bloco fica cheio. É um bloco só, `backplane`, com o estado `module`; `ram_module` é um item (`BackplaneBlock`).
@@ -157,7 +186,7 @@ O processador do original tem erros em relação ao chip que imita, e eles ficam
 |---|---|---|
 | Processador | `ram` (os 8 KiB), `rot` (direção), `por` e `brk` (endereços de partida e de interrupção), `ra`, `rx`, `ry`, `rd`, `rr`, `ri`, `rsp`, `rpc` (registradores, 16 bits cada; o B vai no byte alto de `ra` quando A tem 8 bits), `fl` (sinalizadores), `efl` (emulação e as duas janelas abertas), `mmrb`, `mmra`, `mmrbw` (mapa de memória), `cyc` (orçamento), `b0`, `b1` (bytes 0 e 1 da tela), `rbaddr` (endereço) | `memory`, `start_address`, `break_address`, `a`, `b`, `x`, `y`, `d`, `rp`, `i`, `sp`, `pc` (inteiros sem corte), `flags`, `emulation`, `short_a`, `short_x`, `broke`, `bus_enabled`, `bus_base`, `device_address`, `window_enabled`, `window_base`, `debt`, `disk_address`, `console_address`, `address`; a direção é o estado `facing` do bloco |
 | Gabinete e módulo | `rot` (direção); o módulo, também `ram` (os seus 8 KiB) | `memory`, só com módulo; a direção e o módulo são os estados `facing` e `module` do bloco |
-| Monitor | tela, registradores, as 16 teclas, direção e endereço | o mesmo: `DisplayRule.screen`, `keys` e `registers`, e `restore` |
+| Monitor | `rot` (direção), `fb` (a tela, 4000 bytes), `row`, `cx`, `cy`, `cm` (registradores 0 a 3), `kbs`, `kbp` (4 e 5), `kbb` (as 16 teclas), `blmd` (7), `blxs`, `blys`, `blxd`, `blyd`, `blw`, `blh` (8 a 13), `rbaddr` (endereço) | `screen`, `registers` (os 14, na ordem dos números), `keys`, `address`; a direção é o estado `facing` do bloco |
 | Unidade de disco | os 128 bytes, setor, comando, tiques de luz, o disquete, direção e endereço | o mesmo: `DiskRule.buffer`, `sector`, `command` e `lit`, e `restore` |
 | Expansor | entradas, saídas, saídas pedidas, direção e endereço | o mesmo |
 | Peça sem fio | frequência e dono; o endereço, veja V7 | veja V7 |
@@ -183,6 +212,6 @@ A primeira vez é o código ainda frio. Um processador em dia roda 1000 instruç
 
 | Passo | Pergunta | Resposta |
 |---|---|---|
-| V5 | O que o monitor recebe com Ctrl e uma letra? | |
+| V5 | O que o monitor recebe com Ctrl e uma letra? | O código de controle, de 1 (Ctrl+A) a 26 (Ctrl+Z): Ctrl+C é 3. A tela não trata Ctrl; ela passa adiante o caractere que o teclado do jogo lhe dá, se não for 0 (`K/GuiDisplay.java:37-42`), e no Windows esse caractere já vem como código de controle. Aqui quem faz a conta é `DisplayScreen`, porque o jogo de hoje não dá caractere com Ctrl. Um jogo de hoje guarda uma combinação para si: com o narrador disponível e o atalho dele ligado, Ctrl+B também o liga ou desliga |
 | V6 | Quem decide, no nosso éter, se o dono pode transmitir numa frequência? | |
 | V7 | O endereço da peça sem fio é guardado, e pode ser trocado? | |

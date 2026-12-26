@@ -2,6 +2,7 @@ package com.goodoldtimes.gametest;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -15,21 +16,37 @@ import com.goodoldtimes.redpower.BackplaneBlock;
 import com.goodoldtimes.redpower.BackplaneBlockEntity;
 import com.goodoldtimes.redpower.BusDevice;
 import com.goodoldtimes.redpower.BusLevel;
+import com.goodoldtimes.redpower.ControlImages;
 import com.goodoldtimes.redpower.CpuBlockEntity;
+import com.goodoldtimes.redpower.CpuMenu;
+import com.goodoldtimes.redpower.DisplayBlockEntity;
+import com.goodoldtimes.redpower.DisplayMenu;
+import com.goodoldtimes.redpower.DisplayPayloads;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.RedPowerControl;
 import com.goodoldtimes.redpower.WireWorld;
 import com.goodoldtimes.redpower.control.CpuBus;
 import com.goodoldtimes.redpower.control.CpuCore;
+import com.goodoldtimes.redpower.control.DisplayRule;
 import com.goodoldtimes.redpower.wiring.SignalEngine;
 import com.goodoldtimes.redpower.wiring.WireKind;
 
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import io.netty.channel.embedded.EmbeddedChannel;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.networking.v1.PacketSender;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.impl.networking.RegistrationPayload;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
@@ -80,6 +97,10 @@ public final class RedPowerComputerGameTests {
 	private static final int MOST_OWED = 100_000;
 	private static final int MEASURES = 20;
 	private static final double RUNAWAY_MILLIS = 500;
+
+	/** Chooses row 3 of the monitor, writes "HI" at its start and halts. */
+	private static final int[] GREETING = {0xA9, 3, 0x8D, 0x00, 0x03, 0xA9, 'H', 0x8D, 0x10, 0x03, 0xA9, 'I', 0x8D, 0x11, 0x03, HALT};
+	private static final int MONITOR_ADDRESS = 1;
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(RedPowerComputerGameTests.class);
 
@@ -406,6 +427,304 @@ public final class RedPowerComputerGameTests {
 				MOST_OWED, ticks[0], Arrays.stream(ticks).min().orElseThrow(), line.size(), searches[0], Arrays.stream(searches).min().orElseThrow());
 		helper.assertTrue(ticks[0] < RUNAWAY_MILLIS, "a tick took " + ticks[0] + " ms");
 		helper.succeed();
+	}
+
+	/** A program finds a monitor just placed at its address, beside the processor and along a cable, and writes on its screen. */
+	@GameTest
+	public void processorWritesToTheMonitor(GameTestHelper helper) {
+		DisplayBlockEntity beside = monitor(helper, PROCESSOR.above());
+		CpuCore core = started(helper, PROCESSOR, GREETING);
+		openBus(core, MONITOR_ADDRESS);
+		BlockPos other = PROCESSOR.south(3);
+		cable(helper, other.east());
+		DisplayBlockEntity along = monitor(helper, other.east(2));
+		CpuCore second = started(helper, other, GREETING);
+		openBus(second, MONITOR_ADDRESS);
+		helper.assertValueEqual(joined(helper, other.east()),
+				RedPowerWireKit.edge(Direction.DOWN, Direction.WEST) | RedPowerWireKit.edge(Direction.DOWN, Direction.EAST), "the sides the cable joins");
+		helper.runAfterDelay(2, () -> {
+			helper.assertFalse(core.running() || second.running(), "a program did not end");
+			for (DisplayBlockEntity monitor : List.of(beside, along)) {
+				helper.assertValueEqual(text(monitor.rule(), 3).strip(), "HI", "row 3");
+				helper.assertValueEqual(text(monitor.rule(), 0).strip(), "", "row 0");
+			}
+			// The halt instruction lights one.
+			helper.setBlock(other.above(), Blocks.AIR);
+			helper.succeed();
+		});
+	}
+
+	/** Screen, registers, keys and address are saved, and an operation asked for before the reload is done after it. */
+	@GameTest
+	public void monitorKeepsItsScreenAcrossAReload(GameTestHelper helper) {
+		DisplayBlockEntity monitor = monitor(helper, PROCESSOR);
+		DisplayRule rule = monitor.rule();
+		monitor.address(200);
+		for (int register = 0; register < DisplayRule.REGISTERS; register++) {
+			if (register != DisplayRule.BLIT && register != DisplayRule.KEY) {
+				monitor.write(register, register + 1);
+			}
+		}
+		for (int column = 0; column < DisplayRule.COLUMNS; column++) {
+			monitor.write(DisplayRule.WINDOW + column, 100 + column);
+		}
+		monitor.key((byte) 'k');
+		monitor.key((byte) 200);
+		monitor.write(DisplayRule.BLIT, DisplayRule.FILL);
+
+		DisplayBlockEntity again = reloaded(helper, monitor);
+		helper.assertValueEqual(again.address(), 200, "address on the bus");
+		sameScreen(helper, rule, again.rule());
+		helper.getLevel().setBlockEntity(again);
+		helper.runAfterDelay(2, () -> {
+			helper.assertValueEqual(again.read(DisplayRule.BLIT), 0, "the operation after the reload");
+			rule.tick();
+			sameScreen(helper, rule, again.rule());
+			helper.succeed();
+		});
+	}
+
+	/** A click opens the screen and shows it whole; a key typed there is the next one a program reads. */
+	@GameTest
+	public void keySentByThePlayerReachesTheKeyBuffer(GameTestHelper helper) {
+		DisplayBlockEntity monitor = monitor(helper, PROCESSOR);
+		monitor.write(DisplayRule.WINDOW, 'A');
+		EmbeddedChannel sent = new EmbeddedChannel();
+		ServerPlayer player = viewer(helper, sent);
+		DisplayMenu menu = open(helper, player, PROCESSOR);
+		List<DisplayPayloads.Rows> shown = sentRows(sent);
+		helper.assertValueEqual(shown.size(), 1, "payloads at the opening");
+		helper.assertValueEqual(rowNumbers(shown.getFirst()).size(), DisplayRule.ROWS, "rows at the opening");
+		type(player, menu.containerId, 'x');
+		type(player, menu.containerId, 13);
+		helper.assertValueEqual(monitor.read(DisplayRule.KEY_WRITE), 2, "keys in the ring");
+		helper.assertValueEqual(monitor.read(DisplayRule.KEY), (int) 'x', "the first key");
+		monitor.write(DisplayRule.KEY_READ, 1);
+		helper.assertValueEqual(monitor.read(DisplayRule.KEY), 13, "the second key");
+		helper.succeed();
+	}
+
+	/** No menu, the menu of another monitor, a player who went away, a monitor that is gone: the key goes nowhere. */
+	@GameTest
+	public void keyFromAPlayerWithoutTheMenuIsDropped(GameTestHelper helper) {
+		DisplayBlockEntity monitor = monitor(helper, PROCESSOR);
+		DisplayBlockEntity other = monitor(helper, PROCESSOR.east(2));
+		ServerPlayer player = viewer(helper, new EmbeddedChannel());
+		type(player, player.containerMenu.containerId, 'a');
+		DisplayMenu first = open(helper, player, PROCESSOR);
+		DisplayMenu second = open(helper, player, PROCESSOR.east(2));
+		type(player, first.containerId, 'b');
+		helper.assertValueEqual(monitor.read(DisplayRule.KEY_WRITE) + other.read(DisplayRule.KEY_WRITE), 0, "keys taken");
+		Vec3 near = player.position();
+		player.snapTo(near.add(0, 20, 0));
+		type(player, second.containerId, 'c');
+		helper.assertValueEqual(other.read(DisplayRule.KEY_WRITE), 0, "keys taken from afar");
+		player.snapTo(near);
+		type(player, second.containerId, 'd');
+		helper.assertValueEqual(other.read(DisplayRule.KEY_WRITE), 1, "keys taken from beside it");
+		helper.setBlock(PROCESSOR.east(2), Blocks.AIR);
+		type(player, second.containerId, 'e');
+		helper.assertValueEqual(other.read(DisplayRule.KEY_WRITE), 1, "keys taken by a monitor that is gone");
+		helper.succeed();
+	}
+
+	/** After the opening each tick sends the rows that changed and the cursor, and nothing when nothing did. */
+	@GameTest
+	public void onlyChangedRowsAreSent(GameTestHelper helper) {
+		DisplayBlockEntity monitor = monitor(helper, PROCESSOR);
+		EmbeddedChannel sent = new EmbeddedChannel();
+		ServerPlayer player = viewer(helper, sent);
+		DisplayMenu menu = open(helper, player, PROCESSOR);
+		sent.outboundMessages().clear();
+		menu.broadcastChanges();
+		helper.assertValueEqual(sentRows(sent).size(), 0, "payloads with nothing new");
+
+		monitor.write(DisplayRule.ROW, 7);
+		monitor.write(DisplayRule.WINDOW + 2, 200);
+		menu.broadcastChanges();
+		List<DisplayPayloads.Rows> rows = sentRows(sent);
+		helper.assertValueEqual(rows.size(), 1, "payloads after a row changed");
+		helper.assertValueEqual(rowNumbers(rows.getFirst()), List.of(7), "the rows of the payload");
+
+		sent.outboundMessages().clear();
+		monitor.write(DisplayRule.CURSOR_COLUMN, 40);
+		menu.broadcastChanges();
+		List<DisplayPayloads.Rows> cursor = sentRows(sent);
+		helper.assertValueEqual(cursor.size(), 1, "payloads after the cursor moved");
+		helper.assertValueEqual(rowNumbers(cursor.getFirst()), List.of(), "the rows with the cursor");
+
+		DisplayMenu client = DisplayMenu.client(menu.containerId, player.getInventory());
+		client.show(overTheWire(rows.getFirst()));
+		client.show(overTheWire(cursor.getFirst()));
+		helper.assertValueEqual(client.character(2, 7), 200, "the character on the client");
+		helper.assertValueEqual(client.character(2, 6), (int) ' ', "a cell not sent");
+		helper.assertTrue(client.isCursor(40, 0), "the cursor on the client");
+		helper.succeed();
+	}
+
+	/** The third button loads the boot program with the addresses of the screen and leaves the processor halted; the first starts it. */
+	@GameTest
+	public void resetBootsTheProcessorAgain(GameTestHelper helper) {
+		CpuCore core = started(helper, PROCESSOR, COUNTING);
+		ServerPlayer player = viewer(helper, new EmbeddedChannel());
+		CpuMenu menu = openProcessor(helper, player, PROCESSOR);
+		helper.assertTrue(menu.isRunning(), "the light of a running processor");
+		use(player, menu, CpuMenu.DISK, 9);
+		helper.assertValueEqual((int) core.memory[0], 2, "address of the disk before the reset");
+		use(player, menu, CpuMenu.RESET, 0);
+		helper.assertFalse(core.running() || menu.isRunning(), "it runs after a reset");
+		helper.assertValueEqual((int) core.memory[0], 9, "address of the disk after the reset");
+		helper.assertValueEqual(core.pc, CpuCore.BOOT_PROGRAM, "where it is to start");
+		// As long as the data packs have it.
+		byte[] boot = ControlImages.boot(helper.getLevel().getServer());
+		int length = Math.min(boot.length, CpuCore.BOOT_LENGTH);
+		helper.assertTrue(Arrays.equals(core.memory, CpuCore.BOOT_PROGRAM, CpuCore.BOOT_PROGRAM + length, boot, 0, length), "the boot program is not there");
+		use(player, menu, CpuMenu.START, 0);
+		helper.assertTrue(core.running(), "it did not start");
+		core.halt();
+		helper.succeed();
+	}
+
+	/** The second button halts; the first goes on from there, and on a processor that runs it starts over at the start address. */
+	@GameTest
+	public void haltStopsIt(GameTestHelper helper) {
+		CpuCore core = started(helper, PROCESSOR, COUNTING);
+		ServerPlayer player = viewer(helper, new EmbeddedChannel());
+		int[] stopped = new int[2];
+		helper.startSequence()
+				.thenExecuteAfter(2, () -> {
+					CpuMenu menu = openProcessor(helper, player, PROCESSOR);
+					use(player, menu, CpuMenu.HALT, 0);
+					helper.assertFalse(core.running() || menu.isRunning(), "it still runs");
+					stopped[0] = core.a;
+					stopped[1] = core.pc;
+				})
+				.thenExecuteAfter(2, () -> {
+					helper.assertValueEqual(core.a, stopped[0], "A of a halted processor");
+					helper.assertValueEqual(core.pc, stopped[1], "place of a halted processor");
+					CpuMenu menu = (CpuMenu) player.containerMenu;
+					use(player, menu, CpuMenu.START, 0);
+					helper.assertTrue(core.running(), "it did not go on");
+					helper.assertValueEqual(core.pc, stopped[1], "place of a processor that goes on");
+					core.startAddress = 0x0410;
+					use(player, menu, CpuMenu.START, 0);
+					helper.assertValueEqual(core.pc, 0x0410, "place of a processor that starts over");
+					core.halt();
+				})
+				.thenSucceed();
+	}
+
+	/** The three addresses are those of the screen, cut to a byte and saved; from who has not the screen open none is taken. */
+	@GameTest
+	public void addressSetOnTheScreenIsSaved(GameTestHelper helper) {
+		CpuBlockEntity processor = processor(helper, PROCESSOR);
+		ServerPlayer player = viewer(helper, new EmbeddedChannel());
+		CpuMenu menu = openProcessor(helper, player, PROCESSOR);
+		helper.assertValueEqual(addresses(menu), List.of(2, 1, 0), "the addresses at the opening");
+		use(player, menu, CpuMenu.DISK, 200);
+		use(player, menu, CpuMenu.CONSOLE, 0x1FF);
+		use(player, menu, CpuMenu.ADDRESS, 77);
+		helper.assertValueEqual(addresses(menu), List.of(200, 255, 77), "the addresses set");
+
+		CpuBlockEntity again = reloaded(helper, processor);
+		helper.assertValueEqual(again.core().diskAddress, 200, "address of the disk after a reload");
+		helper.assertValueEqual(again.core().consoleAddress, 255, "address of the monitor after a reload");
+		helper.assertValueEqual(again.address(), 77, "address of the processor after a reload");
+
+		Vec3 near = player.position();
+		player.snapTo(near.add(0, 20, 0));
+		use(player, menu, CpuMenu.ADDRESS, 5);
+		player.snapTo(near);
+		player.closeContainer();
+		use(player, menu, CpuMenu.ADDRESS, 6);
+		helper.assertValueEqual(processor.address(), 77, "address set from afar or with the screen closed");
+		helper.succeed();
+	}
+
+	private static List<Integer> addresses(CpuMenu menu) {
+		return List.of(menu.address(CpuMenu.DISK), menu.address(CpuMenu.CONSOLE), menu.address(CpuMenu.ADDRESS));
+	}
+
+	private static CpuMenu openProcessor(GameTestHelper helper, ServerPlayer player, BlockPos pos) {
+		RedPowerMicroKit.click(helper, player, pos, Direction.SOUTH, new Vec3(0.5, 0.5, 1));
+		helper.assertTrue(player.containerMenu instanceof CpuMenu, "the screen did not open");
+		return (CpuMenu) player.containerMenu;
+	}
+
+	/** What the server does with a control of the screen of the processor. */
+	private static void use(ServerPlayer player, CpuMenu menu, int control, int value) {
+		CpuMenu.set(new CpuMenu.Set(menu.containerId, control, value), from(player));
+	}
+
+	private static DisplayPayloads.Rows overTheWire(DisplayPayloads.Rows payload) {
+		ByteBuf buffer = Unpooled.buffer();
+		DisplayPayloads.Rows.CODEC.encode(buffer, payload);
+		return DisplayPayloads.Rows.CODEC.decode(buffer);
+	}
+
+	/** A player beside the parts, whose client takes the screen of the monitor; what it is sent is in {@code sent}. */
+	private static ServerPlayer viewer(GameTestHelper helper, EmbeddedChannel sent) {
+		ServerPlayer player = RedPowerMicroKit.recordedPlayer(helper, GameType.SURVIVAL, sent);
+		player.snapTo(helper.absoluteVec(new Vec3(1.5, 1, 3.5)));
+		player.connection.handleCustomPayload(new ServerboundCustomPayloadPacket(
+				new RegistrationPayload(RegistrationPayload.REGISTER, List.of(DisplayPayloads.Rows.TYPE.id()))));
+		return player;
+	}
+
+	private static DisplayMenu open(GameTestHelper helper, ServerPlayer player, BlockPos pos) {
+		RedPowerMicroKit.click(helper, player, pos, Direction.SOUTH, new Vec3(0.5, 0.5, 1));
+		helper.assertTrue(player.containerMenu instanceof DisplayMenu, "the screen did not open");
+		return (DisplayMenu) player.containerMenu;
+	}
+
+	private static List<DisplayPayloads.Rows> sentRows(EmbeddedChannel sent) {
+		return sent.outboundMessages().stream().filter(ClientboundCustomPayloadPacket.class::isInstance)
+				.map(packet -> ((ClientboundCustomPayloadPacket) packet).payload())
+				.filter(DisplayPayloads.Rows.class::isInstance).map(DisplayPayloads.Rows.class::cast).toList();
+	}
+
+	private static List<Integer> rowNumbers(DisplayPayloads.Rows payload) {
+		return payload.rows().stream().map(DisplayPayloads.Row::row).toList();
+	}
+
+	/** What the server does with a key typed on a screen. */
+	private static void type(ServerPlayer player, int containerId, int key) {
+		DisplayPayloads.key(new DisplayPayloads.Key(containerId, (byte) key), from(player));
+	}
+
+	private static ServerPlayNetworking.Context from(ServerPlayer player) {
+		return new ServerPlayNetworking.Context() {
+			@Override
+			public MinecraftServer server() {
+				return player.level().getServer();
+			}
+
+			@Override
+			public ServerPlayer player() {
+				return player;
+			}
+
+			@Override
+			public PacketSender responseSender() {
+				// the receiver answers nothing
+				return null;
+			}
+		};
+	}
+
+	private static void sameScreen(GameTestHelper helper, DisplayRule expected, DisplayRule actual) {
+		helper.assertTrue(Arrays.equals(expected.screen(), actual.screen()), "the screen differs");
+		helper.assertTrue(Arrays.equals(expected.keys(), actual.keys()), "the keys differ");
+		helper.assertTrue(Arrays.equals(expected.registers(), actual.registers()), "the registers differ");
+	}
+
+	private static DisplayBlockEntity monitor(GameTestHelper helper, BlockPos pos) {
+		helper.setBlock(pos, RedPowerControl.REDPOWER_MONITOR);
+		return helper.getBlockEntity(pos, DisplayBlockEntity.class);
+	}
+
+	private static String text(DisplayRule rule, int row) {
+		return new String(rule.row(row), StandardCharsets.ISO_8859_1);
 	}
 
 	/** Thirty places in one line that never touches itself, from beside the corner of the structure on. */

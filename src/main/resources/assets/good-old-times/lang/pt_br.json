@@ -1892,5 +1892,12 @@
 	"advancements.good-old-times.redpower.transposer.title": "Daqui para Lá",
 	"advancements.good-old-times.redpower.transposer.description": "Construa um transpositor",
 	"advancements.good-old-times.redpower.block_breaker.title": "Uma Broca para Cada Pedra",
-	"advancements.good-old-times.redpower.block_breaker.description": "Deixe uma máquina quebrar o que está na frente dela"
+	"advancements.good-old-times.redpower.block_breaker.description": "Deixe uma máquina quebrar o que está na frente dela",
+	"block.good-old-times.redpower_monitor": "Monitor",
+	"gui.good-old-times.redpower.cpu_disk": "Disco: %s",
+	"gui.good-old-times.redpower.cpu_console": "Monitor: %s",
+	"gui.good-old-times.redpower.cpu_address": "Endereço: %s",
+	"gui.good-old-times.redpower.cpu_start": "Partir",
+	"gui.good-old-times.redpower.cpu_halt": "Parar",
+	"gui.good-old-times.redpower.cpu_reset": "Reiniciar"
 }

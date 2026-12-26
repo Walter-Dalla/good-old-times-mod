@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "B": "good-old-times:ribbon_cable",
+    "G": "minecraft:glass",
+    "P": "good-old-times:lime_lumar",
+    "R": "good-old-times:red_doped_wafer",
+    "W": "#minecraft:planks"
+  },
+  "pattern": [
+    "GWW",
+    "GPR",
+    "GBW"
+  ],
+  "result": {
+    "id": "good-old-times:redpower_monitor"
+  }
+}
