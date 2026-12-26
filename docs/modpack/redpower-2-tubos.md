@@ -110,6 +110,12 @@ O lado do item pode não estar ligado: o contador apontava para uma face vazia, 
 
 No segundo caso ele não sai pelo lado mais baixo: esse lado passa a contar como entrada, e fica de fora se há outra saída.
 
+## Chunk que não está carregado
+
+Regra nossa, porque o tubo nunca carrega um chunk. Enquanto o vizinho de uma face aberta não está carregado, o tubo que tem itens não anda: cada item fica como está, e segue quando o chunk chega. Uma face fechada por cobertura não conta. Sem isso, um item que espera na divisa veria um caminho a menos, e voltaria ou cairia no chão. Um baú duplo conta como carregado só com as duas metades.
+
+A busca, que vai mais longe, toma uma célula não carregada como vazia.
+
 ## Quem se liga a quem
 
 Um lado do tubo está ligado quando o tubo o deixa aberto e o vizinho é uma destas coisas (`C/TubeLib.java:25-85`):
@@ -188,3 +194,40 @@ A regra foi rodada ao lado do original pelo caso `redpower-tube` de `tools/oracl
 A cada tique são comparados o lugar, o lado, a posição, o modo, a cor e a potência de cada item, o contador de cada tubo e o que há em cada inventário e máquina.
 
 Fora desse caso: o enchimento de um baú de hoje e as respostas do mundo do jogo, que são do bloco.
+
+### V2: ao lado de um cano do BuildCraft ou do Logistics Pipes
+
+No original o cano é um inventário, então o tubo se liga a ele. O tamanho desse inventário é o da lógica do cano, 0 para um cano comum (`buildcraft/transport/TileGenericPipe.java:198`), e por isso nada é entregue: o cano nunca é um destino, e um item que chega a ele volta.
+
+Aqui o `ItemStorage` de um cano de itens aceita uma pilha pela face ligada (`ItemPipeBlockEntity.itemStorage`, também o dos canos do Logistics), e os canos de fluido, de energia e estruturais não têm um. Para ficar como no original, o `TubeLevel` não pergunta ao `ItemStorage` deles: todo `GenericPipeBlockEntity`, a classe de que saem os canos dos dois mods, se liga ao tubo e recusa tudo.
+
+O cano, do lado dele, vê o tubo como via: só se liga ao que tem `ItemStorage`, e o tubo não tem.
+
+### V3: fornalha e suporte de poções
+
+O original enchia os espaços que a face mostrava, sem perguntar se o item servia ali (`C/MachineLib.java:58-101`). Hoje quem responde é o `ItemStorage` do jogo, que filtra.
+
+| Bloco | Face | No original | Hoje |
+|---|---|---|---|
+| fornalha | de cima | entrada, qualquer item | entrada, qualquer item |
+| fornalha | de baixo | combustível, qualquer item | combustível, só o que queima |
+| fornalha | dos lados | saída, qualquer item | combustível, só o que queima |
+| suporte de poções | de cima | ingrediente, qualquer item | ingrediente, só o que é um |
+| suporte de poções | de baixo | as 3 garrafas, qualquer item | as 3 garrafas, só garrafas em espaço vazio, e o ingrediente |
+| suporte de poções | dos lados | as 3 garrafas, qualquer item | as 3 garrafas, só garrafas em espaço vazio, e o pó de blaze como combustível, que a 1.2.5 não tinha |
+
+O que muda para quem joga: um tubo no lado da fornalha a abastece de carvão, e no original o carvão ia parar na saída. O que não serve em nenhum espaço volta pelo tubo, em vez de entupir a máquina. O tubo não contorna isso: usa as faces do jogo de hoje.
+
+### V4: que coberturas cabem com um tubo
+
+No original o tubo não entra na conta: a cobertura só precisa caber com as outras do bloco (`C/TileCovered.java:39-47`, que chama `checkPlacement` sem fio e sem revestimento). E o tubo entra em qualquer bloco de coberturas.
+
+| Peça | No original | Aqui |
+|---|---|---|
+| cobertura cheia ou vazada, de 1 a 7 oitavos | cabe | cabe |
+| canto e tira | cabem | cabem |
+| coluna, que passa pelo meio | cabe, atravessando o tubo | não cabe, nem o tubo entra onde há uma |
+
+A última linha é do hospedeiro: nele uma coluna nunca divide o bloco com um núcleo que ocupa o centro ([contrato do núcleo](redpower-2-hospedeiro.md)).
+
+Só fecham a face do tubo as coberturas cheias de 1, 2 e 4 oitavos. O original testa se o número do tipo é menor que 3 (`M/TileTube.java:101-111`), e as cheias de 3, 5, 6 e 7 oitavos foram numeradas depois das vazadas: um tubo passa por elas.

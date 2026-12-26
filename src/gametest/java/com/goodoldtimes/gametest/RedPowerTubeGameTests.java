@@ -9,28 +9,44 @@ import static com.goodoldtimes.gametest.RedPowerMicroKit.part;
 import static com.goodoldtimes.gametest.RedPowerMicroKit.player;
 import static com.goodoldtimes.gametest.RedPowerMicroKit.put;
 
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
+import com.goodoldtimes.buildcraft.BuildCraftTransport;
+import com.goodoldtimes.buildcraft.transport.PipeKind;
+import com.goodoldtimes.logisticspipes.LogisticsBlocks;
+import com.goodoldtimes.logisticspipes.LogisticsPipeKind;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.MicroHostSwap;
 import com.goodoldtimes.redpower.RedPowerTubes;
 import com.goodoldtimes.redpower.TubeBlockItem;
 import com.goodoldtimes.redpower.TubeCore;
 import com.goodoldtimes.redpower.TubePort;
+import com.goodoldtimes.redpower.machine.TubeFlow;
 import com.goodoldtimes.redpower.machine.TubeItem;
 import com.goodoldtimes.redpower.machine.TubeKind;
+import com.goodoldtimes.redpower.machine.TubeRouter;
+import com.goodoldtimes.redpower.machine.TubeWorld;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
 import net.minecraft.world.phys.Vec3;
 
 /** The pneumatic tubes of RedPower 2 in the world: placed, joined, moving items, painted and carrying a signal. */
@@ -38,9 +54,14 @@ public final class RedPowerTubeGameTests {
 	private static final BlockPos MIDDLE = new BlockPos(3, 3, 3);
 	private static final int ALL_FACES = 0b111111;
 	private static final String STONE = "minecraft:stone";
+	/** Enough for an item to cross the longest line here and come back. */
+	private static final int JOURNEY = 300;
+	/** Out of the way of every other test that needs chunks of its own. */
+	private static final int FAR = 180_000;
 
 	static {
 		RedPowerMicroKit.register();
+		RedPowerWireKit.register();
 	}
 
 	// ---- what the tests share ----
@@ -173,5 +194,367 @@ public final class RedPowerTubeGameTests {
 		helper.assertValueEqual(List.of(entered.side, entered.mode, entered.colour, entered.power, entered.stack.getCount()),
 				List.of(Direction.EAST.get3DDataValue(), TubeItem.SEEKING, 4, 9, 3), "what went in");
 		helper.succeed();
+	}
+
+	// ---- items on their way ----
+
+	/**
+	 * The scene of a test twice: in the level, and as facts that the rule reads with no game, so that what the rule makes of
+	 * them is what the level has to show. A chest here takes one kind of item.
+	 */
+	private static final class Scene implements TubeWorld<BlockPos, ItemStack> {
+		private static final int CHEST_ROOM = 27 * 64;
+
+		private final GameTestHelper helper;
+		private final Map<BlockPos, TubeKind> tubes = new LinkedHashMap<>();
+		private final Map<BlockPos, Integer> paints = new HashMap<>();
+		private final Map<BlockPos, Integer> closed = new HashMap<>();
+		private final Map<BlockPos, Integer> room = new HashMap<>();
+		private final Map<BlockPos, TubeFlow<BlockPos, ItemStack>> flows = new HashMap<>();
+
+		private Scene(GameTestHelper helper) {
+			this.helper = helper;
+		}
+
+		private Scene tube(BlockPos pos, TubeKind kind, int paint) {
+			TubeCore core = RedPowerTubeGameTests.tube(helper, pos, kind);
+			if (paint != 0) {
+				helper.assertTrue(core.paint(paint), "the paint of the scene was refused at " + pos);
+				paints.put(pos, paint);
+			}
+			tubes.put(pos, kind);
+			flows.put(pos, new TubeFlow<>());
+			return this;
+		}
+
+		private Scene tubes(BlockPos... all) {
+			for (BlockPos pos : all) {
+				tube(pos, TubeKind.PNEUMATIC, 0);
+			}
+			return this;
+		}
+
+		private Scene cover(BlockPos pos, Direction side) {
+			helper.assertTrue(host(helper, pos).add(side.get3DDataValue(), part("cover_1", STONE)), "the cover of the scene was refused at " + pos);
+			closed.merge(pos, 1 << side.get3DDataValue(), (a, b) -> a | b);
+			return this;
+		}
+
+		private Scene inventory(BlockPos pos, Block block, int roomAtFirst) {
+			helper.setBlock(pos, block);
+			room.put(pos, roomAtFirst);
+			return this;
+		}
+
+		private Scene chests(BlockPos... all) {
+			for (BlockPos pos : all) {
+				inventory(pos, Blocks.CHEST, CHEST_ROOM);
+			}
+			return this;
+		}
+
+		/** Puts an item in the tube of both. */
+		private void enter(BlockPos pos, Direction side, ItemStack stack) {
+			flows.get(pos).add(item(stack.copy(), side));
+			tubeAt(helper, pos).add(item(stack.copy(), side));
+		}
+
+		/** Runs the rule until no item is left in a tube of it. */
+		private void run() {
+			for (int tick = 0; tick < 2000; tick++) {
+				if (flows.values().stream().allMatch(flow -> flow.items().isEmpty())) {
+					return;
+				}
+				tubes.keySet().forEach(pos -> flows.get(pos).tick(this, pos));
+			}
+			throw new IllegalStateException("the items of the rule never arrive");
+		}
+
+		/** How many items the rule put into an inventory with that much room at first. */
+		private int got(BlockPos pos) {
+			return CHEST_ROOM - room.get(pos);
+		}
+
+		@Override
+		public BlockPos beyond(BlockPos cell, int side) {
+			return cell.relative(Direction.from3DDataValue(side));
+		}
+
+		@Override
+		public int sides(BlockPos cell) {
+			return tubes.containsKey(cell) ? ALL_FACES & ~closed.getOrDefault(cell, 0) : 0;
+		}
+
+		@Override
+		public int tubeClass(BlockPos cell) {
+			return paints.getOrDefault(cell, 0);
+		}
+
+		@Override
+		public boolean routes(BlockPos cell) {
+			return tubes.containsKey(cell);
+		}
+
+		@Override
+		public boolean canEnter(BlockPos cell, int side, int mode, TubeItem<ItemStack> item) {
+			return tubes.containsKey(cell) && TubeRouter.accepts(tubeClass(cell), item.colour, mode);
+		}
+
+		@Override
+		public boolean enter(BlockPos cell, int side, int mode, TubeItem<ItemStack> item) {
+			return false;
+		}
+
+		@Override
+		public int weight(BlockPos cell, int side, int mode) {
+			return tubes.get(cell).weight();
+		}
+
+		@Override
+		public boolean showsSlot(BlockPos cell, int side) {
+			return room.containsKey(cell);
+		}
+
+		@Override
+		public boolean hasRoom(BlockPos cell, int side, ItemStack stack) {
+			return room.getOrDefault(cell, 0) > 0;
+		}
+
+		@Override
+		public boolean fill(BlockPos cell, int side, ItemStack stack) {
+			int taken = Math.min(room.getOrDefault(cell, 0), stack.getCount());
+			if (taken > 0) {
+				room.merge(cell, -taken, Integer::sum);
+				stack.shrink(taken);
+			}
+			return stack.isEmpty();
+		}
+
+		@Override
+		public void hand(BlockPos cell, TubeItem<ItemStack> item) {
+			flows.get(cell).add(item);
+		}
+
+		@Override
+		public void throwUp(BlockPos cell, ItemStack stack) {
+			throw new IllegalStateException("no scene of the rule drops an item");
+		}
+	}
+
+	private static int inChest(GameTestHelper helper, BlockPos pos, Item item) {
+		return helper.getBlockEntity(pos, ChestBlockEntity.class).countItem(item);
+	}
+
+	private static void fillChest(GameTestHelper helper, BlockPos pos, Item item) {
+		helper.setBlock(pos, Blocks.CHEST);
+		ChestBlockEntity chest = helper.getBlockEntity(pos, ChestBlockEntity.class);
+		for (int slot = 0; slot < chest.getContainerSize(); slot++) {
+			chest.setItem(slot, new ItemStack(item, 64));
+		}
+	}
+
+	private static TubePort.Travel travel(ItemStack stack) {
+		TubePort.Travel travel = new TubePort.Travel();
+		travel.stack = stack;
+		travel.mode = TubeItem.SEEKING;
+		return travel;
+	}
+
+	@GameTest(maxTicks = JOURNEY)
+	public void itemGoesFromChestToChest(GameTestHelper helper) {
+		BlockPos from = MIDDLE.west(2);
+		BlockPos to = MIDDLE.east(2);
+		helper.setBlock(from, Blocks.CHEST);
+		helper.setBlock(to, Blocks.CHEST);
+		for (BlockPos pos : List.of(MIDDLE.west(), MIDDLE, MIDDLE.east())) {
+			tube(helper, pos, TubeKind.PNEUMATIC);
+		}
+		ItemStack sword = new ItemStack(Items.DIAMOND_SWORD);
+		sword.set(DataComponents.CUSTOM_NAME, Component.literal("travelled"));
+		tubeAt(helper, MIDDLE.west()).add(item(new ItemStack(Items.EMERALD, 64), Direction.WEST));
+		tubeAt(helper, MIDDLE.west()).add(item(sword.copy(), Direction.WEST));
+		helper.succeedWhen(() -> {
+			helper.assertValueEqual(inChest(helper, to, Items.EMERALD), 64, "emeralds in the chest at the end");
+			ChestBlockEntity chest = helper.getBlockEntity(to, ChestBlockEntity.class);
+			helper.assertTrue(ItemStack.matches(chest.getItem(1), sword), "the sword arrived with what it had: " + chest.getItem(1));
+			helper.assertTrue(helper.getBlockEntity(from, ChestBlockEntity.class).isEmpty(), "something went back");
+		});
+	}
+
+	/** The masks are the rule's, over the same scene with no game in it. */
+	@GameTest
+	public void tubeJoinsWhatTheRuleSays(GameTestHelper helper) {
+		Scene scene = new Scene(helper)
+				.tube(MIDDLE, TubeKind.PNEUMATIC, 4)
+				.tube(MIDDLE.west(), TubeKind.PNEUMATIC, 0).cover(MIDDLE.west(), Direction.EAST)
+				.tube(MIDDLE.east(), TubeKind.REDSTONE, 7)
+				.tube(MIDDLE.north(), TubeKind.RESTRICTION, 4)
+				.tube(MIDDLE.below(), TubeKind.PNEUMATIC, 0)
+				.chests(MIDDLE.above(), MIDDLE.east(2))
+				.inventory(MIDDLE.south(), Blocks.FURNACE, 64);
+		helper.setBlock(MIDDLE.west(2), Blocks.STONE);
+		int joined = 0;
+		for (BlockPos pos : scene.tubes.keySet()) {
+			int expected = TubeRouter.connections(scene, pos);
+			helper.assertValueEqual(tubeAt(helper, pos).joined(), expected, "joined sides at " + pos);
+			joined |= expected;
+		}
+		helper.assertTrue(joined != 0, "the scene joins something");
+		helper.succeed();
+	}
+
+	/** What it shows follows what is beside it, with no item to move. */
+	@GameTest
+	public void tubeSeesItsNeighboursComeAndGo(GameTestHelper helper) {
+		TubeCore tube = tube(helper, MIDDLE, TubeKind.PNEUMATIC);
+		int west = 1 << Direction.WEST.get3DDataValue();
+		int east = 1 << Direction.EAST.get3DDataValue();
+		helper.assertValueEqual(tube.joined(), 0, "joined sides of a tube alone");
+		helper.setBlock(MIDDLE.west(), Blocks.CHEST);
+		TubeCore beside = tube(helper, MIDDLE.east(), TubeKind.PNEUMATIC);
+		helper.assertValueEqual(tube.joined(), west | east, "with a chest and a tube");
+		helper.assertValueEqual(beside.joined(), west, "of the tube beside");
+		tube.paint(3);
+		beside.paint(9);
+		helper.assertValueEqual(tube.joined(), west, "painted, beside another colour");
+		helper.assertValueEqual(beside.joined(), 0, "of the tube beside, painted");
+		helper.setBlock(MIDDLE.west(), Blocks.AIR);
+		helper.assertValueEqual(tube.joined(), 0, "with the chest gone");
+		helper.succeed();
+	}
+
+	/** A machine in the place of the first chest would be told so before it pushes. */
+	@GameTest
+	public void tubeSaysWhetherAMachineHasARoute(GameTestHelper helper) {
+		int west = Direction.WEST.get3DDataValue();
+		BlockPos end = MIDDLE.east(2);
+		tube(helper, MIDDLE, TubeKind.PNEUMATIC);
+		tube(helper, MIDDLE.east(), TubeKind.PNEUMATIC);
+		TubePort port = port(helper, MIDDLE);
+		helper.assertFalse(port.hasRoute(west, travel(new ItemStack(Items.EMERALD))), "a line that ends in nothing has a route");
+		fillChest(helper, end, Items.STONE);
+		helper.assertFalse(port.hasRoute(west, travel(new ItemStack(Items.EMERALD))), "a line to a full chest has a route");
+		helper.getBlockEntity(end, ChestBlockEntity.class).setItem(5, new ItemStack(Items.EMERALD, 63));
+		ItemStack asked = new ItemStack(Items.EMERALD, 10);
+		helper.assertTrue(port.hasRoute(west, travel(asked)), "a chest with room for one of ten is no destination");
+		helper.assertFalse(port.hasRoute(west, travel(new ItemStack(Items.DIAMOND))), "a chest with no room for this item has a route");
+		helper.assertValueEqual(asked.getCount(), 10, "the stack asked about");
+		helper.assertValueEqual(inChest(helper, end, Items.EMERALD), 63, "what is in the chest after the question");
+		TubePort.Travel red = travel(asked);
+		red.colour = 15;
+		tubeAt(helper, MIDDLE.east()).paint(4);
+		helper.assertFalse(port.hasRoute(west, red), "an item goes through a tube of another colour");
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = JOURNEY)
+	public void fullChestSendsTheItemBack(GameTestHelper helper) {
+		BlockPos from = MIDDLE.west();
+		BlockPos full = MIDDLE.east();
+		helper.setBlock(from, Blocks.CHEST);
+		fillChest(helper, full, Items.STONE);
+		helper.getBlockEntity(full, ChestBlockEntity.class).setItem(0, new ItemStack(Items.EMERALD, 54));
+		tube(helper, MIDDLE, TubeKind.PNEUMATIC).add(item(new ItemStack(Items.EMERALD, 40), Direction.WEST));
+		helper.succeedWhen(() -> {
+			helper.assertValueEqual(inChest(helper, from, Items.EMERALD), 30, "what came back");
+			helper.assertValueEqual(inChest(helper, full, Items.EMERALD), 64, "what fitted");
+			helper.assertTrue(tubeAt(helper, MIDDLE).items().isEmpty(), "something is still on its way");
+		});
+	}
+
+	@GameTest(maxTicks = JOURNEY)
+	public void tubeWithNoExitDropsUpward(GameTestHelper helper) {
+		tube(helper, MIDDLE, TubeKind.PNEUMATIC).add(item(new ItemStack(Items.EMERALD, 12), Direction.WEST));
+		Vec3 above = Vec3.atCenterOf(helper.absolutePos(MIDDLE.above()));
+		helper.succeedWhen(() -> {
+			List<ItemEntity> thrown = helper.getLevel().getEntitiesOfClass(ItemEntity.class, helper.getBounds());
+			helper.assertValueEqual(thrown.size(), 1, "items thrown");
+			ItemEntity item = thrown.getFirst();
+			helper.assertValueEqual(item.getItem().getCount(), 12, "how many");
+			helper.assertTrue(item.getX() == above.x && item.getZ() == above.z && item.getY() >= above.y, "straight up from " + above + ", not " + item.position());
+			helper.assertTrue(item.getDeltaMovement().y > 0 && item.hasPickUpDelay(), "rising, and nobody may take it yet");
+			helper.assertTrue(tubeAt(helper, MIDDLE).items().isEmpty(), "the tube kept it");
+		});
+	}
+
+	/** In the original a pipe is an inventory of size 0; both mods' pipes, and those that carry no items. */
+	@GameTest(maxTicks = JOURNEY)
+	public void tubeJoinsABuildCraftPipeAndDeliversNothing(GameTestHelper helper) {
+		List<Block> pipes = List.of(BuildCraftTransport.block(PipeKind.STONE_TRANSPORT_PIPE), BuildCraftTransport.block(PipeKind.STONE_CONDUCTIVE_PIPE),
+				LogisticsBlocks.block(LogisticsPipeKind.BASIC));
+		for (int row = 0; row < pipes.size(); row++) {
+			BlockPos pos = MIDDLE.north(2).south(2 * row);
+			helper.setBlock(pos.west(), Blocks.CHEST);
+			helper.setBlock(pos.east(), pipes.get(row));
+			TubeCore tube = tube(helper, pos, TubeKind.PNEUMATIC);
+			helper.assertValueEqual(tube.joined(), 1 << Direction.WEST.get3DDataValue() | 1 << Direction.EAST.get3DDataValue(), "joined sides beside " + pipes.get(row));
+			helper.assertFalse(tube.hasRoute(Direction.WEST.get3DDataValue(), travel(new ItemStack(Items.EMERALD))), "a route into " + pipes.get(row));
+			tube.add(item(new ItemStack(Items.EMERALD, 9), Direction.WEST));
+		}
+		helper.succeedWhen(() -> {
+			for (int row = 0; row < pipes.size(); row++) {
+				helper.assertValueEqual(inChest(helper, MIDDLE.north(2).south(2 * row).west(), Items.EMERALD), 9, "what came back from " + pipes.get(row));
+			}
+		});
+	}
+
+	/** A third way that leads nowhere has its turn too, so the halves are not equal. */
+	@GameTest(maxTicks = JOURNEY)
+	public void twoChestsShareAStackAsTheRuleSays(GameTestHelper helper) {
+		BlockPos first = MIDDLE.north(2);
+		BlockPos second = MIDDLE.south(2);
+		Scene scene = new Scene(helper).tubes(MIDDLE.west(), MIDDLE, MIDDLE.north(), MIDDLE.south(), MIDDLE.east()).chests(first, second);
+		int sent = 40;
+		for (int one = 0; one < sent; one++) {
+			scene.enter(MIDDLE.west(), Direction.WEST, new ItemStack(Items.EMERALD));
+		}
+		scene.run();
+		helper.assertValueEqual(scene.got(first) + scene.got(second), sent, "what the rule delivered");
+		helper.assertTrue(scene.got(first) != scene.got(second), "the scene does not tell the rule from two halves");
+		helper.succeedWhen(() -> {
+			helper.assertValueEqual(inChest(helper, first, Items.EMERALD) + inChest(helper, second, Items.EMERALD), sent, "what arrived");
+			helper.assertValueEqual(inChest(helper, first, Items.EMERALD), scene.got(first), "the share of the first chest");
+		});
+	}
+
+	/** Beside a chunk that is not there the item stays as it is, and neither loads that chunk nor takes its side for a dead end. */
+	@GameTest(maxTicks = WirelessEtherGameTests.CHUNK_TICKS * 4)
+	public void itemWaitsForTheChunkBeyond(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos base = helper.absolutePos(BlockPos.ZERO).offset(0, 3, FAR);
+		BlockPos beyond = new BlockPos(base.getX() | 15, base.getY(), (base.getZ() & ~15) + 6);
+		BlockPos at = beyond.east();
+		RedPowerBorderGameTests.hold(level, at, 0, true);
+		RedPowerBorderGameTests.hold(level, beyond, 0, true);
+		helper.runBeforeTestEnd(() -> RedPowerBorderGameTests.hold(level, at, 0, false));
+		level.setBlockAndUpdate(beyond, Blocks.CHEST.defaultBlockState());
+		TubeCore tube = new TubeCore(TubeKind.PNEUMATIC);
+		helper.assertTrue(MicroHostSwap.place(level, at, RedPowerTubes.TUBE_BLOCK, tube), "the tube was refused");
+		helper.assertValueEqual(tube.joined(), 1 << Direction.WEST.get3DDataValue(), "joined sides");
+		tube.add(item(new ItemStack(Items.EMERALD, 6), Direction.EAST));
+		tube.tick();
+		int before = tube.items().getFirst().progress;
+		helper.assertTrue(before > 0, "the item moves while the chest is there");
+		RedPowerBorderGameTests.hold(level, beyond, 0, false);
+		helper.startSequence().thenWaitUntil(() -> helper.assertTrue(RedPowerBorderGameTests.gone(level, beyond), "the chunk beyond is still loaded")).thenExecute(() -> {
+			for (int tick = 0; tick < 40; tick++) {
+				tube.tick();
+			}
+			level.neighborChanged(at, Blocks.STONE, null);
+			helper.assertValueEqual(tube.items().size(), 1, "items in the tube");
+			helper.assertValueEqual(tube.items().getFirst().progress, before, "progress of the item that waits");
+			helper.assertValueEqual(tube.joined(), 1 << Direction.WEST.get3DDataValue(), "joined sides beside no chunk");
+			helper.assertTrue(RedPowerBorderGameTests.gone(level, beyond), "the chunk beyond was loaded");
+			helper.assertTrue(((MicroHostBlockEntity) level.getBlockEntity(at)).add(Direction.WEST.get3DDataValue(), part("cover_1", STONE)), "the cover was refused");
+			tube.tick();
+			helper.assertTrue(tube.items().getFirst().progress > before, "a closed face is waited for");
+			((MicroHostBlockEntity) level.getBlockEntity(at)).remove(Direction.WEST.get3DDataValue());
+			RedPowerBorderGameTests.hold(level, beyond, 0, true);
+			for (int tick = 0; tick < 20; tick++) {
+				tube.tick();
+			}
+			RedPowerBorderGameTests.hold(level, beyond, 0, false);
+			helper.assertValueEqual(((ChestBlockEntity) level.getBlockEntity(beyond)).countItem(Items.EMERALD), 6, "what arrived once the chunk was back");
+		}).thenSucceed();
 	}
 }

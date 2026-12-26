@@ -41,13 +41,18 @@ public final class TubeCore implements HostCore, TubePort {
 	private int paint;
 	private final TubeFlow<BlockPos, ItemStack> flow = new TubeFlow<>();
 	private @Nullable MicroHostBlockEntity host;
+	/** The joined sides, as last looked at. A side whose chunk is not there keeps its answer. */
+	private int joined;
+	/** Whether a side is still to be looked at. */
+	private boolean unseen = true;
 
 	/**
 	 * What the client draws, besides the items on their way.
 	 *
 	 * @param paint 0 for none, or 1 more than the number of the dye
+	 * @param joined the joined sides, as a mask of the faces 0 to 5
 	 */
-	public record View(TubeKind kind, int paint) {
+	public record View(TubeKind kind, int paint, int joined) {
 	}
 
 	public TubeCore(TubeKind kind) {
@@ -129,11 +134,95 @@ public final class TubeCore implements HostCore, TubePort {
 		return kind.weight();
 	}
 
+	/** The sides on which it is joined to a tube, a machine or an inventory, as a mask. */
+	public int joined() {
+		return joined;
+	}
+
+	/** Looks at its sides again; on the server. */
+	private void rejoin() {
+		TubeLevel world = world();
+		if (world == null) {
+			return;
+		}
+		int away = away(world);
+		unseen = away != 0;
+		int now = TubeRouter.connections(world, host.getBlockPos()) & ~away | joined & away;
+		if (now != joined) {
+			joined = now;
+			host.coreChanged();
+		}
+	}
+
+	/** The open sides whose cell beyond is not loaded, as a mask. */
+	private int away(TubeLevel world) {
+		int away = 0;
+		int open = sides();
+		for (int side = 0; side < 6; side++) {
+			if ((open >> side & 1) != 0 && !world.isThere(world.beyond(host.getBlockPos(), side))) {
+				away |= 1 << side;
+			}
+		}
+		return away;
+	}
+
+	/** Null in the moment in which the tube is in no level. */
+	private @Nullable TubeLevel world() {
+		Level level = host.getLevel();
+		return level == null ? null : new TubeLevel(level);
+	}
+
+	/** Asked at the machine's own cell, from which this tube is the only way out. */
+	@Override
+	public boolean hasRoute(int side, Travel item) {
+		TubeLevel world = world();
+		if (world == null) {
+			return false;
+		}
+		TubeItem<ItemStack> asked = new TubeItem<>(item.stack);
+		asked.colour = item.colour;
+		asked.power = item.power;
+		return TubeRouter.find(world, world.beyond(host.getBlockPos(), side), 1 << (side ^ 1), asked, TubeItem.SEEKING, 0) >= 0;
+	}
+
+	/** Paints it, 1-16; false when it has that paint already. */
+	public boolean paint(int colour) {
+		if (colour == paint) {
+			return false;
+		}
+		paint = colour;
+		host.coreChanged();
+		rejoin();
+		host.notifyAround();
+		return true;
+	}
+
 	// ---- the items ----
 
 	/** Takes an item in with no test, at the face of this tube that its side names; on the server. */
 	public void add(TubeItem<ItemStack> item) {
 		flow.add(item);
+		host.setChanged();
+	}
+
+	/**
+	 * Its items stay as they are while the cell beyond an open face is not loaded: the flow would take it for a face with
+	 * nothing, and turn them back or drop them.
+	 */
+	@Override
+	public void tick() {
+		TubeLevel world = world();
+		if (world == null) {
+			return;
+		}
+		if (unseen) {
+			rejoin();
+		}
+		// The chunk of a neighbour leaves with no notice, so with items on their way it looks each time.
+		if (flow.items().isEmpty() || away(world) != 0) {
+			return;
+		}
+		flow.tick(world, host.getBlockPos());
 		host.setChanged();
 	}
 
@@ -190,21 +279,30 @@ public final class TubeCore implements HostCore, TubePort {
 
 	@Override
 	public View renderData() {
-		return new View(kind, paint);
+		return new View(kind, paint, joined);
 	}
 
 	// ---- notices ----
 
 	@Override
 	public void coverChanged() {
+		rejoin();
+	}
+
+	@Override
+	public void neighbourChanged() {
+		rejoin();
 	}
 
 	@Override
 	public void placed() {
+		rejoin();
 	}
 
+	/** What was saved holds until its first tick. */
 	@Override
 	public void loaded() {
+		unseen = true;
 	}
 
 	@Override
@@ -228,6 +326,7 @@ public final class TubeCore implements HostCore, TubePort {
 
 	@Override
 	public void landed() {
+		rejoin();
 	}
 
 	// ---- state ----
