@@ -56,10 +56,11 @@ public final class RedPowerDisks {
 			.rarity(Rarity.UNCOMMON));
 
 	/**
-	 * Chance that a dungeon chest has a system disk. In the pack each of the 8 draws of a chest gave it 1 in 9.71, in one of 27
-	 * slots that a later draw could overwrite: 53.3 in 100 chests kept one or more.
+	 * Chance of a system disk in each draw of a dungeon chest. In the pack each of its 8 draws gave one 1 in 9.71, in one of
+	 * 27 slots that a later draw could overwrite: 53.3 in 100 chests kept one or more and 15.9 two or more, as here.
 	 */
-	private static final float DUNGEON_DISK_CHANCE = 0.53F;
+	private static final float DUNGEON_DISK_CHANCE = 0.0908F;
+	private static final int DUNGEON_DRAWS = 8;
 
 	public static final BlockEntityType<DiskDriveBlockEntity> DISK_DRIVE_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
 			GoodOldTimes.id("disk_drive"), FabricBlockEntityTypeBuilder.create(DiskDriveBlockEntity::new, DISK_DRIVE).build());
@@ -85,8 +86,7 @@ public final class RedPowerDisks {
 	/** A pool apart from the game's. */
 	private static LootPool.Builder systemDisk() {
 		return LootPool.lootPool()
-				.setRolls(ContextIntProviders.exactly(1))
-				.when(LootItemRandomChanceCondition.randomChance(DUNGEON_DISK_CHANCE))
-				.add(LootItem.lootTableItem(FORTH_BOOT_DISK));
+				.setRolls(ContextIntProviders.exactly(DUNGEON_DRAWS))
+				.add(LootItem.lootTableItem(FORTH_BOOT_DISK).when(LootItemRandomChanceCondition.randomChance(DUNGEON_DISK_CHANCE)));
 	}
 }

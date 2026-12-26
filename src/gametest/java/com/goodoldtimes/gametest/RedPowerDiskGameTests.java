@@ -356,20 +356,38 @@ public final class RedPowerDiskGameTests {
 		helper.succeed();
 	}
 
-	/** Fixed seeds, so the count is always the same: 53 in 100 of 2000 chests is 1060, give or take 22. */
+	/** Fixed seeds, so the counts are always the same: of 2000 chests 1066 have a disk, give or take 22, and 320 two or more, give or take 16. */
 	@GameTest
 	public void dungeonChestCanHoldTheSystemDisk(GameTestHelper helper) {
 		LootTable table = helper.getLevel().getServer().reloadableRegistries().getLootTable(BuiltInLootTables.SIMPLE_DUNGEON);
 		LootParams params = new LootParams.Builder(helper.getLevel())
 				.withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(helper.absolutePos(DRIVE)))
 				.create(LootContextParamSets.CHEST);
-		int found = 0;
+		int one = 0;
+		int more = 0;
 		for (long seed = 1; seed <= 2000; seed++) {
 			int disks = table.getRandomItems(params, seed).stream().filter(stack -> stack.is(RedPowerDisks.FORTH_BOOT_DISK)).mapToInt(ItemStack::getCount).sum();
-			helper.assertTrue(disks <= 1, "system disks in one chest: " + disks);
-			found += disks;
+			one += disks >= 1 ? 1 : 0;
+			more += disks >= 2 ? 1 : 0;
 		}
-		helper.assertTrue(found >= 980 && found <= 1140, "system disks in 2000 chests: " + found);
+		helper.assertTrue(one >= 990 && one <= 1140, "chests with a system disk, of 2000: " + one);
+		helper.assertTrue(more >= 260 && more <= 380, "chests with two system disks or more, of 2000: " + more);
+		helper.succeed();
+	}
+
+	/** The front looks at who places the drive. */
+	@GameTest
+	public void driveFacesThePlayer(GameTestHelper helper) {
+		ServerPlayer player = RedPowerMicroKit.player(helper, GameType.SURVIVAL);
+		for (Direction looks : List.of(Direction.NORTH, Direction.WEST)) {
+			helper.setBlock(DRIVE.below(), Blocks.STONE);
+			player.setYRot(looks.toYRot());
+			player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RedPowerDisks.DISK_DRIVE_ITEM));
+			RedPowerMicroKit.click(helper, player, DRIVE.below(), Direction.UP, new Vec3(0.5, 1, 0.5));
+			helper.assertBlockPresent(RedPowerDisks.DISK_DRIVE, DRIVE);
+			helper.assertValueEqual(helper.getBlockState(DRIVE).getValue(DiskDriveBlock.FACING), looks.getOpposite(), "the front");
+			helper.setBlock(DRIVE, Blocks.AIR);
+		}
 		helper.succeed();
 	}
 
