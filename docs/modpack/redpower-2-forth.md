@@ -31,7 +31,7 @@ python3 -I tools/redpower-asm.py tools/redpower-forth/system.s tools/redpower-fo
 
 ### Trocar o sistema por um pacote de dados
 
-Um pacote de dados com `data/good-old-times/redpower/system_disk.img` ou `boot.bin` toma o lugar do nosso. Serve qualquer programa para este processador. O programa de partida tem no máximo 256 bytes e roda em 0x0400; o disquete, até 2049 setores, dos quais os que cabem na memória entram a partir de 0x0500. Quem tem a imagem original pode usá-la assim: o nosso programa de partida a inicia.
+Um pacote de dados com `data/good-old-times/redpower/system_disk.img` ou `boot.bin` toma o lugar do nosso. Serve qualquer programa para este processador. O programa de partida tem no máximo 256 bytes e roda em 0x0400; o disquete, até 2049 setores, dos quais os que cabem na memória entram a partir de 0x0500. Quem tem a imagem original pode usá-la assim: o nosso programa de partida a inicia, o que o caso `redpower-forth` de `tools/oracle/` confere.
 
 ## Na memória
 
