@@ -135,7 +135,7 @@ Todas são da classe de tubo 0: ligam-se a qualquer cor. "Eixo" = a face de saí
 | good-old-times:transposer | redstone liga; sem redstone, itens que o tocam ou chegam por tubo | tira 1 item do inventário, ou suga as pilhas soltas | solta o que pegou | eixo | nenhum | não tem | nenhuma |
 | good-old-times:redpower_filter | o do transpositor | o do transpositor, só o que casa com o molde e na quantidade dele; sem molde, uma pilha inteira | solta com a cor escolhida | eixo | 9 de molde, pelas quatro faces fora do eixo | 9 slots e cor | nenhuma |
 | good-old-times:item_detector | item que chega por tubo na face de trabalho | recebe do tubo | passa adiante | eixo | 9 de molde, pelas quatro faces fora do eixo | 9 slots e modo | pulsos, ou aviso de entupimento; em todas as faces |
-| good-old-times:regulator | sozinho, a cada 10 ticks | recebe do tubo o que falta do molde de entrada | solta o conjunto, com a cor escolhida | eixo | 27: molde de entrada, estoque, molde de saída; só o estoque se alcança, pelas quatro faces fora do eixo | 27 slots, cor e modo | ligada quando o destino está completo; em todas as faces menos a de saída |
+| good-old-times:regulator | sozinho, a cada 10 ticks, e 2 ticks depois de um item chegar por tubo | recebe do tubo o que falta do molde de entrada | solta o conjunto, com a cor escolhida | eixo | 27: molde de entrada, estoque, molde de saída; só o estoque se alcança, pelas quatro faces fora do eixo | 27 slots, cor e modo | ligada quando o destino está completo; em todas as faces menos a de saída |
 | good-old-times:ejector | redstone liga | nada | solta 1 item dos seus slots | saída | 9, por todas as faces menos a de saída | 9 slots | nenhuma |
 | good-old-times:redpower_relay | sozinho: procura a cada 10 ticks | nada | solta uma pilha dos seus slots | saída | 9, por todas as faces menos a de saída | 9 slots | nenhuma |
 | good-old-times:buffer_chest | nenhum | mostra os 20 slots | é uma face comum, com 4 slots | nenhum | 20: todos pela face de trabalho, 4 por cada outra | 20 slots | nenhuma |
@@ -219,7 +219,7 @@ Salva `Items` e a rotação.
 
 ### Montador
 
-`M/TileAssemble.java`. Slots 0 a 15: molde; 16 a 33: estoque. No modo sequencial cada pulso usa o item da casa atual e passa à próxima que não é pulada. No modo por canal, o menor canal ligado escolhe a casa. Salva `Items`, `mode`, `sel` (casa atual), `ssl` (casas puladas) e `psex` (canais ligados).
+`M/TileAssemble.java`. Slots 0 a 15: molde; 16 a 33: estoque. No modo sequencial cada pulso usa o item da casa atual e passa à próxima que não é pulada; a casa 0 nunca é pulada. No modo por canal, o menor canal ligado escolhe a casa. Salva `Items`, `mode`, `sel` (casa atual), `ssl` (casas puladas) e `psex` (canais ligados).
 
 ## Verificações
 

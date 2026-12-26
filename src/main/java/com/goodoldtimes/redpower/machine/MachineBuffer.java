@@ -24,7 +24,7 @@ public final class MachineBuffer<S> {
 	public record Waiting<S>(S stack, int colour) {
 	}
 
-	/** Sends one stack out and answers what is left of it, as {@link MachineOutput#send} does. */
+	/** Sends one stack out and answers what is left of it, as {@link MachineOutput#send} does. It must not add to this buffer. */
 	@FunctionalInterface
 	public interface Sender<S> {
 		S send(S stack, int colour);

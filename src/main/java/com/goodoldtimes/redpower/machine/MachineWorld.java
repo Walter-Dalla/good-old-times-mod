@@ -33,7 +33,7 @@ public interface MachineWorld<P, S> {
 	/** Whether what is in front is a tube, a machine or an inventory, even one that takes nothing by this face. */
 	boolean holdsItems(P cell, int side);
 
-	/** Whether the face in front is solid. */
+	/** Whether the face in front is solid. A cell that is not loaded is: the stack stays, and is not thrown there. */
 	boolean isSolid(P cell, int side);
 
 	/** Drops the stack in the middle of the cell in front, moving away from the machine at {@code speed} blocks a tick. */
