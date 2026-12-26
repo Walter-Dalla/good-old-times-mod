@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "good-old-times:floppy_disk",
+    "minecraft:redstone"
+  ],
+  "result": {
+    "id": "good-old-times:forth_boot_disk"
+  }
+}

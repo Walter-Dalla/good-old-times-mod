@@ -1899,5 +1899,10 @@
 	"gui.good-old-times.redpower.cpu_address": "Endereço: %s",
 	"gui.good-old-times.redpower.cpu_start": "Partir",
 	"gui.good-old-times.redpower.cpu_halt": "Parar",
-	"gui.good-old-times.redpower.cpu_reset": "Reiniciar"
+	"gui.good-old-times.redpower.cpu_reset": "Reiniciar",
+	"item.good-old-times.copper_coil": "Bobina de Cobre",
+	"item.good-old-times.blulectric_motor": "Motor Bluelétrico",
+	"item.good-old-times.floppy_disk": "Disquete Vazio",
+	"item.good-old-times.forth_boot_disk": "Disco de Partida FORTH",
+	"block.good-old-times.disk_drive": "Unidade de Disco"
 }

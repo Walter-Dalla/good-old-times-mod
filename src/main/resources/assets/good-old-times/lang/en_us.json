@@ -1899,5 +1899,10 @@
 	"gui.good-old-times.redpower.cpu_address": "Address: %s",
 	"gui.good-old-times.redpower.cpu_start": "Start",
 	"gui.good-old-times.redpower.cpu_halt": "Halt",
-	"gui.good-old-times.redpower.cpu_reset": "Reset"
+	"gui.good-old-times.redpower.cpu_reset": "Reset",
+	"item.good-old-times.copper_coil": "Copper Coil",
+	"item.good-old-times.blulectric_motor": "Blulectric Motor",
+	"item.good-old-times.floppy_disk": "Blank Floppy",
+	"item.good-old-times.forth_boot_disk": "FORTH Boot Disk",
+	"block.good-old-times.disk_drive": "Disk Drive"
 }

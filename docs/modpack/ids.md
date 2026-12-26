@@ -1406,6 +1406,8 @@ Componente de dados da área: `good-old-times:ender_frequency` (a frequência de
 | `good-old-times:green_lumar` | item | `redpower` | redpower-world |
 | `good-old-times:red_lumar` | item | `redpower` | redpower-world |
 | `good-old-times:black_lumar` | item | `redpower` | redpower-world |
+| `good-old-times:copper_coil` | item | `redpower` | redpower-machines |
+| `good-old-times:blulectric_motor` | item | `redpower` | redpower-machines |
 
 ### RedPower 2: minérios
 
@@ -2086,3 +2088,15 @@ Payloads da área: do servidor para o cliente, `good-old-times:redpower_monitor_
 | `good-old-times:redpower_machine` | menu | `redpower` | redpower-machines |
 
 Payload da área, do cliente para o servidor: `good-old-times:redpower_machine_press` (apertar um botão da tela aberta: menu, botão e sentido). Classe `MachinePayloads`, pacote `redpower`, execução redpower-machines.
+
+### RedPower 2: disco
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:floppy_disk` | item | `redpower` | redpower-machines |
+| `good-old-times:forth_boot_disk` | item | `redpower` | redpower-machines |
+| `good-old-times:disk_drive` | bloco | `redpower` | redpower-machines |
+| `good-old-times:disk_drive` | item | `redpower` | redpower-machines |
+| `good-old-times:disk_drive` | entidade de bloco | `redpower` | redpower-machines |
+
+Componentes de item da área: `good-old-times:disk_serial` (a série de um disquete, que dá nome ao arquivo dele) e `good-old-times:disk_label` (o nome que um programa deu a ele), dois textos de até 64 letras, salvos com a pilha e enviados ao cliente (`RedPowerDisks.SERIAL` e `LABEL`; `redpower-2-disco.md`).

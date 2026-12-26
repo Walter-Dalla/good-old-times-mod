@@ -15,13 +15,17 @@ bf336797d4022afdfb1168be51e02853530259b3 data/good-old-times/advancement/recipes
 e5a59f6b01bd296b772fd629f338421cf5cbb92f data/good-old-times/advancement/recipes/decorations/red_lumar.json
 1ea87b3f993ce9dcacc2e4edea50b3e668bbf046 data/good-old-times/advancement/recipes/decorations/white_lumar.json
 a15241a369332fc0fd7e7a087457fb97c11c05f3 data/good-old-times/advancement/recipes/decorations/yellow_lumar.json
+8b0da313c08db7d01b1ced94c8bc2fcff7ea8dd8 data/good-old-times/advancement/recipes/misc/blulectric_motor.json
+5124e0587b4098d15957a9d4abb1619529e0a4ac data/good-old-times/advancement/recipes/misc/copper_coil.json
 fc5527ddaf2c59142ff9a3410d762d7bb3a69e86 data/good-old-times/advancement/recipes/misc/silver_ingot_from_nuggets.json
 c6b0ce8094a503fbadfaa59dddea7df95569fc0c data/good-old-times/advancement/recipes/misc/silver_nugget.json
 4972e4e883b8210717034d3729966e0c57280fa0 data/good-old-times/advancement/recipes/misc/tin_ingot_from_nuggets.json
 6b9eb6ec3334d5f9a88276180162c903b4617098 data/good-old-times/advancement/recipes/misc/tin_nugget.json
 9fae94ffa9d567fc751ad6f710c884cf2fe81822 data/good-old-times/recipe/black_lumar.json
 6cd8fe98f2e85b6cce646b448f59c21b13b3faf7 data/good-old-times/recipe/blue_lumar.json
+63a2211a7957f04419151b9076b335986c4c480a data/good-old-times/recipe/blulectric_motor.json
 19123f9a867cea6137190097100d68f02b8f8016 data/good-old-times/recipe/brown_lumar.json
+c17a5e34f3a03188d683bf7a30dd203b398edc0f data/good-old-times/recipe/copper_coil.json
 e4a99d1a891a542a0eb3a2bb2de7f92fd0f28686 data/good-old-times/recipe/cyan_lumar.json
 f5d64945b3c4fa7a0db102c058cd15080f7592a0 data/good-old-times/recipe/gray_lumar.json
 8a1a5f6fbef77dc8875360444ff724a2b38a7aa9 data/good-old-times/recipe/green_lumar.json

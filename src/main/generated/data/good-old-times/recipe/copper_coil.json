@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "minecraft:iron_bars",
+    "F": "good-old-times:fine_copper_wire",
+    "I": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    "FBF",
+    "BIB",
+    "FBF"
+  ],
+  "result": {
+    "id": "good-old-times:copper_coil"
+  }
+}

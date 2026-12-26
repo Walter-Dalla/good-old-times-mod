@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "B": "good-old-times:blue_alloy_ingot",
+    "C": "good-old-times:copper_coil",
+    "I": "minecraft:iron_ingot"
+  },
+  "pattern": [
+    "ICI",
+    "ICI",
+    "IBI"
+  ],
+  "result": {
+    "id": "good-old-times:blulectric_motor"
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "B": "good-old-times:ribbon_cable",
+    "M": "good-old-times:blulectric_motor",
+    "R": "good-old-times:red_doped_wafer",
+    "W": "#minecraft:planks"
+  },
+  "pattern": [
+    "WWW",
+    "WMR",
+    "WBW"
+  ],
+  "result": {
+    "id": "good-old-times:disk_drive"
+  }
+}

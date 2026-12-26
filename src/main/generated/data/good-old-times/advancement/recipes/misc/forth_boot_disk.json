@@ -1,0 +1,32 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_floppy_disk": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:floppy_disk"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    },
+    "has_the_recipe": {
+      "conditions": {
+        "recipes": "good-old-times:forth_boot_disk"
+      },
+      "trigger": "minecraft:recipe_unlocked"
+    }
+  },
+  "requirements": [
+    [
+      "has_the_recipe",
+      "has_floppy_disk"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "good-old-times:forth_boot_disk"
+    ]
+  }
+}
