@@ -2076,3 +2076,6 @@ Dados salvos do mundo, fora da tabela: `good-old-times:ee2_mercurial_eye` (a est
 | `good-old-times:assembler` | bloco | `redpower` | redpower-machines |
 | `good-old-times:assembler` | item | `redpower` | redpower-machines |
 | `good-old-times:redpower_machine` | entidade de bloco | `redpower` | redpower-machines |
+| `good-old-times:redpower_machine` | menu | `redpower` | redpower-machines |
+
+Payload da área, do cliente para o servidor: `good-old-times:redpower_machine_press` (apertar um botão da tela aberta: menu, botão e sentido). Classe `MachinePayloads`, pacote `redpower`, execução redpower-machines.

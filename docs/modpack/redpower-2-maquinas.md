@@ -231,6 +231,30 @@ Salva `Items` e a rotação.
 
 `M/TileAssemble.java`. Slots 0 a 15: molde; 16 a 33: estoque. No modo sequencial cada pulso usa o item da casa atual e passa à próxima que não é pulada; a casa 0 nunca é pulada. No modo por canal, o menor canal ligado escolhe a casa. Salva `Items`, `mode`, `sel` (casa atual), `ssl` (casas puladas) e `psex` (canais ligados).
 
+## Telas
+
+Uma tela só para todas (`MachineMenu`, `MachineScreen`), montada com os dados que cada máquina dá (`MachineWork.Layout`). Fontes: os pares `M/Gui*.java` e `M/Container*.java`.
+
+- **Abrir:** clique direito sem agachar. O transpositor, o quebrador e o acendedor não têm tela.
+- **Botões:** o clique esquerdo passa ao estado seguinte, qualquer outro volta ao anterior, em círculo. O original não tinha dica ao passar o mouse; aqui cada botão tem uma.
+- **Cor:** um quadrado de 4 × 4 no meio do botão, com uma das 16 tintas; sem cor, o quadrado vazio da folha.
+- **Shift-clique:** da máquina vai para o jogador, a partir do fim. Do jogador vai para todos os slots da máquina, menos no regulador (só o estoque) e no montador (só o estoque).
+- **Todos os slots guardam itens de verdade**, os de molde também.
+- **O servidor confere** que a tela aberta é aquela, que o jogador ainda alcança a máquina e que o botão existe. O original aceitava o valor que o cliente mandasse.
+
+O título é o nome do bloco e começa onde o original o punha. Um nome mais longo que o espaço começa mais à esquerda, e termina a 8 da borda. A conferir na tela pelo dono, em português:
+
+| Máquina | Título | Começa em | Largura da tela |
+|---|---|---|---|
+| implantador | Implantador | 60 | 176 |
+| filtro | Filtro | 60 | 176 |
+| detector de itens | Detector de Itens | 60 | 176 |
+| regulador | Regulador | 79 | 212 |
+| ejetor | Ejetor | 60 | 176 |
+| relé | Relé | 60 | 176 |
+| baú intermediário | Baú Intermediário | 70 | 176 |
+| montador | Montador | 65 | 176 |
+
 ## Verificações
 
 ### V1: para onde a redstone se vira

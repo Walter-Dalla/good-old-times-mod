@@ -4,7 +4,11 @@ import java.util.Set;
 
 import com.goodoldtimes.GoodOldTimes;
 
+import io.netty.buffer.ByteBuf;
+
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.world.level.block.Block;
 
 /** The eleven item machines of RedPower 2: what differs between them that is not work. */
@@ -34,6 +38,8 @@ public enum MachineKind {
 		/** Its work face yields a little, so that what lies against it touches it. */
 		TOUCHED
 	}
+
+	static final StreamCodec<ByteBuf, MachineKind> STREAM_CODEC = ByteBufCodecs.VAR_INT.map(index -> values()[index], MachineKind::ordinal);
 
 	private final String id;
 	private final Set<Trait> traits;
