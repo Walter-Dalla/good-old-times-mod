@@ -16,7 +16,9 @@ import com.goodoldtimes.redpower.BackplaneBlock;
 import com.goodoldtimes.redpower.BackplaneBlockEntity;
 import com.goodoldtimes.redpower.BusDevice;
 import com.goodoldtimes.redpower.BusLevel;
+import com.goodoldtimes.redpower.ControlImages;
 import com.goodoldtimes.redpower.CpuBlockEntity;
+import com.goodoldtimes.redpower.CpuMenu;
 import com.goodoldtimes.redpower.DisplayBlockEntity;
 import com.goodoldtimes.redpower.DisplayMenu;
 import com.goodoldtimes.redpower.DisplayPayloads;
@@ -558,6 +560,100 @@ public final class RedPowerComputerGameTests {
 		helper.assertValueEqual(client.character(2, 6), (int) ' ', "a cell not sent");
 		helper.assertTrue(client.isCursor(40, 0), "the cursor on the client");
 		helper.succeed();
+	}
+
+	/** The third button loads the boot program with the addresses of the screen and leaves the processor halted; the first starts it. */
+	@GameTest
+	public void resetBootsTheProcessorAgain(GameTestHelper helper) {
+		CpuCore core = started(helper, PROCESSOR, COUNTING);
+		ServerPlayer player = viewer(helper, new EmbeddedChannel());
+		CpuMenu menu = openProcessor(helper, player, PROCESSOR);
+		helper.assertTrue(menu.isRunning(), "the light of a running processor");
+		use(player, menu, CpuMenu.DISK, 9);
+		helper.assertValueEqual((int) core.memory[0], 2, "address of the disk before the reset");
+		use(player, menu, CpuMenu.RESET, 0);
+		helper.assertFalse(core.running() || menu.isRunning(), "it runs after a reset");
+		helper.assertValueEqual((int) core.memory[0], 9, "address of the disk after the reset");
+		helper.assertValueEqual(core.pc, CpuCore.BOOT_PROGRAM, "where it is to start");
+		// As long as the data packs have it.
+		byte[] boot = ControlImages.boot(helper.getLevel().getServer());
+		int length = Math.min(boot.length, CpuCore.BOOT_LENGTH);
+		helper.assertTrue(Arrays.equals(core.memory, CpuCore.BOOT_PROGRAM, CpuCore.BOOT_PROGRAM + length, boot, 0, length), "the boot program is not there");
+		use(player, menu, CpuMenu.START, 0);
+		helper.assertTrue(core.running(), "it did not start");
+		core.halt();
+		helper.succeed();
+	}
+
+	/** The second button halts; the first goes on from there, and on a processor that runs it starts over at the start address. */
+	@GameTest
+	public void haltStopsIt(GameTestHelper helper) {
+		CpuCore core = started(helper, PROCESSOR, COUNTING);
+		ServerPlayer player = viewer(helper, new EmbeddedChannel());
+		int[] stopped = new int[2];
+		helper.startSequence()
+				.thenExecuteAfter(2, () -> {
+					CpuMenu menu = openProcessor(helper, player, PROCESSOR);
+					use(player, menu, CpuMenu.HALT, 0);
+					helper.assertFalse(core.running() || menu.isRunning(), "it still runs");
+					stopped[0] = core.a;
+					stopped[1] = core.pc;
+				})
+				.thenExecuteAfter(2, () -> {
+					helper.assertValueEqual(core.a, stopped[0], "A of a halted processor");
+					helper.assertValueEqual(core.pc, stopped[1], "place of a halted processor");
+					CpuMenu menu = (CpuMenu) player.containerMenu;
+					use(player, menu, CpuMenu.START, 0);
+					helper.assertTrue(core.running(), "it did not go on");
+					helper.assertValueEqual(core.pc, stopped[1], "place of a processor that goes on");
+					core.startAddress = 0x0410;
+					use(player, menu, CpuMenu.START, 0);
+					helper.assertValueEqual(core.pc, 0x0410, "place of a processor that starts over");
+					core.halt();
+				})
+				.thenSucceed();
+	}
+
+	/** The three addresses are those of the screen, cut to a byte and saved; from who has not the screen open none is taken. */
+	@GameTest
+	public void addressSetOnTheScreenIsSaved(GameTestHelper helper) {
+		CpuBlockEntity processor = processor(helper, PROCESSOR);
+		ServerPlayer player = viewer(helper, new EmbeddedChannel());
+		CpuMenu menu = openProcessor(helper, player, PROCESSOR);
+		helper.assertValueEqual(addresses(menu), List.of(2, 1, 0), "the addresses at the opening");
+		use(player, menu, CpuMenu.DISK, 200);
+		use(player, menu, CpuMenu.CONSOLE, 0x1FF);
+		use(player, menu, CpuMenu.ADDRESS, 77);
+		helper.assertValueEqual(addresses(menu), List.of(200, 255, 77), "the addresses set");
+
+		CpuBlockEntity again = reloaded(helper, processor);
+		helper.assertValueEqual(again.core().diskAddress, 200, "address of the disk after a reload");
+		helper.assertValueEqual(again.core().consoleAddress, 255, "address of the monitor after a reload");
+		helper.assertValueEqual(again.address(), 77, "address of the processor after a reload");
+
+		Vec3 near = player.position();
+		player.snapTo(near.add(0, 20, 0));
+		use(player, menu, CpuMenu.ADDRESS, 5);
+		player.snapTo(near);
+		player.closeContainer();
+		use(player, menu, CpuMenu.ADDRESS, 6);
+		helper.assertValueEqual(processor.address(), 77, "address set from afar or with the screen closed");
+		helper.succeed();
+	}
+
+	private static List<Integer> addresses(CpuMenu menu) {
+		return List.of(menu.address(CpuMenu.DISK), menu.address(CpuMenu.CONSOLE), menu.address(CpuMenu.ADDRESS));
+	}
+
+	private static CpuMenu openProcessor(GameTestHelper helper, ServerPlayer player, BlockPos pos) {
+		RedPowerMicroKit.click(helper, player, pos, Direction.SOUTH, new Vec3(0.5, 0.5, 1));
+		helper.assertTrue(player.containerMenu instanceof CpuMenu, "the screen did not open");
+		return (CpuMenu) player.containerMenu;
+	}
+
+	/** What the server does with a control of the screen of the processor. */
+	private static void use(ServerPlayer player, CpuMenu menu, int control, int value) {
+		CpuMenu.set(new CpuMenu.Set(menu.containerId, control, value), from(player));
 	}
 
 	private static DisplayPayloads.Rows overTheWire(DisplayPayloads.Rows payload) {

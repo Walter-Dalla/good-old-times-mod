@@ -2042,5 +2042,6 @@ Dados salvos do mundo, fora da tabela: `good-old-times:ee2_mercurial_eye` (a est
 | `good-old-times:redpower_monitor` | item | `redpower` | redpower-machines |
 | `good-old-times:redpower_monitor` | entidade de bloco | `redpower` | redpower-machines |
 | `good-old-times:redpower_monitor` | menu | `redpower` | redpower-machines |
+| `good-old-times:redpower_cpu` | menu | `redpower` | redpower-machines |
 
-Payloads da área: do servidor para o cliente, `good-old-times:redpower_monitor_rows` (o cursor e as linhas que mudaram, a quem está com a tela aberta); do cliente para o servidor, `good-old-times:redpower_monitor_key` (uma tecla). Classe `DisplayPayloads`, pacote `redpower`, execução redpower-machines.
+Payloads da área: do servidor para o cliente, `good-old-times:redpower_monitor_rows` (o cursor e as linhas que mudaram, a quem está com a tela aberta); do cliente para o servidor, `good-old-times:redpower_monitor_key` (uma tecla) e `good-old-times:redpower_cpu_set` (um endereço ou um dos três botões da tela do processador; `CpuMenu.Set`). Os outros são da classe `DisplayPayloads`, pacote `redpower`, execução redpower-machines.

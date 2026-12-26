@@ -68,6 +68,9 @@ public final class RedPowerControl {
 	public static final MenuType<DisplayMenu> MONITOR_MENU = Registry.register(BuiltInRegistries.MENU,
 			GoodOldTimes.id("redpower_monitor"), new MenuType<>(DisplayMenu::client, FeatureFlags.VANILLA_SET));
 
+	public static final MenuType<CpuMenu> CPU_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id("redpower_cpu"), new MenuType<>(CpuMenu::client, FeatureFlags.VANILLA_SET));
+
 	private RedPowerControl() {
 	}
 
@@ -75,6 +78,7 @@ public final class RedPowerControl {
 		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_CONTROL, REDPOWER_CPU_ITEM, BACKPLANE_ITEM, RAM_MODULE, REDPOWER_MONITOR_ITEM);
 		BusDevice.LOOKUP.registerForBlockEntity((processor, context) -> processor, CPU_ENTITY);
 		BusDevice.LOOKUP.registerForBlockEntity((monitor, context) -> monitor, MONITOR_ENTITY);
+		CpuMenu.register();
 		DisplayPayloads.register();
 		BackplaneBlock.register();
 		RedPowerDisks.register();

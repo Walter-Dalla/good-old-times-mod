@@ -13,9 +13,13 @@ import org.jspecify.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.BaseFireBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
@@ -29,7 +33,7 @@ import net.minecraft.world.level.storage.ValueOutput;
  * <p>Every register is saved whole, with the two widths and the break flag: the original cut each to 16 bits and forgot
  * the 8-bit widths of a processor under emulation, so a program could go on differently after a reload.
  */
-public class CpuBlockEntity extends BlockEntity implements WireWorld.PlainNode, BusDevice {
+public class CpuBlockEntity extends BlockEntity implements WireWorld.PlainNode, BusDevice, MenuProvider {
 	private static final String MEMORY = "memory";
 	private static final String START_ADDRESS = "start_address";
 	private static final String BREAK_ADDRESS = "break_address";
@@ -108,6 +112,39 @@ public class CpuBlockEntity extends BlockEntity implements WireWorld.PlainNode, 
 			core.coldBoot(ControlImages.boot(server.getServer()));
 			setChanged();
 		}
+	}
+
+	/** Starts a halted processor where it stopped; one that runs starts over at its start address. */
+	void start() {
+		core.warmBoot();
+		setChanged();
+	}
+
+	void halt() {
+		core.halt();
+		setChanged();
+	}
+
+	/** The address of the disk drive the boot program is told of; in force at the next {@link #coldBoot}. */
+	void diskAddress(int address) {
+		core.diskAddress = address & LARGEST_ADDRESS;
+		setChanged();
+	}
+
+	/** The address of the monitor the boot program is told of; in force at the next {@link #coldBoot}. */
+	void consoleAddress(int address) {
+		core.consoleAddress = address & LARGEST_ADDRESS;
+		setChanged();
+	}
+
+	@Override
+	public Component getDisplayName() {
+		return getBlockState().getBlock().getName();
+	}
+
+	@Override
+	public CpuMenu createMenu(int containerId, Inventory inventory, Player player) {
+		return CpuMenu.server(containerId, this);
 	}
 
 	@Override

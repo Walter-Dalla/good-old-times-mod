@@ -1874,5 +1874,11 @@
 	"block.good-old-times.redpower_cpu": "Central Processing Unit",
 	"block.good-old-times.backplane": "Backplane",
 	"item.good-old-times.ram_module": "8K RAM Module",
-	"block.good-old-times.redpower_monitor": "Monitor"
+	"block.good-old-times.redpower_monitor": "Monitor",
+	"gui.good-old-times.redpower.cpu_disk": "Disk drive: %s",
+	"gui.good-old-times.redpower.cpu_console": "Monitor: %s",
+	"gui.good-old-times.redpower.cpu_address": "Address: %s",
+	"gui.good-old-times.redpower.cpu_start": "Start",
+	"gui.good-old-times.redpower.cpu_halt": "Halt",
+	"gui.good-old-times.redpower.cpu_reset": "Reset"
 }

@@ -154,6 +154,17 @@ Não tem arquivo: o conteúdo vem do mod e é igual em todos. Recusa gravar seto
 - **Programa de partida e disquete de sistema** são recursos de dados, `redpower/boot.bin` e `redpower/system_disk.img`, que um pacote de dados pode trocar (`ControlImages`). Sem o arquivo, a memória do programa fica como está e nada trava.
 - **A instrução de parada (0xDB)** desliga o processador e, se houver ar em cima dele, acende fogo ali, com o som do isqueiro (`K/TileCPU.java:1719-1725`).
 
+### A tela do processador
+
+Abre com um clique; agachado, não (`K/TileCPU.java:154-165`). Não tem inventário (`CpuMenu`, `CpuScreen`; `K/GuiCPU.java`, `K/ContainerCPU.java`).
+
+- **Três endereços,** cada um em oito chaves, uma por bit, com o bit de menor valor à esquerda, e o número escrito em cima: o da unidade de disco, o do monitor e o do próprio processador. Um clique vira a chave.
+- **Os dois primeiros** só valem na próxima partida a frio, quando vão para os bytes 0 e 1 da memória. O do processador vale na hora.
+- **Partir, Parar e Reiniciar.** Partir liga, ou recomeça no endereço de partida se já estiver ligado. Parar deixa tudo como está, e Partir continua dali. Reiniciar é a partida a frio: deixa o processador parado, e é preciso Partir depois.
+- **A luz** fica ao lado de Partir quando ele roda e ao lado de Parar quando não.
+
+O servidor só aceita uma mudança de quem está com a tela daquele processador aberta e ao alcance dele, e corta o endereço em um byte.
+
 ## Gabinete e módulo de memória
 
 O gabinete (no jogo, "Painel Traseiro") é uma placa de 2/16 de altura. Com um módulo dentro, o bloco fica cheio. É um bloco só, `backplane`, com o estado `module`; `ram_module` é um item (`BackplaneBlock`).
