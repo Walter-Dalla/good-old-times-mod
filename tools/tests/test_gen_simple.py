@@ -230,6 +230,11 @@ def names_only(tree):
     tree.refuses(table_of({**item("zz_item"), "en": "Other"}), 'item.good-old-times.zz_item is already "Name zz_item"', "--names-only")
     tree.refuses({**table_of(item("zz_item")), "run": "other"}, "another row has the id", "--names-only")
     tree.refuses(table_of(item("zz_new", nmae="x")), "unknown field 'nmae'", "--names-only")
+    tree.refuses(table_of(item("zz_new", run="Other run")), "run must be an execution slug", "--names-only")
+    later = {**table, "rows": [*table["rows"], item("zz_later", run="later-run")]}
+    same("files changed by a row of a later run", sorted([EN, PT, IDS]), tree.run(later, "--names-only"))
+    same(IDS, NAMES_IDS + "| `good-old-times:zz_later` | item | `core` | later-run |\n", tree.read(IDS))
+    same("files changed by its second run", [], tree.run(later, "--names-only"))
 
 
 def keeps_javadoc(tree):

@@ -37,6 +37,8 @@ Table (an unknown or missing field is an error):
         id, kind, en, pt    kind is "item" (flat) or "block" (a cube with one texture)
         tab                 optional, the creative tab that lists it: a constant of CoreCreativeTab.Tab,
                             as "IC2"; without the field no tab lists the row
+        run                 optional, the execution slug of this row in ids.md, when a later run adds it to
+                            the table of another
         family              optional, the name of a family: the row stands for one row per value, in list
                             order, and everything said here holds for each of those. {key}, {en}, {pt} and
                             any other field of the value are replaced in every text of the row (the id needs
@@ -273,9 +275,11 @@ def check(table, names_only, lists=()):
     for number, row in enumerate(table["rows"], 1):
         where = "row %d (%s)" % (number, ids[number - 1])
         block = isinstance(row, dict) and row.get("kind") == "block"
-        optional = ("tab", "tags", "recipe", "recipes", "sprite", "sprites", *OWN_CLASS) + ((*BLOCK_OPTIONAL, *BLOCK) if block else ())
+        optional = ("tab", "run", "tags", "recipe", "recipes", "sprite", "sprites", *OWN_CLASS) + ((*BLOCK_OPTIONAL, *BLOCK) if block else ())
         fields(where, row, {**ROW, **BLOCK} if block and not names_only else ROW, optional)
         need(where, ID, row["id"], "id")
+        if "run" in row and not (isinstance(row["run"], str) and re.fullmatch(r"[a-z0-9]+(?:-[a-z0-9]+)*", row["run"])):
+            fail(where, "run must be an execution slug, as \"redpower-signals\"")
         if row["kind"] not in ("item", "block"):
             fail(where, "kind must be item or block")
         for name in constants(row):
@@ -1000,7 +1004,7 @@ def ids_file(text, table):
     for row in table["rows"]:
         for kind in ("bloco", "item") if row["kind"] == "block" else ("item",):
             start = "| `%s:%s` | %s |" % (NS, row["id"], kind)
-            line = "%s `%s` | %s |" % (start, table["package"], table["run"])
+            line = "%s `%s` | %s |" % (start, table["package"], row.get("run", table["run"]))
             present = [one for one in lines if one.startswith(start)]
             if present and present != [line]:
                 fail(IDS, "another row has the id: %s" % present[0])
