@@ -903,6 +903,24 @@ public final class RedPowerComputerGameTests {
 		helper.succeed();
 	}
 
+	/** Who may not use the screwdriver on a block may not change its address either: not with a click, nor with a screen already open. */
+	@GameTest
+	public void addressIsNotForAnAdventurer(GameTestHelper helper) {
+		BlockPos pos = PROCESSOR.east();
+		ExpanderBlockEntity expander = expander(helper, pos);
+		ServerPlayer player = viewer(helper, new EmbeddedChannel());
+		BusIdMenu menu = openAddress(helper, player, pos);
+		player.gameMode.changeGameModeForPlayer(GameType.ADVENTURE);
+		BusIdMenu.set(new BusIdMenu.Set(menu.containerId, 9), from(player));
+		helper.assertValueEqual(expander.address(), EXPANDER_ADDRESS, "the address set by an adventurer");
+		player.closeContainer();
+		player.setShiftKeyDown(true);
+		RedPowerMicroKit.click(helper, player, new ItemStack(RedPowerHandTools.SCREWDRIVER), pos, Direction.SOUTH, new Vec3(0.5, 0.25, 1));
+		player.setShiftKeyDown(false);
+		helper.assertTrue(player.containerMenu == player.inventoryMenu, "the screen opened for an adventurer");
+		helper.succeed();
+	}
+
 	private static void onDevice(GameTestHelper helper, ServerPlayer player, ItemStack held) {
 		RedPowerMicroKit.click(helper, player, held, PROCESSOR, Direction.SOUTH, new Vec3(0.5, 0.25, 1));
 	}
