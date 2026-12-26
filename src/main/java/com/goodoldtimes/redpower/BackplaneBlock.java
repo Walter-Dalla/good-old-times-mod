@@ -105,12 +105,12 @@ public class BackplaneBlock extends BaseEntityBlock {
 		return false;
 	}
 
-	/** Only behind a processor or at the end of its row, and on a full block; null anywhere else. */
+	/** Only behind a processor or at the end of its row, and on a floor that holds it up; null anywhere else. */
 	@Override
 	public @Nullable BlockState getStateForPlacement(BlockPlaceContext context) {
 		LoadedLevel view = new LoadedLevel(context.getLevel());
 		BlockPos pos = context.getClickedPos();
-		if (!liesOnFullBlock(view, pos)) {
+		if (!isHeldUp(view, pos)) {
 			return null;
 		}
 		for (Direction back : BACKS) {
@@ -142,11 +142,17 @@ public class BackplaneBlock extends BaseEntityBlock {
 		return false;
 	}
 
-	private static boolean liesOnFullBlock(LoadedLevel view, BlockPos pos) {
-		return view.getBlockState(pos.below()).isRedstoneConductor(view, pos.below());
+	/**
+	 * On a full block, or on a microblock host whose upper cover holds things up. Once placed, the original asks the lower
+	 * cover of the host instead, and a backplane it let be placed falls at the next change beside it: a slip, not kept.
+	 */
+	private static boolean isHeldUp(LoadedLevel view, BlockPos pos) {
+		BlockPos below = pos.below();
+		return view.getBlockEntity(below) instanceof MicroHostBlockEntity host ? host.supports(Direction.UP)
+				: view.getBlockState(below).isRedstoneConductor(view, below);
 	}
 
-	/** It falls with all it holds once nothing full is under it, or neither a processor nor a backplane is before it. */
+	/** It falls with all it holds once nothing under it holds it up, or neither a processor nor a backplane is before it. */
 	@Override
 	protected void neighborChanged(BlockState state, Level level, BlockPos pos, Block neighbor, @Nullable Orientation orientation, boolean movedByPiston) {
 		super.neighborChanged(state, level, pos, neighbor, orientation, movedByPiston);
@@ -155,7 +161,7 @@ public class BackplaneBlock extends BaseEntityBlock {
 		}
 		LoadedLevel view = new LoadedLevel(level);
 		Block before = view.getBlockState(pos.relative(state.getValue(FACING))).getBlock();
-		boolean stays = liesOnFullBlock(view, pos) && (before instanceof BackplaneBlock || before instanceof CpuBlock);
+		boolean stays = isHeldUp(view, pos) && (before instanceof BackplaneBlock || before instanceof CpuBlock);
 		// What is in a chunk that is not there may hold it.
 		if (!stays && !view.missed()) {
 			dropResources(state, level, pos, level.getBlockEntity(pos));

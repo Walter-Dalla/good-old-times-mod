@@ -16,6 +16,7 @@ import com.goodoldtimes.redpower.BackplaneBlockEntity;
 import com.goodoldtimes.redpower.BusDevice;
 import com.goodoldtimes.redpower.BusLevel;
 import com.goodoldtimes.redpower.CpuBlockEntity;
+import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.RedPowerControl;
 import com.goodoldtimes.redpower.WireWorld;
 import com.goodoldtimes.redpower.control.CpuBus;
@@ -306,6 +307,36 @@ public final class RedPowerComputerGameTests {
 		}
 		helper.assertValueEqual(dropped(helper, RedPowerControl.BACKPLANE_ITEM), 4, "backplanes on the ground");
 		helper.assertValueEqual(dropped(helper, RedPowerControl.RAM_MODULE), 2, "modules on the ground after the fall");
+		helper.succeed();
+	}
+
+	/** A microblock host is a floor while its upper cover holds things up: a full one, not of glass. */
+	@GameTest
+	public void backplaneRestsOnACoveredTop(GameTestHelper helper) {
+		helper.setBlock(PROCESSOR, facingWest(RedPowerControl.REDPOWER_CPU.defaultBlockState()));
+		BlockPos behind = PROCESSOR.east();
+		int top = Direction.UP.get3DDataValue();
+		MicroHostBlockEntity floor = RedPowerMicroKit.put(helper, behind.below(), Direction.DOWN.get3DDataValue(), RedPowerMicroKit.part("cover_1", "stone"));
+		ServerPlayer player = RedPowerMicroKit.player(helper, GameType.SURVIVAL);
+		ItemStack plates = new ItemStack(RedPowerControl.BACKPLANE_ITEM, 2);
+		onFloor(helper, player, plates, behind);
+		helper.assertBlockPresent(Blocks.AIR, behind);
+		for (String[] refused : new String[][] {{"cover_1", "glass"}, {"hollow_1", "stone"}}) {
+			helper.assertTrue(floor.add(top, RedPowerMicroKit.part(refused[0], refused[1])), "the cover did not fit");
+			onFloor(helper, player, plates, behind);
+			helper.assertBlockPresent(Blocks.AIR, behind);
+			floor.remove(top);
+		}
+
+		helper.assertTrue(floor.add(top, RedPowerMicroKit.part("cover_1", "stone")), "the cover did not fit");
+		onFloor(helper, player, plates, behind);
+		helper.assertBlockPresent(RedPowerControl.BACKPLANE, behind);
+		helper.assertValueEqual(plates.getCount(), 1, "backplanes left");
+		helper.setBlock(behind.above(), Blocks.STONE);
+		helper.assertBlockPresent(RedPowerControl.BACKPLANE, behind);
+		floor.remove(top);
+		helper.assertBlockPresent(Blocks.AIR, behind);
+		helper.assertValueEqual(dropped(helper, RedPowerControl.BACKPLANE_ITEM), 1, "backplanes on the ground");
 		helper.succeed();
 	}
 
