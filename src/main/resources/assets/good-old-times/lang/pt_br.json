@@ -1902,5 +1902,6 @@
 	"gui.good-old-times.redpower.cpu_reset": "Reiniciar",
 	"tag.item.good-old-times.deployer_blocked": "Itens que o Implantador Recusa",
 	"advancements.good-old-times.redpower.deployer.title": "Sem as Mãos",
-	"advancements.good-old-times.redpower.deployer.description": "Fabrique um implantador para colocar blocos no seu lugar"
+	"advancements.good-old-times.redpower.deployer.description": "Fabrique um implantador para colocar blocos no seu lugar",
+	"gui.good-old-times.redpower.machine_colour": "Cor do que ele envia"
 }
