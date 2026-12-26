@@ -121,7 +121,7 @@ Não tem arquivo: o conteúdo vem do mod e é igual em todos. Recusa gravar seto
 
 ## Processador
 
-- **Orçamento:** ganha 1000 instruções por tique e acumula até 100 000. Cada instrução custa 1, seja qual for. O tique dele acaba quando o orçamento acaba, quando o programa manda esperar (0xCB) ou quando ninguém responde no barramento (`K/TileCPU.java:197-215`).
+- **Orçamento:** ganha 1000 instruções por tique e acumula até 100 000. Cada instrução custa 1, seja qual for. O tique dele acaba quando o orçamento acaba, quando o programa manda esperar (0xCB), quando ninguém responde no barramento ou quando ele troca o endereço da parte com que fala tendo uma já achada no tique (`K/TileCPU.java:197-215, 869-878`).
 - **Memória:** 64 KiB de endereços. Os primeiros 8 KiB são dele; cada um dos sete gabinetes atrás dele dá os 8 KiB seguintes. Sem módulo, lê 255 e a escrita se perde.
 - **Mapa de memória:** a instrução 0xEF, com um byte que diz o que fazer, escolhe o endereço da parte com que se fala, em que lugar da memória aparecem os 256 registradores dela, e a janela que o próprio processador oferece aos outros. Também abre e fecha as duas janelas, e guarda os endereços de partida e de interrupção (`K/TileCPU.java:869-936`).
 - **Partida a frio** (o botão de reinício, e a colocação do bloco): carrega o programa de partida em 0x0400, põe nos bytes 0 e 1 da memória os endereços do disco e do monitor escolhidos na tela (2 e 1 de fábrica), e deixa o processador parado. O resto da memória não é limpo (`K/TileCPU.java:64-101`).
@@ -142,7 +142,7 @@ O processador do original tem erros em relação ao chip que imita, e eles ficam
 | Expansor | entradas, saídas, saídas pedidas, direção e endereço | o mesmo |
 | Peça sem fio | frequência e dono; o endereço, veja V7 | veja V7 |
 
-Duas diferenças ao recarregar o mundo, que o original causava por guardar em um byte só:
+Duas diferenças ao recarregar o mundo, que o original causava por guardar em um byte só (critério de 2026-12-15: o que está salvo volta como estava e o trabalho segue):
 
 - **Unidade de disco:** depois de um erro, ela tomava o 255 guardado por um comando novo e acendia a luz por um instante. Aqui o erro continua sendo um erro já dado.
 - **Monitor:** um número de operação de 128 a 255 voltava negativo no registrador 7. Aqui volta igual.

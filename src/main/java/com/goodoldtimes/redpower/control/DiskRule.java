@@ -49,12 +49,13 @@ public final class DiskRule {
 		/**
 		 * Puts a sector into the buffer, from its start, and answers how many bytes there were: fewer than {@link #SECTOR}
 		 * at the end of the disk, and 0 beyond it or when it cannot be read. The rest of the buffer stays as it was.
+		 * A disk with no serial number is given one first, as {@link #serial} does.
 		 *
 		 * @param sector 0 to {@link #LAST_SECTOR}
 		 */
 		int read(int sector, byte[] buffer);
 
-		/** Writes a whole sector, making the disk longer if need be. Asked only when {@link #writable}. */
+		/** Writes a whole sector, making the disk longer if need be, after giving it a serial number if it had none. Asked only when {@link #writable}. */
 		boolean write(int sector, byte[] buffer);
 	}
 
