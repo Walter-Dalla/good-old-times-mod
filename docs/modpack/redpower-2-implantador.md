@@ -57,3 +57,13 @@ O original perdia itens que iam para fora dos 9 primeiros lugares do jogador; aq
 Diferenças pedidas pelo jogo atual: uma armadura não é vestida (na 1.2.5 usá-la no ar não fazia nada), e um item que se usa segurando o botão, como o pincel, conta como quem não fez nada.
 
 A máquina não age, e fica ativa como sempre, se o mundo ao alcance dela não está carregado.
+
+## Acendedor
+
+`M/TileIgniter.java`, `M/BlockMachine.java:52-59`. Sem slots, sem tela.
+
+- Lê redstone pelas seis faces.
+- **Liga:** põe fogo na célula em frente, só se for ar. Nunca troca um bloco. O fogo segue as regras do jogo: sem chão firme nem nada que queime ao lado, some na hora; dentro de uma moldura de obsidiana, abre o portal.
+- **Desliga:** tira da célula em frente o fogo ou o portal do Nether, tenha sido ele quem acendeu ou não.
+- **Pausa:** depois de agir, espera 5 ticks sem agir. A redstone que muda nesse meio fica anotada; no fim da pausa, se o estado é outro, ele age uma vez, e essa vez não abre outra pausa.
+- **O fogo que não acaba:** com o acendedor ligado e a face de trabalho para cima, o fogo em cima dele não envelhece até sumir e a chuva não o apaga. Desligado, ou virado para outro lado, é um bloco como os outros. O jogo atual pergunta isso a uma tag de blocos, que não vê o estado; por isso há um mixin (`IgniterFireMixin`).

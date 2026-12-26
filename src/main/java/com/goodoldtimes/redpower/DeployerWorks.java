@@ -5,7 +5,13 @@ import java.util.stream.IntStream;
 
 import com.goodoldtimes.redpower.MachineBlockEntity.Flag;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
 
 /** The works of the machines that act on the world by the work face: the deployer, the igniter and the assembler. */
 final class DeployerWorks {
@@ -19,6 +25,7 @@ final class DeployerWorks {
 	static MachineWork of(MachineKind kind) {
 		return switch (kind) {
 			case DEPLOYER -> new Deployer();
+			case IGNITER -> new Igniter();
 			default -> MachineWork.IDLE;
 		};
 	}
@@ -84,6 +91,50 @@ final class DeployerWorks {
 		@Override
 		public Layout layout() {
 			return LAYOUT;
+		}
+	}
+
+	/** Lights a fire in front when the redstone comes on and puts it out when it goes off, at most once in five ticks. */
+	private static final class Igniter implements MachineWork {
+		@Override
+		public void noticed(MachineBlockEntity machine, boolean fed) {
+			if (fed == machine.is(Flag.POWERED)) {
+				return;
+			}
+			machine.set(Flag.POWERED, fed);
+			if (machine.is(Flag.DELAY)) {
+				return;
+			}
+			if (machine.is(Flag.ACTIVE) != fed) {
+				machine.set(Flag.DELAY, true);
+				turn(machine, fed);
+				machine.schedule(REST);
+			}
+		}
+
+		/** What the redstone did meanwhile is done now, with no other wait. */
+		@Override
+		public void tick(MachineBlockEntity machine) {
+			machine.set(Flag.DELAY, false);
+			if (machine.is(Flag.ACTIVE) != machine.is(Flag.POWERED)) {
+				turn(machine, machine.is(Flag.POWERED));
+			}
+		}
+
+		/** Fire goes only where there is air; a portal is put out as fire is. */
+		private static void turn(MachineBlockEntity machine, boolean on) {
+			machine.set(Flag.ACTIVE, on);
+			ServerLevel level = machine.server();
+			BlockPos front = machine.getBlockPos().relative(machine.workFace());
+			if (!LoadedLevel.isThere(level, front)) {
+				return;
+			}
+			BlockState ahead = level.getBlockState(front);
+			if (on && ahead.isAir()) {
+				level.setBlockAndUpdate(front, BaseFireBlock.getState(level, front));
+			} else if (!on && (ahead.is(BlockTags.FIRE) || ahead.is(Blocks.NETHER_PORTAL))) {
+				level.removeBlock(front, false);
+			}
 		}
 	}
 }

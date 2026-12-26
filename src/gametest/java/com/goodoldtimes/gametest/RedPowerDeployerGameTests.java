@@ -23,7 +23,10 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.biome.Biomes;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.Vec3;
 
 /** The machines of RedPower 2 that act on the world by the work face: the deployer, the igniter and the assembler. */
@@ -218,6 +221,129 @@ public final class RedPowerDeployerGameTests {
 		helper.assertTrue(first.inventory().getItem(0).isEmpty(), "the first kept the block it placed");
 		helper.assertTrue(first.inventory().getItem(1).is(Items.STICK), "the first lost its stick");
 		helper.assertTrue(second.inventory().isEmpty(), "the second holds something");
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 80)
+	public void igniterLightsAndPutsOut(GameTestHelper helper) {
+		MachineBlockEntity igniter = place(helper, MachineKind.IGNITER, Direction.EAST);
+		helper.setBlock(FRONT.below(), Blocks.STONE);
+		redstone(helper, true);
+		helper.assertBlockPresent(Blocks.FIRE, FRONT);
+		helper.assertTrue(igniter.is(Flag.ACTIVE), "active with the redstone on");
+		// The pause: what the redstone does now waits for its end.
+		redstone(helper, false);
+		helper.assertBlockPresent(Blocks.FIRE, FRONT);
+		helper.runAfterDelay(8, () -> {
+			helper.assertBlockPresent(Blocks.AIR, FRONT);
+			helper.assertFalse(igniter.is(Flag.ACTIVE), "active with the redstone off");
+			// That turn at the end of the pause began no other.
+			redstone(helper, true);
+			helper.assertBlockPresent(Blocks.FIRE, FRONT);
+		});
+		helper.runAfterDelay(16, () -> {
+			redstone(helper, false);
+			helper.assertBlockPresent(Blocks.AIR, FRONT);
+			helper.succeed();
+		});
+	}
+
+	/** It lights a portal, and puts it out. */
+	@GameTest(maxTicks = 40)
+	public void igniterOpensAndClosesAPortal(GameTestHelper helper) {
+		place(helper, MachineKind.IGNITER, Direction.EAST);
+		// A frame to the east of the machine, across its look, with the machine beside the lowest cell.
+		for (int up = -1; up <= 3; up++) {
+			helper.setBlock(FRONT.above(up).north(), Blocks.OBSIDIAN);
+			helper.setBlock(FRONT.above(up).south(2), Blocks.OBSIDIAN);
+		}
+		for (int up : new int[] {-1, 3}) {
+			helper.setBlock(FRONT.above(up), Blocks.OBSIDIAN);
+			helper.setBlock(FRONT.above(up).south(), Blocks.OBSIDIAN);
+		}
+		redstone(helper, true);
+		helper.assertBlockPresent(Blocks.NETHER_PORTAL, FRONT);
+		helper.runAfterDelay(8, () -> {
+			redstone(helper, false);
+			helper.assertBlockPresent(Blocks.AIR, FRONT);
+			helper.succeed();
+		});
+	}
+
+	@GameTest
+	public void igniterDoesNotReplaceABlock(GameTestHelper helper) {
+		place(helper, MachineKind.IGNITER, Direction.EAST);
+		helper.setBlock(FRONT.below(), Blocks.GRASS_BLOCK);
+		for (Block block : List.of(Blocks.SHORT_GRASS, Blocks.WATER, Blocks.OAK_PLANKS)) {
+			helper.setBlock(FRONT, block);
+			machine(helper).set(Flag.DELAY, false);
+			redstone(helper, true);
+			helper.assertTrue(machine(helper).is(Flag.ACTIVE), "active over " + block);
+			helper.assertBlockPresent(block, FRONT);
+			machine(helper).set(Flag.DELAY, false);
+			redstone(helper, false);
+			helper.assertBlockPresent(block, FRONT);
+		}
+		helper.succeed();
+	}
+
+	/**
+	 * Whether a fire over the machine lasts through many turns of its own clock, all in one tick of the game. The rain and
+	 * the rule that keeps fire still far from players are the whole level's, and are put back before another test runs.
+	 */
+	private static boolean lasts(GameTestHelper helper, boolean rain) {
+		ServerLevel level = helper.getLevel();
+		BlockPos fire = helper.absolutePos(POS.above());
+		level.setBlockAndUpdate(fire, Blocks.FIRE.defaultBlockState());
+		int radius = level.getGameRules().get(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER);
+		float wet = level.getRainLevel(1);
+		level.getGameRules().set(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, -1, level.getServer());
+		level.setRainLevel(rain ? 1 : 0);
+		try {
+			helper.assertValueEqual(level.isRainingAt(fire), rain, "rain on the fire");
+			// In the rain a fire that does not last goes before its age alone could end it.
+			for (int turn = 0; turn < (rain ? 60 : 600) && level.getBlockState(fire).is(Blocks.FIRE); turn++) {
+				if (rain) {
+					level.setBlock(fire, Blocks.FIRE.defaultBlockState(), Block.UPDATE_CLIENTS);
+				}
+				level.getBlockState(fire).tick(level, fire, level.getRandom());
+			}
+			return level.getBlockState(fire).is(Blocks.FIRE);
+		} finally {
+			level.setRainLevel(wet);
+			level.getGameRules().set(GameRules.FIRE_SPREAD_RADIUS_AROUND_PLAYER, radius, level.getServer());
+			level.setBlockAndUpdate(fire, Blocks.AIR.defaultBlockState());
+		}
+	}
+
+	private static void assertLasts(GameTestHelper helper, boolean lasts, String over) {
+		helper.assertValueEqual(lasts(helper, false), lasts, "fire lasts over " + over);
+		helper.assertValueEqual(lasts(helper, true), lasts, "fire lasts in the rain over " + over);
+	}
+
+	/** Open to the sky for the rain, which only falls once the light of the sky is there. */
+	@GameTest(skyAccess = true, setupTicks = 5)
+	public void igniterFireDoesNotBurnOut(GameTestHelper helper) {
+		// The biome of the test level has no rain.
+		helper.setBiome(Biomes.PLAINS);
+		helper.setBlock(POS, Blocks.STONE);
+		assertLasts(helper, false, "stone");
+
+		place(helper, MachineKind.IGNITER, Direction.UP);
+		assertLasts(helper, false, "an igniter that is off");
+		redstone(helper, true);
+		helper.assertBlockPresent(Blocks.FIRE, POS.above());
+		assertLasts(helper, true, "an igniter that is on");
+		RedPowerHostKit.unloadAndLoad(helper, POS);
+		helper.assertTrue(machine(helper).is(Flag.ACTIVE), "on after a reload");
+		assertLasts(helper, true, "an igniter that is on, after a reload");
+		redstone(helper, false);
+		helper.setBlock(POS, Blocks.AIR);
+
+		place(helper, MachineKind.IGNITER, Direction.EAST);
+		redstone(helper, true);
+		helper.assertTrue(machine(helper).is(Flag.ACTIVE), "on, on its side");
+		assertLasts(helper, false, "an igniter on its side");
 		helper.succeed();
 	}
 }
