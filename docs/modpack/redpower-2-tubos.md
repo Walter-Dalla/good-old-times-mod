@@ -55,7 +55,7 @@ As buscas, nesta ordem. A primeira que acha decide:
 
 Se nenhuma acha, o item sai pela direção do contador, e o contador avança. Essa direção pode ser a da entrada, ou uma face sem nada (veja [Sem saída](#sem-saída)).
 
-**O contador** avança para a próxima saída acima dele, e volta à mais baixa depois da última. Ele conta todas as saídas, inclusive um ramo que não leva a lugar nenhum. Por isso a divisão entre dois baús deixa de ser igual quando há um ramo morto no mesmo centro.
+**O contador** avança para a próxima saída acima dele, e volta à mais baixa depois da última. Ele conta todas as saídas, inclusive um ramo que não leva a lugar nenhum. Por isso a divisão entre dois baús deixa de ser igual quando há um ramo morto no mesmo centro. De 64 itens entre dois baús à mesma distância, o original pôs 33 e 31; com um terceiro ramo, morto, 21 e 43.
 
 Nada disso fica guardado no item. A busca é refeita em cada centro com duas ou mais saídas.
 
@@ -162,3 +162,16 @@ Isso é o estado inteiro. Um tubo restaurado segue de onde parou, porque a busca
 Tirado o tubo, os itens que estavam nele caem no lugar (`C/TubeFlow.java:91-99`).
 
 ## Verificações
+
+A regra foi rodada ao lado do original pelo caso `redpower-tube` de `tools/oracle/run.sh`, com 0 diferenças. Com `--faults`, ele planta 22 regras erradas no `TubeRouter` e pega todas. Outras duas, do `TubeFlow`, são plantadas a cada execução completa.
+
+| O que | Como |
+|---|---|
+| Lados ligados | todas as células de 60 000 redes sorteadas |
+| Lado que a busca escolhe | 24 buscas em cada uma dessas redes, em todos os modos |
+| Itens em movimento | 20 000 redes, tique a tique, com vários itens por tubo, tubos em ordem sorteada, baús que enchem e esvaziam, tubos cortados e faces fechadas durante a viagem |
+| Cenas com nome | 13 redes pequenas, cada uma em 50 ordens de tubos: destino disputado, recusa, ramos mortos, item sem saída |
+
+A cada tique são comparados o lugar, o lado, a posição, o modo, a cor e a potência de cada item, o contador de cada tubo e o que há em cada inventário e máquina.
+
+Fora desse caso: o enchimento de um baú de hoje e as respostas do mundo do jogo, que são do bloco.

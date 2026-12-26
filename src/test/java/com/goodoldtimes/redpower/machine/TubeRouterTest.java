@@ -4,6 +4,8 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
@@ -110,7 +112,7 @@ class TubeRouterTest {
 	 * waiting. '@' is a tube too: the one the test speaks of. The oracle case redpower-tube reads the same letters.
 	 */
 	static class Drawn implements TubeWorld<Cell, Pile> {
-		private final Map<Cell, Character> cells = new HashMap<>();
+		private final Map<Cell, Character> cells = new LinkedHashMap<>();
 		/** How many items each chest still takes. */
 		final Map<Cell, Integer> room = new HashMap<>();
 		Cell centre;
@@ -129,6 +131,11 @@ class TubeRouterTest {
 					centre = letter == '@' ? cell : centre;
 				}
 			}
+		}
+
+		/** The tubes, row by row. */
+		List<Cell> tubes() {
+			return cells.keySet().stream().filter(this::routes).toList();
 		}
 
 		private char letter(Cell cell) {

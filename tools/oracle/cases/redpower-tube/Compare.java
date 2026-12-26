@@ -1,3 +1,4 @@
+import com.goodoldtimes.redpower.machine.TubeFlow;
 import com.goodoldtimes.redpower.machine.TubeItem;
 import com.goodoldtimes.redpower.machine.TubeKind;
 import com.goodoldtimes.redpower.machine.TubeRouter;
@@ -11,6 +12,8 @@ import eloraam.machine.TileTube;
 import forge.ISidedInventory;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,8 +24,9 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 
 /**
- * The tubes of the original beside TubeRouter: the joined sides of every cell and the side a search chooses, over random
- * networks. The last part prints what the original does with the maps drawn in TubeRouterTest.
+ * The tubes of the original beside TubeRouter and TubeFlow: the joined sides of every cell and the side a search chooses,
+ * then whole networks stepped tick by tick, both over random networks. Named scenes follow, stepped in many orders. The
+ * numbers in TubeRouterTest and TubeFlowTest are what the original did, printed here.
  * Usage: Compare [--sample]
  */
 final class Compare {
@@ -74,17 +78,21 @@ final class Compare {
 				case TUBE -> {
 					TileTube tube = kind == TubeKind.RESTRICTION ? new TileRestrictTube() : new TileTube();
 					tube.paintColor = (byte) paint;
-					// A cover closes its face; a hollow one, drawn on the face above a closed one, does not.
-					tube.CoverSides = closed | closed << 1 & 63;
-					for (int side = 0; side < SIDES; side++) {
-						tube.Covers[side] = (short) ((closed >> side & 1) != 0 ? 2 << 8 : 3 << 8);
-					}
+					cover(tube);
 					yield tube;
 				}
 				case STORE -> faces == null ? new Store(this) : new SidedStore(this);
 				case PORT -> new Port(this);
 				case BOTH -> faces == null ? new PortStore(this) : new SidedPortStore(this);
 			};
+		}
+
+		/** A cover closes its face; a hollow one, put on the face above a closed one, does not. */
+		void cover(TileTube tube) {
+			tube.CoverSides = closed | closed << 1 & 63;
+			for (int side = 0; side < SIDES; side++) {
+				tube.Covers[side] = (short) ((closed >> side & 1) != 0 ? 2 << 8 : 3 << 8);
+			}
 		}
 
 		@Override
@@ -268,13 +276,19 @@ final class Compare {
 	}
 
 	/** The network as our rule sees it: its tubes are ours, its inventories and machines the stubs of a world of its own. */
-	private static class Ours implements TubeWorld<WorldCoord, ItemStack> {
+	private static final class Ours implements TubeWorld<WorldCoord, ItemStack> {
 		final Net net;
 		final World world;
+		final Map<WorldCoord, TubeFlow<WorldCoord, ItemStack>> flows = new HashMap<>();
 
 		Ours(Net net) {
 			this.net = net;
 			this.world = net.build();
+			net.cells.forEach((at, spec) -> {
+				if (spec.tube()) {
+					flows.put(at, new TubeFlow<>());
+				}
+			});
 		}
 
 		private BlockEntity at(WorldCoord cell) {
@@ -332,7 +346,7 @@ final class Compare {
 		}
 
 		public void hand(WorldCoord cell, TubeItem<ItemStack> item) {
-			throw new AssertionError("a search hands nothing");
+			flows.get(cell).add(item);
 		}
 
 		public void throwUp(WorldCoord cell, ItemStack stack) {
@@ -500,16 +514,403 @@ final class Compare {
 		report("search: searches=" + searches + " found=" + found, apart);
 	}
 
+	// ---- the flow, tick by tick ----
+
+	private interface Step {
+		boolean tick(TubeFlow<WorldCoord, ItemStack> flow, Ours world, WorldCoord cell);
+	}
+
+	/** Wrong: an item whose side is not joined leaves at once by the lowest joined side. */
+	private static boolean leavesByTheLowestSide(TubeFlow<WorldCoord, ItemStack> flow, Ours world, WorldCoord cell) {
+		boolean changed = flow.tick(world, cell);
+		for (TubeItem<ItemStack> item : flow.items()) {
+			if (!item.scheduled && item.progress == TubeItem.HALF) {
+				item.scheduled = true;
+			}
+		}
+		return changed;
+	}
+
+	/** Wrong: each item is delivered before the next one moves. */
+	private static boolean deliversInTheLoop(TubeFlow<WorldCoord, ItemStack> flow, Ours world, WorldCoord cell) {
+		List<TubeItem<ItemStack>> stay = new ArrayList<>();
+		List<TubeItem<ItemStack>> refused = new ArrayList<>();
+		boolean changed = false;
+		for (TubeItem<ItemStack> item : List.copyOf(flow.items())) {
+			boolean leaving = item.scheduled;
+			flow.restore(List.of(item), flow.lastDir());
+			changed |= flow.tick(world, cell);
+			(leaving && !item.scheduled ? refused : stay).addAll(flow.items());
+		}
+		stay.addAll(refused);
+		flow.restore(stay, flow.lastDir());
+		return changed;
+	}
+
+	/** One network, the original's and ours, whose tubes tick in the same order. */
+	private static final class Twins {
+		final Net net;
+		final World world;
+		final Ours ours;
+		final List<WorldCoord> order;
+		final Step step;
+		String apart;
+		/** What the original was seen doing. */
+		int thrown;
+		int comeBackIn;
+		int refused;
+		int sentBack;
+		int calledGaveUp;
+		int lostWay;
+
+		Twins(Net net, List<WorldCoord> order, Step step) {
+			this.net = net;
+			this.world = net.build();
+			this.ours = new Ours(net);
+			this.order = order;
+			this.step = step;
+		}
+
+		eloraam.core.TubeFlow theirs(WorldCoord at) {
+			return ((TileTube) world.getBlockEntity(at.x, at.y, at.z)).getTubeFlow();
+		}
+
+		void enter(WorldCoord at, int side, ItemStack stack, int mode, int colour, int power) {
+			eloraam.core.TubeItem original = new eloraam.core.TubeItem(side, stack);
+			original.mode = (byte) mode;
+			original.color = (byte) colour;
+			original.power = (short) power;
+			theirs(at).add(original);
+			TubeItem<ItemStack> item = new TubeItem<>(stack.copy());
+			item.side = side;
+			item.mode = mode;
+			item.colour = colour;
+			item.power = power;
+			ours.flows.get(at).add(item);
+		}
+
+		void remove(WorldCoord at) {
+			if (net.cells.get(at).tube()) {
+				theirs(at).onRemove();
+				ours.flows.remove(at).removed().stream().map(item -> item.stack).filter(stack -> stack.size > 0).forEach(ours.world.dropped::add);
+			}
+			net.cells.remove(at);
+			world.cells.remove(List.of(at.x, at.y, at.z));
+			ours.world.cells.remove(List.of(at.x, at.y, at.z));
+		}
+
+		/** Closes a face of a tube or opens it again. */
+		void turnCover(WorldCoord at, int side) {
+			Spec spec = net.cells.get(at);
+			spec.closed ^= 1 << side;
+			spec.cover((TileTube) world.getBlockEntity(at.x, at.y, at.z));
+		}
+
+		/** Empties a slot, or fills it. */
+		void setSlot(WorldCoord at, int slot, int id, int count) {
+			for (World each : List.of(world, ours.world)) {
+				((Inventory) each.getBlockEntity(at.x, at.y, at.z)).setItem(slot, count == 0 ? null : new ItemStack(id, count));
+			}
+		}
+
+		void tick() {
+			for (WorldCoord at : order) {
+				if (!net.cells.containsKey(at)) {
+					continue;
+				}
+				boolean theirs = watched(at);
+				if (theirs != step.tick(ours.flows.get(at), ours, at)) {
+					apart = "whether something changed at " + name(at);
+				}
+			}
+			compare();
+		}
+
+		private boolean watched(WorldCoord at) {
+			eloraam.core.TubeFlow flow = theirs(at);
+			List<eloraam.core.TubeItem> before = List.copyOf(flow.contents);
+			boolean[] scheduled = new boolean[before.size()];
+			int[] mode = new int[before.size()];
+			for (int n = 0; n < before.size(); n++) {
+				scheduled[n] = before.get(n).scheduled;
+				mode[n] = before.get(n).mode;
+			}
+			int inTheAir = world.thrown.size();
+			int joined = before.isEmpty() ? 0 : TubeLib.getConnections(world, at.x, at.y, at.z);
+			boolean changed = flow.update();
+			thrown += world.thrown.size() - inTheAir;
+			for (int n = 0; n < before.size(); n++) {
+				eloraam.core.TubeItem item = before.get(n);
+				if (scheduled[n] == item.scheduled || flow.contents.stream().noneMatch(here -> here == item)) {
+					continue;
+				}
+				if (scheduled[n]) {
+					comeBackIn += item.progress == TubeItem.HALF ? 1 : 0;
+					refused += item.progress == 0 ? 1 : 0;
+				} else {
+					sentBack += mode[n] != TubeItem.RETURNING && item.mode == TubeItem.RETURNING ? 1 : 0;
+					calledGaveUp += mode[n] == TubeItem.CALLED && item.mode == TubeItem.SEEKING ? 1 : 0;
+					lostWay += joined != 0 && (joined >> item.side & 1) == 0 ? 1 : 0;
+				}
+			}
+			return changed;
+		}
+
+		private void compare() {
+			for (WorldCoord at : net.cells.keySet()) {
+				if (net.cells.get(at).tube()) {
+					TileTube tube = (TileTube) world.getBlockEntity(at.x, at.y, at.z);
+					TubeFlow<WorldCoord, ItemStack> flow = ours.flows.get(at);
+					if (tube.lastDir != flow.lastDir()) {
+						apart = "the counter at " + name(at) + ": original " + tube.lastDir + " ours " + flow.lastDir();
+					}
+					List<eloraam.core.TubeItem> theirs = tube.getTubeFlow().contents;
+					if (theirs.size() != flow.items().size()) {
+						apart = "the items at " + name(at) + ": original " + theirs.size() + " ours " + flow.items().size();
+						return;
+					}
+					for (int n = 0; n < theirs.size(); n++) {
+						eloraam.core.TubeItem item = theirs.get(n);
+						TubeItem<ItemStack> mine = flow.items().get(n);
+						if (item.side != mine.side || item.progress != mine.progress || item.mode != mine.mode || item.power != mine.power
+								|| item.color != mine.colour || item.scheduled != mine.scheduled || item.item.id != mine.stack.id
+								|| item.item.size != mine.stack.size) {
+							apart = "item " + n + " at " + name(at) + ": original " + text(item) + " ours side " + mine.side + " progress "
+									+ mine.progress + " scheduled " + mine.scheduled + " mode " + mine.mode + " " + mine.stack;
+						}
+					}
+				} else if (!same(world.getBlockEntity(at.x, at.y, at.z), ours.world.getBlockEntity(at.x, at.y, at.z))) {
+					apart = "what " + name(at) + " holds: original " + world.getBlockEntity(at.x, at.y, at.z) + " ours "
+							+ ours.world.getBlockEntity(at.x, at.y, at.z);
+				}
+			}
+			if (world.thrown.size() != ours.world.thrown.size() || !world.thrown.isEmpty() && !world.thrown.toString().equals(ours.world.thrown.toString())) {
+				apart = "what was thrown out: original " + world.thrown + " ours " + ours.world.thrown;
+			}
+			if (world.dropped.size() != ours.world.dropped.size()
+					|| !world.dropped.isEmpty() && !world.dropped.toString().equals(ours.world.dropped.toString())) {
+				apart = "what a removed tube dropped: original " + world.dropped + " ours " + ours.world.dropped;
+			}
+		}
+
+		private static boolean same(BlockEntity theirs, BlockEntity ours) {
+			if (theirs instanceof Port port && !port.taken.equals(((Port) ours).taken)) {
+				return false;
+			}
+			if (theirs instanceof Inventory inventory) {
+				for (int slot = 0; slot < inventory.getSize(); slot++) {
+					ItemStack a = inventory.getItem(slot);
+					ItemStack b = ((Inventory) ours).getItem(slot);
+					if (a == null ? b != null : b == null || a.id != b.id || a.size != b.size) {
+						return false;
+					}
+				}
+			}
+			return true;
+		}
+
+		private static String text(eloraam.core.TubeItem item) {
+			return "side " + item.side + " progress " + item.progress + " scheduled " + item.scheduled + " mode " + item.mode + " " + item.item;
+		}
+	}
+
+	/** Steps random networks; returns how many went apart, and says the first two when it is to speak. */
+	private static long flow(int nets, Step step, boolean speaks) {
+		long apart = 0;
+		long ticks = 0;
+		long entered = 0;
+		int[] seen = new int[6];
+		for (int seed = 0; seed < nets; seed++) {
+			Draw draw = new Draw(1_000_000_000L + seed);
+			Net net = draw.net();
+			List<WorldCoord> tubes = new ArrayList<>(net.cells.keySet().stream().filter(at -> net.cells.get(at).tube()).toList());
+			if (tubes.isEmpty()) {
+				continue;
+			}
+			String drawn = net.toString();
+			List<WorldCoord> order = new ArrayList<>(tubes);
+			Collections.shuffle(order, draw.random);
+			Twins twins = new Twins(net, order, step);
+			WorldCoord[] sources = new WorldCoord[1 + draw.below(3)];
+			for (int n = 0; n < sources.length; n++) {
+				sources[n] = tubes.get(draw.below(tubes.size()));
+			}
+			int every = 1 + draw.below(12);
+			boolean oneKind = draw.chance(0.4);
+			double called = draw.chance(0.5) ? 0 : 0.4;
+			double changes = draw.chance(0.5) ? 0 : 0.03;
+			for (int tick = 0; tick < 160 && twins.apart == null; tick++) {
+				if (tick < 90 && tick % every == 0) {
+					WorldCoord at = sources[draw.below(sources.length)];
+					if (net.cells.containsKey(at)) {
+						int mode = draw.chance(called) ? TubeItem.CALLED : draw.chance(0.2) ? TubeItem.RETURNING : TubeItem.SEEKING;
+						ItemStack stack = new ItemStack(oneKind ? 1 : 1 + draw.below(3), draw.chance(0.5) ? 1 : 1 + draw.below(6));
+						twins.enter(at, draw.below(SIDES), stack, mode, draw.chance(0.6) ? 0 : 1 + draw.below(2), draw.chance(0.7) ? 0 : draw.below(130));
+						entered++;
+					}
+				}
+				if (draw.chance(changes) && !net.cells.isEmpty()) {
+					change(twins, draw);
+				}
+				twins.tick();
+				ticks++;
+			}
+			int[] did = {twins.thrown, twins.comeBackIn, twins.refused, twins.sentBack, twins.calledGaveUp, twins.lostWay};
+			for (int n = 0; n < did.length; n++) {
+				seen[n] += did[n];
+			}
+			if (twins.apart != null && apart++ < 2 && speaks) {
+				System.out.println("  network " + seed + ", " + twins.apart + "; the network as drawn:" + drawn);
+			}
+		}
+		if (speaks) {
+			report("flow: networks=" + nets + " ticks=" + ticks + " items=" + entered + " thrown=" + seen[0] + " back at the centre=" + seen[1]
+					+ " refused=" + seen[2] + " sent back=" + seen[3] + " called gave up=" + seen[4] + " sent to a side not joined=" + seen[5], apart);
+			for (int n = 0; n < seen.length; n++) {
+				if (seen[n] == 0) {
+					report("flow: nothing of kind " + n + " was drawn", 1);
+				}
+			}
+		}
+		return apart;
+	}
+
+	/** Something in the world changes while items fly. */
+	private static void change(Twins twins, Draw draw) {
+		List<WorldCoord> places = List.copyOf(twins.net.cells.keySet());
+		WorldCoord at = places.get(draw.below(places.size()));
+		Spec spec = twins.net.cells.get(at);
+		if (draw.chance(0.3)) {
+			twins.remove(at);
+		} else if (spec.tube()) {
+			twins.turnCover(at, draw.below(SIDES));
+		} else if (spec.slots.length > 0) {
+			twins.setSlot(at, draw.below(spec.slots.length), 1 + draw.below(3), draw.chance(0.5) ? 0 : spec.limit);
+		}
+	}
+
+	private static void planted(String what, Step wrong) {
+		long caught = flow(2_000, wrong, false);
+		failed |= caught == 0;
+		System.out.println("  planted, " + what + ": " + (caught == 0 ? "NOT CAUGHT" : "caught in " + caught + " networks"));
+	}
+
+	// ---- the scenes: maps of the kind the unit tests draw, stepped in many orders ----
+
+	/** Items that enter the tube at x, z by a side: the first at a tick, then more of the same. */
+	private record Entry(int tick, int x, int z, int side, int count, int mode, int every, int times) {
+	}
+
+	private static Entry one(int x, int z, int side) {
+		return new Entry(0, x, z, side, 1, TubeItem.SEEKING, 1, 1);
+	}
+
+	private static Entry many(int x, int z, int side, int every, int times) {
+		return new Entry(0, x, z, side, 1, TubeItem.SEEKING, every, times);
+	}
+
+	private static final int NORTH = 2;
+	private static final int SOUTH = 3;
+	private static final int WEST = 4;
+
+	private static void scenes() {
+		scene("two chests as far", 600, false, List.of(many(2, 1, SOUTH, 4, 64)), -1, "C+@+C", "  +  ");
+		scene("two chests as far and a branch that leads nowhere", 600, false, List.of(many(2, 2, SOUTH, 4, 64)), -1, "  +  ", "C+@+C", "  +  ");
+		scene("the chest fills while three items fly to it", 400, false, List.of(many(0, 0, WEST, 2, 3)), -1,
+				"+@+++o", " +    ", " +    ", " +    ", " +    ", " C    ");
+		scene("one arrives, one is at the centre", 120, true, List.of(many(1, 0, NORTH, 8, 2)), -1, "o@+C");
+		scene("a tube with nothing joined", 40, true, List.of(one(0, 0, NORTH)), -1, "@");
+		scene("network A", 40, true, List.of(one(1, 1, NORTH)), -1, " + ", "+@+");
+		scene("network B", 40, true, List.of(new Entry(0, 1, 0, SOUTH, 2, TubeItem.SEEKING, 1, 1)), -1, "+@o", " + ");
+		scene("two dead exits, a chest behind the entry", 40, true, List.of(one(1, 1, WEST)), -1, " + ", "C@+");
+		scene("a returning item crosses a tube, then a junction", 200, true, List.of(many(4, 1, SOUTH, 4, 2)), -1, "C+++@+o", "    +  ");
+		scene("a called item, a chest and nobody else", 60, true, List.of(new Entry(0, 1, 0, NORTH, 1, TubeItem.CALLED, 1, 1)), -1, "C@+");
+		scene("a called item, a machine that takes any", 60, true, List.of(new Entry(0, 1, 0, NORTH, 1, TubeItem.CALLED, 1, 1)), -1, "M@+");
+		scene("the line is cut in flight", 200, false, List.of(many(0, 0, WEST, 3, 12)), 30, "+@+-C", " +   ");
+		scene("a restriction tube on the short way", 100, true, List.of(one(0, 1, WEST)), -1, "+++C", "@RC ");
+	}
+
+	/** At the tick of the cut the cell '-', a tube until then, goes away. */
+	private static void scene(String name, int ticks, boolean told, List<Entry> entries, int cut, String... rows) {
+		long apart = 0;
+		String did = "";
+		for (int turn = 0; turn < 50; turn++) {
+			Drawn drawn = new Drawn(rows);
+			List<WorldCoord> order = new ArrayList<>(drawn.net.cells.keySet().stream().filter(at -> drawn.net.cells.get(at).tube()).toList());
+			if (turn > 0) {
+				Collections.shuffle(order, new Random(turn));
+			}
+			Twins twins = new Twins(drawn.net, order, TubeFlow::tick);
+			StringBuilder story = new StringBuilder();
+			String before = "";
+			for (int tick = 0; tick < ticks && twins.apart == null; tick++) {
+				for (Entry entry : entries) {
+					if (tick >= entry.tick && (tick - entry.tick) % entry.every == 0 && (tick - entry.tick) / entry.every < entry.times) {
+						twins.enter(new WorldCoord(entry.x, 0, entry.z), entry.side, new ItemStack(1, entry.count), entry.mode, 0, 0);
+					}
+				}
+				if (tick == cut) {
+					twins.remove(drawn.cut);
+				}
+				twins.tick();
+				String now = now(twins, order);
+				if (told && turn == 0 && !now.equals(before)) {
+					story.append("\n    after tick ").append(tick + 1).append(":").append(now);
+				}
+				before = now;
+			}
+			if (twins.apart != null && apart++ == 0) {
+				System.out.println("  scene " + name + ", order " + turn + ": " + twins.apart);
+			}
+			if (turn == 0) {
+				StringBuilder held = new StringBuilder();
+				drawn.net.cells.forEach((at, spec) -> {
+					if (!spec.tube()) {
+						int count = 0;
+						for (int[] slot : spec.slots) {
+							count -= slot[1];
+						}
+						BlockEntity store = twins.world.getBlockEntity(at.x, at.y, at.z);
+						for (int slot = 0; slot < spec.slots.length; slot++) {
+							ItemStack stack = ((Inventory) store).getItem(slot);
+							count += stack == null ? 0 : stack.size;
+						}
+						held.append(" ").append(at.x).append(",").append(at.z).append(" got ").append(spec.slots.length > 0 ? count : store);
+					}
+				});
+				did = story + "\n    at the end:" + held + (twins.world.thrown.isEmpty() ? "" : " thrown " + twins.world.thrown);
+			}
+		}
+		report("scene, " + name + ": orders=50", apart);
+		System.out.println("    the original, tubes ticking row by row:" + did);
+	}
+
+	private static String now(Twins twins, List<WorldCoord> order) {
+		StringBuilder text = new StringBuilder();
+		for (WorldCoord at : order) {
+			if (twins.net.cells.containsKey(at)) {
+				for (eloraam.core.TubeItem item : twins.theirs(at).contents) {
+					text.append(" [").append(at.x).append(",").append(at.z).append(" side ").append(item.side).append(item.scheduled ? " leaving" : " coming")
+							.append(item.progress == TubeItem.HALF ? " at 128" : "").append(" mode ").append(item.mode).append(" x").append(item.item.size)
+							.append(" counter ").append(((TileTube) twins.world.getBlockEntity(at.x, at.y, at.z)).lastDir).append("]");
+				}
+			}
+		}
+		return text.toString();
+	}
+
 	// ---- the maps of the unit tests ----
 
 	/**
 	 * A map seen from above, north up; one letter a cell. '+' tube, 'R' restriction tube, 'a' tube painted with colour 1, 'C' empty
 	 * chest, 'F' full chest, 'o' chest with room for one item, a digit = a machine that takes an item back in mode 2, with as many
-	 * waiting. '@' is a tube too: the one the test speaks of. TubeRouterTest reads the same letters.
+	 * waiting, 'M' a machine that takes one in mode 1. '@' is a tube too: the one the test speaks of. TubeRouterTest reads the
+	 * same letters.
 	 */
 	private static final class Drawn {
 		final Net net = new Net();
 		WorldCoord centre;
+		WorldCoord cut;
 
 		Drawn(String... rows) {
 			for (int z = 0; z < rows.length; z++) {
@@ -519,19 +920,26 @@ final class Compare {
 						WorldCoord at = new WorldCoord(x, 0, z);
 						net.cells.put(at, spec(letter));
 						centre = letter == '@' ? at : centre;
+						cut = letter == '-' ? at : cut;
 					}
 				}
 			}
 		}
 
 		private static Spec spec(char letter) {
-			Spec spec = new Spec("+R@a".indexOf(letter) >= 0 ? Type.TUBE : Character.isDigit(letter) ? Type.PORT : Type.STORE);
+			Spec spec = new Spec("+R@a-".indexOf(letter) >= 0 ? Type.TUBE : Character.isDigit(letter) || letter == 'M' ? Type.PORT : Type.STORE);
 			spec.kind = letter == 'R' ? TubeKind.RESTRICTION : TubeKind.PNEUMATIC;
 			spec.paint = letter == 'a' ? 1 : 0;
 			switch (letter) {
 				case 'C' -> spec.slots = new int[27][2];
 				case 'F' -> spec.slots = new int[][] {{1, ItemStack.MAX}};
 				case 'o' -> spec.slots = new int[][] {{1, ItemStack.MAX - 1}};
+				case 'M' -> {
+					spec.capacity = 100;
+					for (int side = 0; side < SIDES; side++) {
+						spec.accepted[side][TubeItem.SEEKING] = true;
+					}
+				}
 				default -> {
 					spec.capacity = 100;
 					for (int side = 0; side < SIDES; side++) {
@@ -571,8 +979,12 @@ final class Compare {
 		if (args.length > 0 && !sample) {
 			throw new IllegalArgumentException(String.join(" ", args));
 		}
-		search(sample ? 4_000 : 100_000);
+		search(sample ? 4_000 : 60_000);
+		flow(sample ? 4_000 : 20_000, TubeFlow::tick, true);
 		if (!sample) {
+			planted("an item whose side is not joined leaves by the lowest joined side", Compare::leavesByTheLowestSide);
+			planted("each item is delivered before the next one moves", Compare::deliversInTheLoop);
+			scenes();
 			drawnSearches();
 		}
 		System.exit(failed ? 1 : 0);

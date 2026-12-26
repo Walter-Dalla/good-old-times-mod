@@ -73,6 +73,55 @@ public final class TubeRouter {
 	}
 
 	/**
+	 * What the centre of a tube decides: the item gets its way out as its side, and maybe another mode.
+	 *
+	 * @param joined the joined sides of the tube
+	 * @param lastDir the counter of the tube
+	 * @return the counter from now on
+	 */
+	static <P, S> int turn(TubeWorld<P, S> world, P cell, int joined, TubeItem<S> item, int lastDir) {
+		int exits = joined & ~(1 << item.side);
+		if (exits == 0) {
+			return lastDir;
+		}
+		if (Integer.bitCount(exits) == 1) {
+			item.side = Integer.numberOfTrailingZeros(exits);
+			return lastDir;
+		}
+		if (item.mode != TubeItem.CALLED) {
+			item.mode = TubeItem.SEEKING;
+		}
+		int ahead = find(world, cell, exits, item, item.mode, lastDir);
+		if (ahead >= 0) {
+			item.side = ahead;
+			return next(exits, lastDir);
+		}
+		int back = find(world, cell, joined, item, TubeItem.RETURNING, 0);
+		if (back >= 0) {
+			item.side = back;
+			item.mode = TubeItem.RETURNING;
+			return lastDir;
+		}
+		if (item.mode == TubeItem.CALLED) {
+			int stop = find(world, cell, joined, item, TubeItem.SEEKING, 0);
+			item.mode = TubeItem.SEEKING;
+			if (stop >= 0) {
+				item.side = stop;
+				return lastDir;
+			}
+		}
+		// Not always a joined side: the flow sees to that when the item gets there.
+		item.side = lastDir;
+		return next(exits, lastDir);
+	}
+
+	/** The exit above the counter, or the lowest one; a branch that leads nowhere has its turn too. */
+	private static int next(int exits, int lastDir) {
+		int above = exits & ~((2 << lastDir) - 1);
+		return Integer.numberOfTrailingZeros(above != 0 ? above : exits);
+	}
+
+	/**
 	 * A cell to look at.
 	 *
 	 * @param start the side by which the search left its own cell to get here
