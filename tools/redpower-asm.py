@@ -31,7 +31,7 @@ FORTH (a source ending in .fs), compiled to threaded code as the running system 
 In a definition: numbers, $hex, 'c', words, labels and constants (compiled as numbers), IF ELSE THEN BEGIN UNTIL AGAIN
 WHILE REPEAT DO ?DO LOOP +LOOP LEAVE RECURSE, ." text" and " text", ' NAME (its address as a number), POSTPONE NAME
 (the word itself, for the names of this list). The names (lit), (branch), (?branch), (do), (?do), (loop), (+loop),
-UNLOOP, EXIT, (.") and (") must be defined by the sources. A label of the word NAME is written `NAME` in assembler.
+(leave), UNLOOP, EXIT, (.") and (") must be defined by the sources. A label of the word NAME is written `NAME` in assembler.
 A header is: 0, the name, 0, a byte of flags, the address of the word defined before; the word follows. The label
 LATEST is the last word that has a header.
 """
@@ -418,8 +418,8 @@ class Forth:
         self.row += 1
         while self.row < len(self.lines):
             line = self.lines[self.row]
-            if line.strip() == "END-CODE":
-                self.rest = ""
+            if line.split()[:1] == ["END-CODE"]:
+                self.rest = line.split("END-CODE", 1)[1]
                 return
             self.asm.statement(line, self.where)
             self.row += 1
@@ -477,20 +477,19 @@ class Forth:
                 self.resolve(place)
             elif token in ("DO", "?DO"):
                 self.word("(%s)" % token.lower())
-                open_.append(("DO", [self.cell()], asm.here))
+                open_.append(("DO", self.cell(), asm.here))
             elif token == "LEAVE":
                 loops = [entry for entry in open_ if entry[0] == "DO"]
                 if not loops:
                     fail(self.where, "LEAVE outside a loop in " + title)
                 self.word("(leave)")
-                loops[-1][1].append(self.cell())
+                asm.emit(asm.origin + loops[-1][1], 2, self.where)
             elif token in ("LOOP", "+LOOP"):
-                _, leaves, start = pop("DO")
+                _, place, start = pop("DO")
                 self.word("(%s)" % token.lower())
                 asm.emit(start, 2, self.where)
-                for place in leaves:
-                    self.resolve(place)
                 self.word("UNLOOP")
+                self.resolve(place)
             elif token == "RECURSE":
                 self.word(title)
             elif token in ('."', '"'):
@@ -534,7 +533,6 @@ def assemble(sources, table):
                 for row, line in enumerate(text.split("\n"), 1):
                     asm.statement(line, (name, row))
         asm.define("LATEST", state["latest"], (sources[-1][0], 1))
-        asm.define("END", asm.here, (sources[-1][0], 1))
     return bytes(asm.out), state["names"]
 
 
@@ -587,6 +585,15 @@ def self_test(table):
     if names != ["A", "(?branch)", "(branch)", "EXIT"] or not image.startswith(expected) or len(image) != leave:
         wrong += 1
         print("the Forth sample: %s %s and not %s" % (names, image.hex(), expected.hex()))
+    program = "HEADLESS : L DO LEAVE LOOP ;\n" + "".join(
+        "HEADLESS CODE %s\nEND-CODE\n" % name for name in ("(do)", "(leave)", "(loop)", "UNLOOP", "EXIT"))
+    # (do) and past UNLOOP, (leave) and the place of that cell, (loop) and the first cell inside, UNLOOP, EXIT.
+    cells = (17, 15, 17, 3, 17, 5, 17, 17)
+    image = assemble([("l.fs", program)], table)[0]
+    count += 1
+    if image != bytes([ent]) + b"".join(cell.to_bytes(2, "little") for cell in cells):
+        wrong += 1
+        print("the loop sample: " + image.hex())
     print("self-test: lines=%d wrong=%d" % (count, wrong))
     return wrong == 0
 

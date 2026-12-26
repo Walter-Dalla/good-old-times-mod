@@ -9,14 +9,14 @@ Forth é uma linguagem de pilha. O que se digita são palavras separadas por esp
 | Arquivo em `data/good-old-times/redpower/` | O que é | Fontes em `tools/redpower-forth/` |
 |---|---|---|
 | `boot.bin` | programa de partida: lê o disquete, setor por setor, para o endereço 0x0500, até a unidade responder erro, e salta para lá | `boot.s` |
-| `system_disk.img` | o sistema, em setores de 128 bytes | `system.s`, `kernel.fs`, `words.fs` |
+| `system_disk.img` | o sistema, em setores de 128 bytes | `system.s`, `kernel.fs`, `words.fs`, `end.s` |
 
 Cada uma sai do montador, `tools/redpower-asm.py`; o cabeçalho dele diz a sintaxe dos dois tipos de fonte.
 
 ```bash
 python3 -I tools/redpower-asm.py tools/redpower-forth/boot.s -o src/main/resources/data/good-old-times/redpower/boot.bin
 python3 -I tools/redpower-asm.py tools/redpower-forth/system.s tools/redpower-forth/kernel.fs tools/redpower-forth/words.fs \
-  -o src/main/resources/data/good-old-times/redpower/system_disk.img
+  tools/redpower-forth/end.s -o src/main/resources/data/good-old-times/redpower/system_disk.img
 ```
 
 `tools/redpower-forth/words.txt` é a lista das palavras que o original tem, tirada por `tools/extract/redpower-forth-words.py`. `ForthBootTest` liga um computador sem o jogo e exige que o nosso tenha todas.
@@ -31,14 +31,14 @@ Um pacote de dados com `data/good-old-times/redpower/system_disk.img` ou `boot.b
 |---|---|
 | 0 e 1 | endereços da unidade de disco e do monitor, postos pela partida a frio |
 | 64 a 84 (`SCRATCH`) | onde um número vira texto |
-| 128 a 255 (`TIB`) | a linha digitada, até 127 caracteres |
+| 128 a 255 (`TIB`) | a linha digitada, até 119 caracteres; os que passam disso aparecem e não contam |
 | até 511 (`SP0` = 512) | pilha de dados, que cresce para baixo |
 | até 767 (`RP0` = 768) | pilha de retorno, que cresce para baixo |
 | 768 a 1023 | os 256 registradores da parte com que se fala |
 | 1024 a 1279 | programa de partida; depois, o que outro computador vê deste |
 | 1280 em diante | o sistema, e depois dele as palavras do jogador (`HERE`) |
 
-Uma palavra é: zero, o nome, zero, um byte de sinalizadores (1 = roda também dentro de uma definição, 2 = escondida), o endereço da palavra anterior e o código. Com 8 KiB de memória sobram uns 600 bytes. Os blocos do disquete pedem mais 1024: sem um módulo de memória, `BLOCK`, `LIST` e `LOAD` respondem que não há espaço.
+Uma palavra é: zero, o nome, zero, um byte de sinalizadores (1 = roda também dentro de uma definição, 2 = escondida), o endereço da palavra anterior e o código. Com 8 KiB de memória sobram uns 1800 bytes (no original, 600). O primeiro `BLOCK`, `LIST` ou `LOAD` toma 1024 deles; no original isso só cabe com um módulo de memória.
 
 ## Palavras
 
@@ -109,7 +109,9 @@ Na coluna da pilha, à esquerda o que a palavra tira e à direita o que põe; o 
 
 ### Números na tela
 
-`.` mostra um número com sinal e um espaço, e `U.` um sem sinal. `DECIMAL` e `HEX` escolhem a base, que está em `RADIX`. `BL` é o espaço, 32.
+`.` mostra um número com sinal e um espaço, e `U.` um sem sinal. `DECIMAL` e `HEX` escolhem a base, que está em `RADIX`. `BL` é o espaço, 32. `DECIMAL` e `HEX` agem na hora também dentro de uma definição: valem para os números escritos nela, e não para quando ela roda.
+
+Uma palavra digitada que não existe é um número quando começa com um algarismo da base ou com `-`; conta até onde houver algarismos, então `5X` vale 5 e `-X` vale 0. O que começa com outra coisa é um erro, que apaga a pilha e o resto da linha.
 
 ### Monitor
 
@@ -125,7 +127,7 @@ Na coluna da pilha, à esquerda o que a palavra tira e à direita o que põe; o 
 | `AT-XY` | coluna linha — | põe o cursor |
 | `KEY` | — c | espera uma tecla |
 | `KEY?` | — f | há tecla esperando? |
-| `ACCEPT` | a u — | lê uma linha para o endereço, até u - 1 caracteres |
+| `ACCEPT` | a u — a | lê uma linha para o endereço, até u - 1 caracteres |
 | `TERMADDR` | — a | onde está o endereço do monitor no barramento |
 
 ### Definições
@@ -180,7 +182,7 @@ Um bloco são 1024 bytes, 16 linhas de 64 caracteres, e ocupa 8 setores; o prime
 | `SAVE"` nome`"` | — | grava o sistema, com as palavras do jogador, num disquete que inicia o computador |
 | `DISKADDR` | — a | onde está o endereço da unidade no barramento |
 
-`(blkno)`, `(blkup)` e `(blkbuf)` guardam o número do bloco, se mudou e onde está. `PP` e `WIPE` **não** marcam a mudança: falta o `UPDATE`.
+`(blkno)`, `(blkup)` e `(blkbuf)` guardam o número do bloco, se mudou e onde está. `PP` e `WIPE` já marcam a mudança; o que muda por `!`, `MOVE` ou `FILL` pede `UPDATE`.
 
 ### Expansor de E/S e tempo
 
@@ -196,7 +198,7 @@ Um bloco são 1024 bytes, 16 linhas de 64 caracteres, e ocupa 8 setores; o prime
 
 ### Do próprio sistema
 
-`COLD` recomeça sem apagar as palavras do jogador. `QUIT` volta a esperar uma linha e `ABORT` também esvazia a pilha. `INTERPRET` roda o que falta da linha; `TIBPTR` guarda onde ela está. `TIBWORD` tira da linha a próxima palavra e `TIBSPLIT` o texto até um caractere. `STATE` diz se há uma definição aberta e `VOCAB` guarda a última palavra. `(lit)`, `(branch)`, `(?branch)`, `(do)`, `(?do)`, `(loop)`, `(+loop)`, `(leave)`, `(does)`, `(")`, `(.")`, `DOCON`, `DOVAR` e `DODOES` são o que as palavras de definição deixam compilado; ninguém as digita.
+`COLD` recomeça sem apagar as palavras do jogador. `QUIT` volta a esperar uma linha e `ABORT` também esvazia a pilha. `INTERPRET` ( t — ) roda um texto como se fosse uma linha, e o que faltava da linha se perde; `TIBPTR` guarda o que ainda falta dela. `TIBWORD` tira da linha a próxima palavra e `TIBSPLIT` o texto até um caractere. `STATE` diz se há uma definição aberta e `VOCAB` guarda a última palavra. `(lit)`, `(branch)`, `(?branch)`, `(do)`, `(?do)`, `(loop)`, `(+loop)`, `(leave)`, `(does)`, `(")`, `(.")`, `DOCON`, `DOVAR` e `DODOES` são o que as palavras de definição deixam compilado; ninguém as digita.
 
 ## Com que parte cada palavra fala
 
@@ -218,6 +220,17 @@ O original faz assim, e um programa escrito para ele depende disso:
 - `<`, `>`, `<=`, `>=`, `MIN` e `MAX` erram quando a diferença entre os dois passa de 32767.
 - `NAME>` para dois bytes depois da palavra.
 - `PAGE` deixa o cursor na coluna 1, e não na 0.
-- `PP` e `WIPE` não marcam o bloco.
-- Uma palavra escondida esconde também uma mais velha de mesmo nome: `: AA AA 1+ ;` não acha a `AA` anterior.
+- `U>>` por 0 lugares deixa 0, e não o número.
+- `PP` não confere o número da linha: abaixo de 0 ou acima de 15 grava fora do bloco, por cima do que houver ali.
+- `FORGET` de uma palavra mais velha que o bloco não solta o lugar dele, que passa a ser escrito por cima.
+- Um erro de leitura do disquete não aparece: `DISKRS` copia o que estava na unidade.
 - `" texto"` pula aspas no começo, então `" "` não é um texto de um espaço: vai até as próximas aspas ou o fim da linha.
+
+## Diferenças para o original
+
+- A saudação e os avisos são nossos: `No such word: X` (palavra que não existe), `Stack is empty` (tirou mais do que havia), `No room left` (sem memória).
+- O nosso é menor e mais rápido: sobra mais memória e uma repetição longa leva menos tiques.
+
+## Faltam
+
+Nenhuma: as 205 palavras existem. Uma que venha a faltar entra aqui numa linha começada por "- " e o nome dela entre crases, com o motivo; o teste lê esta lista.
