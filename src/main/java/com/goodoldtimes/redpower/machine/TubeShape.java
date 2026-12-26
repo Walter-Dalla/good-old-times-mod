@@ -28,7 +28,7 @@ public final class TubeShape {
 	public record Side(int face, int tile, int paint, float shade, List<Corner> corners) {
 		/** What the tile is multiplied by, 0xAARRGGBB: the light of the face, and its paint. */
 		public int colour() {
-			int rgb = paint == 0 ? WHITE : PAINTS[paint - 1];
+			int rgb = paint == 0 ? WHITE : rgbOf(paint);
 			return 0xFF << 24 | lit(rgb >> 16) << 16 | lit(rgb >> 8) << 8 | lit(rgb);
 		}
 
@@ -85,6 +85,11 @@ public final class TubeShape {
 	private static final int SPEED = 16;
 
 	private TubeShape() {
+	}
+
+	/** What a paint, 1-16 in the order of the dyes, multiplies white by, 0xRRGGBB; the screens of the machines show the same. */
+	public static int rgbOf(int paint) {
+		return PAINTS[paint - 1];
 	}
 
 	/**

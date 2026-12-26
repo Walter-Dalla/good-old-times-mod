@@ -1173,7 +1173,7 @@ public final class RedPowerMachineGameTests {
 				.thenSucceed();
 	}
 
-	/** A whole stack every 5 ticks, the first within 10; redstone does not stop it. */
+	/** A whole stack every 5 ticks, the first at the look of the 10th; redstone does not stop it. */
 	@GameTest(maxTicks = 60)
 	public void relayPassesItemsOnWithoutAPulse(GameTestHelper helper) {
 		MachineBlockEntity relay = place(helper, POS, MachineKind.RELAY, Direction.EAST);
@@ -1186,7 +1186,7 @@ public final class RedPowerMachineGameTests {
 				.thenWaitUntil(() -> helper.assertValueEqual(to.countItem(Items.APPLE), 40, "apples"))
 				.thenExecute(() -> {
 					first[0] = helper.getTick();
-					helper.assertTrue(first[0] <= 12, "the first stack left at tick " + first[0]);
+					helper.assertTrue(first[0] >= 9 && first[0] <= 12, "the first stack left at tick " + first[0]);
 					helper.assertValueEqual(to.countItem(Items.BREAD), 0, "bread with the apples");
 				})
 				.thenWaitUntil(() -> helper.assertValueEqual(to.countItem(Items.BREAD), 30, "bread"))

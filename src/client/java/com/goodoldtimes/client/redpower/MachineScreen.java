@@ -4,6 +4,7 @@ import com.goodoldtimes.redpower.MachineMenu;
 import com.goodoldtimes.redpower.MachinePayloads;
 import com.goodoldtimes.redpower.MachineWork.Button;
 import com.goodoldtimes.redpower.MachineWork.Mark;
+import com.goodoldtimes.redpower.machine.TubeShape;
 
 import org.jspecify.annotations.Nullable;
 
@@ -30,11 +31,6 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 	/** The side of the square that shows a colour, in the middle of its button. */
 	private static final int SWATCH = 4;
 	private static final int OPAQUE = 0xFF000000;
-	/** The sixteen paints as the original's screens show them, in the order of the dyes. */
-	private static final int[] PAINTS = {
-			0xFFFFFF, 0xFF8000, 0xFF00FF, 0x6C80FF, 0xFFFF00, 0x00FF00, 0xFF6480, 0x535353,
-			0x939393, 0x00FFFF, 0x8000FF, 0x0000FF, 0x4F2700, 0x008000, 0xFF0000, 0x1F1F1F
-	};
 
 	public MachineScreen(MachineMenu menu, Inventory inventory, Component title) {
 		super(menu, inventory, title, menu.layout().width(), menu.layout().height());
@@ -65,7 +61,7 @@ public class MachineScreen extends AbstractContainerScreen<MachineMenu> {
 		if (colour == 0) {
 			draw(graphics, menu.layout().texture(), x, y, button.u(), button.v(), SWATCH, SWATCH);
 		} else {
-			graphics.fill(leftPos + x, topPos + y, leftPos + x + SWATCH, topPos + y + SWATCH, OPAQUE | PAINTS[colour - 1]);
+			graphics.fill(leftPos + x, topPos + y, leftPos + x + SWATCH, topPos + y + SWATCH, OPAQUE | TubeShape.rgbOf(colour));
 		}
 	}
 
