@@ -645,6 +645,24 @@ public final class RedPowerMachineGameTests {
 		helper.succeed();
 	}
 
+	/** Plugged, it sends one stack at a time; but a cart takes all that waits in one round. */
+	@GameTest(maxTicks = 40)
+	public void pluggedTransposerEmptiesItsQueueIntoACart(GameTestHelper helper) {
+		MachineBlockEntity transposer = place(helper, POS, MachineKind.TRANSPOSER, Direction.EAST);
+		MinecartChest cart = cart(helper, OUT, 0.5);
+		for (Item item : List.of(Items.APPLE, Items.BREAD, Items.CARROT)) {
+			helper.assertTrue(transposer.enter(Direction.EAST.get3DDataValue(), 2, travel(item, 2)), "it refused what came back");
+		}
+		helper.assertTrue(transposer.isPlugged() && cart.isEmpty(), "it is not plugged, or it sent before its time");
+		helper.startSequence()
+				.thenIdle(7)
+				.thenExecute(() -> {
+					helper.assertValueEqual(cart.countItem(Items.APPLE) + cart.countItem(Items.BREAD) + cart.countItem(Items.CARROT), 6, "items in the cart after one round");
+					helper.assertFalse(transposer.isWaiting() || transposer.isPlugged(), "it is still plugged");
+				})
+				.thenSucceed();
+	}
+
 	@GameTest(maxTicks = 40)
 	public void transposerPassesAnItemComingByTube(GameTestHelper helper) {
 		MachineBlockEntity transposer = place(helper, POS, MachineKind.TRANSPOSER, Direction.EAST);
