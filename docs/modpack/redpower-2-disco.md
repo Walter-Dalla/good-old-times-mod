@@ -61,6 +61,25 @@ Bloco `disk_drive`: dureza 1, resistência a explosão 2, picareta, cubo cheio q
 - **Quebrar** solta o bloco e o disquete.
 - **Barramento:** endereço 2 de fábrica, classe de ligação do cabo de fita em todas as faces (38, 88-94). O endereço é salvo.
 
+## O disquete de sistema nas masmorras
+
+**V8: o que quer dizer o número 1,0 da linha 144 do registro (`RedPowerControl.java`)?** É o peso do disquete nos sorteios do baú de masmorra. A chamada só leva o item e o peso; o Forge completa com a quantidade, de 1 a 1 (`G/forge/MinecraftForge.java:283-297`, `G/forge/DungeonLoot.java`).
+
+- **Sorteios:** 8 por baú (`MinecraftForge.java:32`), cada um na lista inteira, com chance igual ao peso dividido pela soma (325-344).
+- **Lugar:** um dos 27 espaços, ao acaso, por cima do que já estiver ali (`G/net/minecraft/world/gen/feature/DungeonFeature.java:93-98`).
+
+| Pesos no modpack | Soma |
+|---|---|
+| sela, lingote de ferro, pão, trigo, pólvora, linha, balde e corante marrom, 1,0 cada; redstone 0,5; dois discos de música, 0,05 cada; maçã dourada 0,01 (`MinecraftForge.java:590-601`) | 8,61 |
+| disquete de sistema | 1,0 |
+| zangão do Forestry (`forestry-colmeias.md` § Zangão das masmorras) | 0,1 |
+| Portal Gun, desligado no pacote (`mod_PortalGun.properties:87`) | 0 |
+| **total** | **9,71** |
+
+Por sorteio, 1 em 9,71: 10,3 em 100, o mesmo que a sela. Sem contar o que é coberto, 1 − (8,71 / 9,71)⁸ = 58,1 em 100 baús. Contando, 53,3 em 100 baús ficam com um disquete ou mais, e 15,9 em 100 com dois ou mais.
+
+**Hoje:** um grupo próprio na tabela `minecraft:chests/simple_dungeon`, um disquete com chance de 53/100 (`RedPowerDisks.DUNGEON_DISK_CHANCE`), nunca dois. O resto do baú é o do jogo atual. Um pacote de dados que troque a tabela fica sem o disquete.
+
 ## O que é salvo
 
 A tabela de chaves está em `redpower-2-computador.md` § O que cada parte guarda. Um comando escrito e ainda não cumprido quando o mundo fecha é cumprido no primeiro tique depois de abrir, e a luz continua de onde estava.

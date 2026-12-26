@@ -6,6 +6,7 @@ import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 import com.mojang.serialization.Codec;
 
+import net.fabricmc.fabric.api.loot.v3.LootTableEvents;
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 
 import net.minecraft.core.Registry;
@@ -18,6 +19,11 @@ import net.minecraft.world.item.Rarity;
 import net.minecraft.world.level.block.entity.BlockEntityType;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.material.MapColor;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.predicates.LootItemRandomChanceCondition;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 
 /** Registration of the disk drive and the disks of RedPower 2's computer; the creative tab lists the items in this order. */
 public final class RedPowerDisks {
@@ -49,6 +55,12 @@ public final class RedPowerDisks {
 			.stacksTo(1)
 			.rarity(Rarity.UNCOMMON));
 
+	/**
+	 * Chance that a dungeon chest has a system disk. In the pack each of the 8 draws of a chest gave it 1 in 9.71, in one of 27
+	 * slots that a later draw could overwrite: 53.3 in 100 chests kept one or more.
+	 */
+	private static final float DUNGEON_DISK_CHANCE = 0.53F;
+
 	public static final BlockEntityType<DiskDriveBlockEntity> DISK_DRIVE_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
 			GoodOldTimes.id("disk_drive"), FabricBlockEntityTypeBuilder.create(DiskDriveBlockEntity::new, DISK_DRIVE).build());
 
@@ -63,5 +75,18 @@ public final class RedPowerDisks {
 	static void register() {
 		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_CONTROL, FLOPPY_DISK, FORTH_BOOT_DISK, DISK_DRIVE_ITEM);
 		BusDevice.LOOKUP.registerForBlockEntity((drive, context) -> drive, DISK_DRIVE_ENTITY);
+		LootTableEvents.MODIFY.register((key, table, source, registries) -> {
+			if (source.isBuiltin() && key.equals(BuiltInLootTables.SIMPLE_DUNGEON)) {
+				table.withPool(systemDisk());
+			}
+		});
+	}
+
+	/** A pool apart from the game's. */
+	private static LootPool.Builder systemDisk() {
+		return LootPool.lootPool()
+				.setRolls(ContextIntProviders.exactly(1))
+				.when(LootItemRandomChanceCondition.randomChance(DUNGEON_DISK_CHANCE))
+				.add(LootItem.lootTableItem(FORTH_BOOT_DISK));
 	}
 }

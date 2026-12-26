@@ -36,6 +36,11 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.storage.LevelResource;
+import net.minecraft.world.level.storage.loot.BuiltInLootTables;
+import net.minecraft.world.level.storage.loot.LootParams;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParamSets;
+import net.minecraft.world.level.storage.loot.parameters.LootContextParams;
 import net.minecraft.world.phys.Vec3;
 
 /** The disk drive of the computer and its disks. */
@@ -348,6 +353,23 @@ public final class RedPowerDiskGameTests {
 		drive.address(5);
 		helper.assertTrue(BusLevel.find(helper.getLevel(), asking, 2) == null, "somebody still answers at address 2");
 		helper.assertTrue(BusLevel.find(helper.getLevel(), asking, 5) == drive, "nobody answers at address 5");
+		helper.succeed();
+	}
+
+	/** Fixed seeds, so the count is always the same: 53 in 100 of 2000 chests is 1060, give or take 22. */
+	@GameTest
+	public void dungeonChestCanHoldTheSystemDisk(GameTestHelper helper) {
+		LootTable table = helper.getLevel().getServer().reloadableRegistries().getLootTable(BuiltInLootTables.SIMPLE_DUNGEON);
+		LootParams params = new LootParams.Builder(helper.getLevel())
+				.withParameter(LootContextParams.ORIGIN, Vec3.atCenterOf(helper.absolutePos(DRIVE)))
+				.create(LootContextParamSets.CHEST);
+		int found = 0;
+		for (long seed = 1; seed <= 2000; seed++) {
+			int disks = table.getRandomItems(params, seed).stream().filter(stack -> stack.is(RedPowerDisks.FORTH_BOOT_DISK)).mapToInt(ItemStack::getCount).sum();
+			helper.assertTrue(disks <= 1, "system disks in one chest: " + disks);
+			found += disks;
+		}
+		helper.assertTrue(found >= 980 && found <= 1140, "system disks in 2000 chests: " + found);
 		helper.succeed();
 	}
 
