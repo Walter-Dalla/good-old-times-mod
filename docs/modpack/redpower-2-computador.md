@@ -107,7 +107,7 @@ Outro número com medidas válidas **nunca termina**: o registrador 7 fica como 
 | Ctrl e `[`, `\` ou `]` | 27, 28 ou 29 |
 | setas, Delete, F1 e outras sem caractere | nada |
 
-Segurar uma tecla manda um byte só: o original ligava a repetição do teclado no bate-papo e nas placas, e não aqui. O servidor só aceita a tecla de quem está com a tela daquele monitor aberta e ao alcance dele.
+Cada vez que uma tecla é apertada sai um byte, no máximo, e segurá-la não manda outros (`MonitorKeys`): o original ligava a repetição do teclado no bate-papo e nas placas, e não aqui. O servidor só aceita a tecla de quem está com a tela daquele monitor aberta e ao alcance dele.
 
 ## Disco
 
@@ -212,6 +212,6 @@ A primeira vez é o código ainda frio. Um processador em dia roda 1000 instruç
 
 | Passo | Pergunta | Resposta |
 |---|---|---|
-| V5 | O que o monitor recebe com Ctrl e uma letra? | O código de controle, de 1 (Ctrl+A) a 26 (Ctrl+Z): Ctrl+C é 3. A tela não trata Ctrl; ela passa adiante o caractere que o teclado do jogo lhe dá, se não for 0 (`K/GuiDisplay.java:37-42`), e no Windows esse caractere já vem como código de controle. Aqui quem faz a conta é `DisplayScreen`, porque o jogo de hoje não dá caractere com Ctrl. Um jogo de hoje guarda uma combinação para si: com o narrador disponível e o atalho dele ligado, Ctrl+B também o liga ou desliga |
+| V5 | O que o monitor recebe com Ctrl e uma letra? | O código de controle, de 1 (Ctrl+A) a 26 (Ctrl+Z): Ctrl+C é 3. A tela não trata Ctrl; ela passa adiante o caractere que o teclado do jogo lhe dá, se não for 0 (`K/GuiDisplay.java:37-42`), e no Windows esse caractere já vem como código de controle. Aqui quem faz a conta é `MonitorKeys`, porque o jogo de hoje não dá caractere com Ctrl. Um jogo de hoje guarda uma combinação para si: com o narrador disponível e o atalho dele ligado, Ctrl+B também o liga ou desliga |
 | V6 | Quem decide, no nosso éter, se o dono pode transmitir numa frequência? | |
 | V7 | O endereço da peça sem fio é guardado, e pode ser trocado? | |

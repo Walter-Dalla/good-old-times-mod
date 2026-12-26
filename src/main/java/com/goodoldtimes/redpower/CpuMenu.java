@@ -3,6 +3,7 @@ package com.goodoldtimes.redpower;
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.redpower.control.CpuScreenGeometry;
 
 import io.netty.buffer.ByteBuf;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
@@ -26,15 +27,15 @@ import net.minecraft.world.item.ItemStack;
  */
 public class CpuMenu extends AbstractContainerMenu {
 	/** Places of the data slots; the first three are also the numbers of the controls that change them. */
-	public static final int DISK = 0;
-	public static final int CONSOLE = 1;
-	public static final int ADDRESS = 2;
+	public static final int DISK = CpuScreenGeometry.DISK;
+	public static final int CONSOLE = CpuScreenGeometry.CONSOLE;
+	public static final int ADDRESS = CpuScreenGeometry.ADDRESS;
 	private static final int RUNNING = 3;
 	private static final int DATA = 4;
 	/** The other controls of {@link Set}: three buttons. */
-	public static final int START = 3;
-	public static final int HALT = 4;
-	public static final int RESET = 5;
+	public static final int START = CpuScreenGeometry.START;
+	public static final int HALT = CpuScreenGeometry.HALT;
+	public static final int RESET = CpuScreenGeometry.RESET;
 
 	/** On the server only. */
 	private final @Nullable CpuBlockEntity processor;
