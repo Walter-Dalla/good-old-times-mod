@@ -1,0 +1,10 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/RedPower disks models
+25829e0890146004a908063580ac8595aae0e83c assets/good-old-times/blockstates/disk_drive.json
+9a5ba3f846c326990c2e0383d85dedac96729224 assets/good-old-times/items/disk_drive.json
+0b03a91c2476a5f22d6ef6cd2caa8301d3726aed assets/good-old-times/items/floppy_disk.json
+cca7ed7d7cef3a96a525d0bc6b32679838265385 assets/good-old-times/items/forth_boot_disk.json
+86081539ee6be8faf3472f8d39322b596b7687ac assets/good-old-times/models/block/disk_drive.json
+346271aabbbba447225440a3bb837b199bc700ed assets/good-old-times/models/block/disk_drive_active.json
+3f70aac8a26a8a580ff7bd266e4480010e5ccbde assets/good-old-times/models/block/disk_drive_loaded.json
+46307ed88cb5b072141596187ab685df268696b8 assets/good-old-times/models/item/floppy_disk.json
+6727684ceca9f22e22518669f76dd3a325121c18 assets/good-old-times/models/item/forth_boot_disk.json

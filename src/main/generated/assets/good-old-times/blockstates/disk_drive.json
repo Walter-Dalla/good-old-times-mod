@@ -1,0 +1,64 @@
+{
+  "variants": {
+    "active=false,disk=false,facing=east": {
+      "model": "good-old-times:block/disk_drive",
+      "y": 90
+    },
+    "active=false,disk=false,facing=north": {
+      "model": "good-old-times:block/disk_drive"
+    },
+    "active=false,disk=false,facing=south": {
+      "model": "good-old-times:block/disk_drive",
+      "y": 180
+    },
+    "active=false,disk=false,facing=west": {
+      "model": "good-old-times:block/disk_drive",
+      "y": 270
+    },
+    "active=false,disk=true,facing=east": {
+      "model": "good-old-times:block/disk_drive_loaded",
+      "y": 90
+    },
+    "active=false,disk=true,facing=north": {
+      "model": "good-old-times:block/disk_drive_loaded"
+    },
+    "active=false,disk=true,facing=south": {
+      "model": "good-old-times:block/disk_drive_loaded",
+      "y": 180
+    },
+    "active=false,disk=true,facing=west": {
+      "model": "good-old-times:block/disk_drive_loaded",
+      "y": 270
+    },
+    "active=true,disk=false,facing=east": {
+      "model": "good-old-times:block/disk_drive_active",
+      "y": 90
+    },
+    "active=true,disk=false,facing=north": {
+      "model": "good-old-times:block/disk_drive_active"
+    },
+    "active=true,disk=false,facing=south": {
+      "model": "good-old-times:block/disk_drive_active",
+      "y": 180
+    },
+    "active=true,disk=false,facing=west": {
+      "model": "good-old-times:block/disk_drive_active",
+      "y": 270
+    },
+    "active=true,disk=true,facing=east": {
+      "model": "good-old-times:block/disk_drive_active",
+      "y": 90
+    },
+    "active=true,disk=true,facing=north": {
+      "model": "good-old-times:block/disk_drive_active"
+    },
+    "active=true,disk=true,facing=south": {
+      "model": "good-old-times:block/disk_drive_active",
+      "y": 180
+    },
+    "active=true,disk=true,facing=west": {
+      "model": "good-old-times:block/disk_drive_active",
+      "y": 270
+    }
+  }
+}

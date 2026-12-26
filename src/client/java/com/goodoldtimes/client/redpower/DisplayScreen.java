@@ -4,6 +4,7 @@ import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.redpower.DisplayMenu;
 import com.goodoldtimes.redpower.DisplayPayloads;
 import com.goodoldtimes.redpower.control.DisplayRule;
+import com.goodoldtimes.redpower.control.MonitorKeys;
 import com.mojang.blaze3d.platform.InputConstants;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -19,8 +20,7 @@ import net.minecraft.world.entity.player.Inventory;
 
 /**
  * The screen of the monitor: 80 by 50 characters of the original's font, drawn at half their size, in green. Every key but
- * Escape goes to the computer as the byte the original sent, and once however long it is held: the original left the
- * repetition of keys off here ({@code GuiDisplay.java:34-44}).
+ * Escape goes to the computer as the byte {@link MonitorKeys} gives.
  */
 final class DisplayScreen extends AbstractContainerScreen<DisplayMenu> {
 	private static final Identifier SHEET = GoodOldTimes.id("textures/gui/redpower/monitor.png");
@@ -39,16 +39,7 @@ final class DisplayScreen extends AbstractContainerScreen<DisplayMenu> {
 	private static final int STEADY = 1;
 	private static final int BLINKING = 2;
 
-	private static final int NO_BYTE = -1;
-	private static final int BACKSPACE = 8;
-	private static final int TAB = 9;
-	private static final int ENTER = 13;
-	private static final int DELETE = 127;
-	/** What Ctrl leaves of a letter or of one of the brackets. */
-	private static final int CONTROL_CODE = 0x1F;
-
-	/** The key held is only repeating, and so is the character that comes after it. */
-	private boolean repeating;
+	private final MonitorKeys keys = new MonitorKeys();
 
 	DisplayScreen(DisplayMenu menu, Inventory inventory, Component title) {
 		super(menu, inventory, title, WIDTH, HEIGHT);
@@ -73,44 +64,35 @@ final class DisplayScreen extends AbstractContainerScreen<DisplayMenu> {
 		if (event.isEscape()) {
 			return super.keyPressed(event);
 		}
-		repeating = event.repeat();
-		int key = control(event);
-		if (key != NO_BYTE && !repeating) {
-			send(key);
-		}
+		boolean control = event.hasControlDown() && !event.hasAltDown();
+		send(keys.pressed(key(event.key()), event.shortcutKey(), control, event.repeat()));
 		return true;
+	}
+
+	private static MonitorKeys.Key key(int place) {
+		return switch (place) {
+			case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> MonitorKeys.Key.ENTER;
+			case InputConstants.KEY_BACKSPACE -> MonitorKeys.Key.BACKSPACE;
+			case InputConstants.KEY_TAB -> MonitorKeys.Key.TAB;
+			case InputConstants.KEY_SPACE -> MonitorKeys.Key.SPACE;
+			default -> MonitorKeys.Key.OTHER;
+		};
 	}
 
 	@Override
 	public boolean keyReleased(KeyEvent event) {
-		repeating = false;
+		keys.released();
 		return true;
 	}
 
-	/** The byte of a key that types no character, or {@link #NO_BYTE}. */
-	private static int control(KeyEvent event) {
-		boolean control = event.hasControlDown() && !event.hasAltDown();
-		int letter = event.shortcutKey();
-		return switch (event.key()) {
-			case InputConstants.KEY_RETURN, InputConstants.KEY_NUMPADENTER -> ENTER;
-			case InputConstants.KEY_BACKSPACE -> control ? DELETE : BACKSPACE;
-			case InputConstants.KEY_TAB -> TAB;
-			case InputConstants.KEY_SPACE -> control ? BLANK : NO_BYTE;
-			default -> control && (letter >= 'a' && letter <= 'z' || letter >= '[' && letter <= ']') ? letter & CONTROL_CODE : NO_BYTE;
-		};
-	}
-
-	/** The low byte of the character goes, as in the original. The control characters are those of {@link #control}. */
 	@Override
 	public boolean charTyped(CharacterEvent event) {
-		if (!repeating && !Character.isISOControl(event.codepoint())) {
-			send(event.codepoint());
-		}
+		send(keys.typed(event.codepoint()));
 		return true;
 	}
 
 	private void send(int key) {
-		if (ClientPlayNetworking.canSend(DisplayPayloads.Key.TYPE)) {
+		if (key != MonitorKeys.NOTHING && ClientPlayNetworking.canSend(DisplayPayloads.Key.TYPE)) {
 			ClientPlayNetworking.send(new DisplayPayloads.Key(menu.containerId, (byte) key));
 		}
 	}

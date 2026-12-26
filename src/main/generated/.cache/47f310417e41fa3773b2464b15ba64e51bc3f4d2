@@ -3,8 +3,10 @@ e077d6ff40154b543976cd28445ca410d7fe2c7d assets/good-old-times/items/black_lumar
 f7ed1195d06341131eb804b3551ba86de5037163 assets/good-old-times/items/blue_alloy_ingot.json
 7dddeb1bc40819f2d3c1e2e1fcec433bc12bc341 assets/good-old-times/items/blue_doped_wafer.json
 f6ce5870d83ed0a10a231a5009d75cfa2feb4ebf assets/good-old-times/items/blue_lumar.json
+6e656f2acaedfc1dc8259b9ff4465648145b86c1 assets/good-old-times/items/blulectric_motor.json
 0d7db6800e486cf9bbc89547491fa9c25ffd89a7 assets/good-old-times/items/brass_ingot.json
 80a8c6acb15c812ad747a04b0539681b19faee15 assets/good-old-times/items/brown_lumar.json
+dab18bd8810f1d4fa645ddee8df8a21c3601ecf0 assets/good-old-times/items/copper_coil.json
 df6903337d25843d60dbfa048cb08a67a9e33a4e assets/good-old-times/items/cyan_lumar.json
 2002f894926582e6c2e3ed90d3853fe51e6d2cc9 assets/good-old-times/items/fine_copper_wire.json
 368d002bd42db33cd1048c8fc4804e347c5b3d80 assets/good-old-times/items/fine_iron_wire.json
@@ -31,8 +33,10 @@ e1aba34270c60abcdfc54b05c6b56be76cad69d0 assets/good-old-times/items/white_lumar
 a619c733f071a8a629f95ffddcb9d0db4ee161f1 assets/good-old-times/models/item/blue_alloy_ingot.json
 6a48151b2620b234edf7885927844766aa40bfe9 assets/good-old-times/models/item/blue_doped_wafer.json
 e25c32fd296fd52ce4e7c0974d3dd77f9f645d5f assets/good-old-times/models/item/blue_lumar.json
+daea73c8b7b0c13cc8a64feaef72ee1259414568 assets/good-old-times/models/item/blulectric_motor.json
 b1eadb67940120f12650c42feb3ea94219f723bd assets/good-old-times/models/item/brass_ingot.json
 29fb2f2b65a6d172ade29a25440bc6928cc4f30d assets/good-old-times/models/item/brown_lumar.json
+7a5b0ceca06922e9cb4f3fe5806f6355712c9e99 assets/good-old-times/models/item/copper_coil.json
 1c11df5b1778f65b92efe98abd7dd8bb6e8d742d assets/good-old-times/models/item/cyan_lumar.json
 222045d9fbe40c29c3c408567ea1db628a1cae24 assets/good-old-times/models/item/fine_copper_wire.json
 b342466c6ee7f94c4ca978e6e6c17c5b6ee39be8 assets/good-old-times/models/item/fine_iron_wire.json

@@ -8,6 +8,7 @@ import com.goodoldtimes.redpower.wiring.SignalNode;
 
 import org.jspecify.annotations.Nullable;
 
+import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -112,20 +113,56 @@ public interface MachineWork {
 
 	default void load(ValueInput input) { }
 
-	/** The state that a button of the screen shows. */
+	/** The state now of a button or of the {@link Mark}s that share its id, from 0; sent to the screen in 16 bits. */
 	default int button(MachineBlockEntity machine, int id) {
 		return 0;
 	}
 
-	/** A player pressed a button. */
-	default void press(MachineBlockEntity machine, int id) { }
+	/** A player pressed a button of the layout, which is to show this state now: the one after or before {@link #button}. */
+	default void press(MachineBlockEntity machine, int id, int state) { }
 
-	/** The data that one menu and one screen are built from. */
-	record Layout(String texture, int height, List<Slot> slots, List<Button> buttons, int playerX, int playerY) { }
+	/**
+	 * The data that one menu and one screen are built from.
+	 *
+	 * @param texture the sheet of the screen, without the folder and the extension: {@code textures/gui/container/<path>.png}
+	 * @param titleX  where the name of the machine begins
+	 * @param slots   the slots that a shift-click fills follow one another in this list
+	 * @param playerX the left of the player's inventory, which stands in the middle of the screen
+	 */
+	record Layout(Identifier texture, int height, int titleX, List<Slot> slots, List<Button> buttons, List<Mark> marks, int playerX, int playerY) {
+		/** Nine slots of 18, less the 2 of the last border. */
+		private static final int PLAYER_WIDTH = 160;
 
-	/** @param ghost it shows a pattern and holds nothing */
-	record Slot(int index, int x, int y, boolean ghost) { }
+		public int width() {
+			return 2 * playerX + PLAYER_WIDTH;
+		}
+	}
 
-	/** @param key the key of its tooltip in the language files */
-	record Button(int id, int x, int y, int width, int height, int states, String key) { }
+	/** @param filled a shift-click in the player's inventory puts items here; what tubes and hoppers reach is {@link #slotsOf} */
+	record Slot(int index, int x, int y, boolean filled) { }
+
+	/**
+	 * A left click goes to the next state and any other to the one before, round and round. Over a slot, it takes the
+	 * click only while the slot and the cursor are empty.
+	 *
+	 * @param states how many; with {@link #COLOURS} it is drawn as a small square of the colour, 0 being none
+	 * @param key    the key of its tooltip in the language files
+	 * @param u      where state 0 is on the sheet, the others below it; for a colour, the square of none; negative for a button that draws nothing
+	 */
+	record Button(int id, int x, int y, int width, int height, int states, String key, int u, int v) {
+		/** None and the sixteen paints. */
+		public static final int COLOURS = 17;
+
+		/** The state a click leads to. */
+		public int after(int state, boolean back) {
+			return Math.floorMod(state + (back ? -1 : 1), states);
+		}
+
+		public boolean covers(double px, double py) {
+			return px >= x && px < x + width && py >= y && py < y + height;
+		}
+	}
+
+	/** A piece of a sheet drawn over the background, under the items, while {@link #button} of this id answers this state. The first in the list is the lowest. */
+	record Mark(int id, int state, int x, int y, int width, int height, Identifier texture, int u, int v) { }
 }

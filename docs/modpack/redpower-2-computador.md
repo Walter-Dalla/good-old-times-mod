@@ -107,7 +107,7 @@ Outro número com medidas válidas **nunca termina**: o registrador 7 fica como 
 | Ctrl e `[`, `\` ou `]` | 27, 28 ou 29 |
 | setas, Delete, F1 e outras sem caractere | nada |
 
-Segurar uma tecla manda um byte só: o original ligava a repetição do teclado no bate-papo e nas placas, e não aqui. O servidor só aceita a tecla de quem está com a tela daquele monitor aberta e ao alcance dele.
+A tecla que tem byte próprio não manda também o caractere dela, e segurar uma tecla não a repete (`MonitorKeys`): o original ligava a repetição do teclado no bate-papo e nas placas, e não aqui. O servidor só aceita a tecla de quem está com a tela daquele monitor aberta e ao alcance dele.
 
 ## Disco
 
@@ -199,7 +199,7 @@ O processador do original tem erros em relação ao chip que imita, e eles ficam
 | Processador | `ram` (os 8 KiB), `rot` (direção), `por` e `brk` (endereços de partida e de interrupção), `ra`, `rx`, `ry`, `rd`, `rr`, `ri`, `rsp`, `rpc` (registradores, 16 bits cada; o B vai no byte alto de `ra` quando A tem 8 bits), `fl` (sinalizadores), `efl` (emulação e as duas janelas abertas), `mmrb`, `mmra`, `mmrbw` (mapa de memória), `cyc` (orçamento), `b0`, `b1` (bytes 0 e 1 da tela), `rbaddr` (endereço) | `memory`, `start_address`, `break_address`, `a`, `b`, `x`, `y`, `d`, `rp`, `i`, `sp`, `pc` (inteiros sem corte), `flags`, `emulation`, `short_a`, `short_x`, `broke`, `bus_enabled`, `bus_base`, `device_address`, `window_enabled`, `window_base`, `debt`, `disk_address`, `console_address`, `address`; a direção é o estado `facing` do bloco |
 | Gabinete e módulo | `rot` (direção); o módulo, também `ram` (os seus 8 KiB) | `memory`, só com módulo; a direção e o módulo são os estados `facing` e `module` do bloco |
 | Monitor | `rot` (direção), `fb` (a tela, 4000 bytes), `row`, `cx`, `cy`, `cm` (registradores 0 a 3), `kbs`, `kbp` (4 e 5), `kbb` (as 16 teclas), `blmd` (7), `blxs`, `blys`, `blxd`, `blyd`, `blw`, `blh` (8 a 13), `rbaddr` (endereço) | `screen`, `registers` (os 14, na ordem dos números), `keys`, `address`; a direção é o estado `facing` do bloco |
-| Unidade de disco | os 128 bytes, setor, comando, tiques de luz, o disquete, direção e endereço | o mesmo: `DiskRule.buffer`, `sector`, `command` e `lit`, e `restore` |
+| Unidade de disco | `rot` (direção), `fl` (com disquete, luz acesa), `actime` (tiques de luz), `dbuf` (os 128 bytes), `sect` (setor), `cmd` (comando ou resultado), `rbaddr` (endereço), `Items` (o disquete, com `serno` e `label` nas marcas dele) | `disk` (o disquete, com os componentes `disk_serial` e `disk_label`), `buffer`, `sector`, `command`, `lit`, `address`; a direção, com disquete e luz acesa são os estados `facing`, `disk` e `active` do bloco |
 | Expansor | `rot` (direção), `rb` (entradas), `wb` (saídas acesas), `wbn` (saídas pedidas), `rbaddr` (endereço), `sched` (a hora do próximo tique) | `inputs`, `outputs`, `asked`, `address`; a direção é o estado `facing` do bloco; a espera de 2 tiques fica nos tiques de bloco que o jogo salva com o chunk |
 | Peça sem fio | frequência e dono; o endereço, veja V7 | veja V7 |
 
@@ -224,6 +224,6 @@ A primeira vez é o código ainda frio. Um processador em dia roda 1000 instruç
 
 | Passo | Pergunta | Resposta |
 |---|---|---|
-| V5 | O que o monitor recebe com Ctrl e uma letra? | O código de controle, de 1 (Ctrl+A) a 26 (Ctrl+Z): Ctrl+C é 3. A tela não trata Ctrl; ela passa adiante o caractere que o teclado do jogo lhe dá, se não for 0 (`K/GuiDisplay.java:37-42`), e no Windows esse caractere já vem como código de controle. Aqui quem faz a conta é `DisplayScreen`, porque o jogo de hoje não dá caractere com Ctrl. Um jogo de hoje guarda uma combinação para si: com o narrador disponível e o atalho dele ligado, Ctrl+B também o liga ou desliga |
+| V5 | O que o monitor recebe com Ctrl e uma letra? | O código de controle, de 1 (Ctrl+A) a 26 (Ctrl+Z): Ctrl+C é 3. A tela não trata Ctrl; ela passa adiante o caractere que o teclado do jogo lhe dá, se não for 0 (`K/GuiDisplay.java:37-42`), e no Windows esse caractere já vem como código de controle. Aqui quem faz a conta é `MonitorKeys`, porque o jogo de hoje não dá caractere com Ctrl. Um jogo de hoje guarda uma combinação para si: com o narrador disponível e o atalho dele ligado, Ctrl+B também o liga ou desliga |
 | V6 | Quem decide, no nosso éter, se o dono pode transmitir numa frequência? | |
 | V7 | O endereço da peça sem fio é guardado, e pode ser trocado? | |

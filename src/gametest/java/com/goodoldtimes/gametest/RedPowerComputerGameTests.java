@@ -51,6 +51,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
@@ -59,6 +61,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
 
@@ -647,6 +650,67 @@ public final class RedPowerComputerGameTests {
 		player.closeContainer();
 		use(player, menu, CpuMenu.ADDRESS, 6);
 		helper.assertValueEqual(processor.address(), 77, "address set from afar or with the screen closed");
+		helper.succeed();
+	}
+
+	/** Whatever changes a part from outside its tick has its chunk saved. */
+	@GameTest
+	public void changesMarkTheChunkUnsaved(GameTestHelper helper) {
+		DisplayBlockEntity monitor = monitor(helper, PROCESSOR);
+		CpuBlockEntity processor = processor(helper, PROCESSOR.east(2));
+		ServerPlayer player = viewer(helper, new EmbeddedChannel());
+		assertUnsaved(helper, "a register of the monitor", () -> monitor.write(DisplayRule.CURSOR_COLUMN, 4));
+		assertUnsaved(helper, "the address of the monitor", () -> monitor.address(7));
+		DisplayMenu screen = open(helper, player, PROCESSOR);
+		assertUnsaved(helper, "a key", () -> type(player, screen.containerId, 'x'));
+		CpuMenu menu = openProcessor(helper, player, PROCESSOR.east(2));
+		for (int control : new int[] {CpuMenu.DISK, CpuMenu.CONSOLE, CpuMenu.ADDRESS, CpuMenu.START, CpuMenu.HALT, CpuMenu.RESET}) {
+			assertUnsaved(helper, "control " + control + " of the processor", () -> use(player, menu, control, 9));
+		}
+		processor.core().halt();
+		// The operation is done in the tick of the block.
+		monitor.write(DisplayRule.BLIT, DisplayRule.FILL);
+		BlockEntityTicker<DisplayBlockEntity> ticker = monitor.getBlockState().getTicker(helper.getLevel(), RedPowerControl.MONITOR_ENTITY);
+		assertUnsaved(helper, "an operation of the monitor",
+				() -> ticker.tick(helper.getLevel(), monitor.getBlockPos(), monitor.getBlockState(), monitor));
+		helper.succeed();
+	}
+
+	private static void assertUnsaved(GameTestHelper helper, String what, Runnable change) {
+		ChunkAccess chunk = helper.getLevel().getChunk(helper.absolutePos(PROCESSOR));
+		ChunkAccess beside = helper.getLevel().getChunk(helper.absolutePos(PROCESSOR.east(2)));
+		chunk.tryMarkSaved();
+		beside.tryMarkSaved();
+		change.run();
+		helper.assertTrue(chunk.isUnsaved() || beside.isUnsaved(), what + " is not to be saved");
+	}
+
+	/** The front looks at who places it, and a sneaking click opens no screen. */
+	@GameTest
+	public void monitorAndProcessorFaceThePlayer(GameTestHelper helper) {
+		ServerPlayer player = viewer(helper, new EmbeddedChannel());
+		BlockPos pos = PROCESSOR;
+		for (BlockItem item : List.of(RedPowerControl.REDPOWER_MONITOR_ITEM, RedPowerControl.REDPOWER_CPU_ITEM)) {
+			for (Direction looks : List.of(Direction.NORTH, Direction.WEST)) {
+				helper.setBlock(pos.below(), Blocks.STONE);
+				player.setYRot(looks.toYRot());
+				onFloor(helper, player, new ItemStack(item), pos);
+				BlockState placed = helper.getBlockState(pos);
+				helper.assertTrue(placed.is(item.getBlock()), item + " was not placed");
+				helper.assertValueEqual(placed.getValue(BlockStateProperties.HORIZONTAL_FACING), looks.getOpposite(), "the front of " + item);
+				helper.setBlock(pos, Blocks.AIR);
+			}
+			helper.setBlock(pos, item.getBlock());
+			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			player.setShiftKeyDown(true);
+			RedPowerMicroKit.click(helper, player, pos, Direction.SOUTH, new Vec3(0.5, 0.5, 1));
+			helper.assertTrue(player.containerMenu == player.inventoryMenu, "a sneaking click opened " + item);
+			player.setShiftKeyDown(false);
+			RedPowerMicroKit.click(helper, player, pos, Direction.SOUTH, new Vec3(0.5, 0.5, 1));
+			helper.assertTrue(player.containerMenu != player.inventoryMenu, "a click did not open " + item);
+			player.closeContainer();
+			helper.setBlock(pos, Blocks.AIR);
+		}
 		helper.succeed();
 	}
 

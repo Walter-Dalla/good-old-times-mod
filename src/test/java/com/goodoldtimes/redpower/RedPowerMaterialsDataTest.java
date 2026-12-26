@@ -42,6 +42,8 @@ class RedPowerMaterialsDataTest {
 				Arguments.of("item.good-old-times.tinplate", "Tinplate", "Folha de Flandres"),
 				Arguments.of("item.good-old-times.fine_copper_wire", "Fine Copper Wire", "Fio Fino de Cobre"),
 				Arguments.of("item.good-old-times.fine_iron_wire", "Fine Iron Wire", "Fio Fino de Ferro"),
+				Arguments.of("item.good-old-times.copper_coil", "Copper Coil", "Bobina de Cobre"),
+				Arguments.of("item.good-old-times.blulectric_motor", "Blulectric Motor", "Motor Bluelétrico"),
 				Arguments.of("item.good-old-times.silver_nugget", "Silver Nugget", "Pepita de Prata"),
 				Arguments.of("item.good-old-times.tin_nugget", "Tin Nugget", "Pepita de Estanho"));
 	}
@@ -66,6 +68,8 @@ class RedPowerMaterialsDataTest {
 				Arguments.of("tinplate", "item", "layer0", "minecraft:item/generated"),
 				Arguments.of("fine_copper_wire", "item", "layer0", "minecraft:item/generated"),
 				Arguments.of("fine_iron_wire", "item", "layer0", "minecraft:item/generated"),
+				Arguments.of("copper_coil", "item", "layer0", "minecraft:item/generated"),
+				Arguments.of("blulectric_motor", "item", "layer0", "minecraft:item/generated"),
 				Arguments.of("silver_nugget", "item", "layer0", "minecraft:item/generated"),
 				Arguments.of("tin_nugget", "item", "layer0", "minecraft:item/generated"));
 	}
