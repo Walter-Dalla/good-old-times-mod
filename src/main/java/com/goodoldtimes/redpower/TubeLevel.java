@@ -14,6 +14,7 @@ import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -80,10 +81,19 @@ final class TubeLevel implements TubeWorld<BlockPos, ItemStack> {
 		return travel;
 	}
 
+	/**
+	 * A tube in a chunk that is loaded and does not tick says no: it would keep whatever it is given. In the original a
+	 * loaded chunk ticks, and past it there is nothing. An inventory there still takes items.
+	 */
 	@Override
 	public boolean canEnter(BlockPos cell, int side, int mode, TubeItem<ItemStack> item) {
 		TubePort port = port(cell);
-		return port != null && port.canEnter(side, mode, travel(item));
+		return port != null && port.canEnter(side, mode, travel(item)) && (!port.routes() || ticks(cell));
+	}
+
+	/** What the game asks before it ticks a block entity. */
+	private boolean ticks(BlockPos cell) {
+		return !(level instanceof ServerLevel server) || server.shouldTickBlocksAt(cell);
 	}
 
 	@Override

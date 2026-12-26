@@ -112,9 +112,16 @@ No segundo caso ele não sai pelo lado mais baixo: esse lado passa a contar como
 
 ## Chunk que não está carregado
 
-Regra nossa, porque o tubo nunca carrega um chunk. Enquanto o vizinho de uma face aberta não está carregado, o tubo que tem itens não anda: cada item fica como está, e segue quando o chunk chega. Uma face fechada por cobertura não conta. Sem isso, um item que espera na divisa veria um caminho a menos, e voltaria ou cairia no chão. Um baú duplo conta como carregado só com as duas metades.
+Regra nossa, porque o tubo nunca carrega um chunk. Enquanto o vizinho de uma face **ligada** não está carregado, o tubo que tem itens não anda: cada item fica como está, e segue quando o chunk chega. Uma face aberta que não se liga a nada não o para, nem uma fechada por cobertura: uma linha ao longo da divisa continua entregando. Sem isso, um item que espera na divisa veria um caminho a menos, e voltaria ou cairia no chão. Um baú duplo conta como carregado só com as duas metades.
 
 A busca, que vai mais longe, toma uma célula não carregada como vazia.
+
+**Chunk carregado que não roda.** No jogo de hoje, os chunks mais longe do jogador ficam carregados sem rodar; no original, todo chunk carregado rodava, e depois dele não havia nada. Um tubo ali não move o que recebe, então a busca não passa por ele, como se não estivesse lá:
+
+- uma máquina cujo único caminho passa por ele não empurra nada, como com o baú cheio;
+- um item com outra saída vai pela outra;
+- um baú nesse chunk, ao lado de um tubo que roda, ainda recebe itens;
+- um item que já está numa linha com uma saída só entra nele mesmo assim, e espera ali até o chunk rodar.
 
 ## Quem se liga a quem
 

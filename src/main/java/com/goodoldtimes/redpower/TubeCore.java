@@ -54,6 +54,7 @@ public final class TubeCore implements HostCore, TubePort, SignalNode.Wire {
 	private static final String LEAVING = "leaving";
 
 	private static final int ALL_FACES = 0b111111;
+	private static final int NEVER_LOOKED = -1;
 	private static final int REDSTONE_SIGNAL = 15;
 	private static final int DUST_MAX = 15;
 	/** The strength in each of the three steps in which the original draws a lit tube ({@code RenderRedstoneTube.java:38}). */
@@ -74,8 +75,8 @@ public final class TubeCore implements HostCore, TubePort, SignalNode.Wire {
 	private @Nullable MicroHostBlockEntity host;
 	/** The joined sides, as last looked at. A side whose chunk is not there keeps its answer. */
 	private int joined;
-	/** Whether a side is still to be looked at. */
-	private boolean unseen = true;
+	/** The open sides whose chunk was not there at the last look, as a mask; {@link #NEVER_LOOKED} before the first. */
+	private int unseen = NEVER_LOOKED;
 	/** Of the signal it carries, 0-255. */
 	private int strength;
 	/** The places on which it is joined to a wire, a gate or a block of redstone, as {@link SignalNode} numbers them. */
@@ -190,7 +191,7 @@ public final class TubeCore implements HostCore, TubePort, SignalNode.Wire {
 			return;
 		}
 		int away = away(world);
-		unseen = away != 0;
+		unseen = away;
 		int now = TubeRouter.connections(world, host.getBlockPos()) & ~away | joined & away;
 		int wired = wired();
 		if (now != joined || wired != connected) {
@@ -285,8 +286,8 @@ public final class TubeCore implements HostCore, TubePort, SignalNode.Wire {
 	}
 
 	/**
-	 * Its items stay as they are while the cell beyond an open face is not loaded: the flow would take it for a face with
-	 * nothing, and turn them back or drop them.
+	 * Its items stay as they are while the cell beyond a joined face is not loaded: the flow would take it for a face with
+	 * nothing, and turn them back or drop them. An open face that is joined to nothing is not waited for.
 	 */
 	@Override
 	public void tick() {
@@ -294,11 +295,15 @@ public final class TubeCore implements HostCore, TubePort, SignalNode.Wire {
 		if (world == null) {
 			return;
 		}
-		if (unseen) {
+		// The chunk of a neighbour comes and leaves with no notice. What leaves matters only with items on their way.
+		if (unseen == 0 && flow.items().isEmpty()) {
+			return;
+		}
+		int away = away(world);
+		if (away != unseen) {
 			rejoin();
 		}
-		// The chunk of a neighbour leaves with no notice, so with items on their way it looks each time.
-		if (flow.items().isEmpty() || away(world) != 0) {
+		if (flow.items().isEmpty() || (away & joined) != 0) {
 			return;
 		}
 		if (flow.tick(world, host.getBlockPos())) {
@@ -392,7 +397,7 @@ public final class TubeCore implements HostCore, TubePort, SignalNode.Wire {
 	/** What was saved holds until its first tick. */
 	@Override
 	public void loaded() {
-		unseen = true;
+		unseen = NEVER_LOOKED;
 		if (kind.carriesRedstone() && host.getLevel() instanceof ServerLevel level) {
 			WireWorld.of(level).noteLoaded(host.getBlockPos());
 		}
