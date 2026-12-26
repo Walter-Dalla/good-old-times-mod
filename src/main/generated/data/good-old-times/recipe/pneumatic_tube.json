@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "B": "good-old-times:brass_ingot",
+    "G": "minecraft:glass"
+  },
+  "pattern": [
+    "BGB"
+  ],
+  "result": {
+    "count": 8,
+    "id": "good-old-times:pneumatic_tube"
+  }
+}

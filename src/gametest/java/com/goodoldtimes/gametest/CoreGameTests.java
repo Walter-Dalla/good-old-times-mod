@@ -67,7 +67,6 @@ public class CoreGameTests {
 			"musicbox", "equivalentexchange");
 	/** The tabs that have no item yet. The first item of each tab removes its line, and the set goes with the last one. */
 	private static final Set<CoreCreativeTab.Tab> TABS_STILL_TO_BE_FILLED = Set.of(
-			CoreCreativeTab.Tab.REDPOWER_MACHINE,
 			CoreCreativeTab.Tab.REDPOWER_CONTROL);
 
 	/** The tin ore resists like the game's iron ore (1.2.5 gave both 5, on the old scale). */

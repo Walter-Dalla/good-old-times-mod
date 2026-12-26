@@ -1870,5 +1870,9 @@
 	"item.good-old-times.wireless_transmitter": "Transmissor Sem Fio",
 	"item.good-old-times.wireless_receiver": "Receptor Sem Fio",
 	"item.good-old-times.wireless_jammer": "Bloqueador Sem Fio",
-	"item.good-old-times.ribbon_cable": "Cabo de Fita"
+	"item.good-old-times.ribbon_cable": "Cabo de Fita",
+	"block.good-old-times.redpower_tube": "Tubo do RedPower",
+	"item.good-old-times.pneumatic_tube": "Tubo Pneumático",
+	"item.good-old-times.redstone_tube": "Tubo de Redstone",
+	"item.good-old-times.restriction_tube": "Tubo de Restrição"
 }
