@@ -117,6 +117,21 @@ A primeira faixa vence: um item com máximo 1 ou 2 nunca está "no fim" com desg
 
 Encantamento e nome não contam (decisão do dono).
 
+**O que distingue hoje** (`SorterWorks.Stacks`). A pergunta feita a cada componente de item: na 1.2.5 isso era o id ou o número do item, e dizia **que coisa** ele era?
+
+| Componente | Era na 1.2.5 |
+|---|---|
+| conteúdo de poção | subtipo da poção |
+| material e forma do microbloco | subtipo |
+| frequência do baú e da bolsa do Ender | subtipo |
+| espécie da abelha (só ela; os outros genes eram dados) | subtipo |
+| canal, cor única e última cor da arma de portal | dois ids, azul e laranja, e o subtipo |
+| número do mapa, número da planta ou do modelo, bebida do barril e da caneca, frequência do rádio e do controle de dinamite | número do item |
+
+- **Na última linha somos mais exatos que o original.** Esses itens não eram marcados como tendo subtipos, e o original lia o número como desgaste: dois mapas de número 2 ou mais eram iguais para o filtro. Aqui o número precisa ser o mesmo.
+- **Não contam** o que era dado (encantamentos, nome, sementes do IC2, conteúdo de bolsas) nem o que é estado, e não tipo: modo da mochila, item ligado ou desligado, carga dos itens do EE2, combustível do jetpack. O que o jogo criou depois (livro encantado, cor da armadura de couro, desenho do estandarte) também não conta. Lã, corantes, discos e ovos de criatura já são itens separados.
+- **A carga do IC2 é desgaste**, como no original (`ic2/common/ElectricItem.java`): 1 com carga cheia, 26 vazio, de um máximo de 27. Um filtro separa cheio, vazio e parcial, e não dois parciais.
+
 **Molde** é uma lista de slots com o que se quer e quanto:
 
 - **Vazio** aceita tudo no filtro e no detector. No regulador não: sem molde de entrada ele não aceita nada.
@@ -174,11 +189,15 @@ Salva a fila.
 
 `M/TileFilter.java`. Um transpositor com molde e cor.
 
-- **Do inventário:** com molde, tira a quantidade exata do primeiro que se completa, e nada se nenhum se completa. Sem molde, tira a primeira **pilha inteira**, não 1 item. A quantidade pode vir de vários slots.
+- **Do inventário:** com molde, tira a quantidade exata do primeiro que se completa, e nada se nenhum se completa (105-133). Sem molde, tira a primeira **pilha inteira**, não 1 item. A quantidade pode vir de vários slots. O que difere em dados sai em pilhas separadas; o original juntava tudo e ficava com os dados da primeira.
 - **Solto ou por tubo:** passa se o tipo casa, em qualquer quantidade.
-- **Os 9 slots guardam itens de verdade**: caem quando o bloco é quebrado, e outras máquinas os enchem pelas laterais.
+- **Entupido por um pulso**, só tenta de novo depois que a redstone desliga, como o transpositor.
+- **Os 9 slots guardam itens de verdade**: caem quando o bloco é quebrado, e outras máquinas os enchem pelas quatro faces fora do eixo.
+- **Cor:** tudo o que sai leva a cor da tela, também o que chegou por tubo com outra.
 
-Salva a fila, `Items` e `color` (0 nenhuma, 1 a 16).
+**Tela** (`M/GuiFilter.java`, `M/ContainerFilter.java`), folha `filter9.png`: slots em 3 × 3 a partir de (62, 17); botão da cor em (118, 55), 12 × 12; inventário do jogador em (8, 84).
+
+Salva a fila, `Items` e a cor: `color` no original, `colour` aqui (0 nenhuma, 1 a 16).
 
 ### Detector de itens
 
