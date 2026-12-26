@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Takes the two wire renderers of RedPower 2 and the context they draw through out of .reference/ into a throwaway
+"""Takes the wire renderers of RedPower 2, the one of the ribbon cable too, and the context they draw through out of .reference/ into a throwaway
 folder, with a tesselator that writes down each quad instead of drawing it, so that Compare.java can run them beside
 WireGeometry. Nothing of it is kept.
 Usage: python3 -I slice.py <decompiled-named> <empty output folder>"""
@@ -21,6 +21,7 @@ put(out, "eloraam/wiring/RenderWiring.java", (wiring / "RenderWiring.java").read
 # The decompiler gave two variables of one method the same name: the second one, of the column items, takes another.
 before, head, after = (wiring / "RenderRedwire.java").read_text().rpartition("float th;")
 put(out, "eloraam/wiring/RenderRedwire.java", before + "float thick;" + re.sub(r"\bth\b", "thick", after))
+put(out, "eloraam/control/RenderRibbon.java", (named / "RedPowerControl-2.0pr5b2/eloraam/control/RenderRibbon.java").read_text())
 put(out, "eloraam/core/RedPowerLib.java", "package eloraam.core;\npublic class RedPowerLib {\n"
     + block((core / "RedPowerLib.java").read_text(), "public static int mapConToLocal(") + "\n}\n")
 
@@ -70,6 +71,7 @@ public class TileCovered extends net.minecraft.block.entity.BlockEntity { public
 put(out, "eloraam/wiring/TileWiring.java", """package eloraam.wiring;
 public class TileWiring extends eloraam.core.TileCovered {
   public int ConSides, Metadata, joined, around; public short CenterPost;
+  public void uncache0() { }
   public int getConnectionMask() { return joined; } public int getExtConnectionMask() { return around; }
 }""")
 for name in ("TileRedwire", "TileInsulatedWire"):

@@ -35,6 +35,7 @@ public final class WireClass {
 			case BLUE_ALLOY -> BLUE_ALLOY;
 			case ARRAY -> REDSTONE;
 			case BUS -> CABLE;
+			case RIBBON -> RIBBON;
 		};
 	}
 

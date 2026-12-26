@@ -5,7 +5,9 @@ import com.goodoldtimes.redpower.wiring.WireGeometry.Piece;
 import com.goodoldtimes.redpower.wiring.WireGeometry.Side;
 import com.goodoldtimes.redpower.wiring.WireKind;
 import com.goodoldtimes.redpower.wiring.WireMask;
+import eloraam.control.RenderRibbon;
 import eloraam.wiring.RenderRedwire;
+import eloraam.wiring.RenderWiring;
 import eloraam.wiring.TileInsulatedWire;
 import eloraam.wiring.TileRedwire;
 import eloraam.wiring.TileWiring;
@@ -36,6 +38,8 @@ public class Compare {
 	/** Ours is rounded to one of 255 steps. */
 	private static final double SAME_COLOUR = 0.51 / 255;
 	private static final String SHEET = "/eloraam/wiring/redpower1.png";
+	private static final String RIBBON_SHEET = "/eloraam/control/control1.png";
+	private static final int RIBBON = 12;
 
 	/** One cell of a drawn surface: the tile (negative: of the material), the place on it and the colour. */
 	private record Cell(int tile, double u, double v, float r, float g, float b) {
@@ -49,6 +53,7 @@ public class Compare {
 	}
 
 	private static final RenderRedwire RENDERER = new RenderRedwire(new Block());
+	private static final RenderRibbon RIBBON_RENDERER = new RenderRibbon(new Block());
 
 	private static long differences;
 	/** Cells that the original draws more than once, always with the same picture unless counted as a difference. */
@@ -62,7 +67,8 @@ public class Compare {
 		}
 		long total = 0;
 		List<Wire> wires = new ArrayList<>();
-		for (WireKind kind : sample ? new WireKind[] {WireKind.CABLE} : new WireKind[] {WireKind.RED_ALLOY, WireKind.CABLE, WireKind.INSULATED}) {
+		for (WireKind kind : sample ? new WireKind[] {WireKind.CABLE} : new WireKind[] {WireKind.RED_ALLOY, WireKind.CABLE, WireKind.INSULATED,
+				WireKind.RIBBON}) {
 			alone(kind, wires);
 		}
 		total += judge("a wire on one face", wires);
@@ -73,6 +79,7 @@ public class Compare {
 				if (colour < 0) {
 					wires.add(new Wire(WireKind.RED_ALLOY, colour, strength, 1, 0b0111, 0, true));
 					wires.add(new Wire(WireKind.BLUE_ALLOY, colour, strength, 1, 0b0111, 0, true));
+					wires.add(new Wire(WireKind.RIBBON, colour, strength, 1, 0b0111, 0, false));
 				} else {
 					wires.add(new Wire(WireKind.INSULATED, colour, strength, 1, 0b0111, 0, false));
 				}
@@ -101,6 +108,13 @@ public class Compare {
 					colour < 0 && random.nextInt(3) == 0));
 		}
 		total += judge("random wires", wires);
+
+		wires.clear();
+		for (int i = 0; i < (sample ? 500 : 15000); i++) {
+			wires.add(new Wire(WireKind.RIBBON, -1, 0, random.nextInt(64), random.nextInt() & WireMask.ALL_EDGES,
+					random.nextInt() & random.nextInt() & WireMask.ALL_EDGES, false));
+		}
+		total += judge("random ribbon cables", wires);
 		total += items();
 		System.out.println("cases=" + total + " cells the original draws twice=" + twice + " differences=" + differences);
 		System.exit(differences == 0 ? 0 : 1);
@@ -151,6 +165,9 @@ public class Compare {
 				cases++;
 			}
 		}
+		compare("item " + WireKind.RIBBON, item(RIBBON << 8), ours(WireGeometry.itemBoxes(WireKind.RIBBON.width(), WireKind.RIBBON.height(), false),
+				WireKind.RIBBON, -1, WireGeometry.itemStrength(WireKind.RIBBON, false)));
+		cases++;
 		System.out.println("items: cases=" + cases + " differences=" + (differences - before));
 		return cases;
 	}
@@ -198,19 +215,28 @@ public class Compare {
 			case RED_ALLOY -> 1;
 			case INSULATED -> 2;
 			case CABLE -> 3;
+			case RIBBON -> RIBBON;
 			default -> 5;
 		};
-		RENDERER.renderWorldBlock(new BlockRenderer(), world, 0, 0, 0, number);
-		return drawn(0);
+		renderer(number).renderWorldBlock(new BlockRenderer(), world, 0, 0, 0, number);
+		return drawn(0, sheet(number));
 	}
 
 	private static Map<Long, List<Cell>> item(int number) {
 		Tesselator.INSTANCE.quads.clear();
-		RENDERER.renderInvBlock(new BlockRenderer(), number);
-		return drawn(0.5);
+		renderer(number >> 8).renderInvBlock(new BlockRenderer(), number);
+		return drawn(0.5, sheet(number >> 8));
 	}
 
-	private static Map<Long, List<Cell>> drawn(double moved) {
+	private static RenderWiring renderer(int kind) {
+		return kind == RIBBON ? RIBBON_RENDERER : RENDERER;
+	}
+
+	private static String sheet(int kind) {
+		return kind == RIBBON ? RIBBON_SHEET : SHEET;
+	}
+
+	private static Map<Long, List<Cell>> drawn(double moved, String tiles) {
 		Map<Long, List<Cell>> cells = new HashMap<>();
 		for (Tesselator.Quad quad : Tesselator.INSTANCE.quads) {
 			double[][] at = new double[4][];
@@ -229,7 +255,7 @@ public class Compare {
 				c[4] -= row;
 			}
 			int tile = row * 16 + column;
-			boolean sheet = quad.file().equals(SHEET);
+			boolean sheet = quad.file().equals(tiles);
 			if (!sheet && !quad.file().equals("cover")) {
 				throw new IllegalStateException("drawn with " + quad.file());
 			}

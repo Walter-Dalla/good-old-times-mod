@@ -127,7 +127,7 @@ public final class WireGeometry {
 	}
 
 	/**
-	 * The tile of the sheet that a look shows, counted by rows.
+	 * The tile that a look shows, counted by rows, on the sheet of the wires; for a ribbon cable, on the sheet of the computer.
 	 *
 	 * @param colour 0-15, -1 for none
 	 * @param lit whether it has signal; a cable never shows it, and blue alloy has none
@@ -138,6 +138,7 @@ public final class WireGeometry {
 			case INSULATED -> pick(look, 16 + colour, (lit ? 48 : 32) + colour, 16 + colour, -1);
 			case CABLE -> colour < 0 ? pick(look, 3, 4, 3, 7) : pick(look, 64 + colour, 80 + colour, 3, 7);
 			case BLUE_ALLOY -> pick(look, 8, 9, 8, 10);
+			case RIBBON -> pick(look, 1, 2, 1, -1);
 			case ARRAY, BUS -> throw new IllegalArgumentException(kind + " is not drawn as a wire");
 		};
 	}

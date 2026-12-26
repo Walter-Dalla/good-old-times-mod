@@ -1,8 +1,8 @@
 package com.goodoldtimes.redpower.wiring;
 
 /**
- * The kinds of RedPower 2 wire, one row of parameters each, plus the two kinds a logic plate answers when it is itself
- * part of a network. No Minecraft class. Channel 0 is plain redstone; channels 1-16 are the sixteen colours of a cable.
+ * The kinds of RedPower 2 wire, one row of parameters each, and among them the two kinds a logic plate answers when it is
+ * itself part of a network. No Minecraft class. Channel 0 is plain redstone; channels 1-16 are the sixteen colours of a cable.
  */
 public enum WireKind {
 	RED_ALLOY("red_alloy", true, true, true, true, true, 2, 2),
@@ -13,9 +13,12 @@ public enum WireKind {
 	/** A cell of a logic array: never an item. */
 	ARRAY("array", true, false, true, false, true, 0, 0),
 	/** The bus transceiver: never an item. */
-	BUS("bus", false, false, false, false, false, 0, 0);
+	BUS("bus", false, false, false, false, false, 0, 0),
+	/** The cable of the computer: it joins its parts and has no signal, so it has no channel. */
+	RIBBON("ribbon", false, false, false, false, false, 1, 8);
 
 	private static final int COLOURS = 16;
+	private static final int RIBBON_AIM_HEIGHT = 2;
 	private static final int[] NO_LANE = {};
 	private static final int[] REDSTONE_LANE = {1};
 	private static final int[][] INSULATED_LANES = new int[COLOURS][];
@@ -94,6 +97,11 @@ public enum WireKind {
 		return height;
 	}
 
+	/** Height of the box to aim at, in sixteenths: a ribbon cable is drawn lower than it. */
+	public int aimHeight() {
+		return this == RIBBON ? RIBBON_AIM_HEIGHT : height;
+	}
+
 	/** Width, in sixteenths. */
 	public int width() {
 		return width;
@@ -110,7 +118,7 @@ public enum WireKind {
 			case RED_ALLOY, ARRAY -> REDSTONE_LANE;
 			case INSULATED -> INSULATED_LANES[colour];
 			case CABLE, BUS -> COLOUR_LANES;
-			case BLUE_ALLOY -> NO_LANE;
+			case BLUE_ALLOY, RIBBON -> NO_LANE;
 		};
 	}
 

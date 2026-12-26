@@ -602,7 +602,7 @@ public class RedPowerWireGameTests {
 		helper.assertTrue(host(helper, WIRE).add(Direction.UP.get3DDataValue(), part("cover_1", "stone")), "the cover was refused");
 		HolderGetter.Provider registries = helper.getLevel().registryAccess();
 		CompoundTag saved = host(helper, WIRE).saveCustomOnly(registries);
-		saved.getCompoundOrEmpty("core").putString("kind", "ribbon");
+		saved.getCompoundOrEmpty("core").putString("kind", "lead");
 		host(helper, WIRE).loadCustomOnly(TagValueInput.create(ProblemReporter.DISCARDING, registries, saved));
 		helper.assertValueEqual(wireAt(helper, WIRE).wires(), 0, "the faces of a wire of no known kind");
 		helper.setBlock(WIRE.west(), Blocks.STONE);

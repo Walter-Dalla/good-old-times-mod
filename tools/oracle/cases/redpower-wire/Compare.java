@@ -4,6 +4,7 @@ import com.goodoldtimes.redpower.wiring.SignalWorld;
 import com.goodoldtimes.redpower.wiring.WireClass;
 import com.goodoldtimes.redpower.wiring.WireKind;
 import com.goodoldtimes.redpower.wiring.WireMask;
+import eloraam.control.TileRibbon;
 import eloraam.core.Classes;
 import eloraam.core.ICoverable;
 import eloraam.core.IRedPowerConnectable;
@@ -193,7 +194,7 @@ public final class Compare {
 			this.original = original;
 			this.faces = original.ConSides & FACE_COVERS;
 			this.kind = original instanceof TileRedwire ? WireKind.RED_ALLOY : original instanceof TileInsulatedWire ? WireKind.INSULATED
-					: original instanceof TileCable ? WireKind.CABLE : WireKind.BLUE_ALLOY;
+					: original instanceof TileCable ? WireKind.CABLE : original instanceof TileRibbon ? WireKind.RIBBON : WireKind.BLUE_ALLOY;
 		}
 
 		int faces() {
@@ -701,7 +702,7 @@ public final class Compare {
 			}
 		}
 		for (int metadata = 0; metadata < 16; metadata++) {
-			for (TileWiring wire : new TileWiring[] {new TileRedwire(), new TileInsulatedWire(), new TileCable(), new TileBluewire()}) {
+			for (TileWiring wire : new TileWiring[] {new TileRedwire(), new TileInsulatedWire(), new TileCable(), new TileBluewire(), new TileRibbon()}) {
 				wire.Metadata = metadata;
 				differences += wire.getConnectClass(0) == new OurWire(wire).connectClass(0) ? 0 : 1;
 			}
@@ -1338,6 +1339,56 @@ public final class Compare {
 		report(name + ": events=" + events + " wires compared=" + wires + " lit=" + lit, differences);
 	}
 
+	/**
+	 * Ribbon cables among the other wires, with covers, levers, stone, water and lava: what each offers and is joined to,
+	 * straight and around corners, and the strength of the others while the levers go on and off. Worlds of their own, so
+	 * that the ones above stay as they are drawn.
+	 */
+	private static void ribbons(int worlds) {
+		Random random = new Random(SEED);
+		long differences = 0;
+		long cables = 0;
+		long joined = 0;
+		long around = 0;
+		for (int i = 0; i < worlds; i++) {
+			Both both = new Both();
+			for (int at = 0; at < 48; at++) {
+				SignalWorld.Cell cell = cell(at % 4, 1 + at / 16, at / 4 % 4);
+				int what = random.nextInt(100);
+				if (what < 65) {
+					TileWiring wire = what < 45 ? new TileRibbon() : randomKind(random);
+					int faces = randomFaces(random);
+					both.wire(cell, wire, faces, randomMetadata(random, wire));
+					if (random.nextInt(4) == 0) {
+						randomCovers(random, wire, faces, false, true);
+					}
+				} else if (what < 73) {
+					both.block(cell, LEVER);
+				} else if (what < 80) {
+					both.block(cell, pick(random, new int[] {STONE, WATER, LAVA}));
+				} else if (what < 85) {
+					somePieces(random, both.covers(cell));
+				}
+			}
+			both.start();
+			for (int event = 0; event < 4; event++) {
+				differences += both.differences();
+				if (!both.levers.isEmpty()) {
+					SignalWorld.Cell lever = both.levers.get(random.nextInt(both.levers.size()));
+					both.level(lever, 1 - both.ours.level(lever));
+				}
+			}
+			for (SignalNode node : both.ours.nodes.values()) {
+				if (node instanceof OurWire wire && wire.kind == WireKind.RIBBON) {
+					cables++;
+					joined += Integer.bitCount(wire.original.getConnectionMask());
+					around += Integer.bitCount(wire.original.getExtConnectionMask());
+				}
+			}
+		}
+		report("ribbon cables among wires: cables=" + cables + " places joined=" + joined + " around a corner=" + around, differences);
+	}
+
 	/** Red alloy, insulated, cable, insulated, red alloy in a line; and a lit wire beside a block it does not join. */
 	private static void chainAndLamp() {
 		Both both = new Both();
@@ -1426,6 +1477,7 @@ public final class Compare {
 		boolean sample = args.length > 0 && args[0].equals("--sample");
 		int size = sample ? 1 : 10;
 		classes();
+		ribbons(500 * size);
 		places(20_000 * size);
 		corners(4_800 * size);
 		unheardCables();

@@ -25,7 +25,8 @@ class WireGeometryTest {
 	private static final int WEST = 4;
 	private static final int EAST = 5;
 	private static final float NEAR = 1e-5F;
-	private static final List<WireKind> KINDS = List.of(WireKind.RED_ALLOY, WireKind.INSULATED, WireKind.CABLE, WireKind.BLUE_ALLOY);
+	private static final List<WireKind> KINDS = List.of(WireKind.RED_ALLOY, WireKind.INSULATED, WireKind.CABLE, WireKind.BLUE_ALLOY,
+			WireKind.RIBBON);
 
 	private static List<Piece> bare(WireKind kind, int faces, int connected, int connectedOutside) {
 		return WireGeometry.boxes(kind.width(), kind.height(), faces, connected, connectedOutside, false);

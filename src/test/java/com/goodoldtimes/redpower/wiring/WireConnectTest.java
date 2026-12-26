@@ -68,6 +68,7 @@ class WireConnectTest {
 		assertEquals(64, WireClass.of(WireKind.BLUE_ALLOY, -1));
 		assertEquals(WireClass.REDSTONE, WireClass.of(WireKind.ARRAY, -1));
 		assertEquals(WireClass.CABLE, WireClass.of(WireKind.BUS, -1));
+		assertEquals(66, WireClass.of(WireKind.RIBBON, -1));
 	}
 
 	@Test
@@ -80,17 +81,28 @@ class WireConnectTest {
 		assertArrayEquals(colours, WireKind.CABLE.lanes(3), "the colour of a cable does not choose its channels");
 		assertArrayEquals(colours, WireKind.BUS.lanes(-1));
 		assertEquals(0, WireKind.BLUE_ALLOY.channels(-1));
+		assertEquals(0, WireKind.RIBBON.channels(-1));
 		assertEquals(0x1FFFE, WireKind.CABLE.channels(-1));
 	}
 
 	@Test
 	void theSavedNameOfAKindFindsItAgain() {
-		assertEquals(List.of("red_alloy", "insulated", "cable", "blue_alloy", "array", "bus"),
+		assertEquals(List.of("red_alloy", "insulated", "cable", "blue_alloy", "array", "bus", "ribbon"),
 				Arrays.stream(WireKind.values()).map(WireKind::id).toList());
 		for (WireKind kind : WireKind.values()) {
 			assertEquals(kind, WireKind.byId(kind.id()));
 		}
-		assertNull(WireKind.byId("ribbon"));
+		assertNull(WireKind.byId("lead"));
+	}
+
+	/** In the original 0.125 of a block to aim at, and 0.0625 high by 0.5 wide as it is drawn. */
+	@Test
+	void aRibbonCableIsAimedAtHigherThanItIsDrawn() {
+		assertEquals(1, WireKind.RIBBON.height());
+		assertEquals(8, WireKind.RIBBON.width());
+		for (WireKind kind : WireKind.values()) {
+			assertEquals(kind == WireKind.RIBBON ? 2 : kind.height(), kind.aimHeight(), kind.id());
+		}
 	}
 
 	// ---- places ----
@@ -189,6 +201,7 @@ class WireConnectTest {
 		assertEquals(centre(WEST) | centre(EAST) | centre(DOWN),
 				WireMask.offered(WireKind.RED_ALLOY, FLOOR, true, covers, covers, covers));
 		assertEquals(WireMask.edgesOn(DOWN), WireMask.offered(WireKind.INSULATED, FLOOR, true, 0, 0, 0), "never in a jacket");
+		assertEquals(WireMask.edgesOn(DOWN), WireMask.offered(WireKind.RIBBON, FLOOR, true, 0, 0, 0), "never in a jacket");
 	}
 
 	@Test
@@ -233,7 +246,7 @@ class WireConnectTest {
 
 	@Test
 	void aCablePowersNothing() {
-		for (WireKind kind : new WireKind[] {WireKind.CABLE, WireKind.BLUE_ALLOY, WireKind.BUS}) {
+		for (WireKind kind : new WireKind[] {WireKind.CABLE, WireKind.BLUE_ALLOY, WireKind.BUS, WireKind.RIBBON}) {
 			for (int side = 0; side < 6; side++) {
 				int offered = WireMask.offered(kind, 0b111111, true, 0, 0, 0);
 				assertFalse(WireMask.weakTo(kind, 0b111111, offered, side));
