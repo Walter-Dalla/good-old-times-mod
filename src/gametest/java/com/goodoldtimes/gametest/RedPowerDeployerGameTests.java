@@ -10,6 +10,7 @@ import com.goodoldtimes.redpower.MachineBlock;
 import com.goodoldtimes.redpower.MachineBlockEntity;
 import com.goodoldtimes.redpower.MachineBlockEntity.Flag;
 import com.goodoldtimes.redpower.MachineKind;
+import com.goodoldtimes.redpower.MachineMenu;
 import com.goodoldtimes.redpower.RedPowerDisks;
 import com.goodoldtimes.redpower.WireCore;
 import com.goodoldtimes.redpower.wiring.WireKind;
@@ -29,6 +30,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -512,5 +514,21 @@ public final class RedPowerDeployerGameTests {
 			helper.assertBlockPresent(Blocks.COBBLESTONE, FRONT);
 			helper.succeed();
 		});
+	}
+
+	/** As the screen does it: by channel too, an item put in a place and taken out leaves the place with no mark. */
+	@GameTest
+	public void assemblerForgetsAMarkByChannelToo(GameTestHelper helper) {
+		MachineBlockEntity machine = place(helper, MachineKind.ASSEMBLER, Direction.EAST);
+		press(helper, MODE, 1);
+		MachineMenu menu = MachineMenu.server(7, helper.makeMockPlayer(GameType.SURVIVAL).getInventory(), machine, machine.work());
+		menu.getSlot(5).set(new ItemStack(Items.GLASS));
+		menu.broadcastChanges();
+		menu.getSlot(5).set(ItemStack.EMPTY);
+		menu.broadcastChanges();
+		press(helper, MODE, 0);
+		helper.assertValueEqual(state(helper, 5), 0, "the mark of a place that held an item");
+		helper.assertValueEqual(state(helper, 6), 1, "the mark of a place that held none");
+		helper.succeed();
 	}
 }

@@ -86,7 +86,7 @@ As duas regras são Java puro em `AssemblerRule`:
 
 A comparação é a de `ItemMatch.sameKind`: item e subtipo, sem olhar o desgaste nem a quantidade.
 
-**Casas puladas.** Começam todas puladas, menos a 0. Pôr um item numa casa tira a marca dela; tirar o item **não** a repõe, então uma casa esvaziada continua na volta e gasta um pulso à toa. Na tela, em sequência, o clique numa casa troca a marca.
+**Casas puladas.** Começam todas puladas, menos a 0. Pôr um item numa casa tira a marca dela, nos dois modos; tirar o item **não** a repõe, então uma casa esvaziada continua na volta e gasta um pulso à toa. Na tela, em sequência, o clique numa casa troca a marca.
 
 Exemplos em sequência, com pedra na casa 0, terra na 1 e areia na 5, e as outras puladas:
 
