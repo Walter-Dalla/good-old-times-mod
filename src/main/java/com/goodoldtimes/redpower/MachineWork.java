@@ -1,0 +1,126 @@
+package com.goodoldtimes.redpower;
+
+import java.util.List;
+
+import com.goodoldtimes.redpower.MachineBlockEntity.Flag;
+import com.goodoldtimes.redpower.machine.MachineBuffer;
+import com.goodoldtimes.redpower.wiring.SignalNode;
+
+import org.jspecify.annotations.Nullable;
+
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+
+/**
+ * What one kind of machine does; {@link MachineBlockEntity} calls it, always on the server but for the
+ * questions of the screen. One object per block entity, which may keep state of its own.
+ *
+ * <p>A side is a face 0-5 of the machine itself. Its output face is {@link MachineBlockEntity#rotation},
+ * its work face the opposite one.
+ */
+public interface MachineWork {
+	MachineWork IDLE = new MachineWork() { };
+
+	/**
+	 * A block beside it changed. As it is here, a rise of the redstone it reads is a pulse, lost while the machine is
+	 * still active; without redstone an active machine that waits for no tick asks for one. A machine that works by the
+	 * level and not by the rise, or whose {@link Flag#POWERED} is what it gives, has its own.
+	 *
+	 * @param fed whether redstone reaches it now
+	 */
+	default void noticed(MachineBlockEntity machine, boolean fed) {
+		if (!fed) {
+			if (machine.is(Flag.ACTIVE) && !machine.isScheduled()) {
+				machine.schedule(MachineBuffer.EMPTIED_DELAY);
+			}
+			machine.set(Flag.POWERED, false);
+		} else if (!machine.is(Flag.POWERED)) {
+			machine.set(Flag.POWERED, true);
+			if (!machine.is(Flag.ACTIVE)) {
+				pulse(machine);
+			}
+		}
+	}
+
+	/** The redstone went on while it was not active. The work sets {@link Flag#ACTIVE}. */
+	default void pulse(MachineBlockEntity machine) { }
+
+	/** The tick asked for with {@link MachineBlockEntity#schedule} came. */
+	default void tick(MachineBlockEntity machine) {
+		machine.cycle();
+	}
+
+	/** Every tick of the game, after {@link #tick} when both fall together. */
+	default void everyTick(MachineBlockEntity machine) { }
+
+	/** An entity touches the work face of a machine that is {@link MachineKind.Trait#TOUCHED}; every tick while it does. */
+	default void touched(MachineBlockEntity machine) { }
+
+	/** Puts out a stack that waits; an answer that is not empty is what is left of it, and plugs the machine. */
+	default ItemStack putOut(MachineBlockEntity machine, ItemStack stack, int colour) {
+		return machine.send(stack, colour);
+	}
+
+	/** The faces on which tubes join it, as a mask. */
+	default int tubeSides(MachineBlockEntity machine) {
+		return 0;
+	}
+
+	/** {@link TubePort#canEnter}; an item that comes back by the output face is not asked here, it is always taken. */
+	default boolean canEnter(MachineBlockEntity machine, int side, int mode, TubePort.Travel item) {
+		return false;
+	}
+
+	/** {@link TubePort#enter}, with the same exception as {@link #canEnter}. */
+	default boolean enter(MachineBlockEntity machine, int side, int mode, TubePort.Travel item) {
+		return false;
+	}
+
+	/** The size of its inventory. */
+	default int slots() {
+		return 0;
+	}
+
+	/** The slots a face shows to what puts items in and takes them out. */
+	default int[] slotsOf(MachineBlockEntity machine, int side) {
+		return new int[0];
+	}
+
+	/** The weak redstone it gives, 0-15, by one of its faces. */
+	default int signal(MachineBlockEntity machine, int side) {
+		return 0;
+	}
+
+	/** Its node in the wire network now; null for a machine that wires treat as a block of the game. */
+	default @Nullable SignalNode node(MachineBlockEntity machine) {
+		return null;
+	}
+
+	/** Null for a machine with no screen. */
+	default @Nullable Layout layout() {
+		return null;
+	}
+
+	/** Writes what it keeps besides the slots and what every machine has. */
+	default void save(ValueOutput output) { }
+
+	default void load(ValueInput input) { }
+
+	/** The state that a button of the screen shows. */
+	default int button(MachineBlockEntity machine, int id) {
+		return 0;
+	}
+
+	/** A player pressed a button. */
+	default void press(MachineBlockEntity machine, int id) { }
+
+	/** The data that one menu and one screen are built from. */
+	record Layout(String texture, int height, List<Slot> slots, List<Button> buttons, int playerX, int playerY) { }
+
+	/** @param ghost it shows a pattern and holds nothing */
+	record Slot(int index, int x, int y, boolean ghost) { }
+
+	/** @param key the key of its tooltip in the language files */
+	record Button(int id, int x, int y, int width, int height, int states, String key) { }
+}

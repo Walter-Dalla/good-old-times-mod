@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "B": "good-old-times:brass_ingot",
+    "C": "good-old-times:bundled_cable",
+    "D": "good-old-times:deployer",
+    "I": "minecraft:iron_ingot",
+    "R": "good-old-times:red_doped_wafer"
+  },
+  "pattern": [
+    "BIB",
+    "CDC",
+    "IRI"
+  ],
+  "result": {
+    "id": "good-old-times:assembler"
+  }
+}

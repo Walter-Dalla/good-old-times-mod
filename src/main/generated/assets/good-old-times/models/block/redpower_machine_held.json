@@ -1,0 +1,48 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "down": {
+          "cullface": "down",
+          "rotation": 90,
+          "texture": "#output"
+        },
+        "east": {
+          "cullface": "east",
+          "texture": "#caps"
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#sides"
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#sides"
+        },
+        "up": {
+          "cullface": "up",
+          "rotation": 90,
+          "texture": "#work"
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#caps"
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        16,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "particle": "#sides"
+  }
+}

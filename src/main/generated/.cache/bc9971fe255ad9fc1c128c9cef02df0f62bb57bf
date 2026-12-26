@@ -1,0 +1,21 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/RedPower item machines recipes
+cd35cd277df0a02e892dc04621b20eca9c8f29c5 data/good-old-times/advancement/recipes/redstone/assembler.json
+841f5462288f6f14b256f9f44e49c5cf4aba9c76 data/good-old-times/advancement/recipes/redstone/block_breaker.json
+62547d3e946eac010f579267c69d0ff2a1c2a90d data/good-old-times/advancement/recipes/redstone/buffer_chest.json
+c69b393eb05cebfec0d2ec5dd8a73ecec927544e data/good-old-times/advancement/recipes/redstone/deployer.json
+5b1a3dc7db58b8c1bd6c51f83f08a622d3af762e data/good-old-times/advancement/recipes/redstone/ejector.json
+ab35f39c4b6c811d3cb1c11b3f51dd68b4a8159e data/good-old-times/advancement/recipes/redstone/igniter.json
+b3136699f666b2cf65077ff285f4616dcd233bbf data/good-old-times/advancement/recipes/redstone/redpower_filter.json
+85536a56f221223014c0cd433374b0615dda8759 data/good-old-times/advancement/recipes/redstone/redpower_relay.json
+56345dd0c0edbc67769eb86142e659a381724a52 data/good-old-times/advancement/recipes/redstone/regulator.json
+d11ad3232a69669492ec2d0f33a1568bee12e334 data/good-old-times/advancement/recipes/redstone/transposer.json
+0a29a1588c2d50ec0ee538f78f22ca3bfc5d1da6 data/good-old-times/recipe/assembler.json
+cf0c9dbb0b89be00e1557d788aaf42f584dda34d data/good-old-times/recipe/block_breaker.json
+b3e85631ad5d1cf6ee2ec39d7905989fa98d2e6b data/good-old-times/recipe/buffer_chest.json
+68156eac2952528bfda0090d98ef08a2912f8d4c data/good-old-times/recipe/deployer.json
+419b02043a2da2516518a971b7ba2542e579f3e1 data/good-old-times/recipe/ejector.json
+dd681f83ae51597fd2afb607f34ce2c47cbd9978 data/good-old-times/recipe/igniter.json
+181f40545d4b7313162b4be62c727b79f91d031c data/good-old-times/recipe/redpower_filter.json
+339ddcfd6319e55a3d2fc8ba4d73bf373d5893e6 data/good-old-times/recipe/redpower_relay.json
+9562ca349f3dc070cebb99edc96861c2ca499dcc data/good-old-times/recipe/regulator.json
+5fb29c298ba04e7ed08bae8f9dd296b1449f30ca data/good-old-times/recipe/transposer.json

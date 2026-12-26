@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "A": "minecraft:iron_pickaxe",
+    "P": "minecraft:piston",
+    "R": "minecraft:redstone",
+    "S": "minecraft:cobblestone"
+  },
+  "pattern": [
+    "SAS",
+    "SPS",
+    "SRS"
+  ],
+  "result": {
+    "id": "good-old-times:block_breaker"
+  }
+}

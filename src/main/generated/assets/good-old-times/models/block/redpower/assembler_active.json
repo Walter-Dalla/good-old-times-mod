@@ -1,0 +1,9 @@
+{
+  "parent": "good-old-times:block/redpower_machine",
+  "textures": {
+    "caps": "good-old-times:block/redpower/assembler_caps",
+    "output": "good-old-times:block/redpower/assembler_output_active",
+    "sides": "good-old-times:block/redpower/assembler_sides",
+    "work": "good-old-times:block/redpower/assembler_work_active"
+  }
+}

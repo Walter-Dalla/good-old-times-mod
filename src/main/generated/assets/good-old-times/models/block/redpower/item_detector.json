@@ -1,0 +1,9 @@
+{
+  "parent": "good-old-times:block/redpower_machine",
+  "textures": {
+    "caps": "good-old-times:block/redpower/item_detector_caps",
+    "output": "good-old-times:block/redpower/item_detector_output",
+    "sides": "good-old-times:block/redpower/item_detector_sides",
+    "work": "good-old-times:block/redpower/item_detector_work"
+  }
+}

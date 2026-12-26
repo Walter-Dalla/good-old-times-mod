@@ -1870,5 +1870,16 @@
 	"item.good-old-times.wireless_transmitter": "Wireless Transmitter",
 	"item.good-old-times.wireless_receiver": "Wireless Receiver",
 	"item.good-old-times.wireless_jammer": "Wireless Jammer",
-	"item.good-old-times.ribbon_cable": "Ribbon Cable"
+	"item.good-old-times.ribbon_cable": "Ribbon Cable",
+	"block.good-old-times.deployer": "Deployer",
+	"block.good-old-times.block_breaker": "Block Breaker",
+	"block.good-old-times.transposer": "Transposer",
+	"block.good-old-times.redpower_filter": "Filter",
+	"block.good-old-times.item_detector": "Item Detector",
+	"block.good-old-times.regulator": "Regulator",
+	"block.good-old-times.ejector": "Ejector",
+	"block.good-old-times.redpower_relay": "Relay",
+	"block.good-old-times.buffer_chest": "Buffer",
+	"block.good-old-times.igniter": "Igniter",
+	"block.good-old-times.assembler": "Assembler"
 }

@@ -1870,5 +1870,16 @@
 	"item.good-old-times.wireless_transmitter": "Transmissor Sem Fio",
 	"item.good-old-times.wireless_receiver": "Receptor Sem Fio",
 	"item.good-old-times.wireless_jammer": "Bloqueador Sem Fio",
-	"item.good-old-times.ribbon_cable": "Cabo de Fita"
+	"item.good-old-times.ribbon_cable": "Cabo de Fita",
+	"block.good-old-times.deployer": "Implantador",
+	"block.good-old-times.block_breaker": "Quebrador de Blocos",
+	"block.good-old-times.transposer": "Transpositor",
+	"block.good-old-times.redpower_filter": "Filtro",
+	"block.good-old-times.item_detector": "Detector de Itens",
+	"block.good-old-times.regulator": "Regulador",
+	"block.good-old-times.ejector": "Ejetor",
+	"block.good-old-times.redpower_relay": "Relé",
+	"block.good-old-times.buffer_chest": "Baú Intermediário",
+	"block.good-old-times.igniter": "Acendedor",
+	"block.good-old-times.assembler": "Montador"
 }
