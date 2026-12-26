@@ -24,7 +24,8 @@ import net.minecraft.world.item.ItemStack;
  * <p>The colour of an item is 0 for none, or 1 to 16 as painted by a filter or a regulator.
  *
  * <p>The class says which tubes and machines join: 0 is an unpainted tube and every machine, 1 to 16 is a
- * painted tube (1 plus the colour number), 17 is the accelerator and 18 to 34 are the magtubes.
+ * painted tube, the same number as the item colour of that paint, 17 is the accelerator and 18 to 34 are the
+ * magtubes.
  */
 public interface TubePort {
 	BlockApiLookup<TubePort, Void> LOOKUP = BlockApiLookup.get(GoodOldTimes.id("redpower_tube"), TubePort.class, Void.class);
