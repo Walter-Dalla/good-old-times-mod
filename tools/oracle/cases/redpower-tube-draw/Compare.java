@@ -41,7 +41,7 @@ public class Compare {
 	/** Ours is rounded to one of 255 steps. */
 	private static final double SAME_COLOUR = 0.51 / 255;
 	private static final String SHEET = "/eloraam/machine/machine1.png";
-	/** How the tiles of a centre are turned when nothing was drawn before it: what RenderTube.java:36 sets. */
+	/** How the tiles of a centre are turned when nothing was drawn before it: what RenderTube.java:31 sets. */
 	private static final int CENTRE_TURNS = 55;
 	/** The numbers of the original's machines. */
 	private static final Map<TubeKind, Integer> NUMBERS = Map.of(TubeKind.PNEUMATIC, 8, TubeKind.REDSTONE, 9, TubeKind.RESTRICTION, 10);

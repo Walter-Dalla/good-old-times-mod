@@ -13,5 +13,6 @@ public final class RedPowerTubesClient {
 	public static void register() {
 		MicroModels.registerCore(RedPowerTubes.TUBE_BLOCK, new TubeDraw());
 		BlockEntityRenderers.register(ClientRegistries.blockEntityRenderers(), RedPowerTubes.TUBE_ENTITY, TubeItemsRenderer::new);
+		TubeItemModel.register();
 	}
 }

@@ -209,7 +209,7 @@ Medido em 2026-12-25 por `fortyItemsAreAllSent`: um tubo com 40 pilhas diferente
 
 A regra é o `TubeShape`, conferida ao lado do original pelo caso `redpower-tube-draw` de `tools/oracle/run.sh`. O `TubeDraw` só passa as faces ao jogo.
 
-As medidas são em 1/16 de bloco (`M/RenderTube.java:126-239`). A caixa de um lado negativo vai de 0 a 4, e a do lado oposto, de 12 a 16.
+As medidas são em 1/16 de bloco (`M/RenderTube.java:126-238`). A caixa de um lado negativo vai de 0 a 4, e a do lado oposto, de 12 a 16.
 
 | Parte | Quando | Caixa | Faces |
 |---|---|---|---|
