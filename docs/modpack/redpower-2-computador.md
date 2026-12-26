@@ -166,7 +166,7 @@ Três diferenças ao recarregar o mundo, que o original causava por guardar meno
 
 - **Unidade de disco:** depois de um erro, ela tomava o 255 guardado por um comando novo e acendia a luz por um instante. Aqui o erro continua sendo um erro já dado.
 - **Monitor:** um número de operação de 128 a 255 voltava negativo no registrador 7. Aqui volta igual.
-- **Processador:** cada registrador era cortado em 16 bits, o sinalizador de interrupção não era guardado, e em emulação A e X/Y voltavam com 16 bits em vez de 8. Aqui cada um volta inteiro, com a sua largura. A parte achada no barramento e as duas pausas do tique não são guardadas, nem lá nem aqui: duram um tique.
+- **Processador:** cada registrador era cortado em 16 bits, o sinalizador de parada (BRK) não era guardado, e em emulação A e X/Y voltavam com 16 bits em vez de 8. Aqui cada um volta inteiro, com a sua largura. A parte achada no barramento e as duas pausas do tique não são guardadas, nem lá nem aqui: duram um tique.
 
 ## Custo
 
