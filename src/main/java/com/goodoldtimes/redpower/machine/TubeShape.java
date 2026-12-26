@@ -49,6 +49,7 @@ public final class TubeShape {
 	public static final int SHEET = 16;
 
 	private static final int WHITE = 0xFFFFFF;
+	/** Of the colours 1 to 16, written by hand: the oracle case compares each with the original. */
 	private static final int[] PAINTS = {0xFFFFFF, 0xFF8000, 0xFF00FF, 0x6C80FF, 0xFFFF00, 0x00FF00, 0xFF6480, 0x535353, 0x939393, 0x00FFFF, 0x8000FF,
 			0x0000FF, 0x4F2700, 0x008000, 0xFF0000, 0x1F1F1F};
 
@@ -121,7 +122,7 @@ public final class TubeShape {
 		return List.of(new Piece(outer, List.copyOf(outside)), new Piece(inner, List.copyOf(inside)));
 	}
 
-	/** The frame around an item painted 1-16, for an item in the middle of the block. */
+	/** The mark around an item painted 1-16, for an item in the middle of the block. */
 	public static Piece mark(int colour) {
 		Box box = new Box(LOW + INNER, LOW + INNER, LOW + INNER, HIGH - INNER, HIGH - INNER, HIGH - INNER);
 		List<Side> sides = new ArrayList<>();

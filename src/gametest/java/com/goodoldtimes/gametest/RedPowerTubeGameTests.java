@@ -936,6 +936,21 @@ public final class RedPowerTubeGameTests {
 		}).thenExecuteAfter(8, () -> lit(helper, MIDDLE.east(3), false)).thenSucceed();
 	}
 
+	/** Drawn with an arm to what only its signal joins, though no item goes that way. */
+	@GameTest
+	public void redstoneTubeShowsAnArmToALever(GameTestHelper helper) {
+		helper.setBlock(MIDDLE.west().below(), Blocks.STONE);
+		lever(helper, MIDDLE.west(), false);
+		tube(helper, MIDDLE, TubeKind.REDSTONE);
+		tube(helper, MIDDLE.east(), TubeKind.REDSTONE);
+		int west = 1 << Direction.WEST.get3DDataValue();
+		int east = 1 << Direction.EAST.get3DDataValue();
+		TubeCore tube = tubeAt(helper, MIDDLE);
+		helper.assertValueEqual(tube.joined(), east, "the sides an item goes by");
+		helper.assertValueEqual(((TubeCore.View) tube.renderData()).joined(), west | east, "the sides drawn with an arm");
+		helper.succeed();
+	}
+
 	/** One in a jacket meets it in the middle of the face; one that lies on the floor leaves by the edge, and does not. */
 	@GameTest
 	public void redstoneTubeJoinsRedAlloyWire(GameTestHelper helper) {
