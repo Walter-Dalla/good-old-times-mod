@@ -117,6 +117,21 @@ A primeira faixa vence: um item com máximo 1 ou 2 nunca está "no fim" com desg
 
 Encantamento e nome não contam (decisão do dono).
 
+**O que distingue hoje** (`SorterWorks.Stacks`). A pergunta feita a cada componente de item: na 1.2.5 isso era o id ou o número do item, e dizia **que coisa** ele era?
+
+| Componente | Era na 1.2.5 |
+|---|---|
+| conteúdo de poção | subtipo da poção |
+| material e forma do microbloco | subtipo |
+| frequência do baú e da bolsa do Ender | subtipo |
+| espécie da abelha (só ela; os outros genes eram dados) | subtipo |
+| canal, cor única e última cor da arma de portal | dois ids, azul e laranja, e o subtipo |
+| número do mapa, número da planta ou do modelo, bebida do barril e da caneca, frequência do rádio e do controle de dinamite | número do item |
+
+- **Na última linha somos mais exatos que o original.** Esses itens não eram marcados como tendo subtipos, e o original lia o número como desgaste: dois mapas de número 2 ou mais eram iguais para o filtro. Aqui o número precisa ser o mesmo.
+- **Não contam** o que era dado (encantamentos, nome, sementes do IC2, conteúdo de bolsas) nem o que é estado, e não tipo: modo da mochila, item ligado ou desligado, carga dos itens do EE2, combustível do jetpack. O que o jogo criou depois (livro encantado, cor da armadura de couro, desenho do estandarte) também não conta. Lã, corantes, discos e ovos de criatura já são itens separados.
+- **A carga do IC2 é desgaste**, como no original (`ic2/common/ElectricItem.java`): 1 com carga cheia, 26 vazio, de um máximo de 27. Um filtro separa cheio, vazio e parcial, e não dois parciais.
+
 **Molde** é uma lista de slots com o que se quer e quanto:
 
 - **Vazio** aceita tudo no filtro e no detector. No regulador não: sem molde de entrada ele não aceita nada.
@@ -174,35 +189,76 @@ Salva a fila.
 
 `M/TileFilter.java`. Um transpositor com molde e cor.
 
-- **Do inventário:** com molde, tira a quantidade exata do primeiro que se completa, e nada se nenhum se completa. Sem molde, tira a primeira **pilha inteira**, não 1 item. A quantidade pode vir de vários slots.
+- **Do inventário:** com molde, tira a quantidade exata do primeiro que se completa, e nada se nenhum se completa (105-133). Sem molde, tira a primeira **pilha inteira**, não 1 item. A quantidade pode vir de vários slots. O que difere em dados sai em pilhas separadas; o original juntava tudo e ficava com os dados da primeira.
 - **Solto ou por tubo:** passa se o tipo casa, em qualquer quantidade.
-- **Os 9 slots guardam itens de verdade**: caem quando o bloco é quebrado, e outras máquinas os enchem pelas laterais.
+- **Entupido por um pulso**, só tenta de novo depois que a redstone desliga, como o transpositor.
+- **Os 9 slots guardam itens de verdade**: caem quando o bloco é quebrado, e outras máquinas os enchem pelas quatro faces fora do eixo.
+- **Cor:** tudo o que sai leva a cor da tela, também o que chegou por tubo com outra.
 
-Salva a fila, `Items` e `color` (0 nenhuma, 1 a 16).
+**Tela** (`M/GuiFilter.java`, `M/ContainerFilter.java`), folha `filter9.png`: slots em 3 × 3 a partir de (62, 17); botão da cor em (118, 55), 12 × 12; inventário do jogador em (8, 84).
+
+Salva a fila, `Items` e a cor: `color` no original, `colour` aqui (0 nenhuma, 1 a 16).
 
 ### Detector de itens
 
-`M/TileItemDetect.java`. Aceita um item pela face de trabalho com a fila vazia, com ou sem sinal, e o passa adiante. Molde vazio conta tudo.
+`M/TileItemDetect.java`; a regra do sinal é `DetectorRule`. Aceita um item pela face de trabalho com a fila vazia, com ou sem redstone, e o passa adiante com a cor que ele já tem. O molde escolhe o que **conta**, não o que passa; vazio, conta tudo. Só o tipo importa, não a quantidade pedida.
 
-| Modo | Sinal |
-|---|---|
-| 0 | um pulso por item |
-| 1 | um pulso por pilha |
-| 2 | ligado enquanto está entupido |
+| Modo (`mode`) | O que conta | Sinal |
+|---|---|---|
+| 0, por item | cada item da pilha | um pulso por item |
+| 1, por pilha | cada pilha | um pulso por pilha |
+| 2, entupido | nada | ligado enquanto a fila não esvazia |
 
-Cada pulso é de 2 ticks ligado e 2 desligado; os que faltam ficam contados. Salva a fila, `Items`, `cnt` (pulsos que faltam) e `mode`.
+- **Pulso:** 2 ticks ligado e 2 desligado. Os que faltam ficam contados: três itens dão `##..##..##` (cada letra é um tick). O que chega logo depois do último pulso começa sem esperar os 2 ticks escuros.
+- **Modo 2:** o sinal muda quando a máquina tenta soltar: na chegada, 5 ticks depois e então a cada 10. Entupir neste modo esquece os pulsos que faltavam.
+- **Trocar de modo** não mexe no sinal. Ao entrar no modo 2 ele fica como estava até a próxima tentativa de soltar.
+- **Onde:** força 15, fraca, nas seis faces (V1).
+- **Ativa** é só o desenho: apaga 5 ticks depois de a fila esvaziar.
+
+**Tela** (`M/GuiItemDetect.java`, `M/ContainerItemDetect.java`), folha `itemdet.png`: os slots do filtro; botão do modo em (117, 54), 14 × 14, com os três desenhos em (176, 0), um abaixo do outro.
+
+Salva a fila, `Items`, `mode` e os pulsos que faltam: `cnt` no original, `pulses` aqui. O meio passo do pulso é o sinal "espera".
 
 ### Regulador
 
-`M/TileRegulator.java`. Slots 0 a 8: molde de entrada; 9 a 17: estoque; 18 a 26: molde de saída.
+`M/TileRegulator.java`; a regra é `RegulatorRule`. Slots 0 a 8: molde de entrada; 9 a 17: estoque; 18 a 26: molde de saída. Todos guardam itens de verdade.
 
-- **Entrada:** recebe do tubo só o que ainda falta do molde de entrada; o resto da pilha volta pelo tubo.
-- **Destino:** compara o inventário diante da saída com o molde de saída. Completo: liga o sinal. Incompleto, e com o estoque completo: solta o conjunto.
-- **Modo 0:** solta o estoque inteiro, só com ele completo. **Modo 1:** solta apenas o que falta no destino, mesmo com o estoque incompleto.
-- **Sem molde de saída, ou sem inventário na frente:** solta o estoque inteiro quando ele se completa, nos dois modos.
-- **Sinal:** também fica ligado enquanto o conjunto sai (`handleTransfer`).
+**Entrada por tubo** (47-91). Recebe só o que ainda falta do molde de entrada; o resto da pilha volta pelo tubo. Sem molde de entrada não recebe nada. Quando tudo o que faltava daquele item coube, pede uma verificação para 2 ticks depois.
 
-Salva a fila, `Items`, `mode` e `col` (a cor).
+**Verificação** (265-314), a cada 10 ticks. "Falta" é o que o inventário diante da saída não tem do molde de saída. Sem inventário na frente (um tubo não é um) ou sem molde de saída, não há o que comparar.
+
+| Sinal até agora | O que acha | Modo 0 | Modo 1 |
+|---|---|---|---|
+| qualquer | não falta nada | liga | liga |
+| apagado | falta algo, estoque completo | solta o estoque inteiro e liga | solta só o que falta e liga |
+| apagado | falta algo, estoque incompleto | nada | solta o que tiver do que falta e liga |
+| apagado | nada a comparar, estoque completo | solta o estoque inteiro e liga | igual |
+| ligado | falta algo, estoque completo | solta o estoque inteiro | solta só o que falta |
+| ligado | falta algo, estoque incompleto | apaga | apaga |
+| ligado | nada a comparar | apaga; o estoque sai na verificação seguinte | igual |
+
+- "Estoque completo" é o molde de entrada satisfeito pelos slots 9 a 17. Sem molde de entrada nunca está completo.
+- No modo 1, se o estoque não tem nada do que falta, nada muda, nem o sinal.
+- Depois de soltar, fica ativo: a próxima verificação vem em 5 ticks. Se a saída entupiu, o sinal fica ligado e ele só tenta a fila, uma pilha a cada 10 ticks, sem comparar nada.
+
+**Exemplo**, tirado do original em execução. Molde de entrada: 8 A e 4 B. Molde de saída: 16 A e 4 B. O baú tem 10 A e 4 B, então faltam 6 A.
+
+| Estoque | Modo 0 solta | Modo 1 solta | Fica no estoque, modo 1 |
+|---|---|---|---|
+| 8 A e 4 B | 8 A e 4 B | 6 A | 2 A e 4 B |
+| 5 A e 1 B | nada | 5 A | 1 B |
+
+Com 5 A no estoque, uma pilha de 10 A deixa 3 e devolve 7.
+
+**Diferente do original, de propósito.** Se a pilha era maior do que faltava e o estoque não tinha lugar, o original apagava a parte que faltava: de 10 A, 8 sumiam e 2 voltavam. Aqui as 10 voltam. A comparação com o original (`tools/oracle`, caso `redpower-machine`) separa esses casos e confere que a diferença é só essa. E o que difere em dados sai em pilhas separadas.
+
+**Sinal:** força 15, fraca, em todas as faces **menos a de saída** (V1).
+
+**No mundo.** O inventário da frente é o que ele mostra na face virada para o regulador. Com a célula da frente fora dos chunks carregados, a verificação não decide nada e o sinal fica como está.
+
+**Tela** (`M/GuiRegulator.java`, `M/ContainerRegulator.java`), folha `regulator.png`: três grades de 3 × 3 a partir de (8, 18), (80, 18) e (152, 18); botão do modo em (135, 19), 14 × 14, com os dois desenhos em (216, 0); botão da cor em (136, 56), 12 × 12; inventário do jogador em (26, 86).
+
+Salva a fila, `Items`, `mode` e a cor: `col` no original, `colour` aqui.
 
 ### Ejetor e relé
 

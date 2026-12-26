@@ -1907,5 +1907,8 @@
 	"item.good-old-times.blulectric_motor": "Blulectric Motor",
 	"item.good-old-times.floppy_disk": "Blank Floppy",
 	"item.good-old-times.forth_boot_disk": "FORTH Boot Disk",
-	"block.good-old-times.disk_drive": "Disk Drive"
+	"block.good-old-times.disk_drive": "Disk Drive",
+	"gui.good-old-times.redpower.machine_colour": "Colour of what it sends",
+	"gui.good-old-times.redpower.detector_mode": "Signal: one pulse for each item, one for each stack, or lit while the output is blocked",
+	"gui.good-old-times.redpower.regulator_mode": "Sends: the whole stock once it is complete, or only what is missing in front"
 }

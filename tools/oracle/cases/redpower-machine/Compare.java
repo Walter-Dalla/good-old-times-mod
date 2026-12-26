@@ -1,17 +1,24 @@
+import com.goodoldtimes.redpower.machine.DetectorRule;
 import com.goodoldtimes.redpower.machine.ItemMatch;
 import com.goodoldtimes.redpower.machine.MachineBuffer;
 import com.goodoldtimes.redpower.machine.MachineOutput;
 import com.goodoldtimes.redpower.machine.MachineWorld;
+import com.goodoldtimes.redpower.machine.RegulatorRule;
 import eloraam.core.ITubeConnectable;
 import eloraam.core.MachineLib;
 import eloraam.core.TubeItem;
 import eloraam.core.WorldCoord;
+import eloraam.machine.Detected;
 import eloraam.machine.Drained;
+import eloraam.machine.Regulated;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.Random;
+import java.util.stream.Stream;
 import net.minecraft.block.entity.BlockEntity;
 import net.minecraft.inventory.Inventory;
 import net.minecraft.item.Item;
@@ -19,7 +26,8 @@ import net.minecraft.item.ItemStack;
 import net.minecraft.world.World;
 
 /**
- * Runs the comparison of stacks, the patterns, the output and the buffer of RedPower 2's machines beside ours.
+ * Runs the comparison of stacks, the patterns, the output, the buffer, the item detector and the regulator of RedPower 2
+ * beside ours.
  * Usage: Compare [--sample | --bands]; exits 1 when a line has differences and 2 when a wrong rule planted here is
  * not caught. --bands prints which wears the original finds equal, for the table of ItemMatchTest.
  */
@@ -61,7 +69,7 @@ public final class Compare {
 	}
 
 	/** What our comparison reads, with the wear moved by {@code shift}: 0 for the right one. */
-	private record View(int shift) implements ItemMatch.View<Stack> {
+	private record View(int shift) implements RegulatorRule.View<Stack> {
 		@Override
 		public Object item(Stack stack) {
 			return stack.item;
@@ -85,6 +93,21 @@ public final class Compare {
 		@Override
 		public int count(Stack stack) {
 			return stack.count;
+		}
+
+		@Override
+		public boolean merges(Stack one, Stack other) {
+			return one.merges(other);
+		}
+
+		@Override
+		public int most(Stack stack) {
+			return stack.item.stack;
+		}
+
+		@Override
+		public Stack counting(Stack stack, int count) {
+			return stack.counting(count);
 		}
 	}
 
@@ -573,6 +596,193 @@ public final class Compare {
 		return differences;
 	}
 
+	// The item detector.
+
+	private static final class OriginalDetector extends Detected {
+		boolean accepts;
+
+		@Override
+		protected boolean handleItem(TubeItem item) {
+			return accepts;
+		}
+	}
+
+	public static long compareDetector(int rounds) {
+		Random random = new Random(SEED);
+		ItemMatch<Stack> match = new ItemMatch<>(new View(0));
+		DetectorRule.Mode[] modes = DetectorRule.Mode.values();
+		long differences = 0;
+		for (int round = 0; round < rounds; round++) {
+			OriginalDetector original = new OriginalDetector();
+			List<Stack> pattern = draw(random, 9, 2 + random.nextInt(3), 8);
+			original.contents = pattern.stream().map(Stack::original).toArray(ItemStack[]::new);
+			original.mode = (byte) random.nextInt(3);
+			DetectorRule.State state = DetectorRule.State.DARK;
+			boolean same = true;
+			for (int step = 0; step < 60; step++) {
+				DetectorRule.Mode mode = modes[original.mode];
+				original.accepts = random.nextInt(3) > 0;
+				switch (random.nextInt(12)) {
+					case 0, 1 -> {
+						Stack stack = draw(random, 4);
+						if (original.tubeItemEnter(1, 1, new TubeItem(1, stack.original()))) {
+							if (match.pattern(pattern).accepts(stack)) {
+								state = DetectorRule.passed(mode, state, stack.count);
+							}
+							state = DetectorRule.sent(mode, state, !original.buffer.isEmpty());
+						}
+					}
+					case 2 -> {
+						if (!original.buffer.isEmpty()) {
+							original.onTileTick();
+							state = DetectorRule.sent(mode, state, !original.buffer.isEmpty());
+						}
+					}
+					case 3 -> original.mode = (byte) (random.nextInt(4) == 0 ? random.nextInt(3) : original.mode);
+					default -> {
+						original.n_();
+						state = DetectorRule.tick(mode, state);
+					}
+				}
+				same &= original.Powered == state.lit() && original.Delay == state.halfway() && original.count == state.pending();
+			}
+			differences += same ? 0 : 1;
+		}
+		return differences;
+	}
+
+	// The regulator.
+
+	private static final class OriginalRegulator extends Regulated {
+		final List<Stack> sent = new ArrayList<>();
+
+		@Override
+		protected boolean handleItem(TubeItem item) {
+			sent.add(Stack.of(item.item));
+			return true;
+		}
+
+		List<Stack> stock() {
+			return Arrays.stream(contents, 9, 18).map(Stack::of).toList();
+		}
+	}
+
+	/** A pattern of a few items, seldom with one of them twice. */
+	private static List<Stack> drawPattern(Random random, List<Stack> pool) {
+		List<Stack> pattern = new ArrayList<>(Collections.nCopies(9, NOTHING));
+		int asked = random.nextInt(8) == 0 ? 0 : 1 + random.nextInt(3);
+		for (int kind = 0; kind < asked; kind++) {
+			Stack one = pool.get(random.nextInt(8) == 0 ? random.nextInt(pool.size()) : kind);
+			pattern.set(random.nextInt(9), one.counting(1 + random.nextInt(one.item.stack)));
+		}
+		return pattern;
+	}
+
+	/** Slots that hold about what the pattern asks for, in one or two stacks each: often all of it, sometimes less, with other things between and at times no slot empty. */
+	private static List<Stack> drawHeld(Random random, List<Stack> pattern, List<Stack> pool, int size) {
+		List<Stack> held = new ArrayList<>(Collections.nCopies(size, NOTHING));
+		boolean complete = random.nextBoolean();
+		for (Stack asked : pattern) {
+			int count = complete || asked.count == 0 ? asked.count : random.nextInt(asked.count + 1);
+			int first = random.nextBoolean() ? count : random.nextInt(count + 1);
+			for (int part : new int[] {first, count - first}) {
+				int slot = random.nextInt(size);
+				if (part > 0 && held.get(slot).count == 0) {
+					held.set(slot, asked.counting(part));
+				}
+			}
+		}
+		for (int more = random.nextInt(3) == 0 ? random.nextInt(size + 1) : 0; more > 0; more--) {
+			int slot = random.nextInt(size);
+			Stack other = pool.get(random.nextInt(pool.size()));
+			if (held.get(slot).count == 0) {
+				held.set(slot, other.counting(1 + random.nextInt(other.item.stack)));
+			}
+		}
+		if (random.nextInt(5) == 0) {
+			held.replaceAll(stack -> stack.count == 0 ? pool.get(random.nextInt(pool.size())) : stack);
+		}
+		return held;
+	}
+
+	/** The stacks in their order, with those that follow one another and match as one: the original makes one stack of two that differ in wear. */
+	private static List<Stack> joined(List<Stack> stacks) {
+		ItemMatch<Stack> match = new ItemMatch<>(new View(0));
+		List<Stack> joined = new ArrayList<>();
+		for (Stack stack : stacks) {
+			if (!joined.isEmpty() && match.matches(joined.getLast(), stack)) {
+				Stack last = joined.removeLast();
+				joined.add(last.counting(last.count + stack.count));
+			} else {
+				joined.add(stack);
+			}
+		}
+		return joined;
+	}
+
+	public static long compareRegulator(int rounds) {
+		Random random = new Random(SEED);
+		RegulatorRule<Stack> rule = new RegulatorRule<>(new View(0));
+		long differences = 0;
+		long lost = 0;
+		int[] ways = new int[8];
+		for (int round = 0; round < rounds; round++) {
+			List<Stack> pool = Stream.generate(() -> draw(random, 64)).limit(5).toList();
+			List<Stack> input = drawPattern(random, pool);
+			List<Stack> output = random.nextBoolean() ? drawPattern(random, pool) : input;
+			List<Stack> slots = new ArrayList<>(input);
+			slots.addAll(drawHeld(random, input, pool, 9));
+			slots.addAll(output);
+			Optional<List<Stack>> target = random.nextInt(6) == 0 ? Optional.empty() : Optional.of(drawHeld(random, output, pool, 1 + random.nextInt(27)));
+
+			// A stack comes by tube.
+			OriginalRegulator original = regulator(slots, null);
+			Stack came = random.nextInt(4) == 0 ? draw(random, 64) : pool.get(random.nextInt(pool.size()));
+			came = came.counting(1 + random.nextInt(came.item.stack));
+			TubeItem item = new TubeItem(1, came.original());
+			boolean same = original.tubeItemCanEnter(1, 1, item) == rule.takes(slots, came);
+			int before = original.stock().stream().mapToInt(Stack::count).sum();
+			boolean all = original.tubeItemEnter(1, 1, item);
+			int entered = original.stock().stream().mapToInt(Stack::count).sum() - before;
+			int left = all ? 0 : item.item.size;
+			RegulatorRule.Entry<Stack> entry = rule.enter(slots, came);
+			same &= entry.stock().equals(original.stock()) && entry.checkSoon() == (original.scheduled == 2);
+			// Ours gives back exactly what the original lost.
+			int gone = came.count - entered - left;
+			same &= entry.left().count == left + gone && entry.left().equals(came.counting(left + gone));
+			lost += gone > 0 ? 1 : 0;
+			ways[gone > 0 ? 1 : entered == 0 ? 0 : left > 0 ? 2 : 3]++;
+
+			// A check.
+			original = regulator(slots, target.orElse(null));
+			original.mode = (byte) random.nextInt(2);
+			boolean lit = random.nextBoolean();
+			original.Powered = lit;
+			original.onTileTick();
+			RegulatorRule.Check<Stack> check = rule.check(RegulatorRule.Mode.values()[original.mode], lit, slots, target);
+			same &= check.lit() == original.Powered && check.stock().equals(original.stock()) && joined(check.sent()).equals(joined(original.sent))
+					&& original.Active == !check.sent().isEmpty();
+			ways[original.sent.isEmpty() ? original.Powered ? 4 : 5 : original.mode == 0 ? 6 : 7]++;
+			differences += same ? 0 : 1;
+		}
+		System.out.println("regulator, by way: refused=" + ways[0] + " part lost by the original=" + ways[1] + " part=" + ways[2] + " whole=" + ways[3]
+				+ "; lit=" + ways[4] + " dark=" + ways[5] + " sent in mode 0=" + ways[6] + " sent in mode 1=" + ways[7]);
+		if (Arrays.stream(ways).anyMatch(count -> count == 0)) {
+			throw new IllegalStateException("a way the regulator can go was never drawn");
+		}
+		System.out.println("known, the original loses a part and ours gives it back: " + lost);
+		return differences;
+	}
+
+	private static OriginalRegulator regulator(List<Stack> slots, List<Stack> target) {
+		OriginalRegulator original = new OriginalRegulator();
+		original.contents = slots.stream().map(Stack::original).toArray(ItemStack[]::new);
+		original.i = new World();
+		original.i.frontY = -1;
+		original.i.front = target == null ? null : new Slots(target, 64);
+		return original;
+	}
+
 	// Stacks with data: what is ours.
 
 	private static void compareData() {
@@ -590,7 +800,7 @@ public final class Compare {
 						&& ours.left.equals(marked) && ours.held.equals(List.of(plain)) && ours.thrown == null);
 	}
 
-	public static void main(String[] args) {
+	public static void main(String[] args) throws Exception {
 		if (args.length > 0 && args[0].equals("--bands")) {
 			printBands();
 			return;
@@ -607,6 +817,11 @@ public final class Compare {
 			if (fault != BufferFault.NONE) {
 				caught(fault.name().toLowerCase(java.util.Locale.ROOT).replace('_', ' '), compareBuffer(1000, fault));
 			}
+		}
+		report("item detector", sequences, compareDetector(sequences));
+		report("regulator", rounds, compareRegulator(rounds));
+		if (rounds > 20_000 && !(boolean) Class.forName("Faults").getMethod("othersAreCaught").invoke(null)) {
+			System.exit(2);
 		}
 		compareData();
 		System.exit(failed ? 1 : 0);
