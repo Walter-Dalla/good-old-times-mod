@@ -67,7 +67,8 @@ public enum MachineKind {
 		return switch (this) {
 			case TRANSPOSER -> new BasicWorks.Transposer();
 			case BLOCK_BREAKER -> new BasicWorks.Breaker();
-			case EJECTOR, RELAY, BUFFER_CHEST -> MachineWork.IDLE;
+			case BUFFER_CHEST -> new StoreWorks.Buffer();
+			case EJECTOR, RELAY -> MachineWork.IDLE;
 			case FILTER, ITEM_DETECTOR, REGULATOR -> SorterWorks.of(this);
 			case DEPLOYER, IGNITER, ASSEMBLER -> DeployerWorks.of(this);
 		};

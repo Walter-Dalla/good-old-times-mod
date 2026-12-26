@@ -221,6 +221,8 @@ Salva a fila, `Items`, `mode` e `col` (a cor).
 | 4 oeste | 8-11 | 4-7 | 16-19 | 12-15 | 0-3 | todos |
 | 5 leste | 4-7 | 0-3 | 12-15 | 8-11 | todos | 16-19 |
 
+A tela tem os 20 slots em 5 colunas de 4, uma coluna por janela: a primeira coluna são os slots 0 a 3.
+
 Salva `Items` e a rotação.
 
 ### Acendedor
