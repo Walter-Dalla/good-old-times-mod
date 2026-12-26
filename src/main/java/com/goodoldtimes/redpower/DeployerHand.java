@@ -238,7 +238,8 @@ final class DeployerHand {
 	/** The items that acted before the block did in 1.2.5, and on no block after. The blueprint of a terraformer was a plain one. */
 	private static boolean actsBeforeTheBlock(Item item) {
 		return item instanceof Wrenchable.UsedFirst && !(item instanceof TerraformerBlueprintItem) || item instanceof ScrewdriverItem
-				|| item instanceof ChestUpgradeItem || item instanceof RemoteItem || item instanceof EnderPouchItem || item instanceof MiningLaserItem;
+				|| item instanceof ChestUpgradeItem || item instanceof RemoteItem || item instanceof EnderPouchItem || item instanceof MiningLaserItem
+				|| item instanceof DiskItem;
 	}
 
 	private static boolean useFirst(FakePlayer player, ServerLevel level, ItemStack stack, BlockHitResult hit) {
@@ -246,6 +247,7 @@ final class DeployerHand {
 			case Wrenchable.UsedFirst item -> item.useFirst(stack, level, hit.getBlockPos(), player, HAND, hit.getDirection());
 			case EnderPouchItem item -> item.useOn(new UseOnContext(player, HAND, hit));
 			case MiningLaserItem item -> item.useOn(new UseOnContext(player, HAND, hit));
+			case DiskItem _ -> DiskDriveBlock.insert(level, hit.getBlockPos(), player, HAND, stack) ? InteractionResult.SUCCESS : InteractionResult.PASS;
 			default -> UseBlockCallback.EVENT.invoker().interact(player, level, HAND, hit);
 		};
 		return result.consumesAction();

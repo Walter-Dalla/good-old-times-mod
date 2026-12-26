@@ -23,7 +23,7 @@ Percorre os 9 slots em ordem e para no primeiro que **funciona**. Não há lista
 
 Com cada pilha, tenta nesta ordem:
 
-1. **No bloco em frente, antes de tudo**, os itens que na 1.2.5 agiam antes do bloco (`onItemUseFirst`) sem agachar: chave inglesa, chave de fenda, medidor de EU, transmissor de frequência, melhoria de baú, controle remoto, bolsa do Ender, laser de mineração.
+1. **No bloco em frente, antes de tudo**, os itens que na 1.2.5 agiam antes do bloco (`onItemUseFirst`) sem agachar: chave inglesa, chave de fenda, medidor de EU, transmissor de frequência, melhoria de baú, controle remoto, bolsa do Ender, laser de mineração, disquete (entra na unidade de disco vazia em frente).
 2. **No bloco abaixo da célula em frente, na face de cima**, os demais. É assim que um bloco cai em frente e uma semente vai para a terra lavrada. Corantes, farinha de osso e carrinhos são a exceção: agem no próprio bloco em frente (a planta, o trilho).
 3. **No ar**, olhando para fora da máquina: baldes, bolas de neve, ovos. Só conta se a pilha mudou de quantidade ou virou outro item. Comida e arco não fazem nada.
 4. **Numa criatura**, a mais próxima na linha que sai do centro da máquina e anda 2,5 blocos: tosquear, tingir, alimentar, selar.

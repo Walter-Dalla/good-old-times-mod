@@ -5,10 +5,12 @@ import static com.goodoldtimes.gametest.RedPowerWireKit.onStone;
 import java.util.ArrayList;
 import java.util.List;
 
+import com.goodoldtimes.redpower.DiskDriveBlockEntity;
 import com.goodoldtimes.redpower.MachineBlock;
 import com.goodoldtimes.redpower.MachineBlockEntity;
 import com.goodoldtimes.redpower.MachineBlockEntity.Flag;
 import com.goodoldtimes.redpower.MachineKind;
+import com.goodoldtimes.redpower.RedPowerDisks;
 import com.goodoldtimes.redpower.WireCore;
 import com.goodoldtimes.redpower.wiring.WireKind;
 
@@ -120,6 +122,24 @@ public final class RedPowerDeployerGameTests {
 		assertHolds(helper, 1, Items.AIR, 0);
 		assertHolds(helper, 2, Items.WHEAT_SEEDS, 1);
 		helper.succeed();
+	}
+
+	/** A disk goes into an empty drive in front, and stays in the machine when the drive has one. */
+	@GameTest
+	public void deployerPutsADiskInADrive(GameTestHelper helper) {
+		deployer(helper, Direction.EAST, RedPowerDisks.FLOPPY_DISK, RedPowerDisks.FORTH_BOOT_DISK);
+		helper.setBlock(FRONT, RedPowerDisks.DISK_DRIVE);
+		DiskDriveBlockEntity drive = helper.getBlockEntity(FRONT, DiskDriveBlockEntity.class);
+		redstone(helper, true);
+		helper.assertTrue(drive.getItem(0).is(RedPowerDisks.FLOPPY_DISK), "the drive has " + drive.getItem(0));
+		assertHolds(helper, 0, Items.AIR, 0);
+		redstone(helper, false);
+		helper.runAfterDelay(8, () -> {
+			redstone(helper, true);
+			helper.assertTrue(drive.getItem(0).is(RedPowerDisks.FLOPPY_DISK), "the drive has now " + drive.getItem(0));
+			assertHolds(helper, 1, RedPowerDisks.FORTH_BOOT_DISK, 1);
+			helper.succeed();
+		});
 	}
 
 	@GameTest
