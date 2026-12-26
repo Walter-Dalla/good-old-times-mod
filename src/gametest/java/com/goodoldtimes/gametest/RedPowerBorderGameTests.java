@@ -308,7 +308,7 @@ public class RedPowerBorderGameTests {
 
 	@GameTest(maxTicks = TICKS)
 	public void aLineWhoseSourceWentGoesDarkOnceItsChunkIsThere(GameTestHelper helper) {
-		sourceGoneMeanwhile(helper, border(helper, FAR + 1000), false);
+		sourceGoneMeanwhile(helper, border(helper, FAR + 4000), false);
 	}
 
 	/** Its floor touches the chunk to the south, which gave it nothing. */
