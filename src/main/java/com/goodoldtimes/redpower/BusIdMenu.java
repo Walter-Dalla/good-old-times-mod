@@ -1,5 +1,7 @@
 package com.goodoldtimes.redpower;
 
+import java.util.function.Predicate;
+
 import org.jspecify.annotations.Nullable;
 
 import com.goodoldtimes.GoodOldTimes;
@@ -38,6 +40,8 @@ public class BusIdMenu extends AbstractContainerMenu {
 	private final @Nullable ServerLevel level;
 	private final BlockPos pos;
 	private final ContainerData data;
+	/** Whether who has the screen open may still use what opened it on the device. */
+	private final Predicate<Player> mayUse;
 
 	/** A switch of the screen was turned: the whole new address; id {@code good-old-times:redpower_bus_id_set}, client to server. */
 	public record Set(int containerId, int address) implements CustomPacketPayload {
@@ -51,11 +55,12 @@ public class BusIdMenu extends AbstractContainerMenu {
 		}
 	}
 
-	private BusIdMenu(int containerId, @Nullable ServerLevel level, BlockPos pos, ContainerData data) {
+	private BusIdMenu(int containerId, @Nullable ServerLevel level, BlockPos pos, ContainerData data, Predicate<Player> mayUse) {
 		super(RedPowerControl.BUS_ID_MENU, containerId);
 		this.level = level;
 		this.pos = pos;
 		this.data = data;
+		this.mayUse = mayUse;
 		addDataSlots(data);
 	}
 
@@ -71,22 +76,25 @@ public class BusIdMenu extends AbstractContainerMenu {
 	 * because the game asks no block when who sneaks has something in the hand.
 	 */
 	private static InteractionResult onUseBlock(Player player, Level level, InteractionHand hand, BlockHitResult hit) {
-		if (player.isSpectator() || !player.isSecondaryUseActive() || !(player.getItemInHand(hand).getItem() instanceof ScrewdriverItem)) {
+		ItemStack stack = player.getItemInHand(hand);
+		BlockPos pos = hit.getBlockPos().immutable();
+		if (player.isSpectator() || !player.isSecondaryUseActive() || !(stack.getItem() instanceof ScrewdriverItem)
+				|| !player.mayUseItemAt(pos, hit.getDirection(), stack)) {
 			return InteractionResult.PASS;
 		}
-		BlockPos pos = hit.getBlockPos().immutable();
 		BusDevice device = BusDevice.LOOKUP.find(level, pos, null);
 		if (device == null || device instanceof CpuBlockEntity) {
 			return InteractionResult.PASS;
 		}
 		if (level instanceof ServerLevel server) {
-			player.openMenu(new SimpleMenuProvider((containerId, inventory, viewer) -> server(containerId, server, pos),
+			player.openMenu(new SimpleMenuProvider((containerId, inventory, viewer) -> server(containerId, server, pos,
+					user -> user.mayUseItemAt(pos, hit.getDirection(), user.getItemInHand(hand))),
 					level.getBlockState(pos).getBlock().getName()));
 		}
 		return InteractionResult.SUCCESS;
 	}
 
-	private static BusIdMenu server(int containerId, ServerLevel level, BlockPos pos) {
+	private static BusIdMenu server(int containerId, ServerLevel level, BlockPos pos, Predicate<Player> mayUse) {
 		return new BusIdMenu(containerId, level, pos, new ContainerData() {
 			@Override
 			public int get(int index) {
@@ -102,11 +110,11 @@ public class BusIdMenu extends AbstractContainerMenu {
 			public int getCount() {
 				return 1;
 			}
-		});
+		}, mayUse);
 	}
 
 	public static BusIdMenu client(int containerId, Inventory inventory) {
-		return new BusIdMenu(containerId, null, BlockPos.ZERO, new SimpleContainerData(1));
+		return new BusIdMenu(containerId, null, BlockPos.ZERO, new SimpleContainerData(1), player -> true);
 	}
 
 	/** Null once the block is no device, or its chunk is gone. */
@@ -124,13 +132,13 @@ public class BusIdMenu extends AbstractContainerMenu {
 	}
 
 	/**
-	 * Receiver of {@link Set}. Dropped from a spectator, from who has not this menu open now, and once the block is out of
-	 * reach or is no device.
+	 * Receiver of {@link Set}. Dropped from a spectator, from who has not this menu open now or may no longer use the
+	 * screwdriver there, and once the block is out of reach or is no device.
 	 */
 	public static void set(Set payload, ServerPlayNetworking.Context context) {
 		ServerPlayer player = context.player();
 		if (!player.isSpectator() && player.containerMenu instanceof BusIdMenu menu && menu.containerId == payload.containerId()
-				&& menu.level != null && menu.stillValid(player)) {
+				&& menu.level != null && menu.stillValid(player) && menu.mayUse.test(player)) {
 			BusDevice device = device(menu.level, menu.pos);
 			if (device != null) {
 				device.address(payload.address());

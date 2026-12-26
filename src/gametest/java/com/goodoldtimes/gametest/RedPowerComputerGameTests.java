@@ -718,6 +718,30 @@ public final class RedPowerComputerGameTests {
 		helper.succeed();
 	}
 
+	/** The lamps look at who places it, and the bundled cable joins on the far side. */
+	@GameTest
+	public void expanderFacesThePlayer(GameTestHelper helper) {
+		ServerPlayer player = viewer(helper, new EmbeddedChannel());
+		BlockPos pos = new BlockPos(4, 1, 4);
+		for (Direction looks : List.of(Direction.NORTH, Direction.WEST)) {
+			helper.setBlock(pos.below(), Blocks.STONE);
+			player.setYRot(looks.toYRot());
+			onFloor(helper, player, new ItemStack(RedPowerControl.IO_EXPANDER_ITEM), pos);
+			BlockState placed = helper.getBlockState(pos);
+			helper.assertTrue(placed.is(RedPowerControl.IO_EXPANDER), "the expander was not placed");
+			helper.assertValueEqual(placed.getValue(BlockStateProperties.HORIZONTAL_FACING), looks.getOpposite(), "the side of the lamps");
+			for (Direction side : Direction.Plane.HORIZONTAL) {
+				bundle(helper, pos.relative(side));
+				helper.assertValueEqual(joined(helper, pos.relative(side)),
+						side == looks ? RedPowerWireKit.edge(Direction.DOWN, side.getOpposite()) : 0,
+						"what the bundled cable at " + side + " joins, placed looking " + looks);
+				helper.setBlock(pos.relative(side), Blocks.AIR);
+			}
+			helper.setBlock(pos, Blocks.AIR);
+		}
+		helper.succeed();
+	}
+
 	/** A program asks for two channels: the wires of their colours at the end of the bundled cable are lit, and no other. */
 	@GameTest
 	public void expanderOutputLightsAChannel(GameTestHelper helper) {
@@ -900,6 +924,24 @@ public final class RedPowerComputerGameTests {
 		BusIdMenu.set(new BusIdMenu.Set(menu.containerId, 9), from(player));
 		helper.assertValueEqual(expander.address(), EXPANDER_ADDRESS, "the address set once the device is gone");
 		player.closeContainer();
+		helper.succeed();
+	}
+
+	/** Who may not use the screwdriver on a block may not change its address either: not with a click, nor with a screen already open. */
+	@GameTest
+	public void addressIsNotForAnAdventurer(GameTestHelper helper) {
+		BlockPos pos = PROCESSOR.east();
+		ExpanderBlockEntity expander = expander(helper, pos);
+		ServerPlayer player = viewer(helper, new EmbeddedChannel());
+		BusIdMenu menu = openAddress(helper, player, pos);
+		player.gameMode.changeGameModeForPlayer(GameType.ADVENTURE);
+		BusIdMenu.set(new BusIdMenu.Set(menu.containerId, 9), from(player));
+		helper.assertValueEqual(expander.address(), EXPANDER_ADDRESS, "the address set by an adventurer");
+		player.closeContainer();
+		player.setShiftKeyDown(true);
+		RedPowerMicroKit.click(helper, player, new ItemStack(RedPowerHandTools.SCREWDRIVER), pos, Direction.SOUTH, new Vec3(0.5, 0.25, 1));
+		player.setShiftKeyDown(false);
+		helper.assertTrue(player.containerMenu == player.inventoryMenu, "the screen opened for an adventurer");
 		helper.succeed();
 	}
 

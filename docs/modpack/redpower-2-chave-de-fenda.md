@@ -18,6 +18,7 @@ A chave de fenda gira o bloco clicado. Regra pura: `ScrewdriverRule`; item: `Scr
 | Girar um bloco | 1 | `S:37,45,71,79` |
 | Acertar uma criatura | 8 | `S:23` |
 | Clique que não gira nada | 0 | `S:52,57,62` |
+| Abrir o endereço de uma parte do barramento | 0 | § Endereço no barramento |
 | Quebrar um bloco | 0 | a classe não trata disso |
 
 A velocidade do ataque é a da mão: a 1.2.5 não tinha recarga.
@@ -68,3 +69,7 @@ Qualquer outro bloco gira se a sua block entity implementa `Rotatable` (no origi
 O máximo, a rotação e o giro recebem se o jogador está agachado (`S:28-31`): uma peça pode girar outra coisa nesse caso. A mira e o máximo são perguntados também no cliente, que por isso precisa conhecer a peça.
 
 **Portas lógicas.** De pé, a chave gira a placa um quarto de volta, em quatro posições. Agachado, ela passa à próxima configuração da porta, mirando a placa ou a cobertura fina que está sobre ela. Uma porta sem configurações recusa o clique agachado. As configurações de cada porta estão em `redpower-2-portas.md`; as regras, em `FacePartCore.maxRotation` e `GateCore.maxRotation`. As peças sem fio giram do mesmo jeito, de pé, e não têm configuração.
+
+## Endereço no barramento
+
+Agachado, o clique com a chave abre a tela do endereço no monitor, na unidade de disco, no expansor de E/S, no transmissor e no receptor sem fio (`BusIdMenu`). Não gasta uso e não gira a peça. O processador fica de fora: o endereço dele está na tela dele. O bloqueador também: não é parte do barramento. Quem não pode usar a chave no bloco, como no modo aventura, não abre a tela nem troca o endereço. A tela está em `redpower-2-computador.md`, § Barramento.

@@ -7,6 +7,7 @@ import org.jspecify.annotations.Nullable;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.redpower.ExpanderBlock;
 import com.goodoldtimes.redpower.RedPowerControl;
+import com.goodoldtimes.redpower.control.ExpanderLampGeometry;
 import com.goodoldtimes.redpower.machine.ExpanderLamps;
 
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
@@ -31,10 +32,6 @@ import net.minecraft.world.level.block.state.BlockState;
  */
 final class ExpanderModel extends WrapperBlockStateModel {
 	private static final SpriteId SHEET = Sheets.BLOCKS_MAPPER.apply(GoodOldTimes.id("redpower/control"));
-	private static final float PIXELS = 16;
-	private static final float MIDDLE = 0.5F;
-	/** Before the dark ones. */
-	private static final float LIT_AT = -2 * ExpanderLamps.RISE / PIXELS;
 
 	private final Direction front;
 
@@ -67,31 +64,22 @@ final class ExpanderModel extends WrapperBlockStateModel {
 		for (int square = 0; square < ExpanderLamps.SQUARES; square++) {
 			int value = ExpanderLamps.value(outputs, square);
 			if (value != 0) {
-				emit(out, sheet, ExpanderLamps.place(square), ExpanderLamps.picture(value));
+				emit(out, sheet, square, value);
 			}
 		}
 	}
 
-	private void emit(QuadEmitter out, Material.Baked sheet, int[] place, int[] picture) {
-		corner(out, 0, place[2], place[3], picture[0], picture[1]);
-		corner(out, 1, place[2], place[1], picture[0], picture[3]);
-		corner(out, 2, place[0], place[1], picture[2], picture[3]);
-		corner(out, 3, place[0], place[3], picture[2], picture[1]);
+	private void emit(QuadEmitter out, Material.Baked sheet, int square, int value) {
+		for (int index = 0; index < ExpanderLampGeometry.CORNERS; index++) {
+			ExpanderLampGeometry.Corner corner = ExpanderLampGeometry.corner(front.getStepX(), front.getStepZ(), square, value, index);
+			out.pos(index, corner.x(), corner.y(), corner.z());
+			out.uv(index, corner.u(), corner.v());
+		}
 		out.nominalFace(front);
 		out.cullFace(front);
 		out.materialBake(sheet, MutableQuadView.BAKE_NORMALIZED);
 		out.color(-1, -1, -1, -1);
 		out.emit();
-	}
-
-	/** x and y in pixels, as in a block that looks north; the block turns about its middle. */
-	private void corner(QuadEmitter out, int index, int x, int y, int u, int v) {
-		Direction right = front.getClockWise();
-		float aside = x / PIXELS - MIDDLE;
-		float back = LIT_AT - MIDDLE;
-		out.pos(index, MIDDLE + aside * right.getStepX() - back * front.getStepX(), y / PIXELS,
-				MIDDLE + aside * right.getStepZ() - back * front.getStepZ());
-		out.uv(index, (float) u / ExpanderLamps.SHEET, (float) v / ExpanderLamps.SHEET);
 	}
 
 	@Override

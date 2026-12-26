@@ -2,6 +2,7 @@ package com.goodoldtimes.client.redpower;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.redpower.BusIdMenu;
+import com.goodoldtimes.redpower.control.BusIdScreenGeometry;
 
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 
@@ -24,13 +25,6 @@ final class BusIdScreen extends AbstractContainerScreen<BusIdMenu> {
 	private static final int WHITE = 0xFFFFFFFF;
 	private static final int DARK = 0xFF404040;
 
-	private static final int BITS = 8;
-	private static final int SWITCHES_X = 16;
-	private static final int SWITCHES_Y = 25;
-	/** From a switch to the next. */
-	private static final int STEP = 12;
-	private static final int SWITCH_WIDTH = 8;
-	private static final int SWITCH_HEIGHT = 16;
 	private static final int TITLE_Y = 6;
 	private static final int NUMBER_Y = 60;
 
@@ -41,10 +35,9 @@ final class BusIdScreen extends AbstractContainerScreen<BusIdMenu> {
 	/** Any button of the mouse, as in the original. */
 	@Override
 	public boolean mouseClicked(MouseButtonEvent event, boolean doubleClick) {
-		int x = (int) Math.floor(event.x()) - leftPos - SWITCHES_X;
-		int y = (int) Math.floor(event.y()) - topPos - SWITCHES_Y;
-		if (y >= 0 && y <= SWITCH_HEIGHT && x >= 0 && x / STEP < BITS && x % STEP <= SWITCH_WIDTH) {
-			int address = menu.address() ^ 1 << x / STEP;
+		int mask = BusIdScreenGeometry.maskAt((int) Math.floor(event.x()) - leftPos, (int) Math.floor(event.y()) - topPos);
+		if (mask != 0) {
+			int address = menu.address() ^ mask;
 			menu.showAddress(address);
 			if (ClientPlayNetworking.canSend(BusIdMenu.Set.TYPE)) {
 				ClientPlayNetworking.send(new BusIdMenu.Set(menu.containerId, address));
@@ -58,9 +51,10 @@ final class BusIdScreen extends AbstractContainerScreen<BusIdMenu> {
 	public void extractBackground(GuiGraphicsExtractor graphics) {
 		super.extractBackground(graphics);
 		draw(graphics, 0, 0, 0, WIDTH, HEIGHT);
-		for (int bit = 0; bit < BITS; bit++) {
+		for (int bit = 0; bit < BusIdScreenGeometry.BITS; bit++) {
 			if ((menu.address() & 1 << bit) != 0) {
-				draw(graphics, SWITCHES_X + bit * STEP, SWITCHES_Y, WIDTH, SWITCH_WIDTH, SWITCH_HEIGHT);
+				draw(graphics, BusIdScreenGeometry.switchX(bit), BusIdScreenGeometry.SWITCHES_Y, WIDTH,
+						BusIdScreenGeometry.SWITCH_WIDTH, BusIdScreenGeometry.SWITCH_HEIGHT);
 			}
 		}
 	}
