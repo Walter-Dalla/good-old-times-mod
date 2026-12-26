@@ -1,6 +1,7 @@
 package com.goodoldtimes.redpower.machine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.goodoldtimes.redpower.machine.TubeRouterTest.Cell;
@@ -53,6 +54,19 @@ class TubeFlowTest {
 
 		int got(int x, int z, int roomAtFirst) {
 			return roomAtFirst - room.get(new Cell(x, 0, z));
+		}
+
+		/** Every item, every counter and the room of every chest. */
+		String state() {
+			StringBuilder text = new StringBuilder(room.toString());
+			for (Cell cell : tubes()) {
+				text.append('\n').append(cell).append(" counter ").append(flows.get(cell).lastDir());
+				for (TubeItem<Pile> item : flows.get(cell).items()) {
+					text.append(" side ").append(item.side).append(" progress ").append(item.progress).append(" scheduled ").append(item.scheduled)
+							.append(" mode ").append(item.mode);
+				}
+			}
+			return text.toString();
 		}
 
 		/** The only item of a tube, as the oracle prints it. */
@@ -189,31 +203,35 @@ class TubeFlowTest {
 		assertEquals(0, item.power);
 	}
 
+	/** Saved between two choices of the same junction: the counter decides the side of the item still to come. */
 	@Test
 	void whatIsSavedGoesOnWhereItStopped() {
-		Line line = new Line(
-				"  +  ",
-				"C+@+C",
-				"  +  ");
-		line.enter(2, 2, SOUTH, 1);
-		line.runTo(20);
+		Line line = threeItemsTwoChosen();
+		Line undisturbed = threeItemsTwoChosen();
+		assertNotEquals(0, line.at(2, 0).lastDir());
 		for (Cell cell : line.tubes()) {
 			TubeFlow<Cell, Pile> before = line.flows.get(cell);
 			TubeFlow<Cell, Pile> after = new TubeFlow<>();
 			after.restore(before.items(), before.lastDir());
 			line.flows.put(cell, after);
 		}
-		Line undisturbed = new Line(
-				"  +  ",
-				"C+@+C",
-				"  +  ");
-		undisturbed.enter(2, 2, SOUTH, 1);
-		undisturbed.runTo(20);
-		while (undisturbed.got(0, 1, CHEST) + undisturbed.got(4, 1, CHEST) == 0) {
-			assertEquals(0, line.got(0, 1, CHEST) + line.got(4, 1, CHEST));
+		assertEquals(undisturbed.state(), line.state());
+		while (undisturbed.got(0, 0, CHEST) + undisturbed.got(4, 0, CHEST) < 3) {
 			undisturbed.tick();
 			line.tick();
+			assertEquals(undisturbed.state(), line.state());
 		}
-		assertEquals(undisturbed.room, line.room);
+	}
+
+	private static Line threeItemsTwoChosen() {
+		Line line = new Line(
+				"C+@+C",
+				"  +  ");
+		for (int n = 0; n < 3; n++) {
+			line.runTo(4 * n);
+			line.enter(2, 1, SOUTH, 1);
+		}
+		line.runTo(30);
+		return line;
 	}
 }
