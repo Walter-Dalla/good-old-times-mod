@@ -168,6 +168,17 @@ Três diferenças ao recarregar o mundo, que o original causava por guardar meno
 - **Monitor:** um número de operação de 128 a 255 voltava negativo no registrador 7. Aqui volta igual.
 - **Processador:** cada registrador era cortado em 16 bits, o sinalizador de interrupção não era guardado, e em emulação A e X/Y voltavam com 16 bits em vez de 8. Aqui cada um volta inteiro, com a sua largura. A parte achada no barramento e as duas pausas do tique não são guardadas, nem lá nem aqui: duram um tique.
 
+## Custo
+
+Medido em 2026-12-26, numa máquina ocupada com outros trabalhos, com `scripts/gw runGameTest -Pgametest=RedPowerComputerGameTests -q` (a linha "computer cost" do registro, do teste `catchUpCostIsMeasured`).
+
+| O quê | Primeira vez | Melhor de 20 |
+|---|---|---|
+| um tique de 100 000 instruções, o máximo que se acumula: sete módulos, e a parte no fim de 30 cabos; o programa lê a parte e o último módulo sem parar | 11,8 ms | 1,2 ms |
+| uma busca no barramento pelos mesmos 30 cabos | 0,11 ms | 0,08 ms |
+
+A primeira vez é o código ainda frio. Um processador em dia roda 1000 instruções por tique. A busca acontece no máximo uma vez por tique, porque a parte achada fica até o tique seguinte e não achar encerra o tique. O teste só falha acima de 500 ms.
+
 ## Verificações
 
 | Passo | Pergunta | Resposta |

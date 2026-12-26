@@ -2,13 +2,19 @@ package com.goodoldtimes.gametest;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Set;
 
 import org.jspecify.annotations.Nullable;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 import com.goodoldtimes.redpower.BackplaneBlock;
 import com.goodoldtimes.redpower.BackplaneBlockEntity;
+import com.goodoldtimes.redpower.BusDevice;
+import com.goodoldtimes.redpower.BusLevel;
 import com.goodoldtimes.redpower.CpuBlockEntity;
 import com.goodoldtimes.redpower.RedPowerControl;
 import com.goodoldtimes.redpower.WireWorld;
@@ -23,6 +29,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.item.Item;
@@ -30,6 +37,7 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.TagValueInput;
@@ -62,6 +70,15 @@ public final class RedPowerComputerGameTests {
 	private static final int[] STORING = {0xA9, 77, 0x8D, 0x05, 0x20, 0x8D, 0x05, 0x40, 0xAD, 0x05, 0x20, 0x85, 16, 0xAD, 0x05, 0x40, 0x85, 17, HALT};
 	/** Copies place 5 of the first bank to 16 and halts. */
 	private static final int[] READING_MODULE = {0xAD, 0x05, 0x20, 0x85, 16, HALT};
+
+	/** Reads the device and the last module, over and over. */
+	private static final int[] READING_BOTH = {0xAD, 0x00, 0x03, 0xAD, 0x05, 0xE0, 0x4C, 0x00, 0x04};
+	/** The most instructions a processor may owe. */
+	private static final int MOST_OWED = 100_000;
+	private static final int MEASURES = 20;
+	private static final double RUNAWAY_MILLIS = 500;
+
+	private static final Logger LOGGER = LoggerFactory.getLogger(RedPowerComputerGameTests.class);
 
 	/** Nothing around the processor. */
 	private static final CpuBus ALONE = new CpuBus() {
@@ -324,6 +341,75 @@ public final class RedPowerComputerGameTests {
 				})
 				.thenExecuteAfter(2, () -> helper.assertValueEqual((int) core.memory[16], 77, "the byte in the module"))
 				.thenSucceed();
+	}
+
+	/**
+	 * What the heaviest tick costs: all the instructions a processor may owe, with seven modules and its device at the end
+	 * of thirty cables. The numbers go to the log; only a runaway fails.
+	 */
+	@GameTest
+	public void catchUpCostIsMeasured(GameTestHelper helper) {
+		BlockPos start = new BlockPos(0, 1, 0);
+		helper.setBlock(start, facingWest(RedPowerControl.REDPOWER_CPU.defaultBlockState()));
+		for (int i = 1; i <= BackplaneBlock.LONGEST_ROW; i++) {
+			helper.setBlock(start.east(i).below(), Blocks.STONE);
+			helper.setBlock(start.east(i), facingWest(RedPowerControl.BACKPLANE.defaultBlockState()).setValue(BackplaneBlock.MODULE, true));
+		}
+		List<BlockPos> line = snake();
+		helper.assertValueEqual(line.size(), 30, "cables");
+		line.forEach(pos -> cable(helper, pos));
+		BlockPos end = new BlockPos(4, 1, 7);
+		device(helper, end, 46);
+
+		ServerLevel level = helper.getLevel();
+		BlockPos at = helper.absolutePos(start);
+		CpuBlockEntity processor = helper.getBlockEntity(start, CpuBlockEntity.class);
+		CpuCore core = processor.core();
+		program(core, READING_BOTH);
+		openBus(core, DEVICE_ADDRESS);
+		BlockEntityTicker<CpuBlockEntity> ticker = processor.getBlockState().getTicker(level, RedPowerControl.CPU_ENTITY);
+		double[] ticks = new double[MEASURES];
+		for (int i = 0; i < MEASURES; i++) {
+			core.debt = MOST_OWED;
+			long before = System.nanoTime();
+			ticker.tick(level, at, processor.getBlockState(), processor);
+			ticks[i] = millis(before);
+			helper.assertValueEqual(core.debt, 0, "instructions left");
+		}
+		core.halt();
+		helper.assertTrue(core.device != null, "the device did not answer");
+
+		double[] searches = new double[MEASURES];
+		for (int i = 0; i < MEASURES; i++) {
+			long before = System.nanoTime();
+			BusDevice found = BusLevel.find(level, at, DEVICE_ADDRESS);
+			searches[i] = millis(before);
+			helper.assertTrue(found == helper.getBlockEntity(end, CpuBlockEntity.class), "the search found something else");
+		}
+		LOGGER.info("computer cost: a tick of {} instructions, first {} ms, best {} ms; a search over {} cables, first {} ms, best {} ms",
+				MOST_OWED, ticks[0], Arrays.stream(ticks).min().orElseThrow(), line.size(), searches[0], Arrays.stream(searches).min().orElseThrow());
+		helper.assertTrue(ticks[0] < RUNAWAY_MILLIS, "a tick took " + ticks[0] + " ms");
+		helper.succeed();
+	}
+
+	/** Thirty places in one line that never touches itself, from beside the corner of the structure on. */
+	private static List<BlockPos> snake() {
+		List<BlockPos> line = new ArrayList<>();
+		for (int z = 1; z <= 7; z++) {
+			boolean east = z % 4 == 1;
+			if (z % 2 == 0) {
+				line.add(new BlockPos(z % 4 == 2 ? 7 : 0, 1, z));
+				continue;
+			}
+			for (int i = 0; i < (z == 7 ? 3 : 8); i++) {
+				line.add(new BlockPos(east ? i : 7 - i, 1, z));
+			}
+		}
+		return line;
+	}
+
+	private static double millis(long since) {
+		return (System.nanoTime() - since) / 1e6;
 	}
 
 	private static BlockState facingWest(BlockState state) {

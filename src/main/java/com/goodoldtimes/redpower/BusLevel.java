@@ -15,7 +15,7 @@ import net.minecraft.server.level.ServerLevel;
  * A level as {@link RedbusSearch} sees it: any wire is a way, and a device is what {@link BusDevice#LOOKUP} gives. It
  * loads no chunk: where none is there, there is neither wire nor device.
  */
-final class BusLevel implements BusWorld<Cell> {
+public final class BusLevel implements BusWorld<Cell> {
 	private final ServerLevel level;
 	private final LoadedLevel view;
 	private final WireWorld wires;
@@ -27,7 +27,7 @@ final class BusLevel implements BusWorld<Cell> {
 	}
 
 	/** The device of an address that a search from a position meets first; null when none answers. */
-	static @Nullable BusDevice find(ServerLevel level, BlockPos origin, int address) {
+	public static @Nullable BusDevice find(ServerLevel level, BlockPos origin, int address) {
 		BusLevel world = new BusLevel(level);
 		return RedbusSearch.find(world, WireWorld.cell(origin), address).map(world::device).orElse(null);
 	}
