@@ -1,0 +1,12 @@
+{
+  "class": "RedPowerTubes",
+  "package": "redpower",
+  "label": "RedPower tubes",
+  "section": "### RedPower 2: tubos",
+  "run": "redpower-machines",
+  "rows": [
+    {"id": "pneumatic_tube", "kind": "item", "en": "Pneumatic Tube", "pt": "Tubo Pneumático", "tab": "REDPOWER_MACHINE", "class": "TubeBlockItem", "args": ["com.goodoldtimes.redpower.machine.TubeKind.PNEUMATIC"], "model": "none", "recipe": {"type": "shaped", "pattern": ["BGB"], "key": {"B": "good-old-times:brass_ingot", "G": "minecraft:glass"}, "count": 8, "category": "redstone"}},
+    {"id": "redstone_tube", "kind": "item", "en": "Redstone Tube", "pt": "Tubo de Redstone", "tab": "REDPOWER_MACHINE", "class": "TubeBlockItem", "args": ["com.goodoldtimes.redpower.machine.TubeKind.REDSTONE"], "model": "none", "recipe": {"type": "shapeless", "in": ["pneumatic_tube", "minecraft:redstone"], "count": 1, "category": "redstone"}},
+    {"id": "restriction_tube", "kind": "item", "en": "Restriction Tube", "pt": "Tubo de Restrição", "tab": "REDPOWER_MACHINE", "class": "TubeBlockItem", "args": ["com.goodoldtimes.redpower.machine.TubeKind.RESTRICTION"], "model": "none", "recipe": {"type": "shapeless", "in": ["pneumatic_tube", "minecraft:iron_ingot"], "count": 1, "category": "redstone"}}
+  ]
+}

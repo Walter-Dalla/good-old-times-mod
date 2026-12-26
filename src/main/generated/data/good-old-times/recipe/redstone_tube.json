@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    "good-old-times:pneumatic_tube",
+    "minecraft:redstone"
+  ],
+  "result": {
+    "id": "good-old-times:redstone_tube"
+  }
+}

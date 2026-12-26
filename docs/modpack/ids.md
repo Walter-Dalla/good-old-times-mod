@@ -2038,3 +2038,13 @@ Dados salvos do mundo, fora da tabela: `good-old-times:ee2_mercurial_eye` (a est
 | `good-old-times:backplane` | item | `redpower` | redpower-machines |
 | `good-old-times:backplane` | entidade de bloco | `redpower` | redpower-machines |
 | `good-old-times:ram_module` | item | `redpower` | redpower-machines |
+
+### RedPower 2: tubos
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:redpower_tube` | bloco | `redpower` | redpower-machines |
+| `good-old-times:redpower_tube` | entidade de bloco | `redpower` | redpower-machines |
+| `good-old-times:pneumatic_tube` | item | `redpower` | redpower-machines |
+| `good-old-times:redstone_tube` | item | `redpower` | redpower-machines |
+| `good-old-times:restriction_tube` | item | `redpower` | redpower-machines |

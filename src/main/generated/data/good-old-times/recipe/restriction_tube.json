@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "redstone",
+  "ingredients": [
+    "good-old-times:pneumatic_tube",
+    "minecraft:iron_ingot"
+  ],
+  "result": {
+    "id": "good-old-times:restriction_tube"
+  }
+}

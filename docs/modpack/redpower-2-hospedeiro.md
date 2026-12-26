@@ -177,8 +177,9 @@ A medida que decide, refeita com a máquina quieta e o código final (o limite �
 | fio e fio encapado | `WireCore` | `redpower-2-fios.md` |
 | porta lógica | `GateCore` | `redpower-2-portas.md` |
 | peça sem fio (transmissor, receptor, bloqueador) | `WirelessPartCore` | `wireless-redstone.md` |
+| tubo (pneumático, de redstone, de restrição) | `TubeCore` | `redpower-2-tubos.md` |
 
-A porta e a peça sem fio têm a mesma base, `FacePartCore`. Tubo e moldura ainda não existem.
+A porta e a peça sem fio têm a mesma base, `FacePartCore`. A moldura ainda não existe.
 
 **Um núcleo novo** traz, nos arquivos da sua própria execução:
 

@@ -3,7 +3,6 @@ package com.goodoldtimes.gametest;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
-import java.util.Set;
 import java.util.function.Consumer;
 
 import com.goodoldtimes.GoodOldTimes;
@@ -65,9 +64,6 @@ public class CoreGameTests {
 			"logisticspipes", "forestry", "redpower_core", "redpower_world", "redpower_lighting", "redpower_wiring",
 			"redpower_logic", "redpower_machine", "redpower_control", "wireless_redstone", "enderstorage", "portalgun",
 			"musicbox", "equivalentexchange");
-	/** The tabs that have no item yet. The first item of each tab removes its line, and the set goes with the last one. */
-	private static final Set<CoreCreativeTab.Tab> TABS_STILL_TO_BE_FILLED = Set.of(
-			CoreCreativeTab.Tab.REDPOWER_MACHINE);
 
 	/** The tin ore resists like the game's iron ore (1.2.5 gave both 5, on the old scale). */
 	@GameTest
@@ -136,17 +132,12 @@ public class CoreGameTests {
 	}
 
 	/**
-	 * Every tab shows at least one item, but for those still to be filled, which show none; the single tab the
-	 * whole mod once had is not registered.
+	 * Every tab shows at least one item; the single tab the whole mod once had is not registered.
 	 */
 	@GameTest
 	public void noTabIsEmptyAndTheOldOneIsGone(GameTestHelper helper) {
 		for (CoreCreativeTab.Tab tab : CoreCreativeTab.Tab.values()) {
-			if (TABS_STILL_TO_BE_FILLED.contains(tab)) {
-				helper.assertTrue(shown(helper, tab).isEmpty(), tab + " has items: remove it from the tabs still to be filled");
-			} else {
-				helper.assertFalse(shown(helper, tab).isEmpty(), tab + " is empty");
-			}
+			helper.assertFalse(shown(helper, tab).isEmpty(), tab + " is empty");
 		}
 		helper.assertFalse(BuiltInRegistries.CREATIVE_MODE_TAB.containsKey(GoodOldTimes.id("main")), "the old single tab is registered");
 		helper.succeed();

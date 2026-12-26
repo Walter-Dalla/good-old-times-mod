@@ -29,7 +29,14 @@ Com uma lata de cor na mão, o clique direito procura, da primeira à nona casa 
 
 ## Usar o pincel
 
-O pincel pinta um bloco que aceite tinta e gasta um uso só quando a pintura muda algo. O único bloco que aceita tinta é o tubo pneumático, que ainda não existe aqui; **adiado**: até lá o pincel de cor é só o item, com os seus 16 usos e sem ação no clique, e nada o gasta. Ver `redpower-2.md` § Adiado.
+O pincel pinta um bloco que aceite tinta e gasta um uso só quando a pintura muda algo. O único bloco que aceita tinta é o tubo pneumático, de qualquer dos três tipos (`redpower-2-tubos.md`).
+
+- O clique direito, agachado ou não, pinta o tubo inteiro, e só vale no meio do bloco: numa cobertura do mesmo bloco nada acontece.
+- Um tubo que já tem aquela cor fica como está, e o pincel não gasta.
+- No 16º uso o pincel vira o pincel seco, na mão.
+- No modo criativo ele pinta e não gasta.
+
+**Tirar a tinta.** Não há como limpar um tubo (`RedPowerMachine-2.0pr5b2/eloraam/machine/TileTube.java:156-168`). Outra cor vai por cima da que havia, e um tubo quebrado cai sem pintura.
 
 ## Ferramentas que se gastam na bancada
 

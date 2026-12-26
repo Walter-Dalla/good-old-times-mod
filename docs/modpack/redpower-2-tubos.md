@@ -110,6 +110,12 @@ O lado do item pode não estar ligado: o contador apontava para uma face vazia, 
 
 No segundo caso ele não sai pelo lado mais baixo: esse lado passa a contar como entrada, e fica de fora se há outra saída.
 
+## Chunk que não está carregado
+
+Regra nossa, porque o tubo nunca carrega um chunk. Enquanto o vizinho de uma face aberta não está carregado, o tubo que tem itens não anda: cada item fica como está, e segue quando o chunk chega. Uma face fechada por cobertura não conta. Sem isso, um item que espera na divisa veria um caminho a menos, e voltaria ou cairia no chão. Um baú duplo conta como carregado só com as duas metades.
+
+A busca, que vai mais longe, toma uma célula não carregada como vazia.
+
 ## Quem se liga a quem
 
 Um lado do tubo está ligado quando o tubo o deixa aberto e o vizinho é uma destas coisas (`C/TubeLib.java:25-85`):
@@ -153,13 +159,51 @@ O peso alto faz do tubo de restrição a última escolha, não uma parede: um it
 
 A tabela é o `TubeKind`.
 
+## O sinal do tubo de redstone
+
+O tubo de redstone é um fio de liga vermelha que só sai pelo meio, como um fio encapado (`M/TileRedstoneTube.java`). Ele tem força de 0 a 255, que cai de um em um, e se liga pelas mesmas faces por onde passam os itens: só as coberturas que fecham o tubo fecham o sinal.
+
+| Vizinho | O que acontece |
+|---|---|
+| outro tubo de redstone, fio encapado de liga vermelha | ligados: um dá força ao outro |
+| fio deitado numa face | não se liga: ele sai pelas bordas, e o tubo pelo meio |
+| alavanca, botão, tocha, bloco de redstone, pistão, ejetor | ligados: o tubo lê o sinal de quem o dá, e dá o seu |
+| pó de redstone | ligado, mas o pó não se vira para o tubo. Só recebe sinal de um tubo com força acima de 15 |
+| lâmpada, porta e o mais que só recebe sinal | não se liga, e **não recebe nada** |
+
+**A lâmpada ao lado do tubo fica apagada**, mesmo com o tubo aceso, como no original: o tubo só dá sinal aos lados ligados (`M/TileRedstoneTube.java:108-116`), e uma lâmpada não se liga a fio nenhum (`C/RedPowerLib.java:395-437`). O fio de liga vermelha a acende, porque dá sinal também a quem não está ligado. Para acender uma lâmpada com um tubo, ponha entre os dois um fio encapado de liga vermelha.
+
+Um bloco que a 1.2.5 não tinha se liga ao tubo pela mesma regra que já vale para os fios (`WireWorld`).
+
+O tubo não dá sinal forte: nada passa por um bloco sólido. O pneumático e o de restrição não entram na rede de sinais.
+
 ## O que é salvo
 
 O original guarda no tubo o contador (`lDir`), a pintura (`pCol`) e os itens. De cada item: a pilha, o lado (`side`), a posição (`pos`, negativa depois do centro), o modo (`mode`), a cor (`col`) e a potência (`pow`) (`M/TileTube.java:244-256`, `C/TubeItem.java`). O tubo de redstone guarda também a força do sinal (`pwr`).
 
+As nossas chaves são outras, no núcleo do bloco:
+
+| Chave | O que é |
+|---|---|
+| `kind` | o tipo: `pneumatic`, `redstone` ou `restriction`. Um tipo desconhecido vira o pneumático, com os itens |
+| `paint` | a pintura: 0 é nenhuma, 1 a 16 é a cor mais 1 |
+| `next_exit` | o contador |
+| `joined` | os lados ligados, como máscara. É para o cliente desenhar; o servidor olha de novo quando algo muda ao lado |
+| `strength` | só no tubo de redstone: a força do sinal, de 0 a 255 |
+| `connected` | só no tubo de redstone: onde ele está ligado à rede de sinais, como máscara |
+| `items` | os itens, na ordem em que andam |
+
+De cada item: `stack`, `side`, `progress` (0 a 128, dentro da metade em que está), `mode`, `colour`, `power` e `leaving` (já passou do centro).
+
 Isso é o estado inteiro. Um tubo restaurado segue de onde parou, porque a busca não guarda nada.
 
 Tirado o tubo, os itens que estavam nele caem no lugar (`C/TubeFlow.java:91-99`).
+
+## O que o jogador recebe
+
+O tubo manda **todos** os itens que viajam nele (decisão do dono, 2026-12-25); o original mandava os seis primeiros. Vai a mesma coisa que é salva, quando um item entra, chega ao centro ou sai. Entre um envio e outro o cliente move os itens pela mesma regra, e espera no fim de cada metade o que o servidor decidiu.
+
+Medido em 2026-12-25 por `fortyItemsAreAllSent`: um tubo com 40 pilhas diferentes, sem componentes, manda 5 168 bytes; um vazio, 97.
 
 ## Custo da busca
 
@@ -188,3 +232,40 @@ A regra foi rodada ao lado do original pelo caso `redpower-tube` de `tools/oracl
 A cada tique são comparados o lugar, o lado, a posição, o modo, a cor e a potência de cada item, o contador de cada tubo e o que há em cada inventário e máquina.
 
 Fora desse caso: o enchimento de um baú de hoje e as respostas do mundo do jogo, que são do bloco.
+
+### V2: ao lado de um cano do BuildCraft ou do Logistics Pipes
+
+No original o cano é um inventário, então o tubo se liga a ele. O tamanho desse inventário é o da lógica do cano, 0 para um cano comum (`buildcraft/transport/TileGenericPipe.java:198`), e por isso nada é entregue: o cano nunca é um destino, e um item que chega a ele volta.
+
+Aqui o `ItemStorage` de um cano de itens aceita uma pilha pela face ligada (`ItemPipeBlockEntity.itemStorage`, também o dos canos do Logistics), e os canos de fluido, de energia e estruturais não têm um. Para ficar como no original, o `TubeLevel` não pergunta ao `ItemStorage` deles: todo `GenericPipeBlockEntity`, a classe de que saem os canos dos dois mods, se liga ao tubo e recusa tudo.
+
+O cano, do lado dele, vê o tubo como via: só se liga ao que tem `ItemStorage`, e o tubo não tem.
+
+### V3: fornalha e suporte de poções
+
+O original enchia os espaços que a face mostrava, sem perguntar se o item servia ali (`C/MachineLib.java:58-101`). Hoje quem responde é o `ItemStorage` do jogo, que filtra.
+
+| Bloco | Face | No original | Hoje |
+|---|---|---|---|
+| fornalha | de cima | entrada, qualquer item | entrada, qualquer item |
+| fornalha | de baixo | combustível, qualquer item | combustível, só o que queima |
+| fornalha | dos lados | saída, qualquer item | combustível, só o que queima |
+| suporte de poções | de cima | ingrediente, qualquer item | ingrediente, só o que é um |
+| suporte de poções | de baixo | as 3 garrafas, qualquer item | as 3 garrafas, só garrafas em espaço vazio, e o ingrediente |
+| suporte de poções | dos lados | as 3 garrafas, qualquer item | as 3 garrafas, só garrafas em espaço vazio, e o pó de blaze como combustível, que a 1.2.5 não tinha |
+
+O que muda para quem joga: um tubo no lado da fornalha a abastece de carvão, e no original o carvão ia parar na saída. O que não serve em nenhum espaço volta pelo tubo, em vez de entupir a máquina. O tubo não contorna isso: usa as faces do jogo de hoje.
+
+### V4: que coberturas cabem com um tubo
+
+No original o tubo não entra na conta: a cobertura só precisa caber com as outras do bloco (`C/TileCovered.java:39-47`, que chama `checkPlacement` sem fio e sem revestimento). E o tubo entra em qualquer bloco de coberturas.
+
+| Peça | No original | Aqui |
+|---|---|---|
+| cobertura cheia ou vazada, de 1 a 7 oitavos | cabe | cabe |
+| canto e tira | cabem | cabem |
+| coluna, que passa pelo meio | cabe, atravessando o tubo | não cabe, nem o tubo entra onde há uma |
+
+A última linha é do hospedeiro: nele uma coluna nunca divide o bloco com um núcleo que ocupa o centro ([contrato do núcleo](redpower-2-hospedeiro.md)).
+
+Só fecham a face do tubo as coberturas cheias de 1, 2 e 4 oitavos. O original testa se o número do tipo é menor que 3 (`M/TileTube.java:101-111`), e as cheias de 3, 5, 6 e 7 oitavos foram numeradas depois das vazadas: um tubo passa por elas.

@@ -1873,5 +1873,9 @@
 	"item.good-old-times.ribbon_cable": "Ribbon Cable",
 	"block.good-old-times.redpower_cpu": "Central Processing Unit",
 	"block.good-old-times.backplane": "Backplane",
-	"item.good-old-times.ram_module": "8K RAM Module"
+	"item.good-old-times.ram_module": "8K RAM Module",
+	"block.good-old-times.redpower_tube": "RedPower Tube",
+	"item.good-old-times.pneumatic_tube": "Pneumatic Tube",
+	"item.good-old-times.redstone_tube": "Redstone Tube",
+	"item.good-old-times.restriction_tube": "Restriction Tube"
 }
