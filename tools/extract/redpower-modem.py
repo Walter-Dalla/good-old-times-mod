@@ -19,7 +19,7 @@ Files written:
     models/block/io_expander.json               the box for a cable at the north or the west, with the lamps dark; the
                                                 item too
     models/block/io_expander_south_east.json    the same for a cable at the south or the east
-    client/redpower/ExpanderLamps.java          where each square is and which place of the sheet shows each value
+    redpower/machine/ExpanderLamps.java         where each square is and which place of the sheet shows each value
 The lamps stand RISE pixels before the box: in the original they are in its plane, drawn after it.
 """
 
@@ -31,7 +31,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent.parent
 MODELS = "src/main/resources/assets/good-old-times/models/block"
-LAMPS = "src/client/java/com/goodoldtimes/client/redpower/ExpanderLamps.java"
+LAMPS = "src/main/java/com/goodoldtimes/redpower/machine/ExpanderLamps.java"
 ARCHIVE = "original/mods/RedPowerControl-2.0pr5b2.zip"
 ENTRY = "eloraam/control/modem.obj"
 SHEET = "good-old-times:block/redpower/control"
@@ -173,19 +173,19 @@ def lamps(groups):
     def rows(values):
         return ",\n".join("\t\t\t" + ", ".join("{" + ", ".join(map(str, value)) + "}" for value in values[i:i + 8]) for i in range(0, len(values), 8))
 
-    return f"""package com.goodoldtimes.client.redpower;
+    return f"""package com.goodoldtimes.redpower.machine;
 
 /**
  * The lamps of the I/O expander: four squares of two by two, each with the value of four of the sixteen outputs. No
  * Minecraft class. Written by {{@code tools/extract/redpower-modem.py}} from the original's model: change the script.
  */
-final class ExpanderLamps {{
+public final class ExpanderLamps {{
 	/** The squares, the one of the outputs 0 to 3 first. */
-	static final int SQUARES = {len(places)};
+	public static final int SQUARES = {len(places)};
 	/** Pixels from the box to the lamps, as in the block model. */
-	static final float RISE = {RISE}F;
+	public static final float RISE = {RISE}F;
 	/** Pixels to a side of the sheet. */
-	static final int SHEET = {SHEET_SIZE};
+	public static final int SHEET = {SHEET_SIZE};
 
 	private static final int OUTPUTS = 4;
 	/** x and y, in pixels, of the lowest and of the highest corner of each square, in a block whose lamps look north. */
@@ -199,15 +199,15 @@ final class ExpanderLamps {{
 	}}
 
 	/** The value, 0 to 15, that a square shows; the output n is bit n. */
-	static int value(int outputs, int square) {{
+	public static int value(int outputs, int square) {{
 		return outputs >> OUTPUTS * square & PICTURES.length - 1;
 	}}
 
-	static int[] place(int square) {{
+	public static int[] place(int square) {{
 		return PLACES[square].clone();
 	}}
 
-	static int[] picture(int value) {{
+	public static int[] picture(int value) {{
 		return PICTURES[value].clone();
 	}}
 }}

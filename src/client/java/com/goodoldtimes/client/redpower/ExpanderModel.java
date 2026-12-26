@@ -7,6 +7,7 @@ import org.jspecify.annotations.Nullable;
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.redpower.ExpanderBlock;
 import com.goodoldtimes.redpower.RedPowerControl;
+import com.goodoldtimes.redpower.machine.ExpanderLamps;
 
 import net.fabricmc.fabric.api.client.model.loading.v1.ModelLoadingPlugin;
 import net.fabricmc.fabric.api.client.model.loading.v1.wrapper.WrapperBlockStateModel;

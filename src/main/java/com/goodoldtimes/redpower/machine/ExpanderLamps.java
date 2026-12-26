@@ -1,16 +1,16 @@
-package com.goodoldtimes.client.redpower;
+package com.goodoldtimes.redpower.machine;
 
 /**
  * The lamps of the I/O expander: four squares of two by two, each with the value of four of the sixteen outputs. No
  * Minecraft class. Written by {@code tools/extract/redpower-modem.py} from the original's model: change the script.
  */
-final class ExpanderLamps {
+public final class ExpanderLamps {
 	/** The squares, the one of the outputs 0 to 3 first. */
-	static final int SQUARES = 4;
+	public static final int SQUARES = 4;
 	/** Pixels from the box to the lamps, as in the block model. */
-	static final float RISE = 0.02F;
+	public static final float RISE = 0.02F;
 	/** Pixels to a side of the sheet. */
-	static final int SHEET = 256;
+	public static final int SHEET = 256;
 
 	private static final int OUTPUTS = 4;
 	/** x and y, in pixels, of the lowest and of the highest corner of each square, in a block whose lamps look north. */
@@ -25,15 +25,15 @@ final class ExpanderLamps {
 	}
 
 	/** The value, 0 to 15, that a square shows; the output n is bit n. */
-	static int value(int outputs, int square) {
+	public static int value(int outputs, int square) {
 		return outputs >> OUTPUTS * square & PICTURES.length - 1;
 	}
 
-	static int[] place(int square) {
+	public static int[] place(int square) {
 		return PLACES[square].clone();
 	}
 
-	static int[] picture(int value) {
+	public static int[] picture(int value) {
 		return PICTURES[value].clone();
 	}
 }

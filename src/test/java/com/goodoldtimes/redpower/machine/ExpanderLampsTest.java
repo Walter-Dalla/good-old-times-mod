@@ -1,4 +1,4 @@
-package com.goodoldtimes.client.redpower;
+package com.goodoldtimes.redpower.machine;
 
 import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
