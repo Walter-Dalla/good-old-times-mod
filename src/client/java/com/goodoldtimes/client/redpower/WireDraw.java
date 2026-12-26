@@ -34,6 +34,8 @@ import net.minecraft.core.Direction;
  */
 final class WireDraw implements MicroModels.CoreGenerator {
 	private static final SpriteId SHEET = Sheets.BLOCKS_MAPPER.apply(GoodOldTimes.id("redpower/wiring"));
+	/** The sheet of the computer, for the ribbon cable alone. */
+	private static final SpriteId RIBBON_SHEET = Sheets.BLOCKS_MAPPER.apply(GoodOldTimes.id("redpower/control"));
 	/** The part of a tile, at its edges, that is never shown, so that the tile beside it is not seen. */
 	private static final float MARGIN = 0.001F;
 
@@ -56,13 +58,12 @@ final class WireDraw implements MicroModels.CoreGenerator {
 
 	@Override
 	public Material.Baked particleMaterial(MicroHostBlockEntity.CoreRenderData data) {
-		return data.core() instanceof WireCore.View wire ? dust(WireGeometry.tile(wire.kind(), wire.colour(), false, Look.SIDE))
-				: new Material.Baked(sheet(), false);
+		return data.core() instanceof WireCore.View wire ? dust(wire.kind(), wire.colour()) : new Material.Baked(sheet(WireKind.RED_ALLOY), false);
 	}
 
-	/** One tile of the sheet, for the dust. */
-	static Material.Baked dust(int tile) {
-		return new Material.Baked(new Tile(sheet(), tile), false);
+	/** The tile of the long side of a wire, for the dust. */
+	static Material.Baked dust(WireKind kind, int colour) {
+		return new Material.Baked(new Tile(sheet(kind), WireGeometry.tile(kind, colour, false, Look.SIDE)), false);
 	}
 
 	private MicroModels.Sprites jackets() {
@@ -75,8 +76,8 @@ final class WireDraw implements MicroModels.CoreGenerator {
 		return known.sprites;
 	}
 
-	private static TextureAtlasSprite sheet() {
-		return Minecraft.getInstance().getAtlasManager().get(SHEET);
+	private static TextureAtlasSprite sheet(WireKind kind) {
+		return Minecraft.getInstance().getAtlasManager().get(kind == WireKind.RIBBON ? RIBBON_SHEET : SHEET);
 	}
 
 	/**
@@ -88,7 +89,7 @@ final class WireDraw implements MicroModels.CoreGenerator {
 	 */
 	static void emit(QuadEmitter out, List<WireGeometry.Piece> pieces, WireKind kind, int colour, int strength, IntFunction<Material.Baked> jacket,
 			boolean inTheWorld) {
-		Material.Baked sheet = new Material.Baked(sheet(), false);
+		Material.Baked sheet = new Material.Baked(sheet(kind), false);
 		for (WireGeometry.Piece piece : pieces) {
 			for (WireGeometry.Side side : piece.sides()) {
 				boolean material = side.look() == Look.JACKET;

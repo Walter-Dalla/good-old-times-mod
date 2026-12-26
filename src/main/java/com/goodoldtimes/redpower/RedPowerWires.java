@@ -25,6 +25,9 @@ public final class RedPowerWires {
 	public static final List<WireItem> DYE_BUNDLED_CABLE = ofEachColour("_bundled_cable", WireKind.CABLE);
 	public static final WireItem BLUE_ALLOY_WIRE = wire("blue_alloy_wire", WireKind.BLUE_ALLOY, NO_COLOUR);
 
+	/** The cable of the computer. */
+	public static final WireItem RIBBON_CABLE = wire("ribbon_cable", WireKind.RIBBON, NO_COLOUR);
+
 	public static final JacketItem JACKETED_WIRE = jacketed("jacketed_wire", WireKind.RED_ALLOY);
 	public static final JacketItem JACKETED_CABLE = jacketed("jacketed_cable", WireKind.CABLE);
 	public static final JacketItem JACKETED_BLUE_ALLOY_WIRE = jacketed("jacketed_blue_alloy_wire", WireKind.BLUE_ALLOY);
@@ -57,6 +60,7 @@ public final class RedPowerWires {
 		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_WIRING, BUNDLED_CABLE);
 		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_WIRING, DYE_BUNDLED_CABLE.toArray(WireItem[]::new));
 		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_WIRING, BLUE_ALLOY_WIRE);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_WIRING, RIBBON_CABLE);
 		CoreCreativeTab.addSearchOnly(CoreCreativeTab.Tab.REDPOWER_WIRING, RedPowerWires::jackets);
 	}
 }

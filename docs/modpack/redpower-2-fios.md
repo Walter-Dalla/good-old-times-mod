@@ -2,7 +2,7 @@
 
 Fonte: **RedPower 2 pr5b2**, lido como especificação em `.reference/ftb-retro/decompiled-named/`. Texto em palavras próprias. `W/` = `RedPowerWiring-2.0pr5b2/eloraam/wiring/`, `C/` = `RedPowerCore-2.0pr5b2/eloraam/core/`.
 
-São quatro tipos de fio: liga vermelha, isolado (16 cores), cabo agrupado (sem cor e 16 cores) e liga azul. Três deles existem também encapados. As regras são Java puro em `com.goodoldtimes.redpower.wiring`; o mundo entra por `WireWorld` e o bloco é o dos microblocos (`redpower-2-hospedeiro.md`), com o núcleo `WireCore`.
+São quatro tipos de fio: liga vermelha, isolado (16 cores), cabo agrupado (sem cor e 16 cores) e liga azul. Três deles existem também encapados. O cabo de fita do computador é um quinto, com seção própria. As regras são Java puro em `com.goodoldtimes.redpower.wiring`; o mundo entra por `WireWorld` e o bloco é o dos microblocos (`redpower-2-hospedeiro.md`), com o núcleo `WireCore`.
 
 ## Ligação
 
@@ -23,7 +23,7 @@ Dois fios se ligam quando os dois oferecem o mesmo lugar e as classes combinam (
 | 19 a 34 | cabo de cor | qualquer isolado, 18, a mesma cor |
 | 64 | liga azul | 64, 65 |
 | 65 | máquina azul (ainda sem bloco) | 0, 1, qualquer isolado, 64, 65 |
-| 66 | cabo de fita (ainda sem bloco) | 66 |
+| 66 | cabo de fita e peças do computador | 66 |
 
 Duas cores de isolado nunca se ligam, nem duas cores de cabo. Um isolado de qualquer cor entra em qualquer cabo e usa nele o canal da sua cor.
 
@@ -153,6 +153,22 @@ Sem apoio, cai só o fio daquela face, como item. As coberturas ficam. A caixa d
 ## Fio de liga azul
 
 Por enquanto só se liga: não tem canal, não lê nem dá sinal. A eletricidade azul fica para uma parte seguinte.
+
+## Cabo de fita
+
+É o cabo que une as peças do computador. O original o traz no módulo de controle (`RedPowerControl-2.0pr5b2/eloraam/control/`: `TileRibbon`, `MicroPlacementRibbon`, `RenderRibbon`).
+
+- Coloca-se, cai e contorna cantos como os outros fios, e divide o bloco com coberturas.
+- Liga-se só à classe 66: outro cabo de fita ou uma peça do computador.
+- Não tem cor nem canal. Não lê alavanca nem pó, e não alimenta nada.
+- Não pode ser encapado.
+- É desenhado com 1/16 de altura e 8/16 de largura. A caixa de mira tem 2/16 (`WireKind.aimHeight`), porque o original não a mudou.
+- O desenho vem da folha do computador, `textures/block/redpower/control.png`.
+- Receita: 3 fios de cobre fino em coluna dão 8. Não volta a lingote na fornalha de liga.
+
+O que passa por ele é o barramento do computador, que não é um sinal: a força desses fios não existe.
+
+Um bloco comum, sem coberturas, também pode ser um nó da rede de fios: a sua entidade de bloco implementa `WireWorld.PlainNode` e chama `WireWorld.plainNodeChanged` quando é posta, sai ou muda o que oferece. Enquanto responde `null`, os fios a tratam como um bloco qualquer do jogo.
 
 ## Formato salvo
 

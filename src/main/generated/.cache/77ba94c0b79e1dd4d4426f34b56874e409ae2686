@@ -465,6 +465,7 @@ a1836dc3c65bca322472da0910d3f71b7d14a4fa data/good-old-times/advancement/recipes
 dc0ac2cdc538c3e38cc8e7e4f336bd82148053dc data/good-old-times/advancement/recipes/redstone/red_insulated_wire_from_purple.json
 a793acaa2cccc6c7fb6115e08d211a60ebdde8a6 data/good-old-times/advancement/recipes/redstone/red_insulated_wire_from_white.json
 6ccd5f2032fb341966c9a7dace32027180ee312d data/good-old-times/advancement/recipes/redstone/red_insulated_wire_from_yellow.json
+d376c04c0bdede7fff4ba79c9dfaa953d761983d data/good-old-times/advancement/recipes/redstone/ribbon_cable.json
 ff235e1c21017ec86f57db203a491fe184b3dbee data/good-old-times/advancement/recipes/redstone/white_bundled_cable.json
 b12a30a2d1eb607359a66914621123f987660d45 data/good-old-times/advancement/recipes/redstone/white_bundled_cable_from_black.json
 87f18e59fb816b957e881a16e14d86d0d5146c17 data/good-old-times/advancement/recipes/redstone/white_bundled_cable_from_blue.json
@@ -1034,6 +1035,7 @@ c8843b2c2949e24206e9e53716b2a3d9a7404a05 data/good-old-times/recipe/red_insulate
 762652971e348ce1f3aeaa35df14d65fcb5e3286 data/good-old-times/recipe/red_insulated_wire_from_white.json
 50b84ad48937ceaa859a2d9b20848a93765d73f6 data/good-old-times/recipe/red_insulated_wire_from_yellow.json
 c49b5a4e14201407365711be51a44ef20cf1a797 data/good-old-times/recipe/redpower_jacket.json
+5e27743b02ee4abaa7da61c0b8b36938c9f6c5ad data/good-old-times/recipe/ribbon_cable.json
 fa15729d296fca79cd045b38030d81c0a764d8b3 data/good-old-times/recipe/white_bundled_cable.json
 a28363aef4c5b5b391fce5cc62474a2002d3b32f data/good-old-times/recipe/white_bundled_cable_from_black.json
 97e71c5d75ac243211bcab445e1a35e49ca8543f data/good-old-times/recipe/white_bundled_cable_from_blue.json

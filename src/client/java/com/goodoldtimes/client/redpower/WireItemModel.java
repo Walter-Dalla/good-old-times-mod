@@ -13,7 +13,6 @@ import com.goodoldtimes.redpower.MicroPart;
 import com.goodoldtimes.redpower.RedPowerMicro;
 import com.goodoldtimes.redpower.WireItem;
 import com.goodoldtimes.redpower.wiring.WireGeometry;
-import com.goodoldtimes.redpower.wiring.WireGeometry.Look;
 import com.goodoldtimes.redpower.wiring.WireKind;
 import com.mojang.serialization.MapCodec;
 
@@ -73,7 +72,7 @@ final class WireItemModel {
 			layer.setExtents(() -> extents(pieces));
 			layer.setLocalTransform(transform);
 			layer.setItemTransform(transforms.getTransform(context));
-			layer.setParticleMaterial(jacket == null ? WireDraw.dust(WireGeometry.tile(kind, colour, false, Look.SIDE)) : sprites.of(jacket, 0));
+			layer.setParticleMaterial(jacket == null ? WireDraw.dust(kind, colour) : sprites.of(jacket, 0));
 			WireDraw.emit(layer.emitter(), pieces, kind, colour, WireGeometry.itemStrength(kind, jacket != null), face -> sprites.of(jacket, face), false);
 		}
 

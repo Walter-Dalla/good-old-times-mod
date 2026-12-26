@@ -32,6 +32,7 @@
     {"id": "blue_alloy_wire", "kind": "item", "en": "Blue Alloy Wire", "pt": "Fio de Liga Azul"},
     {"id": "jacketed_wire", "kind": "item", "en": "Jacketed Wire", "pt": "Fio Encapado"},
     {"id": "jacketed_cable", "kind": "item", "en": "Jacketed Cable", "pt": "Cabo Encapado"},
-    {"id": "jacketed_blue_alloy_wire", "kind": "item", "en": "Jacketed Blue Alloy Wire", "pt": "Fio de Liga Azul Encapado"}
+    {"id": "jacketed_blue_alloy_wire", "kind": "item", "en": "Jacketed Blue Alloy Wire", "pt": "Fio de Liga Azul Encapado"},
+    {"id": "ribbon_cable", "kind": "item", "en": "Ribbon Cable", "pt": "Cabo de Fita", "sprites": {"block/redpower/control.png": {"from": ["RedPowerControl-2.0pr5b2.zip", "eloraam/control/control1.png"], "whole": true}}}
   ]
 }

@@ -1912,6 +1912,7 @@ Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `go
 | `good-old-times:jacketed_cable` | item | `redpower` | redpower-signals |
 | `good-old-times:jacketed_blue_alloy_wire` | item | `redpower` | redpower-signals |
 | `good-old-times:redpower_jacket` | tipo de receita | `redpower` | redpower-signals |
+| `good-old-times:ribbon_cable` | item | `redpower` | redpower-machines |
 
 ### RedPower 2: lógica
 
