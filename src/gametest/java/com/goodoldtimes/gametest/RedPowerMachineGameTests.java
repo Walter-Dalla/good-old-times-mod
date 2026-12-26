@@ -1090,4 +1090,162 @@ public final class RedPowerMachineGameTests {
 		helper.assertFalse(menu.takesClick(skip), "a button takes the click on an item");
 		helper.succeed();
 	}
+
+	// ---- the ejector and the relay ----
+
+	/** Nothing by the output face, the nine slots by any other; no tube but at the output, and no item in from it. */
+	@GameTest
+	public void ejectorAndRelayAreFilledByAllFacesButTheOutput(GameTestHelper helper) {
+		for (MachineKind kind : new MachineKind[] {MachineKind.EJECTOR, MachineKind.RELAY}) {
+			for (Direction output : Direction.values()) {
+				for (Direction face : Direction.values()) {
+					helper.setBlock(POS, Blocks.AIR);
+					MachineBlockEntity machine = place(helper, POS, kind, output);
+					String where = " by the face " + face + " of " + kind + " with the output " + output;
+					helper.assertValueEqual(fill(helper, POS, face), face == output ? 0 : 9 * 64, "gravel taken" + where);
+					int side = face.get3DDataValue();
+					helper.assertValueEqual((machine.sides() >> side & 1) == 1, face == output, "a tube joins" + where);
+					helper.assertFalse(machine.canEnter(side, 1, travel(Items.APPLE, 1)), "an item enters" + where);
+					machine.inventory().clearContent();
+				}
+			}
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void ejectorAndRelayOpenTheirMenu(GameTestHelper helper) {
+		ServerPlayer player = visitor(helper);
+		for (MachineKind kind : new MachineKind[] {MachineKind.EJECTOR, MachineKind.RELAY}) {
+			place(helper, POS, kind, Direction.EAST);
+			open(helper, player, 9);
+			player.closeContainer();
+		}
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 60)
+	public void ejectorSendsOneItemPerPulse(GameTestHelper helper) {
+		MachineBlockEntity ejector = place(helper, POS, MachineKind.EJECTOR, Direction.EAST);
+		ChestBlockEntity to = chest(helper, OUT);
+		ejector.inventory().setItem(3, new ItemStack(Items.APPLE, 5));
+		ejector.inventory().setItem(7, new ItemStack(Items.BREAD, 5));
+		redstone(helper, true);
+		helper.assertValueEqual(to.countItem(Items.APPLE), 1, "apples after a pulse");
+		helper.startSequence()
+				.thenIdle(15)
+				.thenExecute(() -> {
+					helper.assertValueEqual(to.countItem(Items.APPLE), 1, "apples while the redstone stays on");
+					// Still active: the pulse is lost.
+					pulse(helper);
+					helper.assertValueEqual(to.countItem(Items.APPLE), 1, "apples after a pulse too soon");
+					redstone(helper, false);
+				})
+				.thenIdle(7)
+				.thenExecute(() -> {
+					redstone(helper, true);
+					helper.assertValueEqual(to.countItem(Items.APPLE), 2, "apples after the second pulse");
+					helper.assertValueEqual(ejector.inventory().getItem(3).getCount(), 3, "apples left");
+					helper.assertValueEqual(to.countItem(Items.BREAD), 0, "bread");
+				})
+				.thenSucceed();
+	}
+
+	@GameTest(maxTicks = 80)
+	public void pluggedEjectorWaitsForTheRedstoneToGoOff(GameTestHelper helper) {
+		MachineBlockEntity ejector = place(helper, POS, MachineKind.EJECTOR, Direction.EAST);
+		ChestBlockEntity to = fullChest(helper, OUT);
+		ejector.inventory().setItem(0, new ItemStack(Items.APPLE, 5));
+		redstone(helper, true);
+		helper.assertTrue(ejector.isPlugged(), "it is not plugged");
+		to.setItem(4, ItemStack.EMPTY);
+		helper.startSequence()
+				.thenIdle(30)
+				.thenExecute(() -> {
+					helper.assertTrue(to.getItem(4).isEmpty(), "it sent with the redstone on");
+					redstone(helper, false);
+				})
+				.thenIdle(7)
+				.thenExecute(() -> {
+					helper.assertValueEqual(to.getItem(4).getCount(), 1, "apples in the chest");
+					helper.assertValueEqual(ejector.inventory().getItem(0).getCount(), 4, "apples left");
+				})
+				.thenSucceed();
+	}
+
+	/** A whole stack every 5 ticks, the first within 10; redstone does not stop it. */
+	@GameTest(maxTicks = 60)
+	public void relayPassesItemsOnWithoutAPulse(GameTestHelper helper) {
+		MachineBlockEntity relay = place(helper, POS, MachineKind.RELAY, Direction.EAST);
+		ChestBlockEntity to = chest(helper, OUT);
+		redstone(helper, true);
+		relay.inventory().setItem(2, new ItemStack(Items.APPLE, 40));
+		relay.inventory().setItem(5, new ItemStack(Items.BREAD, 30));
+		long[] first = new long[1];
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertValueEqual(to.countItem(Items.APPLE), 40, "apples"))
+				.thenExecute(() -> {
+					first[0] = helper.getTick();
+					helper.assertTrue(first[0] <= 12, "the first stack left at tick " + first[0]);
+					helper.assertValueEqual(to.countItem(Items.BREAD), 0, "bread with the apples");
+				})
+				.thenWaitUntil(() -> helper.assertValueEqual(to.countItem(Items.BREAD), 30, "bread"))
+				.thenExecute(() -> helper.assertValueEqual(helper.getTick() - first[0], 5L, "ticks between two stacks"))
+				.thenIdle(12)
+				.thenExecute(() -> helper.assertFalse(relay.is(Flag.ACTIVE), "it is active with nothing to send"))
+				.thenSucceed();
+	}
+
+	/** The stack that waits is saved apart from the slots, which wait too. */
+	@GameTest(maxTicks = 100)
+	public void relayPluggedGoesOnAfterAReload(GameTestHelper helper) {
+		MachineBlockEntity relay = place(helper, POS, MachineKind.RELAY, Direction.EAST);
+		ChestBlockEntity to = fullChest(helper, OUT);
+		relay.inventory().setItem(2, new ItemStack(Items.APPLE, 40));
+		relay.inventory().setItem(5, new ItemStack(Items.BREAD, 30));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(relay.isPlugged(), "it is not plugged"))
+				.thenIdle(12)
+				.thenExecute(() -> {
+					RedPowerHostKit.unloadAndLoad(helper, POS);
+					MachineBlockEntity after = machine(helper, POS);
+					helper.assertTrue(after.isPlugged() && after.isWaiting() && after.isScheduled() && after.is(Flag.ACTIVE), "it forgot what waits");
+					helper.assertTrue(after.inventory().getItem(2).isEmpty(), "the apples are in the slot too");
+					helper.assertValueEqual(after.inventory().getItem(5).getCount(), 30, "bread in the slot");
+					to.setItem(4, ItemStack.EMPTY);
+					to.setItem(6, ItemStack.EMPTY);
+				})
+				.thenWaitUntil(() -> helper.assertValueEqual(to.countItem(Items.BREAD), 30, "bread"))
+				.thenExecute(() -> helper.assertValueEqual(to.countItem(Items.APPLE), 40, "apples"))
+				.thenSucceed();
+	}
+
+	/** A painted stack that waits leaves with its colour after a reload. */
+	@GameTest(maxTicks = 40)
+	public void waitingStackKeepsItsColourAcrossAReload(GameTestHelper helper) {
+		MachineBlockEntity relay = place(helper, POS, MachineKind.RELAY, Direction.EAST);
+		tube(helper, new Tube(false));
+		relay.queue(new ItemStack(Items.APPLE, 3), 11);
+		relay.drain();
+		helper.assertTrue(relay.isPlugged(), "it is not plugged");
+		RedPowerHostKit.unloadAndLoad(helper, POS);
+		Tube open = tube(helper, new Tube(true));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertTrue(open.entered != null, "nothing came out"))
+				.thenExecute(() -> {
+					helper.assertValueEqual(open.entered.colour, 11, "colour");
+					helper.assertValueEqual(open.entered.stack.getCount(), 3, "apples");
+				})
+				.thenSucceed();
+	}
+
+	@GameTest
+	public void breakingAnEjectorDropsItsSlots(GameTestHelper helper) {
+		MachineBlockEntity ejector = place(helper, POS, MachineKind.EJECTOR, Direction.EAST);
+		ejector.inventory().setItem(8, new ItemStack(Items.APPLE, 7));
+		ejector.queue(new ItemStack(Items.APPLE, 2), 0);
+		helper.setBlock(POS, Blocks.AIR);
+		helper.assertItemEntityCountIs(Items.APPLE, POS, 2, 9);
+		helper.succeed();
+	}
 }

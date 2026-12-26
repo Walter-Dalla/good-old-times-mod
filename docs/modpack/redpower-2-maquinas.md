@@ -206,7 +206,12 @@ Salva a fila, `Items`, `mode` e `col` (a cor).
 
 ### Ejetor e relé
 
-`M/TileEjectBase.java`, `M/TileEject.java`, `M/TileRelay.java`. Os dois têm 9 slots e soltam do primeiro ocupado: o ejetor, 1 item por pulso; o relé, a pilha inteira, sem redstone. Com itens e saída livre, o relé solta uma pilha a cada 5 ticks. Salvam a fila e `Items`.
+`M/TileEjectBase.java`, `M/TileEject.java`, `M/TileRelay.java`. Os dois têm 9 slots e soltam do primeiro ocupado: o ejetor, 1 item por pulso; o relé, a pilha inteira, sem redstone. Salvam a fila e `Items`.
+
+- **Ejetor:** o pulso o deixa ativo mesmo sem item. Entupido, só tenta de novo 5 ticks depois que a redstone desliga.
+- **Relé:** vazio, olha os slots a cada 10 ticks. Com itens e saída livre, solta uma pilha a cada 5. Entupido, tenta a mesma pilha a cada 10, e não tira outra dos slots enquanto ela espera. A redstone não muda nada nele.
+- **Entrada:** os dois recebem itens pelas cinco faces que não são a de saída, de funis e de máquinas. Um tubo só se liga à face de saída, e por ali só entra um item que volta.
+- **Tela:** a do dispensador do jogo, como no original.
 
 ### Baú intermediário
 
