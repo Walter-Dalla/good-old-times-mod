@@ -48,6 +48,8 @@ public final class CoreCreativeTab {
 		REDPOWER_LIGHTING("redpower_lighting"),
 		REDPOWER_WIRING("redpower_wiring"),
 		REDPOWER_LOGIC("redpower_logic"),
+		REDPOWER_MACHINE("redpower_machine"),
+		REDPOWER_CONTROL("redpower_control"),
 		WIRELESS_REDSTONE("wireless_redstone"),
 		ENDER_STORAGE("enderstorage"),
 		PORTAL_GUN("portalgun"),
