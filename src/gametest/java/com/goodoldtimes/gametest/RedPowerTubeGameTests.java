@@ -587,6 +587,35 @@ public final class RedPowerTubeGameTests {
 		}).thenSucceed();
 	}
 
+	/** Along the edge of what is loaded, with only air across: nothing is joined there, so nothing is waited for. */
+	@GameTest(maxTicks = WirelessEtherGameTests.CHUNK_TICKS * 4)
+	public void lineAlongAMissingChunkGoesOn(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos base = helper.absolutePos(BlockPos.ZERO).offset(0, 3, FAR + 1_000);
+		BlockPos across = new BlockPos(base.getX() | 15, base.getY(), (base.getZ() & ~15) + 6);
+		BlockPos first = across.east();
+		RedPowerBorderGameTests.hold(level, first, 0, true);
+		RedPowerBorderGameTests.hold(level, across, 0, true);
+		helper.runBeforeTestEnd(() -> RedPowerBorderGameTests.hold(level, first, 0, false));
+		List<TubeCore> line = new ArrayList<>();
+		for (int step = 0; step < 3; step++) {
+			TubeCore tube = new TubeCore(TubeKind.PNEUMATIC);
+			helper.assertTrue(MicroHostSwap.place(level, first.south(step), RedPowerTubes.TUBE_BLOCK, tube), "the tube was refused");
+			line.add(tube);
+		}
+		BlockPos end = first.south(3);
+		level.setBlockAndUpdate(end, Blocks.CHEST.defaultBlockState());
+		RedPowerBorderGameTests.hold(level, across, 0, false);
+		helper.startSequence().thenWaitUntil(() -> helper.assertTrue(RedPowerBorderGameTests.gone(level, across), "the chunk across is still loaded")).thenExecute(() -> {
+			line.getFirst().add(item(new ItemStack(Items.EMERALD, 6), Direction.NORTH));
+			for (int tick = 0; tick < 60; tick++) {
+				line.forEach(TubeCore::tick);
+			}
+			helper.assertValueEqual(((ChestBlockEntity) level.getBlockEntity(end)).countItem(Items.EMERALD), 6, "what the line delivered");
+			helper.assertTrue(RedPowerBorderGameTests.gone(level, across), "the chunk across was loaded");
+		}).thenSucceed();
+	}
+
 	// ---- saved and sent ----
 
 	/** The block entity of a place gives way to one made from what it saved, as when its chunk unloads and loads. */

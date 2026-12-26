@@ -112,7 +112,7 @@ No segundo caso ele não sai pelo lado mais baixo: esse lado passa a contar como
 
 ## Chunk que não está carregado
 
-Regra nossa, porque o tubo nunca carrega um chunk. Enquanto o vizinho de uma face aberta não está carregado, o tubo que tem itens não anda: cada item fica como está, e segue quando o chunk chega. Uma face fechada por cobertura não conta. Sem isso, um item que espera na divisa veria um caminho a menos, e voltaria ou cairia no chão. Um baú duplo conta como carregado só com as duas metades.
+Regra nossa, porque o tubo nunca carrega um chunk. Enquanto o vizinho de uma face **ligada** não está carregado, o tubo que tem itens não anda: cada item fica como está, e segue quando o chunk chega. Uma face aberta que não se liga a nada não o para, nem uma fechada por cobertura: uma linha ao longo da divisa continua entregando. Sem isso, um item que espera na divisa veria um caminho a menos, e voltaria ou cairia no chão. Um baú duplo conta como carregado só com as duas metades.
 
 A busca, que vai mais longe, toma uma célula não carregada como vazia.
 

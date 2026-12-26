@@ -285,8 +285,8 @@ public final class TubeCore implements HostCore, TubePort, SignalNode.Wire {
 	}
 
 	/**
-	 * Its items stay as they are while the cell beyond an open face is not loaded: the flow would take it for a face with
-	 * nothing, and turn them back or drop them.
+	 * Its items stay as they are while the cell beyond a joined face is not loaded: the flow would take it for a face with
+	 * nothing, and turn them back or drop them. An open face that is joined to nothing is not waited for.
 	 */
 	@Override
 	public void tick() {
@@ -298,7 +298,7 @@ public final class TubeCore implements HostCore, TubePort, SignalNode.Wire {
 			rejoin();
 		}
 		// The chunk of a neighbour leaves with no notice, so with items on their way it looks each time.
-		if (flow.items().isEmpty() || away(world) != 0) {
+		if (flow.items().isEmpty() || (away(world) & joined) != 0) {
 			return;
 		}
 		if (flow.tick(world, host.getBlockPos())) {
