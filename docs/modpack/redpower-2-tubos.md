@@ -163,9 +163,27 @@ A tabela é o `TubeKind`.
 
 O original guarda no tubo o contador (`lDir`), a pintura (`pCol`) e os itens. De cada item: a pilha, o lado (`side`), a posição (`pos`, negativa depois do centro), o modo (`mode`), a cor (`col`) e a potência (`pow`) (`M/TileTube.java:244-256`, `C/TubeItem.java`). O tubo de redstone guarda também a força do sinal (`pwr`).
 
+As nossas chaves são outras, no núcleo do bloco:
+
+| Chave | O que é |
+|---|---|
+| `kind` | o tipo: `pneumatic`, `redstone` ou `restriction`. Um tipo desconhecido vira o pneumático, com os itens |
+| `paint` | a pintura: 0 é nenhuma, 1 a 16 é a cor mais 1 |
+| `next_exit` | o contador |
+| `joined` | os lados ligados, como máscara. É para o cliente desenhar; o servidor olha de novo quando algo muda ao lado |
+| `items` | os itens, na ordem em que andam |
+
+De cada item: `stack`, `side`, `progress` (0 a 128, dentro da metade em que está), `mode`, `colour`, `power` e `leaving` (já passou do centro).
+
 Isso é o estado inteiro. Um tubo restaurado segue de onde parou, porque a busca não guarda nada.
 
 Tirado o tubo, os itens que estavam nele caem no lugar (`C/TubeFlow.java:91-99`).
+
+## O que o jogador recebe
+
+O tubo manda **todos** os itens que viajam nele (decisão do dono, 2026-12-25); o original mandava os seis primeiros. Vai a mesma coisa que é salva, quando um item entra, chega ao centro ou sai. Entre um envio e outro o cliente move os itens pela mesma regra, e espera no fim de cada metade o que o servidor decidiu.
+
+Medido em 2026-12-25 por `fortyItemsAreAllSent`: um tubo com 40 pilhas diferentes, sem componentes, manda 5 168 bytes; um vazio, 97.
 
 ## Custo da busca
 

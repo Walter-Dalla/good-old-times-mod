@@ -1,5 +1,6 @@
 package com.goodoldtimes.redpower;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -28,12 +29,25 @@ import net.minecraft.world.level.storage.ValueOutput;
  */
 public final class TubeCore implements HostCore, TubePort {
 	private static final String KIND = "kind";
+	private static final String PAINT = "paint";
+	private static final String JOINED = "joined";
+	private static final String NEXT_EXIT = "next_exit";
+	private static final String ITEMS = "items";
+	private static final String STACK = "stack";
+	private static final String SIDE = "side";
+	private static final String PROGRESS = "progress";
+	private static final String MODE = "mode";
+	private static final String ITEM_COLOUR = "colour";
+	private static final String POWER = "power";
+	private static final String LEAVING = "leaving";
 
 	private static final int ALL_FACES = 0b111111;
 	/** The connection class of a tube that is no wire: it joins nothing. */
 	private static final int NO_CLASS = -1;
 	/** Of the original's machine block, whose strength a tube has ({@code TileTube.java:231-234}, {@code BlockMachine.java:13}). */
 	private static final float HARDNESS = 2.0F;
+	private static final int COLOURS = 16;
+	private static final int LAST_SIDE = 5;
 	private static final Box BOX = new Box(0.25F, 0.25F, 0.25F, 0.75F, 0.75F, 0.75F);
 
 	private TubeKind kind;
@@ -203,6 +217,27 @@ public final class TubeCore implements HostCore, TubePort {
 	public void add(TubeItem<ItemStack> item) {
 		flow.add(item);
 		host.setChanged();
+		sendItems();
+	}
+
+	/** To who sees the block. The items are not part of {@link #renderData}, so the client does not build its section again. */
+	private void sendItems() {
+		Level level = host.getLevel();
+		if (level != null) {
+			level.sendBlockUpdated(host.getBlockPos(), host.getBlockState(), host.getBlockState(), Block.UPDATE_CLIENTS);
+		}
+	}
+
+	/**
+	 * Moves the items on the client by the same rule, each as far as the end of its half: what happens there the server
+	 * says, and it sends all of them again.
+	 */
+	public void clientTick() {
+		for (TubeItem<ItemStack> item : flow.items()) {
+			if (item.progress < TubeItem.HALF && item.advance()) {
+				item.progress = TubeItem.HALF;
+			}
+		}
 	}
 
 	/**
@@ -222,7 +257,9 @@ public final class TubeCore implements HostCore, TubePort {
 		if (flow.items().isEmpty() || away(world) != 0) {
 			return;
 		}
-		flow.tick(world, host.getBlockPos());
+		if (flow.tick(world, host.getBlockPos())) {
+			sendItems();
+		}
 		host.setChanged();
 	}
 
@@ -334,9 +371,29 @@ public final class TubeCore implements HostCore, TubePort {
 	@Override
 	public void save(ValueOutput output) {
 		output.putString(KIND, kind.id());
+		output.putInt(PAINT, paint);
+		output.putInt(JOINED, joined);
+		output.putInt(NEXT_EXIT, flow.lastDir());
+		ValueOutput.ValueOutputList items = output.childrenList(ITEMS);
+		for (TubeItem<ItemStack> item : flow.items()) {
+			if (item.stack.isEmpty()) {
+				continue;
+			}
+			ValueOutput entry = items.addChild();
+			entry.store(STACK, ItemStack.CODEC, item.stack);
+			entry.putInt(SIDE, item.side);
+			entry.putInt(PROGRESS, item.progress);
+			entry.putInt(MODE, item.mode);
+			entry.putInt(ITEM_COLOUR, item.colour);
+			entry.putInt(POWER, item.power);
+			entry.putBoolean(LEAVING, item.scheduled);
+		}
 	}
 
-	/** A kind that this version does not know becomes the plain one, so that nothing in the tube is lost. */
+	/**
+	 * A kind that this version does not know becomes the plain one, so that nothing in the tube is lost. Numbers out of
+	 * their range, which only a command can write, are brought into it: the rule does not test them.
+	 */
 	@Override
 	public void load(ValueInput input) {
 		String saved = input.getStringOr(KIND, "");
@@ -345,6 +402,25 @@ public final class TubeCore implements HostCore, TubePort {
 			GoodOldTimes.LOGGER.warn("RedPower tube at {}: the saved kind {} is not known", host == null ? BlockPos.ZERO : host.getBlockPos(), saved);
 		}
 		kind = known == null ? TubeKind.PNEUMATIC : known;
+		paint = Math.clamp(input.getIntOr(PAINT, 0), 0, COLOURS);
+		joined = input.getIntOr(JOINED, 0) & ALL_FACES;
+		List<TubeItem<ItemStack>> items = new ArrayList<>();
+		for (ValueInput entry : input.childrenListOrEmpty(ITEMS)) {
+			ItemStack stack = entry.read(STACK, ItemStack.CODEC).orElse(ItemStack.EMPTY);
+			if (stack.isEmpty()) {
+				GoodOldTimes.LOGGER.warn("RedPower tube at {}: skipped a saved item that is not known", host == null ? BlockPos.ZERO : host.getBlockPos());
+				continue;
+			}
+			TubeItem<ItemStack> item = new TubeItem<>(stack);
+			item.side = Math.clamp(entry.getIntOr(SIDE, 0), 0, LAST_SIDE);
+			item.progress = Math.clamp(entry.getIntOr(PROGRESS, 0), 0, TubeItem.HALF);
+			item.mode = Math.clamp(entry.getIntOr(MODE, TubeItem.SEEKING), TubeItem.SEEKING, TubeItem.CALLED);
+			item.colour = Math.clamp(entry.getIntOr(ITEM_COLOUR, 0), 0, COLOURS);
+			item.power = Math.max(0, entry.getIntOr(POWER, 0));
+			item.scheduled = entry.getBooleanOr(LEAVING, false);
+			items.add(item);
+		}
+		flow.restore(items, Math.clamp(input.getIntOr(NEXT_EXIT, 0), 0, LAST_SIDE));
 	}
 
 	// ---- the signal ----

@@ -9,11 +9,18 @@ import static com.goodoldtimes.gametest.RedPowerMicroKit.part;
 import static com.goodoldtimes.gametest.RedPowerMicroKit.player;
 import static com.goodoldtimes.gametest.RedPowerMicroKit.put;
 
+import java.io.ByteArrayOutputStream;
+import java.io.DataOutputStream;
+import java.io.IOException;
+import java.io.UncheckedIOException;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 
+import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.logisticspipes.LogisticsBlocks;
@@ -21,6 +28,7 @@ import com.goodoldtimes.logisticspipes.LogisticsPipeKind;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.MicroHostSwap;
 import com.goodoldtimes.redpower.RedPowerTubes;
+import com.goodoldtimes.redpower.TubeBlockEntity;
 import com.goodoldtimes.redpower.TubeBlockItem;
 import com.goodoldtimes.redpower.TubeCore;
 import com.goodoldtimes.redpower.TubePort;
@@ -30,23 +38,34 @@ import com.goodoldtimes.redpower.machine.TubeKind;
 import com.goodoldtimes.redpower.machine.TubeRouter;
 import com.goodoldtimes.redpower.machine.TubeWorld;
 
+import io.netty.channel.embedded.EmbeddedChannel;
+
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.core.HolderLookup;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
 
 /** The pneumatic tubes of RedPower 2 in the world: placed, joined, moving items, painted and carrying a signal. */
@@ -556,5 +575,141 @@ public final class RedPowerTubeGameTests {
 			RedPowerBorderGameTests.hold(level, beyond, 0, false);
 			helper.assertValueEqual(((ChestBlockEntity) level.getBlockEntity(beyond)).countItem(Items.EMERALD), 6, "what arrived once the chunk was back");
 		}).thenSucceed();
+	}
+
+	// ---- saved and sent ----
+
+	/** The block entity of a place gives way to one made from what it saved, as when its chunk unloads and loads. */
+	private static void reload(GameTestHelper helper, BlockPos pos) {
+		ServerLevel level = helper.getLevel();
+		MicroHostBlockEntity old = host(helper, pos);
+		CompoundTag saved = old.saveWithFullMetadata(level.registryAccess());
+		old.setRemoved();
+		level.setBlockEntity(BlockEntity.loadStatic(old.getBlockPos(), old.getBlockState(), saved, level.registryAccess()));
+		helper.assertTrue(host(helper, pos) != old, "the block entity at " + pos + " did not come back as another");
+		helper.assertValueEqual(host(helper, pos).saveWithFullMetadata(level.registryAccess()), saved, "what it saves after the load");
+	}
+
+	private static String fields(TubeItem<ItemStack> item) {
+		return item.stack + " side " + item.side + " progress " + item.progress + " mode " + item.mode + " colour " + item.colour + " power " + item.power
+				+ " scheduled " + item.scheduled;
+	}
+
+	/** Two equal lines side by side, one of them loaded again half way: at every tick the chests at the ends have the same. */
+	@GameTest(maxTicks = JOURNEY)
+	public void itemsGoOnAfterAReload(GameTestHelper helper) {
+		BlockPos reloaded = MIDDLE.north(2);
+		BlockPos twin = MIDDLE.south(2);
+		int sent = 0;
+		for (BlockPos middle : List.of(reloaded, twin)) {
+			for (BlockPos pos : List.of(middle.west(), middle, middle.east())) {
+				tube(helper, pos, TubeKind.PNEUMATIC);
+			}
+			helper.setBlock(middle.east(2), Blocks.CHEST);
+			helper.setBlock(middle.above(), Blocks.CHEST);
+			sent = 0;
+			for (int one = 0; one < 6; one++) {
+				TubeItem<ItemStack> item = item(new ItemStack(Items.EMERALD, one + 1), Direction.WEST);
+				item.power = 3 * one;
+				tubeAt(helper, middle.west()).add(item);
+				sent += one + 1;
+			}
+		}
+		int all = sent;
+		helper.startSequence().thenExecuteAfter(12, () -> {
+			helper.assertFalse(tubeAt(helper, reloaded).items().isEmpty(), "no item is in the middle of the line at the reload");
+			List<BlockPos> line = List.of(reloaded.west(), reloaded, reloaded.east());
+			line.forEach(pos -> reload(helper, pos));
+		}).thenExecuteFor(100, () -> {
+			for (BlockPos chest : List.of(MIDDLE.east(2), MIDDLE.above())) {
+				helper.assertValueEqual(inChest(helper, chest.north(2), Items.EMERALD), inChest(helper, chest.south(2), Items.EMERALD), "beside its twin, the chest at " + chest);
+			}
+		}).thenExecute(() -> helper.assertValueEqual(inChest(helper, reloaded.east(2), Items.EMERALD) + inChest(helper, reloaded.above(), Items.EMERALD), all, "what arrived"))
+				.thenSucceed();
+	}
+
+	/** What a player who sees the tube gets, read as the client reads it. */
+	@GameTest
+	public void fortyItemsAreAllSent(GameTestHelper helper) {
+		TubeCore tube = tube(helper, MIDDLE, TubeKind.RESTRICTION);
+		tube.paint(12);
+		List<Item> kinds = BuiltInRegistries.ITEM.stream().filter(item -> item != Items.AIR).limit(40).toList();
+		for (int one = 0; one < kinds.size(); one++) {
+			TubeItem<ItemStack> item = item(new ItemStack(kinds.get(one)), Direction.from3DDataValue(one % 6));
+			item.mode = 1 + one % 3;
+			item.colour = one % 17;
+			item.power = one;
+			tube.add(item);
+			item.progress = one;
+			item.scheduled = one % 2 == 0;
+		}
+		HolderLookup.Provider registries = helper.getLevel().registryAccess();
+		CompoundTag tag = host(helper, MIDDLE).getUpdateTag(registries);
+		MicroHostBlockEntity client = new TubeBlockEntity(helper.absolutePos(MIDDLE), RedPowerTubes.TUBE_BLOCK.defaultBlockState());
+		client.loadCustomOnly(TagValueInput.create(ProblemReporter.DISCARDING, registries, tag));
+		TubeCore shown = (TubeCore) client.core();
+		helper.assertValueEqual(shown.items().stream().map(RedPowerTubeGameTests::fields).toList(), tube.items().stream().map(RedPowerTubeGameTests::fields).toList(), "the items sent");
+		helper.assertValueEqual(shown.items().size(), 40, "how many");
+		helper.assertValueEqual(shown.renderData(), tube.renderData(), "what is drawn of the tube");
+		for (int tick = 0; tick < 20; tick++) {
+			shown.clientTick();
+		}
+		for (int one = 0; one < 40; one++) {
+			TubeItem<ItemStack> moved = shown.items().get(one);
+			helper.assertValueEqual(List.of(moved.progress, moved.power, moved.side), List.of(TubeItem.HALF, Math.max(0, one - 1), one % 6),
+					"where the client leaves item " + one + " until the server speaks");
+		}
+		tube(helper, MIDDLE.above(2), TubeKind.PNEUMATIC);
+		CompoundTag empty = host(helper, MIDDLE.above(2)).getUpdateTag(registries);
+		int bytes = bytes(tag);
+		GoodOldTimes.LOGGER.info("A tube with 40 items sends {} bytes, and an empty one {}", bytes, bytes(empty));
+		helper.assertTrue(bytes < 32 * 1024, "too much to send: " + bytes);
+		helper.succeed();
+	}
+
+	private static int bytes(CompoundTag tag) {
+		ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+		try {
+			NbtIo.write(tag, new DataOutputStream(bytes));
+		} catch (IOException e) {
+			throw new UncheckedIOException(e);
+		}
+		return bytes.size();
+	}
+
+	/** One packet about the block when an item enters, one when it is at the centre, one when it left; none in between. */
+	@GameTest(maxTicks = JOURNEY)
+	public void itemsAreSentWhenTheyTurn(GameTestHelper helper) {
+		BlockPos pos = helper.absolutePos(MIDDLE);
+		EmbeddedChannel channel = new EmbeddedChannel();
+		ServerPlayer player = RedPowerMicroKit.recordedPlayer(helper, GameType.CREATIVE, channel);
+		player.snapTo(helper.absoluteVec(new Vec3(0.5, 1.0, 0.5)));
+		helper.getLevel().getChunkSource().move(player);
+		helper.setBlock(MIDDLE.east(), Blocks.CHEST);
+		TubeCore tube = tube(helper, MIDDLE, TubeKind.PNEUMATIC);
+		List<Integer> sent = new ArrayList<>();
+		AtomicInteger ticks = new AtomicInteger();
+		helper.startSequence()
+				.thenWaitUntil(() -> {
+					// The game's client answers each batch of chunks, and gets no other until then.
+					player.connection.chunkSender.onChunkBatchReceivedByClient(64);
+					helper.assertTrue(helper.getLevel().getChunkSource().chunkMap.getPlayers(ChunkPos.containing(pos), false).contains(player), "the player has no chunk");
+				})
+				.thenExecuteAfter(3, () -> {
+					channel.outboundMessages().clear();
+					tube.add(item(new ItemStack(Items.EMERALD), Direction.WEST));
+				}).thenExecuteFor(20, () -> {
+					ticks.incrementAndGet();
+					for (Object packet : channel.outboundMessages()) {
+						if (packet instanceof ClientboundBlockEntityDataPacket data && data.getPos().equals(pos)) {
+							sent.add(ticks.get());
+						}
+					}
+					channel.outboundMessages().clear();
+				}).thenExecute(() -> {
+					helper.assertValueEqual(sent.size(), 3, "times the items were sent, at " + sent);
+					helper.assertValueEqual(sent.get(1) - sent.get(0), 8, "ticks to the centre as sent, at " + sent);
+					helper.assertValueEqual(sent.get(2) - sent.get(1), 8, "ticks to the end as sent, at " + sent);
+				}).thenSucceed();
 	}
 }

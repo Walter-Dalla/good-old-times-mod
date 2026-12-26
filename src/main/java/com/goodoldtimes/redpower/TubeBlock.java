@@ -22,6 +22,13 @@ public class TubeBlock extends MicroHostBlock {
 
 	@Override
 	public <T extends BlockEntity> @Nullable BlockEntityTicker<T> getTicker(Level level, BlockState state, BlockEntityType<T> type) {
-		return coreTicker(level);
+		if (!level.isClientSide()) {
+			return coreTicker(level);
+		}
+		return (at, pos, shown, blockEntity) -> {
+			if (blockEntity instanceof TubeBlockEntity tube && tube.core() instanceof TubeCore core) {
+				core.clientTick();
+			}
+		};
 	}
 }
