@@ -2,6 +2,7 @@ package com.goodoldtimes.wirelessredstone;
 
 import org.jspecify.annotations.Nullable;
 
+import com.goodoldtimes.redpower.BusDevice;
 import com.goodoldtimes.redpower.FacePartCore;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.WireWorld;
@@ -9,6 +10,7 @@ import com.goodoldtimes.redpower.logic.FaceFrame;
 import com.goodoldtimes.redpower.wiring.SignalWorld;
 import com.goodoldtimes.redpower.wiring.WireClass;
 import com.goodoldtimes.wirelessredstone.ether.Ether;
+import com.goodoldtimes.wirelessredstone.ether.FrequencyRule;
 import com.goodoldtimes.wirelessredstone.ether.JamRule;
 import com.goodoldtimes.wirelessredstone.ether.PartRule;
 
@@ -42,6 +44,13 @@ public final class WirelessPartCore extends FacePartCore {
 	private static final String BLINK = "blink";
 	private static final String SPIN_OFFSET = "spin_offset";
 
+	private static final int FIRST_BUS_ADDRESS = 10;
+	private static final int BYTE = 0xFF;
+	private static final int FREQUENCY_LOW = 0;
+	private static final int FREQUENCY_HIGH = 1;
+	private static final int ASKED_LOW = 2;
+	private static final int ASKED_HIGH = 3;
+
 	private final int type;
 	private int frequency = Ether.NO_FREQUENCY;
 	/** The signal last read by a transmitter or a jammer, which a jam puts out; whether a receiver is lit. */
@@ -59,6 +68,10 @@ public final class WirelessPartCore extends FacePartCore {
 	private boolean unsettled = true;
 	/** While a jammed part is tuned: the jam that goes on is no new one. */
 	private boolean tuning;
+	/** Its address on the bus of the computer. As in the original it is not saved: a load brings the first one back. */
+	private int busAddress = FIRST_BUS_ADDRESS;
+	/** The frequency a program is writing, byte by byte. */
+	private int asked;
 	/** While it is written for a client, which also gets what no disk keeps. */
 	private boolean sending;
 
@@ -85,9 +98,9 @@ public final class WirelessPartCore extends FacePartCore {
 		return type == PartRule.TRANSMITTER && !on ? -1 : 0;
 	}
 
-	/** The block entity of a part of the ether, which hands to the part what the ether, the screen and the remote ask. */
+	/** The block entity of a part of the ether, which hands to the part what the ether, the screen, the remote and the computer ask. */
 	abstract static class TunedHost extends MicroHostBlockEntity
-			implements WirelessNode.Tuned, FrequencyPayloads.Tunable, RemoteItem.FrequencyHolder {
+			implements WirelessNode.Tuned, FrequencyPayloads.Tunable, RemoteItem.FrequencyHolder, BusDevice {
 		TunedHost(BlockEntityType<?> type, BlockPos pos, BlockState state) {
 			super(type, pos, state);
 		}
@@ -128,6 +141,34 @@ public final class WirelessPartCore extends FacePartCore {
 		@Override
 		public void setFrequency(int frequency) {
 			tune(frequency);
+		}
+
+		@Override
+		public int address() {
+			WirelessPartCore part = part();
+			return part == null ? FIRST_BUS_ADDRESS : part.busAddress;
+		}
+
+		@Override
+		public void address(int address) {
+			WirelessPartCore part = part();
+			if (part != null) {
+				part.busAddress = address & BYTE;
+			}
+		}
+
+		@Override
+		public int read(int register) {
+			WirelessPartCore part = part();
+			return part == null ? 0 : part.readBus(register);
+		}
+
+		@Override
+		public void write(int register, int value) {
+			WirelessPartCore part = part();
+			if (part != null) {
+				part.writeBus(register, value);
+			}
 		}
 
 		@Override
@@ -402,6 +443,32 @@ public final class WirelessPartCore extends FacePartCore {
 			FrequencyPayloads.openAt(server, pos());
 		}
 		return true;
+	}
+
+	// ---- the bus of the computer ----
+
+	private int readBus(int register) {
+		return switch (register) {
+			case FREQUENCY_LOW -> frequency & BYTE;
+			case FREQUENCY_HIGH -> frequency >> Byte.SIZE;
+			default -> 0;
+		};
+	}
+
+	/**
+	 * The high byte tunes the part, when the frequency is one that exists; else the part keeps its own. It is joined to
+	 * what was written before, so two high bytes with no low one between them mix, as in the original
+	 * ({@code TileRPWireless.java:186-205}).
+	 */
+	private void writeBus(int register, int value) {
+		if (register == ASKED_LOW) {
+			asked = value;
+		} else if (register == ASKED_HIGH) {
+			asked |= value << Byte.SIZE;
+			if (FrequencyRule.isSettable(asked)) {
+				tune(asked);
+			}
+		}
 	}
 
 	/** The jam is forgotten with a load, as in the original ({@code TileRPWireless.java:43-46}): only a client is told of it. */

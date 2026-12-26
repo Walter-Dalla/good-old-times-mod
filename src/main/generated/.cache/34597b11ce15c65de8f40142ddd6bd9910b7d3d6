@@ -1,9 +1,11 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/RedPower control recipes
 189afb985195c03b28c667f13a52ef0e6557cfb7 data/good-old-times/advancement/recipes/redstone/backplane.json
+5c876361b7712d9f4018967f3a10e1e6ef76a2f6 data/good-old-times/advancement/recipes/redstone/io_expander.json
 2195f6fa400b7002ef6b7d5e56734763819bc29d data/good-old-times/advancement/recipes/redstone/ram_module.json
 28c6424b4ecc7405901f300bfc7f534768a44863 data/good-old-times/advancement/recipes/redstone/redpower_cpu.json
 9813011275b305ee131330fa57e8185b6bba28a0 data/good-old-times/advancement/recipes/redstone/redpower_monitor.json
 2b9f7e90490b8891e9f56e0c2823606c9a0974fe data/good-old-times/recipe/backplane.json
+1adf07c3aa00dcb9d315d0918badb26c2db15637 data/good-old-times/recipe/io_expander.json
 d18d099c6cc40f1defdf1395fa7c692111aaefa4 data/good-old-times/recipe/ram_module.json
 b9e3b1f71c4fe49fbc7ce1f45b7aed4a13dd3dc0 data/good-old-times/recipe/redpower_cpu.json
 c6affb2405e6e7fa74404205bce71be2ba27edca data/good-old-times/recipe/redpower_monitor.json

@@ -34,7 +34,8 @@ class RedPowerControlDataTest {
 				Arguments.of("block.good-old-times.redpower_cpu", "Central Processing Unit", "Unidade Central de Processamento"),
 				Arguments.of("block.good-old-times.backplane", "Backplane", "Painel Traseiro"),
 				Arguments.of("item.good-old-times.ram_module", "8K RAM Module", "Módulo de RAM 8K"),
-				Arguments.of("block.good-old-times.redpower_monitor", "Monitor", "Monitor"));
+				Arguments.of("block.good-old-times.redpower_monitor", "Monitor", "Monitor"),
+				Arguments.of("block.good-old-times.io_expander", "IO Expander", "Expansor de E/S"));
 	}
 
 	@ParameterizedTest
@@ -49,7 +50,8 @@ class RedPowerControlDataTest {
 		return Stream.of(
 				Arguments.of("redpower_cpu", List.of(NS + "redpower_cpu"), "pickaxe", "any"),
 				Arguments.of("backplane", List.of(NS + "backplane", NS + "ram_module"), "none", "any"),
-				Arguments.of("redpower_monitor", List.of(NS + "redpower_monitor"), "pickaxe", "any"));
+				Arguments.of("redpower_monitor", List.of(NS + "redpower_monitor"), "pickaxe", "any"),
+				Arguments.of("io_expander", List.of(NS + "io_expander"), "none", "any"));
 	}
 
 	@ParameterizedTest
@@ -72,7 +74,8 @@ class RedPowerControlDataTest {
 				Arguments.of("redpower_cpu", "{\"result\": {\"id\": \"good-old-times:redpower_cpu\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"WWW\", \"RDR\", \"WBW\"], \"key\": {\"B\": \"good-old-times:ribbon_cable\", \"W\": \"#minecraft:planks\", \"R\": \"good-old-times:red_doped_wafer\", \"D\": \"minecraft:diamond_block\"}}"),
 				Arguments.of("backplane", "{\"result\": {\"id\": \"good-old-times:backplane\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"ICI\", \"IGI\", \"ICI\"], \"key\": {\"C\": \"good-old-times:fine_copper_wire\", \"I\": \"minecraft:iron_bars\", \"G\": \"minecraft:gold_ingot\"}}"),
 				Arguments.of("ram_module", "{\"result\": {\"id\": \"good-old-times:ram_module\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"IRI\", \"RDR\", \"IRI\"], \"key\": {\"R\": \"good-old-times:red_doped_wafer\", \"I\": \"minecraft:iron_bars\", \"D\": \"minecraft:diamond\"}}"),
-				Arguments.of("redpower_monitor", "{\"result\": {\"id\": \"good-old-times:redpower_monitor\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"GWW\", \"GPR\", \"GBW\"], \"key\": {\"B\": \"good-old-times:ribbon_cable\", \"G\": \"minecraft:glass\", \"P\": \"good-old-times:lime_lumar\", \"R\": \"good-old-times:red_doped_wafer\", \"W\": \"#minecraft:planks\"}}"));
+				Arguments.of("redpower_monitor", "{\"result\": {\"id\": \"good-old-times:redpower_monitor\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"GWW\", \"GPR\", \"GBW\"], \"key\": {\"B\": \"good-old-times:ribbon_cable\", \"G\": \"minecraft:glass\", \"P\": \"good-old-times:lime_lumar\", \"R\": \"good-old-times:red_doped_wafer\", \"W\": \"#minecraft:planks\"}}"),
+				Arguments.of("io_expander", "{\"result\": {\"id\": \"good-old-times:io_expander\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"WCW\", \"WRW\", \"WBW\"], \"key\": {\"B\": \"good-old-times:ribbon_cable\", \"C\": \"good-old-times:bundled_cable\", \"R\": \"good-old-times:red_doped_wafer\", \"W\": \"#minecraft:planks\"}}"));
 	}
 
 	@ParameterizedTest

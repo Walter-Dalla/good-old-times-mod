@@ -32,6 +32,15 @@
      "hardness": 1.0, "resistance": 2.0, "color": "STONE", "tool": "PICKAXE", "tier": "ANY", "requires_tool": true, "drop": "self",
      "recipe": {"type": "shaped", "pattern": ["GWW", "GPR", "GBW"], "count": 1, "category": "redstone", "criterion": "has_ribbon_cable",
                 "key": {"B": "good-old-times:ribbon_cable", "G": "minecraft:glass", "P": "good-old-times:lime_lumar",
-                        "R": "good-old-times:red_doped_wafer", "W": "#minecraft:planks"}}}
+                        "R": "good-old-times:red_doped_wafer", "W": "#minecraft:planks"}}},
+    {"id": "io_expander", "kind": "block", "en": "IO Expander", "pt": "Expansor de E/S", "tab": "REDPOWER_CONTROL",
+     "class": "ExpanderBlock", "model": "none",
+     "sprites": {"gui/redpower/bus_id.png": {"from": ["RedPowerControl-2.0pr5b2.zip", "eloraam/control/idgui.png"], "whole": true}},
+     "properties": ["noOcclusion()", "isRedstoneConductor((state, level, pos) -> false)", "isSuffocating((state, level, pos) -> false)",
+                    "isViewBlocking((state, level, pos, box) -> false)"],
+     "hardness": 1.0, "resistance": 1.0, "color": "STONE", "tool": "NONE", "tier": "ANY", "requires_tool": false, "drop": "self",
+     "recipe": {"type": "shaped", "pattern": ["WCW", "WRW", "WBW"], "count": 1, "category": "redstone", "criterion": "has_ribbon_cable",
+                "key": {"B": "good-old-times:ribbon_cable", "C": "good-old-times:bundled_cable", "R": "good-old-times:red_doped_wafer",
+                        "W": "#minecraft:planks"}}}
   ]
 }

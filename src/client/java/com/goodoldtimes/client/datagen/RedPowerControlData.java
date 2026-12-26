@@ -7,6 +7,7 @@ import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.redpower.BackplaneBlock;
+import com.goodoldtimes.redpower.ExpanderBlock;
 import com.goodoldtimes.redpower.RedPowerControl;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
@@ -22,6 +23,7 @@ import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ItemModelUtils;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -100,6 +102,13 @@ final class RedPowerControlData {
 							.define('W', itemTag("minecraft:planks"))
 							.unlockedBy("has_ribbon_cable", has(modItem("ribbon_cable")))
 							.save(output, key("redpower_monitor"));
+					shaped(RecipeCategory.REDSTONE, RedPowerControl.IO_EXPANDER_ITEM, 1).pattern("WCW").pattern("WRW").pattern("WBW")
+							.define('B', modItem("ribbon_cable"))
+							.define('C', modItem("bundled_cable"))
+							.define('R', modItem("red_doped_wafer"))
+							.define('W', itemTag("minecraft:planks"))
+							.unlockedBy("has_ribbon_cable", has(modItem("ribbon_cable")))
+							.save(output, key("io_expander"));
 				}
 			};
 		}
@@ -130,6 +139,9 @@ final class RedPowerControlData {
 							.when(MatchBlock.blockMatches(blocks, RedPowerControl.BACKPLANE,
 									StatePropertiesPredicate.Builder.properties().hasProperty(BackplaneBlock.MODULE, true)))
 							.add(LootItem.lootTableItem(RedPowerControl.RAM_MODULE))));
+			// As the backplane, whole after an explosion too.
+			add(RedPowerControl.IO_EXPANDER, LootTable.lootTable().withPool(LootPool.lootPool().setRolls(ContextIntProviders.exactly(1))
+					.add(LootItem.lootTableItem(RedPowerControl.IO_EXPANDER_ITEM))));
 		}
 
 		@Override
@@ -172,6 +184,18 @@ final class RedPowerControlData {
 			Identifier module = GoodOldTimes.id("item/ram_module");
 			box(generators, module, PLATE, FULL, sides(34, 33, 32, PLATE, FULL));
 			generators.itemModelOutput.accept(RedPowerControl.RAM_MODULE, ItemModelUtils.plainModel(module));
+
+			// Not written here: tools/extract/redpower-modem.py converts them from the original's.
+			Identifier expander = GoodOldTimes.id("block/io_expander");
+			// By the side of the cable, which is the back: the south and the east have a model of their own.
+			Identifier other = GoodOldTimes.id("block/io_expander_south_east");
+			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(RedPowerControl.IO_EXPANDER)
+					.with(PropertyDispatch.initial(ExpanderBlock.FACING)
+							.select(Direction.NORTH, BlockModelGenerators.plainVariant(other))
+							.select(Direction.EAST, BlockModelGenerators.plainVariant(expander).with(BlockModelGenerators.Y_ROT_90))
+							.select(Direction.SOUTH, BlockModelGenerators.plainVariant(expander).with(BlockModelGenerators.Y_ROT_180))
+							.select(Direction.WEST, BlockModelGenerators.plainVariant(other).with(BlockModelGenerators.Y_ROT_270))));
+			generators.registerSimpleItemModel(RedPowerControl.IO_EXPANDER, expander);
 		}
 
 		/** The wooden box of the processor and of the monitor, which differ only in the tile of the front. */

@@ -8,7 +8,7 @@ Parte A (redpower-microblocks): o éter com bloqueio e raios, a tela de frequên
 
 Parte B (redpower-signals): os blocos transmissor, receptor e bloqueador, sobre a peça de face do RedPower (`FacePartCore`). Usam `WirelessNode`, `JamServer`, `FrequencyPayloads.Tunable` e `RemoteItem.FrequencyHolder`.
 
-Falta só a ligação com o barramento do computador, que passa pelos três lados livres do transmissor e do receptor (execução `redpower-machines`).
+O transmissor e o receptor também são partes do barramento do computador (`BusDevice`), pelos três lados livres: um programa lê e troca a frequência deles.
 
 Subpacotes: `ether` guarda as regras puras, sem classe do Minecraft.
 

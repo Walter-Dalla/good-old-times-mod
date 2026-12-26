@@ -15,11 +15,21 @@ import java.lang.reflect.Field;
 import java.util.List;
 import java.util.Map;
 
+import com.goodoldtimes.redpower.BusDevice;
+import com.goodoldtimes.redpower.BusIdMenu;
+import com.goodoldtimes.redpower.CpuBlockEntity;
 import com.goodoldtimes.redpower.MicroHostBlock;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.MicroHostSwap;
+import com.goodoldtimes.redpower.RedPowerControl;
+import com.goodoldtimes.redpower.RedPowerHandTools;
+import com.goodoldtimes.redpower.WireWorld;
+import com.goodoldtimes.redpower.control.CpuCore;
 import com.goodoldtimes.redpower.logic.FaceFrame;
+import com.goodoldtimes.redpower.wiring.SignalEngine;
+import com.goodoldtimes.redpower.wiring.SignalWorld;
 import com.goodoldtimes.redpower.wiring.WireClass;
+import com.goodoldtimes.redpower.wiring.WireKind;
 import com.goodoldtimes.wirelessredstone.BoltServer.BoltPayload;
 import com.goodoldtimes.wirelessredstone.FrequencyPayloads;
 import com.goodoldtimes.wirelessredstone.JamServer;
@@ -81,6 +91,8 @@ public class WirelessPartGameTests {
 	private static final BlockPos JAMMER = new BlockPos(4, 100, 4);
 	private static final BlockPos NEAR = JAMMER.above(3);
 	private static final int LONG_TERM = 1000;
+	/** Where a part answers on the bus of the computer when nobody changed it. */
+	private static final int BUS_ADDRESS = 10;
 	/** A term long enough to look inside it. */
 	private static final int TERM = 8;
 	/** Enough for a bolt already in the air to land: its jammer cannot call it back, and it jams where it lands. */
@@ -1092,5 +1104,119 @@ public class WirelessPartGameTests {
 			power(helper, TRANSMITTER, transmitter, false);
 			gives(helper, RECEIVER, back(receiver), false);
 		}).thenSucceed();
+	}
+
+	/** A program reads the frequency of a part at the end of a ribbon cable, then puts the part on another. */
+	@GameTest
+	public void processorReadsAndSetsAFrequency(GameTestHelper helper) {
+		int frequency = 3837;
+		int other = 3838;
+		WirelessPartCore part = tuned(helper, PART, PartRule.TRANSMITTER, frequency);
+		power(helper, PART, part, true);
+		frequencyIs(helper, frequency, true);
+		Direction free = back(part).getOpposite();
+		RedPowerWireKit.onStone(helper, PART.relative(free), WireKind.RIBBON, RedPowerWireKit.NO_COLOUR);
+		BlockPos computer = PART.relative(free, 2);
+		helper.setBlock(computer, RedPowerControl.REDPOWER_CPU);
+		CpuCore core = helper.getBlockEntity(computer, CpuBlockEntity.class).core();
+		// The window of the bus is page 3: both bytes to 16 and 17, then the other frequency, and stop.
+		int[] program = {0xAD, 0, 3, 0x85, 16, 0xAD, 1, 3, 0x85, 17, 0xA9, other & 0xFF, 0x8D, 2, 3, 0xA9, other >> 8, 0x8D, 3, 3, 0xDB};
+		for (int i = 0; i < program.length; i++) {
+			core.memory[CpuCore.BOOT_PROGRAM + i] = (byte) program[i];
+		}
+		core.warmBoot();
+		core.busEnabled = true;
+		core.busBase = 0x300;
+		core.deviceAddress = BUS_ADDRESS;
+		helper.startSequence().thenIdle(3).thenExecute(() -> {
+			helper.assertValueEqual(core.memory[16] & 0xFF | (core.memory[17] & 0xFF) << 8, frequency, "the frequency read");
+			helper.assertValueEqual(view(part).frequency(), other, "the frequency set");
+			frequencyIs(helper, frequency, false);
+			frequencyIs(helper, other, true);
+		}).thenSucceed();
+	}
+
+	/** No frequency is private here, so what is refused is one that does not exist; the part then keeps the one it has. */
+	@GameTest
+	public void frequencyTheOwnerMayNotUseIsRefused(GameTestHelper helper) {
+		int frequency = 3839;
+		for (int type : new int[] {PartRule.TRANSMITTER, PartRule.RECEIVER}) {
+			WirelessPartCore part = tuned(helper, PART, type, frequency);
+			BusDevice device = device(helper);
+			ask(device, 5001);
+			helper.assertValueEqual(view(part).frequency(), frequency, "after 5001 was asked for");
+			ask(device, 0xFFFF);
+			helper.assertValueEqual(view(part).frequency(), frequency, "after 65535 was asked for");
+			device.write(3, 0);
+			helper.assertValueEqual(view(part).frequency(), frequency, "a high byte alone, over what was refused");
+			device.write(2, 0);
+			helper.assertValueEqual(view(part).frequency(), frequency, "after a low byte alone");
+			ask(device, 5000);
+			helper.assertValueEqual(view(part).frequency(), 5000, "the highest frequency");
+			ask(device, 0);
+			helper.assertValueEqual(view(part).frequency(), 0, "no frequency");
+			helper.setBlock(PART, Blocks.AIR);
+		}
+		helper.succeed();
+	}
+
+	@GameTest
+	public void ribbonJoinsTheThreeFreeSidesOfAPart(GameTestHelper helper) {
+		SignalWorld wires = WireWorld.of(helper.getLevel());
+		for (int type : new int[] {PartRule.TRANSMITTER, PartRule.RECEIVER, PartRule.JAMMER}) {
+			for (int rotation = 0; rotation < 4; rotation++) {
+				WirelessPartCore part = put(helper, helper.absolutePos(PART), type, 0, rotation);
+				for (Direction side : Direction.Plane.HORIZONTAL) {
+					BlockPos beside = PART.relative(side);
+					RedPowerWireKit.onStone(helper, beside, WireKind.RIBBON, RedPowerWireKit.NO_COLOUR);
+					int joined = SignalEngine.joined(wires, WireWorld.cell(helper.absolutePos(beside)));
+					boolean joins = type != PartRule.JAMMER && side != back(part);
+					helper.assertValueEqual(joined, joins ? RedPowerWireKit.edge(Direction.DOWN, side.getOpposite()) : 0,
+							"what a ribbon at " + side + " of type " + type + " joins, turned " + rotation);
+					helper.setBlock(beside, Blocks.AIR);
+				}
+				helper.assertValueEqual(device(helper) != null, type != PartRule.JAMMER, "whether type " + type + " is on the bus");
+				helper.setBlock(PART, Blocks.AIR);
+			}
+		}
+		helper.succeed();
+	}
+
+	/** The sneaking screwdriver gives a part another address on the bus, without turning it; a load brings the first one back. */
+	@GameTest
+	public void screwdriverChangesTheBusAddressUntilALoad(GameTestHelper helper) {
+		ServerPlayer player = RedPowerMicroKit.player(helper, GameType.SURVIVAL);
+		player.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(RedPowerHandTools.SCREWDRIVER));
+		Vec3 above = Vec3.atBottomCenterOf(helper.absolutePos(PART)).add(0, 1, 0);
+		player.snapTo(above.x, above.y, above.z);
+		for (int type : new int[] {PartRule.TRANSMITTER, PartRule.RECEIVER, PartRule.JAMMER}) {
+			WirelessPartCore part = put(helper, helper.absolutePos(PART), type, 0, 0);
+			player.setShiftKeyDown(true);
+			click(helper, player, false);
+			player.setShiftKeyDown(false);
+			helper.assertValueEqual(player.containerMenu instanceof BusIdMenu, type != PartRule.JAMMER, "the screen of type " + type);
+			helper.assertValueEqual(part.rotation(), 0, "the turn of type " + type);
+			if (player.containerMenu instanceof BusIdMenu menu) {
+				helper.assertValueEqual(menu.address(), BUS_ADDRESS, "the first address");
+				helper.assertTrue(menu.stillValid(player), "the screen closes at once");
+				device(helper).address(7);
+				helper.assertValueEqual(menu.address(), 7, "the address set");
+				unload(helper, PART);
+				helper.assertValueEqual(device(helper).address(), BUS_ADDRESS, "the address after a load");
+			}
+			player.closeContainer();
+			helper.setBlock(PART, Blocks.AIR);
+		}
+		helper.succeed();
+	}
+
+	/** The part of the scene as the computer finds it; null when it does not. */
+	private static BusDevice device(GameTestHelper helper) {
+		return BusDevice.LOOKUP.find(helper.getLevel(), helper.absolutePos(PART), null);
+	}
+
+	private static void ask(BusDevice device, int frequency) {
+		device.write(2, frequency & 0xFF);
+		device.write(3, frequency >> 8);
 	}
 }

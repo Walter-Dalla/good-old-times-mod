@@ -55,7 +55,9 @@ Todo par de registradores vem com o byte baixo primeiro. Registrador que não ex
 - **Expansor:** a saída pedida chega ao cabo 2 tiques depois. A entrada é lida quando um vizinho muda.
 - **Sem fio:** a frequência só muda se estiver entre 0 e 5000 e se o dono da peça puder transmitir nela. Senão fica a antiga.
 
-O endereço do monitor, da unidade de disco, do expansor e das peças sem fio se troca agachado com a chave de fenda. O do processador se troca na tela dele.
+O endereço do monitor, da unidade de disco, do expansor e das peças sem fio se troca agachado com a chave de fenda. O do processador se troca na tela dele, e nele a chave de fenda não faz nada.
+
+A tela do endereço (`BusIdMenu`, `BusIdScreen`; `K/GuiBusId.java`, `K/ContainerBusId.java`) é a mesma para todas as partes: oito chaves, uma por bit, com o de menor valor à esquerda, e o número embaixo. Um clique vira a chave e vale na hora. A chave de fenda não se gasta com isso. O servidor só aceita a mudança de quem está com a tela aberta e ao alcance da parte, enquanto ela existe, e corta o endereço em um byte; o original não conferia nada disso.
 
 **A leitura não é cortada em um byte.** Um caractere de 128 a 255 lido da tela do monitor chega ao processador como número negativo, de -128 a -1. O original faz assim, e o resultado de um programa depende disso (`K/TileDisplay.java:51-54`).
 
@@ -176,6 +178,18 @@ O gabinete (no jogo, "Painel Traseiro") é uma placa de 2/16 de altura. Com um m
 - **Explosão** derruba os dois, sempre inteiros.
 - **Leitura da fila:** uma vez por tique, antes de o programa rodar, da frente para trás, até a primeira posição sem gabinete (`K/TileCPU.java:179-195, 207`). A direção dos gabinetes não importa aqui. O gabinete vazio conta como posição: lê 255, ignora a escrita, e a fila segue depois dele.
 
+## Expansor de E/S
+
+Meio bloco de altura (`ExpanderBlock`, `ExpanderBlockEntity`; `K/TileIOExpander.java`). As luzes ficam viradas para quem coloca, e o cabo agrupado entra pelo lado oposto (`:72-74, 88-90`). Os outros três lados ligam com o cabo de fita. Só liga com cabos no chão: não na parede nem no teto (`:68-70`).
+
+- **Canais:** o branco é o bit 0 do byte baixo, o preto é o bit 7 do alto.
+- **Saídas:** o programa pede, e 2 tiques depois o cabo acende. Um segundo pedido nesse meio tempo não adia o primeiro, e os dois acendem juntos. Ler 2 e 3 dá o que foi pedido, aceso ou não.
+- **Luzes:** dezesseis, em quatro quadrados de duas por duas, do branco ao preto, da esquerda para a direita de quem olha para elas. Mostram as saídas **acesas**, não as pedidas que ainda esperam os 2 tiques, nem as entradas (`K/RenderIOExpander.java:33-37` lê `WBuf`). O servidor só as manda ao cliente quando mudam. No item estão apagadas.
+- **Modelo:** convertido do `modem.obj` por `tools/extract/redpower-modem.py`: dois modelos de bloco, que diferem no fundo e no lado do cabo conforme a direção, e a tabela das luzes (`ExpanderLamps`), que `ExpanderModel` desenha.
+- **Entradas:** o que está no cabo, venha de onde vier: a saída que o próprio expansor acende também aparece nelas. São lidas a cada aviso de um vizinho e, na troca das saídas, antes de o cabo saber dela e de novo quando ele responde (`:114-141`).
+- **Chunk do cabo não carregado:** vale a última leitura.
+- **Quebra:** dez tiques com qualquer ferramenta ou com a mão, e sempre cai inteiro, na explosão também. Nada se apoia nele.
+
 ## Defeitos mantidos
 
 O processador do original tem erros em relação ao chip que imita, e eles ficam (decisão do dono); a lista é a dos testes de `CpuCoreTest`.
@@ -188,8 +202,8 @@ O processador do original tem erros em relação ao chip que imita, e eles ficam
 | Gabinete e módulo | `rot` (direção); o módulo, também `ram` (os seus 8 KiB) | `memory`, só com módulo; a direção e o módulo são os estados `facing` e `module` do bloco |
 | Monitor | `rot` (direção), `fb` (a tela, 4000 bytes), `row`, `cx`, `cy`, `cm` (registradores 0 a 3), `kbs`, `kbp` (4 e 5), `kbb` (as 16 teclas), `blmd` (7), `blxs`, `blys`, `blxd`, `blyd`, `blw`, `blh` (8 a 13), `rbaddr` (endereço) | `screen`, `registers` (os 14, na ordem dos números), `keys`, `address`; a direção é o estado `facing` do bloco |
 | Unidade de disco | `rot` (direção), `fl` (com disquete, luz acesa), `actime` (tiques de luz), `dbuf` (os 128 bytes), `sect` (setor), `cmd` (comando ou resultado), `rbaddr` (endereço), `Items` (o disquete, com `serno` e `label` nas marcas dele) | `disk` (o disquete, com os componentes `disk_serial` e `disk_label`), `buffer`, `sector`, `command`, `lit`, `address`; a direção, com disquete e luz acesa são os estados `facing`, `disk` e `active` do bloco |
-| Expansor | entradas, saídas, saídas pedidas, direção e endereço | o mesmo |
-| Peça sem fio | frequência e dono; o endereço, veja V7 | veja V7 |
+| Expansor | `rot` (direção), `rb` (entradas), `wb` (saídas acesas), `wbn` (saídas pedidas), `rbaddr` (endereço), `sched` (a hora do próximo tique) | `inputs`, `outputs`, `asked`, `address`; a direção é o estado `facing` do bloco; a espera de 2 tiques fica nos tiques de bloco que o jogo salva com o chunk |
+| Peça sem fio | `Freq` (frequência), `Owner` (dono) e as chaves da peça de face; o endereço e o byte baixo à espera não são guardados | `frequency`, `powered`, `face` e `rotation`, no `core` do bloco; o endereço e o byte à espera também não (V7). Não há dono (V6) |
 
 Três diferenças ao recarregar o mundo, que o original causava por guardar menos do que tinha (critério de 2026-12-15: o que está salvo volta como estava e o trabalho segue):
 
@@ -213,5 +227,5 @@ A primeira vez é o código ainda frio. Um processador em dia roda 1000 instruç
 | Passo | Pergunta | Resposta |
 |---|---|---|
 | V5 | O que o monitor recebe com Ctrl e uma letra? | O código de controle, de 1 (Ctrl+A) a 26 (Ctrl+Z): Ctrl+C é 3. A tela não trata Ctrl; ela passa adiante o caractere que o teclado do jogo lhe dá, se não for 0 (`K/GuiDisplay.java:37-42`), e no Windows esse caractere já vem como código de controle. Aqui quem faz a conta é `MonitorKeys`, porque o jogo de hoje não dá caractere com Ctrl. Um jogo de hoje guarda uma combinação para si: com o narrador disponível e o atalho dele ligado, Ctrl+B também o liga ou desliga |
-| V6 | Quem decide, no nosso éter, se o dono pode transmitir numa frequência? | |
-| V7 | O endereço da peça sem fio é guardado, e pode ser trocado? | |
+| V6 | Quem decide, no nosso éter, se o dono pode transmitir numa frequência? | Ninguém: em um jogador o original responde que toda frequência é livre antes de olhar o dono (`WC/RedstoneEther.java:548-549`), e aqui não existem frequências privadas (`wireless-redstone.md`). Sobra o limite: `FrequencyRule.isSettable` aceita de 0 a 5000. Fora disso a peça fica com a frequência que tem. |
+| V7 | O endereço da peça sem fio é guardado, e pode ser trocado? | Pode ser trocado, agachado com a chave de fenda (`W/TileRPWireless.java:120-135`), mas não é guardado: `rbaddr` não está nos dois métodos de salvar (`:42-58`). Aqui é igual: ao recarregar, a peça volta ao endereço 10. |
