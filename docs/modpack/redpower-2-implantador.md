@@ -67,3 +67,32 @@ A máquina não age, e fica ativa como sempre, se o mundo ao alcance dela não e
 - **Desliga:** tira da célula em frente o fogo ou o portal do Nether, tenha sido ele quem acendeu ou não.
 - **Pausa:** depois de agir, espera 5 ticks sem agir. A redstone que muda nesse meio fica anotada; no fim da pausa, se o estado é outro, ele age uma vez, e essa vez não abre outra pausa.
 - **O fogo que não acaba:** com o acendedor ligado e a face de trabalho para cima, o fogo em cima dele não envelhece até sumir e a chuva não o apaga. Desligado, ou virado para outro lado, é um bloco como os outros. O jogo atual pergunta isso a uma tag de blocos, que não vê o estado; por isso há um mixin (`IgniterFireMixin`).
+
+## Montador
+
+`M/TileAssemble.java`, `M/ContainerAssemble.java`, `M/GuiAssemble.java`. Um implantador com um molde de 16 casas e um estoque de 18 slots. O molde diz **qual** item usar; o item gasto sai sempre do estoque. O uso é o do implantador (`DeployerHand`), com um item só: se ele não faz nada, não se tenta outro.
+
+As duas regras são Java puro em `AssemblerRule`:
+
+| | Em sequência | Por canal |
+|---|---|---|
+| Quem manda | a redstone, como no implantador | um cabo em feixe, 16 canais |
+| Quando usa | a redstone liga e a máquina está inativa | há canal ligado e a máquina está inativa |
+| Que casa | a casa atual | a do **menor** canal ligado (o canal 1 é a casa 0) |
+| Que pilha | a primeira do estoque com o item da casa | a mesma regra |
+| Casa vazia, ou sem o item no estoque | nada é usado; o pulso conta | nada é usado; a máquina fica ativa |
+| Próxima casa | a seguinte que não é pulada, com volta ao começo; **a casa 0 nunca é pulada** | não muda |
+| Descansa | 5 ticks depois de a redstone desligar | 5 ticks depois de o último canal desligar |
+
+A comparação é a de `ItemMatch.sameKind`: item e subtipo, sem olhar o desgaste nem a quantidade.
+
+**Casas puladas.** Começam todas puladas, menos a 0. Pôr um item numa casa tira a marca dela; tirar o item **não** a repõe, então uma casa esvaziada continua na volta e gasta um pulso à toa. Na tela, em sequência, o clique numa casa troca a marca.
+
+Exemplos em sequência, com pedra na casa 0, terra na 1 e areia na 5, e as outras puladas:
+
+| Casa atual | Usa | Próxima |
+|---|---|---|
+| 0 | pedra | 1 |
+| 1 | terra | 5 |
+| 5 | areia | 0 |
+| 1, com todas as casas marcadas como puladas | terra | 0 |
