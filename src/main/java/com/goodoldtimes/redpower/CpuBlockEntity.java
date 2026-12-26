@@ -1,0 +1,195 @@
+package com.goodoldtimes.redpower;
+
+import java.nio.ByteBuffer;
+
+import com.goodoldtimes.redpower.control.CpuBus;
+import com.goodoldtimes.redpower.control.CpuCore;
+import com.mojang.serialization.Codec;
+
+import org.jspecify.annotations.Nullable;
+
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.level.block.BaseFireBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+
+/**
+ * The processor in the world: runs its {@link CpuCore} once per tick and answers what that asks outside itself.
+ *
+ * <p>Every register is saved whole, with the two widths and the break flag: the original cut each to 16 bits and forgot
+ * the 8-bit widths of a processor under emulation, so a program could go on differently after a reload.
+ */
+public class CpuBlockEntity extends BlockEntity {
+	private static final String MEMORY = "memory";
+	private static final String START_ADDRESS = "start_address";
+	private static final String BREAK_ADDRESS = "break_address";
+	private static final String A = "a";
+	private static final String B = "b";
+	private static final String X = "x";
+	private static final String Y = "y";
+	private static final String D = "d";
+	private static final String I = "i";
+	private static final String STACK = "sp";
+	private static final String RETURN_STACK = "rp";
+	private static final String PROGRAM_COUNTER = "pc";
+	private static final String FLAGS = "flags";
+	private static final String EMULATION = "emulation";
+	private static final String SHORT_A = "short_a";
+	private static final String SHORT_X = "short_x";
+	private static final String BROKE = "broke";
+	private static final String BUS_ENABLED = "bus_enabled";
+	private static final String BUS_BASE = "bus_base";
+	private static final String DEVICE_ADDRESS = "device_address";
+	private static final String WINDOW_ENABLED = "window_enabled";
+	private static final String WINDOW_BASE = "window_base";
+	private static final String DEBT = "debt";
+	private static final String DISK_ADDRESS = "disk_address";
+	private static final String CONSOLE_ADDRESS = "console_address";
+	private static final String ADDRESS = "address";
+	private static final int LARGEST_ADDRESS = 255;
+	/** What a place of the memory with no module answers. */
+	private static final int NO_MEMORY = 255;
+
+	private final CpuCore core = new CpuCore();
+	private final CpuBus bus = new Outside();
+	private int address;
+
+	public CpuBlockEntity(BlockPos pos, BlockState state) {
+		super(RedPowerControl.CPU_ENTITY, pos, state);
+	}
+
+	/** The processor itself. Who changes it from outside a tick calls {@link #setChanged}. */
+	public CpuCore core() {
+		return core;
+	}
+
+	/** Loads the boot program of the data packs and halts; the rest of the memory stays. */
+	public void coldBoot() {
+		if (level instanceof ServerLevel server) {
+			core.coldBoot(ControlImages.boot(server.getServer()));
+			setChanged();
+		}
+	}
+
+	/** Its own address on the bus. */
+	public int address() {
+		return address;
+	}
+
+	public void address(int address) {
+		this.address = address & LARGEST_ADDRESS;
+		setChanged();
+	}
+
+	void serverTick() {
+		if (!core.running()) {
+			return;
+		}
+		core.tick(bus);
+		// The debt changes even when the program only waits.
+		level.blockEntityChanged(worldPosition);
+	}
+
+	@Override
+	protected void loadAdditional(ValueInput input) {
+		super.loadAdditional(input);
+		byte[] memory = input.read(MEMORY, Codec.BYTE_BUFFER).map(CpuBlockEntity::bytes).orElseGet(() -> new byte[0]);
+		// Another size is no memory of ours.
+		System.arraycopy(memory.length == CpuCore.MEMORY ? memory : new byte[CpuCore.MEMORY], 0, core.memory, 0, CpuCore.MEMORY);
+		CpuCore fresh = new CpuCore();
+		core.startAddress = input.getIntOr(START_ADDRESS, fresh.startAddress);
+		core.breakAddress = input.getIntOr(BREAK_ADDRESS, fresh.breakAddress);
+		// The flags change registers and widths, so those come after.
+		core.flags(input.getIntOr(FLAGS, fresh.flags()));
+		core.emulation = input.getBooleanOr(EMULATION, fresh.emulation);
+		core.shortA = input.getBooleanOr(SHORT_A, fresh.shortA);
+		core.shortX = input.getBooleanOr(SHORT_X, fresh.shortX);
+		core.broke = input.getBooleanOr(BROKE, fresh.broke);
+		core.a = input.getIntOr(A, fresh.a);
+		core.b = input.getIntOr(B, fresh.b);
+		core.x = input.getIntOr(X, fresh.x);
+		core.y = input.getIntOr(Y, fresh.y);
+		core.d = input.getIntOr(D, fresh.d);
+		core.i = input.getIntOr(I, fresh.i);
+		core.sp = input.getIntOr(STACK, fresh.sp);
+		core.rp = input.getIntOr(RETURN_STACK, fresh.rp);
+		core.pc = input.getIntOr(PROGRAM_COUNTER, fresh.pc);
+		core.busEnabled = input.getBooleanOr(BUS_ENABLED, fresh.busEnabled);
+		core.busBase = input.getIntOr(BUS_BASE, fresh.busBase);
+		core.deviceAddress = input.getIntOr(DEVICE_ADDRESS, fresh.deviceAddress);
+		core.windowEnabled = input.getBooleanOr(WINDOW_ENABLED, fresh.windowEnabled);
+		core.windowBase = input.getIntOr(WINDOW_BASE, fresh.windowBase);
+		core.debt = input.getIntOr(DEBT, fresh.debt);
+		core.diskAddress = input.getIntOr(DISK_ADDRESS, fresh.diskAddress);
+		core.consoleAddress = input.getIntOr(CONSOLE_ADDRESS, fresh.consoleAddress);
+		address = input.getIntOr(ADDRESS, 0) & LARGEST_ADDRESS;
+	}
+
+	@Override
+	protected void saveAdditional(ValueOutput output) {
+		super.saveAdditional(output);
+		output.store(MEMORY, Codec.BYTE_BUFFER, ByteBuffer.wrap(core.memory.clone()));
+		output.putInt(START_ADDRESS, core.startAddress);
+		output.putInt(BREAK_ADDRESS, core.breakAddress);
+		output.putInt(FLAGS, core.flags());
+		output.putBoolean(EMULATION, core.emulation);
+		output.putBoolean(SHORT_A, core.shortA);
+		output.putBoolean(SHORT_X, core.shortX);
+		output.putBoolean(BROKE, core.broke);
+		output.putInt(A, core.a);
+		output.putInt(B, core.b);
+		output.putInt(X, core.x);
+		output.putInt(Y, core.y);
+		output.putInt(D, core.d);
+		output.putInt(I, core.i);
+		output.putInt(STACK, core.sp);
+		output.putInt(RETURN_STACK, core.rp);
+		output.putInt(PROGRAM_COUNTER, core.pc);
+		output.putBoolean(BUS_ENABLED, core.busEnabled);
+		output.putInt(BUS_BASE, core.busBase);
+		output.putInt(DEVICE_ADDRESS, core.deviceAddress);
+		output.putBoolean(WINDOW_ENABLED, core.windowEnabled);
+		output.putInt(WINDOW_BASE, core.windowBase);
+		output.putInt(DEBT, core.debt);
+		output.putInt(DISK_ADDRESS, core.diskAddress);
+		output.putInt(CONSOLE_ADDRESS, core.consoleAddress);
+		output.putInt(ADDRESS, address);
+	}
+
+	private static byte[] bytes(ByteBuffer buffer) {
+		byte[] bytes = new byte[buffer.remaining()];
+		buffer.duplicate().get(bytes);
+		return bytes;
+	}
+
+	/** What the processor finds around the block. */
+	private final class Outside implements CpuBus {
+		@Override
+		public @Nullable Device find(int address) {
+			return null;
+		}
+
+		@Override
+		public int readBank(int bank, int offset) {
+			return NO_MEMORY;
+		}
+
+		@Override
+		public void writeBank(int bank, int offset, int value) {
+		}
+
+		@Override
+		public void fire() {
+			BlockPos above = worldPosition.above();
+			if (level.isEmptyBlock(above)) {
+				level.playSound(null, worldPosition, SoundEvents.FLINTANDSTEEL_USE, SoundSource.BLOCKS, 1.0F, level.getRandom().nextFloat() * 0.4F + 0.8F);
+				level.setBlockAndUpdate(above, BaseFireBlock.getState(level, above));
+			}
+		}
+	}
+}

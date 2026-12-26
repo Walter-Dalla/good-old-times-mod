@@ -1870,5 +1870,6 @@
 	"item.good-old-times.wireless_transmitter": "Wireless Transmitter",
 	"item.good-old-times.wireless_receiver": "Wireless Receiver",
 	"item.good-old-times.wireless_jammer": "Wireless Jammer",
-	"item.good-old-times.ribbon_cable": "Ribbon Cable"
+	"item.good-old-times.ribbon_cable": "Ribbon Cable",
+	"block.good-old-times.redpower_cpu": "Central Processing Unit"
 }

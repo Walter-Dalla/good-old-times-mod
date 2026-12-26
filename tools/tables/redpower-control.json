@@ -1,0 +1,17 @@
+{
+  "class": "RedPowerControl",
+  "package": "redpower",
+  "label": "RedPower control",
+  "section": "### RedPower 2: computador",
+  "run": "redpower-machines",
+  "rows": [
+    {"id": "redpower_cpu", "kind": "block", "en": "Central Processing Unit", "pt": "Unidade Central de Processamento", "tab": "REDPOWER_CONTROL",
+     "class": "CpuBlock", "model": "none",
+     "properties": ["isRedstoneConductor((state, level, pos) -> false)", "isSuffocating((state, level, pos) -> false)",
+                    "isViewBlocking((state, level, pos, box) -> false)"],
+     "hardness": 1.0, "resistance": 2.0, "color": "STONE", "tool": "PICKAXE", "tier": "ANY", "requires_tool": true, "drop": "self",
+     "recipe": {"type": "shaped", "pattern": ["WWW", "RDR", "WBW"], "count": 1, "category": "redstone", "criterion": "has_ribbon_cable",
+                "key": {"B": "good-old-times:ribbon_cable", "W": "#minecraft:planks", "R": "good-old-times:red_doped_wafer",
+                        "D": "minecraft:diamond_block"}}}
+  ]
+}

@@ -127,6 +127,15 @@ Não tem arquivo: o conteúdo vem do mod e é igual em todos. Recusa gravar seto
 - **Partida a frio** (o botão de reinício, e a colocação do bloco): carrega o programa de partida em 0x0400, põe nos bytes 0 e 1 da memória os endereços do disco e do monitor escolhidos na tela (2 e 1 de fábrica), e deixa o processador parado. O resto da memória não é limpo (`K/TileCPU.java:64-101`).
 - **Botão de partida:** parado, continua de onde estava. Rodando, recomeça no endereço de partida, que é 0x2000 até o programa trocar (`K/TileCPU.java:103-111`).
 
+### O bloco
+
+- **Direção:** a frente, com a grade de ventilação, fica virada para quem coloca; os gabinetes saem pelas costas (`K/TileCPU.java:150-152, 179-195`).
+- **Quebra:** dureza 1 e resistência a explosão 2, na escala de hoje; só cai com picareta. O construtor do original pede dureza 2, mas o registro troca por 1 logo depois (`K/BlockPeripheral.java`, `RedPowerControl.java:39-42`).
+- **Não conduz sinal** nem sufoca, embora seja um cubo cheio; segura fio em qualquer face.
+- **Colocar** faz a partida a frio: o processador nasce parado.
+- **Programa de partida e disquete de sistema** são recursos de dados, `redpower/boot.bin` e `redpower/system_disk.img`, que um pacote de dados pode trocar (`ControlImages`). Sem o arquivo, a memória do programa fica como está e nada trava.
+- **A instrução de parada (0xDB)** desliga o processador e, se houver ar em cima dele, acende fogo ali, com o som do isqueiro (`K/TileCPU.java:1719-1725`).
+
 ## Defeitos mantidos
 
 O processador do original tem erros em relação ao chip que imita, e eles ficam (decisão do dono); a lista é a dos testes de `CpuCoreTest`.
@@ -135,17 +144,18 @@ O processador do original tem erros em relação ao chip que imita, e eles ficam
 
 | Parte | No original | Aqui |
 |---|---|---|
-| Processador | memória, registradores, sinalizadores, mapa de memória, os dois endereços de partida, o orçamento acumulado, os bytes 0 e 1 da tela e o endereço | o mesmo |
+| Processador | `ram` (os 8 KiB), `rot` (direção), `por` e `brk` (endereços de partida e de interrupção), `ra`, `rx`, `ry`, `rd`, `rr`, `ri`, `rsp`, `rpc` (registradores, 16 bits cada; o B vai no byte alto de `ra` quando A tem 8 bits), `fl` (sinalizadores), `efl` (emulação e as duas janelas abertas), `mmrb`, `mmra`, `mmrbw` (mapa de memória), `cyc` (orçamento), `b0`, `b1` (bytes 0 e 1 da tela), `rbaddr` (endereço) | `memory`, `start_address`, `break_address`, `a`, `b`, `x`, `y`, `d`, `rp`, `i`, `sp`, `pc` (inteiros sem corte), `flags`, `emulation`, `short_a`, `short_x`, `broke`, `bus_enabled`, `bus_base`, `device_address`, `window_enabled`, `window_base`, `debt`, `disk_address`, `console_address`, `address`; a direção é o estado `facing` do bloco |
 | Gabinete e módulo | direção; o módulo, os seus 8 KiB | o mesmo |
 | Monitor | tela, registradores, as 16 teclas, direção e endereço | o mesmo: `DisplayRule.screen`, `keys` e `registers`, e `restore` |
 | Unidade de disco | os 128 bytes, setor, comando, tiques de luz, o disquete, direção e endereço | o mesmo: `DiskRule.buffer`, `sector`, `command` e `lit`, e `restore` |
 | Expansor | entradas, saídas, saídas pedidas, direção e endereço | o mesmo |
 | Peça sem fio | frequência e dono; o endereço, veja V7 | veja V7 |
 
-Duas diferenças ao recarregar o mundo, que o original causava por guardar em um byte só (critério de 2026-12-15: o que está salvo volta como estava e o trabalho segue):
+Três diferenças ao recarregar o mundo, que o original causava por guardar menos do que tinha (critério de 2026-12-15: o que está salvo volta como estava e o trabalho segue):
 
 - **Unidade de disco:** depois de um erro, ela tomava o 255 guardado por um comando novo e acendia a luz por um instante. Aqui o erro continua sendo um erro já dado.
 - **Monitor:** um número de operação de 128 a 255 voltava negativo no registrador 7. Aqui volta igual.
+- **Processador:** cada registrador era cortado em 16 bits, o sinalizador de interrupção não era guardado, e em emulação A e X/Y voltavam com 16 bits em vez de 8. Aqui cada um volta inteiro, com a sua largura. A parte achada no barramento e as duas pausas do tique não são guardadas, nem lá nem aqui: duram um tique.
 
 ## Verificações
 
