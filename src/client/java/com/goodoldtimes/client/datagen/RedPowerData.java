@@ -34,5 +34,8 @@ final class RedPowerData {
 		RedPowerLogicPartsData.addProviders(pack);
 		RedPowerWiringData.addProviders(pack);
 		RedPowerLogicData.addProviders(pack);
+		RedPowerTubesData.addProviders(pack);
+		RedPowerMachinesData.addProviders(pack);
+		RedPowerControlData.addProviders(pack);
 	}
 }
