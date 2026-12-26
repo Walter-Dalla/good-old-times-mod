@@ -14,6 +14,7 @@ import com.goodoldtimes.redpower.MachineMenu;
 import com.goodoldtimes.redpower.RedPowerDisks;
 import com.goodoldtimes.redpower.WireCore;
 import com.goodoldtimes.redpower.wiring.WireKind;
+import com.goodoldtimes.wirelessredstone.WirelessEntities;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -23,6 +24,8 @@ import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.EntityTypes;
 import net.minecraft.world.entity.animal.pig.Pig;
 import net.minecraft.world.entity.animal.sheep.Sheep;
@@ -530,5 +533,38 @@ public final class RedPowerDeployerGameTests {
 		helper.assertValueEqual(state(helper, 5), 0, "the mark of a place that held an item");
 		helper.assertValueEqual(state(helper, 6), 1, "the mark of a place that held none");
 		helper.succeed();
+	}
+
+	// ---- one use after another ----
+
+	/** Uses the first stack, takes away what was thrown and checks how many items are left; the machine is at rest eight ticks later. */
+	private static void throwOne(GameTestHelper helper, EntityType<?> thrown, int left) {
+		redstone(helper, true);
+		helper.assertValueEqual(machine(helper).inventory().getItem(0).getCount(), left, "left after a use on tick " + helper.getTick());
+		helper.getEntities(thrown).forEach(Entity::discard);
+		redstone(helper, false);
+	}
+
+	/** The pearl of 1.2.5 could be thrown again at once. */
+	@GameTest(maxTicks = 40)
+	public void deployerThrowsOnePearlAfterAnother(GameTestHelper helper) {
+		deployer(helper, Direction.EAST).inventory().setItem(0, new ItemStack(Items.ENDER_PEARL, 2));
+		throwOne(helper, EntityTypes.ENDER_PEARL, 1);
+		helper.runAfterDelay(8, () -> {
+			throwOne(helper, EntityTypes.ENDER_PEARL, 0);
+			helper.succeed();
+		});
+	}
+
+	/** The redstone ether pulse has a delay of its own, forty ticks, which the original counted for machines too. */
+	@GameTest(maxTicks = 80)
+	public void deployerThrowsAPulseAgainAfterItsDelay(GameTestHelper helper) {
+		deployer(helper, Direction.EAST).inventory().setItem(0, new ItemStack(WirelessEntities.REP, 2));
+		throwOne(helper, WirelessEntities.REP_ENTITY, 1);
+		helper.runAfterDelay(20, () -> throwOne(helper, WirelessEntities.REP_ENTITY, 1));
+		helper.runAfterDelay(45, () -> {
+			throwOne(helper, WirelessEntities.REP_ENTITY, 0);
+			helper.succeed();
+		});
 	}
 }
