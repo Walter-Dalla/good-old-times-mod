@@ -2,7 +2,6 @@ package com.goodoldtimes.client.redpower;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Random;
 import java.util.Set;
 import java.util.stream.IntStream;
 
@@ -51,17 +50,9 @@ import net.minecraft.world.phys.Vec3;
  */
 final class TubeItemsRenderer implements BlockEntityRenderer<TubeBlockEntity, TubeItemsRenderer.State> {
 	private static final Identifier SHEET = GoodOldTimes.id("textures/block/redpower/machine1.png");
-	/** How far below the line of the items the middle of a block item is; a flat one is on the line. */
-	private static final float BLOCK_DROP = 0.025F;
-	/** How far above that line the middle of a block that is drawn flat is. */
-	private static final float FLAT_BLOCK_RISE = 0.1F;
 	/** The mod's own blocks that are drawn flat and were blocks in the bag too; its pipes and cables were items there. */
 	private static final Set<Identifier> FLAT_BLOCKS = Set.of(GoodOldTimes.id("rubber_sapling"), GoodOldTimes.id("indigo_flower"),
 			GoodOldTimes.id("interdiction_torch"), GoodOldTimes.id("land_mark"), GoodOldTimes.id("path_mark"));
-	/** Largest scatter of the copies of a stack, in blocks. */
-	private static final float BLOCK_SCATTER = 0.2F;
-	private static final float FLAT_SCATTER = 0.15F;
-	private static final long SCATTER_SEED = 187L;
 	/** Of the colours 1 to 16, in this order. */
 	private static final List<TubeShape.Piece> MARKS = IntStream.rangeClosed(1, 16).mapToObj(TubeShape::mark).toList();
 
@@ -93,7 +84,7 @@ final class TubeItemsRenderer implements BlockEntityRenderer<TubeBlockEntity, Tu
 			ItemStackRenderState render = new ItemStackRenderState();
 			itemModelResolver.updateForTopItem(render, item.stack, ItemDisplayContext.GROUND, tube.getLevel(), null, seed + state.items.size());
 			if (!render.isEmpty()) {
-				state.items.add(new Shown(render, place, copies(item.stack.getCount()), wasABlock(item.stack), render.getModelBoundingBox()));
+				state.items.add(new Shown(render, place, TubeItemGeometry.copies(item.stack.getCount()), wasABlock(item.stack), render.getModelBoundingBox()));
 			}
 		}
 	}
@@ -116,14 +107,6 @@ final class TubeItemsRenderer implements BlockEntityRenderer<TubeBlockEntity, Tu
 		};
 	}
 
-	private static float rise(boolean flat, boolean block) {
-		return flat ? block ? FLAT_BLOCK_RISE : 0 : -BLOCK_DROP;
-	}
-
-	private static int copies(int count) {
-		return count > 20 ? 4 : count > 5 ? 3 : count > 1 ? 2 : 1;
-	}
-
 	@Override
 	public void submit(State state, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
 		for (Shown shown : state.items) {
@@ -139,16 +122,12 @@ final class TubeItemsRenderer implements BlockEntityRenderer<TubeBlockEntity, Tu
 
 	private static void submit(Shown shown, int light, PoseStack poseStack, SubmitNodeCollector collector, CameraRenderState camera) {
 		boolean flat = !shown.render.usesBlockLight();
-		float scatter = flat ? FLAT_SCATTER : BLOCK_SCATTER;
-		Random random = new Random(SCATTER_SEED);
 		AABB box = shown.box;
 		poseStack.pushPose();
-		poseStack.translate(shown.place.x(), shown.place.y() + rise(flat, shown.block), shown.place.z());
-		for (int copy = 0; copy < shown.copies; copy++) {
+		poseStack.translate(shown.place.x(), shown.place.y() + TubeItemGeometry.rise(flat, shown.block), shown.place.z());
+		for (TubeItemGeometry.Offset copy : TubeItemGeometry.scatter(shown.copies, flat)) {
 			poseStack.pushPose();
-			if (copy > 0) {
-				poseStack.translate(offset(random, scatter), offset(random, scatter), offset(random, scatter));
-			}
+			poseStack.translate(copy.x(), copy.y(), copy.z());
 			if (flat) {
 				poseStack.rotate(Axis.YP.rotationDegrees(180.0F - camera.yRot));
 			}
@@ -157,10 +136,6 @@ final class TubeItemsRenderer implements BlockEntityRenderer<TubeBlockEntity, Tu
 			poseStack.popPose();
 		}
 		poseStack.popPose();
-	}
-
-	private static float offset(Random random, float scatter) {
-		return (random.nextFloat() * 2.0F - 1.0F) * scatter;
 	}
 
 	private static void draw(Frame frame, int light, PoseStack.Pose pose, VertexConsumer out) {
