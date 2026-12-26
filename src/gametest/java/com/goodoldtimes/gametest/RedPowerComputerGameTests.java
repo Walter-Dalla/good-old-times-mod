@@ -55,6 +55,8 @@ public final class RedPowerComputerGameTests {
 	private static final Set<String> OF_THE_TICK = Set.of("device", "timedOut", "waiting");
 	/** Adds 3 to A, keeps it at 16, counts in X, and starts over. */
 	private static final int[] COUNTING = {0x69, 3, 0x85, 16, 0xE8, 0x4C, 0x00, 0x04};
+	/** The same with A 16 bits wide, which takes two bytes to add. */
+	private static final int[] COUNTING_WIDE = {0x69, 3, 0, 0x85, 16, 0xE8, 0x4C, 0x00, 0x04};
 	private static final int HALT = 0xDB;
 
 	/** Where the programs below see the device. */
@@ -109,28 +111,9 @@ public final class RedPowerComputerGameTests {
 		helper.assertFalse(core.running(), "a processor just placed runs");
 		helper.assertValueEqual((int) core.memory[0], 2, "address of the disk");
 		helper.assertValueEqual((int) core.memory[1], 1, "address of the monitor");
-		program(core, COUNTING);
-		run(core, 50);
-		// Wider than the original kept.
-		core.d = 0x12345;
-		core.i = -7;
-		core.b = 0x1FF;
-		core.debt = 4321;
-		core.busEnabled = true;
-		core.busBase = 0xF000;
-		core.deviceAddress = 9;
-		core.windowEnabled = true;
-		core.windowBase = 0x0300;
-		processor.address(77);
-
-		CpuBlockEntity again = reloaded(helper, processor);
-		helper.assertValueEqual(again.address(), 77, "address on the bus");
-		same(helper, core, again.core());
-		core.busEnabled = false;
-		again.core().busEnabled = false;
-		run(core, 50);
-		run(again.core(), 50);
-		same(helper, core, again.core());
+		// A missing key gives emulation with 16-bit registers, which neither of the two is.
+		savedInTheMiddle(helper, processor, true);
+		savedInTheMiddle(helper, processor, false);
 		helper.succeed();
 	}
 
@@ -504,6 +487,54 @@ public final class RedPowerComputerGameTests {
 		for (int i = 0; i < instructions; i++) {
 			core.step(ALONE);
 		}
+	}
+
+	/** Reloads a processor that counts, with no saved field at what a missing key would give, and lets both go on. */
+	private static void savedInTheMiddle(GameTestHelper helper, CpuBlockEntity processor, boolean emulation) {
+		CpuCore core = processor.core();
+		core.emulation = emulation;
+		core.shortA = emulation;
+		core.shortX = emulation;
+		core.busEnabled = false;
+		core.pc = CpuCore.BOOT_PROGRAM;
+		program(core, emulation ? COUNTING : COUNTING_WIDE);
+		run(core, 50);
+		core.a = emulation ? 0x34 : 0x1234;
+		core.x = emulation ? 0x45 : 0x2345;
+		core.y = emulation ? 0x56 : 0x3456;
+		core.sp = 0x01C0;
+		core.rp = 0x02C0;
+		// Wider than the original kept.
+		core.d = 0x12345;
+		core.i = -7;
+		core.b = 0x1FF;
+		core.carry = true;
+		core.zero = true;
+		core.interruptsOff = true;
+		core.decimal = true;
+		core.broke = true;
+		core.overflow = true;
+		core.negative = true;
+		core.startAddress = 0x0410;
+		core.breakAddress = 0x0420;
+		core.debt = 4321;
+		core.busEnabled = true;
+		core.busBase = 0xF000;
+		core.deviceAddress = 9;
+		core.windowEnabled = true;
+		core.windowBase = 0x0300;
+		core.diskAddress = 12;
+		core.consoleAddress = 11;
+		processor.address(77);
+
+		CpuBlockEntity again = reloaded(helper, processor);
+		helper.assertValueEqual(again.address(), 77, "address on the bus");
+		same(helper, core, again.core());
+		core.busEnabled = false;
+		again.core().busEnabled = false;
+		run(core, 50);
+		run(again.core(), 50);
+		same(helper, core, again.core());
 	}
 
 	/** Another block entity of the same place, loaded from what this one saves. */
