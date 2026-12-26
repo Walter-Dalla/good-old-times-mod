@@ -50,6 +50,8 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.GameType;
@@ -672,6 +674,35 @@ public final class RedPowerComputerGameTests {
 		beside.tryMarkSaved();
 		change.run();
 		helper.assertTrue(chunk.isUnsaved() || beside.isUnsaved(), what + " is not to be saved");
+	}
+
+	/** The front looks at who places it, and a sneaking click opens no screen. */
+	@GameTest
+	public void monitorAndProcessorFaceThePlayer(GameTestHelper helper) {
+		ServerPlayer player = viewer(helper, new EmbeddedChannel());
+		BlockPos pos = PROCESSOR;
+		for (BlockItem item : List.of(RedPowerControl.REDPOWER_MONITOR_ITEM, RedPowerControl.REDPOWER_CPU_ITEM)) {
+			for (Direction looks : List.of(Direction.NORTH, Direction.WEST)) {
+				helper.setBlock(pos.below(), Blocks.STONE);
+				player.setYRot(looks.toYRot());
+				onFloor(helper, player, new ItemStack(item), pos);
+				BlockState placed = helper.getBlockState(pos);
+				helper.assertTrue(placed.is(item.getBlock()), item + " was not placed");
+				helper.assertValueEqual(placed.getValue(BlockStateProperties.HORIZONTAL_FACING), looks.getOpposite(), "the front of " + item);
+				helper.setBlock(pos, Blocks.AIR);
+			}
+			helper.setBlock(pos, item.getBlock());
+			player.setItemInHand(InteractionHand.MAIN_HAND, ItemStack.EMPTY);
+			player.setShiftKeyDown(true);
+			RedPowerMicroKit.click(helper, player, pos, Direction.SOUTH, new Vec3(0.5, 0.5, 1));
+			helper.assertTrue(player.containerMenu == player.inventoryMenu, "a sneaking click opened " + item);
+			player.setShiftKeyDown(false);
+			RedPowerMicroKit.click(helper, player, pos, Direction.SOUTH, new Vec3(0.5, 0.5, 1));
+			helper.assertTrue(player.containerMenu != player.inventoryMenu, "a click did not open " + item);
+			player.closeContainer();
+			helper.setBlock(pos, Blocks.AIR);
+		}
+		helper.succeed();
 	}
 
 	private static List<Integer> addresses(CpuMenu menu) {
