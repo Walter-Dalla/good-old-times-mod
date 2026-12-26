@@ -58,6 +58,7 @@ import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
+import net.minecraft.world.level.chunk.ChunkAccess;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
 
@@ -639,6 +640,38 @@ public final class RedPowerComputerGameTests {
 		use(player, menu, CpuMenu.ADDRESS, 6);
 		helper.assertValueEqual(processor.address(), 77, "address set from afar or with the screen closed");
 		helper.succeed();
+	}
+
+	/** Whatever changes a part from outside its tick has its chunk saved. */
+	@GameTest
+	public void changesMarkTheChunkUnsaved(GameTestHelper helper) {
+		DisplayBlockEntity monitor = monitor(helper, PROCESSOR);
+		CpuBlockEntity processor = processor(helper, PROCESSOR.east(2));
+		ServerPlayer player = viewer(helper, new EmbeddedChannel());
+		assertUnsaved(helper, "a register of the monitor", () -> monitor.write(DisplayRule.CURSOR_COLUMN, 4));
+		assertUnsaved(helper, "the address of the monitor", () -> monitor.address(7));
+		DisplayMenu screen = open(helper, player, PROCESSOR);
+		assertUnsaved(helper, "a key", () -> type(player, screen.containerId, 'x'));
+		CpuMenu menu = openProcessor(helper, player, PROCESSOR.east(2));
+		for (int control : new int[] {CpuMenu.DISK, CpuMenu.CONSOLE, CpuMenu.ADDRESS, CpuMenu.START, CpuMenu.HALT, CpuMenu.RESET}) {
+			assertUnsaved(helper, "control " + control + " of the processor", () -> use(player, menu, control, 9));
+		}
+		processor.core().halt();
+		// The operation is done in the tick of the block.
+		monitor.write(DisplayRule.BLIT, DisplayRule.FILL);
+		BlockEntityTicker<DisplayBlockEntity> ticker = monitor.getBlockState().getTicker(helper.getLevel(), RedPowerControl.MONITOR_ENTITY);
+		assertUnsaved(helper, "an operation of the monitor",
+				() -> ticker.tick(helper.getLevel(), monitor.getBlockPos(), monitor.getBlockState(), monitor));
+		helper.succeed();
+	}
+
+	private static void assertUnsaved(GameTestHelper helper, String what, Runnable change) {
+		ChunkAccess chunk = helper.getLevel().getChunk(helper.absolutePos(PROCESSOR));
+		ChunkAccess beside = helper.getLevel().getChunk(helper.absolutePos(PROCESSOR.east(2)));
+		chunk.tryMarkSaved();
+		beside.tryMarkSaved();
+		change.run();
+		helper.assertTrue(chunk.isUnsaved() || beside.isUnsaved(), what + " is not to be saved");
 	}
 
 	private static List<Integer> addresses(CpuMenu menu) {
