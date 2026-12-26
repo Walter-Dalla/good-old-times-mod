@@ -87,13 +87,15 @@ A regra do buffer dá os intervalos; marcar o primeiro ciclo é de cada máquina
 
 ### O que é salvo
 
-| Original | Conteúdo |
-|---|---|
-| `rot` | rotação |
-| `ps` | os quatro sinais, um bit cada: ativa 1, energizada 2, espera 4, carregada 8 |
-| `sched` | a hora do próximo ciclo; ao ler, no máximo 1200 ticks à frente |
-| `Buffer`, `Plug` | a fila, com a cor de cada item, e o entupimento |
-| `Items` | os slots, onde há |
+| Original | O que salvamos | Conteúdo |
+|---|---|---|
+| `rot` | propriedade `facing` do estado do bloco | rotação: a face de saída |
+| `ps` | `flags` | os quatro sinais, um bit cada: ativa 1, energizada 2, espera 4, carregada 8 |
+| `sched` | `due` | a hora do próximo ciclo, no máximo 1200 ticks à frente |
+| `Buffer` | `waiting`: lista de `stack` e `colour` | a fila, na ordem de saída, com a cor de cada item |
+| `Plug` | `plugged` | o entupimento |
+| `Items` | `Items` | os slots, onde há |
+| as chaves próprias | `work` | o que é só de uma máquina, na seção dela |
 
 Depois de recarregar, a máquina continua de onde parou: a fila, o entupimento e o ciclo marcado são os mesmos. `MachineBuffer.waiting()` e `restore` levam a fila inteira, na ordem. As chaves próprias estão na seção de cada máquina.
 
