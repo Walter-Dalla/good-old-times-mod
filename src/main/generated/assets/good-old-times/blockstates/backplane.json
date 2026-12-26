@@ -1,0 +1,34 @@
+{
+  "variants": {
+    "facing=east,module=false": {
+      "model": "good-old-times:block/backplane",
+      "y": 90
+    },
+    "facing=east,module=true": {
+      "model": "good-old-times:block/backplane_module",
+      "y": 90
+    },
+    "facing=north,module=false": {
+      "model": "good-old-times:block/backplane"
+    },
+    "facing=north,module=true": {
+      "model": "good-old-times:block/backplane_module"
+    },
+    "facing=south,module=false": {
+      "model": "good-old-times:block/backplane",
+      "y": 180
+    },
+    "facing=south,module=true": {
+      "model": "good-old-times:block/backplane_module",
+      "y": 180
+    },
+    "facing=west,module=false": {
+      "model": "good-old-times:block/backplane",
+      "y": 270
+    },
+    "facing=west,module=true": {
+      "model": "good-old-times:block/backplane_module",
+      "y": 270
+    }
+  }
+}

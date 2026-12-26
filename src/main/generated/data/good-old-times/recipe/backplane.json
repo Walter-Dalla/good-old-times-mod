@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "C": "good-old-times:fine_copper_wire",
+    "G": "minecraft:gold_ingot",
+    "I": "minecraft:iron_bars"
+  },
+  "pattern": [
+    "ICI",
+    "IGI",
+    "ICI"
+  ],
+  "result": {
+    "id": "good-old-times:backplane"
+  }
+}

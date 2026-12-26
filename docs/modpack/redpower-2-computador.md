@@ -127,6 +127,26 @@ Não tem arquivo: o conteúdo vem do mod e é igual em todos. Recusa gravar seto
 - **Partida a frio** (o botão de reinício, e a colocação do bloco): carrega o programa de partida em 0x0400, põe nos bytes 0 e 1 da memória os endereços do disco e do monitor escolhidos na tela (2 e 1 de fábrica), e deixa o processador parado. O resto da memória não é limpo (`K/TileCPU.java:64-101`).
 - **Botão de partida:** parado, continua de onde estava. Rodando, recomeça no endereço de partida, que é 0x2000 até o programa trocar (`K/TileCPU.java:103-111`).
 
+### O bloco
+
+- **Direção:** a frente, com a grade de ventilação, fica virada para quem coloca; os gabinetes saem pelas costas (`K/TileCPU.java:150-152, 179-195`).
+- **Quebra:** dureza 1 e resistência a explosão 2, na escala de hoje; só cai com picareta. O construtor do original pede dureza 2, mas o registro troca por 1 logo depois (`K/BlockPeripheral.java`, `RedPowerControl.java:39-42`).
+- **Não conduz sinal** nem sufoca, embora seja um cubo cheio; segura fio em qualquer face.
+- **Colocar** faz a partida a frio: o processador nasce parado.
+- **Programa de partida e disquete de sistema** são recursos de dados, `redpower/boot.bin` e `redpower/system_disk.img`, que um pacote de dados pode trocar (`ControlImages`). Sem o arquivo, a memória do programa fica como está e nada trava.
+- **A instrução de parada (0xDB)** desliga o processador e, se houver ar em cima dele, acende fogo ali, com o som do isqueiro (`K/TileCPU.java:1719-1725`).
+
+## Gabinete e módulo de memória
+
+O gabinete (no jogo, "Painel Traseiro") é uma placa de 2/16 de altura. Com um módulo dentro, o bloco fica cheio. É um bloco só, `backplane`, com o estado `module`; `ram_module` é um item (`BackplaneBlock`).
+
+- **Onde se coloca:** sobre um bloco cheio ou sobre um bloco de microblocos com uma capa inteira no lado de cima (vazada ou de vidro não serve), logo atrás do processador ou atrás do último gabinete da fila, até sete. As posições em volta são tentadas com as costas para leste, sul, oeste e norte, nessa ordem, e o gabinete fica com a direção da fila (`K/ItemBackplane.java:59-91`).
+- **O módulo** só entra num gabinete vazio já colocado, clicando nele, agachado ou não (`K/ItemBackplane.java:26-53`). Um módulo novo vem zerado.
+- **O que o segura:** embaixo, o mesmo apoio que a colocação pede; na frente, um gabinete ou o processador, virado para onde for. Sem um dos dois, cai com o módulo, e a fila atrás dele cai junto (`K/TileBackplane.java:36-50`). Um vizinho em área não carregada conta como presente. No original, depois de colocado, o teste olha a capa de baixo do bloco de microblocos em vez da de cima (`K/TileBackplane.java:37`), e o gabinete cai na primeira mudança ao lado; é um engano, e aqui vale a de cima.
+- **Quebra:** dez tiques com qualquer ferramenta ou com a mão. Com módulo, sai só o módulo, em qualquer altura que se bata, e o gabinete fica (`K/TileRAM.java:39-51`). O conteúdo do módulo se perde.
+- **Explosão** derruba os dois, sempre inteiros.
+- **Leitura da fila:** uma vez por tique, antes de o programa rodar, da frente para trás, até a primeira posição sem gabinete (`K/TileCPU.java:179-195, 207`). A direção dos gabinetes não importa aqui. O gabinete vazio conta como posição: lê 255, ignora a escrita, e a fila segue depois dele.
+
 ## Defeitos mantidos
 
 O processador do original tem erros em relação ao chip que imita, e eles ficam (decisão do dono); a lista é a dos testes de `CpuCoreTest`.
@@ -135,17 +155,29 @@ O processador do original tem erros em relação ao chip que imita, e eles ficam
 
 | Parte | No original | Aqui |
 |---|---|---|
-| Processador | memória, registradores, sinalizadores, mapa de memória, os dois endereços de partida, o orçamento acumulado, os bytes 0 e 1 da tela e o endereço | o mesmo |
-| Gabinete e módulo | direção; o módulo, os seus 8 KiB | o mesmo |
+| Processador | `ram` (os 8 KiB), `rot` (direção), `por` e `brk` (endereços de partida e de interrupção), `ra`, `rx`, `ry`, `rd`, `rr`, `ri`, `rsp`, `rpc` (registradores, 16 bits cada; o B vai no byte alto de `ra` quando A tem 8 bits), `fl` (sinalizadores), `efl` (emulação e as duas janelas abertas), `mmrb`, `mmra`, `mmrbw` (mapa de memória), `cyc` (orçamento), `b0`, `b1` (bytes 0 e 1 da tela), `rbaddr` (endereço) | `memory`, `start_address`, `break_address`, `a`, `b`, `x`, `y`, `d`, `rp`, `i`, `sp`, `pc` (inteiros sem corte), `flags`, `emulation`, `short_a`, `short_x`, `broke`, `bus_enabled`, `bus_base`, `device_address`, `window_enabled`, `window_base`, `debt`, `disk_address`, `console_address`, `address`; a direção é o estado `facing` do bloco |
+| Gabinete e módulo | `rot` (direção); o módulo, também `ram` (os seus 8 KiB) | `memory`, só com módulo; a direção e o módulo são os estados `facing` e `module` do bloco |
 | Monitor | tela, registradores, as 16 teclas, direção e endereço | o mesmo: `DisplayRule.screen`, `keys` e `registers`, e `restore` |
 | Unidade de disco | os 128 bytes, setor, comando, tiques de luz, o disquete, direção e endereço | o mesmo: `DiskRule.buffer`, `sector`, `command` e `lit`, e `restore` |
 | Expansor | entradas, saídas, saídas pedidas, direção e endereço | o mesmo |
 | Peça sem fio | frequência e dono; o endereço, veja V7 | veja V7 |
 
-Duas diferenças ao recarregar o mundo, que o original causava por guardar em um byte só (critério de 2026-12-15: o que está salvo volta como estava e o trabalho segue):
+Três diferenças ao recarregar o mundo, que o original causava por guardar menos do que tinha (critério de 2026-12-15: o que está salvo volta como estava e o trabalho segue):
 
 - **Unidade de disco:** depois de um erro, ela tomava o 255 guardado por um comando novo e acendia a luz por um instante. Aqui o erro continua sendo um erro já dado.
 - **Monitor:** um número de operação de 128 a 255 voltava negativo no registrador 7. Aqui volta igual.
+- **Processador:** cada registrador era cortado em 16 bits, o sinalizador de parada (BRK) não era guardado, e em emulação A e X/Y voltavam com 16 bits em vez de 8. Aqui cada um volta inteiro, com a sua largura. A parte achada no barramento e as duas pausas do tique não são guardadas, nem lá nem aqui: duram um tique.
+
+## Custo
+
+Medido em 2026-12-26, numa máquina ocupada com outros trabalhos, com `scripts/gw runGameTest -Pgametest=RedPowerComputerGameTests -q` (a linha "computer cost" do registro, do teste `catchUpCostIsMeasured`).
+
+| O quê | Primeira vez | Melhor de 20 |
+|---|---|---|
+| um tique de 100 000 instruções, o máximo que se acumula: sete módulos, e a parte no fim de 30 cabos; o programa lê a parte e o último módulo sem parar | 11,8 ms | 1,2 ms |
+| uma busca no barramento pelos mesmos 30 cabos | 0,11 ms | 0,08 ms |
+
+A primeira vez é o código ainda frio. Um processador em dia roda 1000 instruções por tique. A busca acontece no máximo uma vez por tique, porque a parte achada fica até o tique seguinte e não achar encerra o tique. O teste só falha acima de 500 ms.
 
 ## Verificações
 

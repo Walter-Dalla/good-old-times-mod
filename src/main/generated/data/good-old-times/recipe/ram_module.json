@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "D": "minecraft:diamond",
+    "I": "minecraft:iron_bars",
+    "R": "good-old-times:red_doped_wafer"
+  },
+  "pattern": [
+    "IRI",
+    "RDR",
+    "IRI"
+  ],
+  "result": {
+    "id": "good-old-times:ram_module"
+  }
+}

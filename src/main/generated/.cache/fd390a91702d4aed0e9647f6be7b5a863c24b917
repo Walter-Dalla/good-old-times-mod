@@ -1,0 +1,10 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/RedPower control models
+629c672a177534165bb5860992854086caf5de10 assets/good-old-times/blockstates/backplane.json
+023d8a734e2fd89b01f0664295e44f66e636cccd assets/good-old-times/blockstates/redpower_cpu.json
+c18b248fabf023baed835d74832e205a7915b09a assets/good-old-times/items/backplane.json
+f4044ab0a569b8cd80d785ff78b4d44ca10d6416 assets/good-old-times/items/ram_module.json
+3c5d7c52c1dc576a36de994d5cd1b12777051c75 assets/good-old-times/items/redpower_cpu.json
+a25c2b2e11f736afb553ad56c588cb2098650e72 assets/good-old-times/models/block/backplane.json
+02720f562e6d801564ae189eb1eb1df065c9eeaa assets/good-old-times/models/block/backplane_module.json
+7d93214d97873f40f852d01d38856a29482c3d2f assets/good-old-times/models/block/redpower_cpu.json
+9c6e8b82d2bbd5f4930bc128fa586c613a627168 assets/good-old-times/models/item/ram_module.json

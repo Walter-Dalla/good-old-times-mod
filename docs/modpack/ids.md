@@ -2026,3 +2026,15 @@ Grupo de recarga, fora da tabela pelo mesmo motivo: `good-old-times:rep_throw` (
 Componente de dados da área, fora da tabela pelo mesmo motivo dos do laser: `good-old-times:ee2_stored_experience` (os pontos de experiência guardados na pedra da mente; ausente = 0; `Ee2Devices.STORED_EXPERIENCE`), pacote `ee2`, execução ee2-finish. As varas de adivinhação reusam `good-old-times:ee2_mode` (o alcance, 0 a 2) e `good-old-times:ee2_stone_ready` (o fim da espera).
 
 Dados salvos do mundo, fora da tabela: `good-old-times:ee2_mercurial_eye` (a estrela e o bloco alvo dos olhos mercuriais de cada jogador; `MercurialState`), pacote `ee2`, execução ee2-finish.
+
+### RedPower 2: computador
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:redpower_cpu` | bloco | `redpower` | redpower-machines |
+| `good-old-times:redpower_cpu` | item | `redpower` | redpower-machines |
+| `good-old-times:redpower_cpu` | entidade de bloco | `redpower` | redpower-machines |
+| `good-old-times:backplane` | bloco | `redpower` | redpower-machines |
+| `good-old-times:backplane` | item | `redpower` | redpower-machines |
+| `good-old-times:backplane` | entidade de bloco | `redpower` | redpower-machines |
+| `good-old-times:ram_module` | item | `redpower` | redpower-machines |
