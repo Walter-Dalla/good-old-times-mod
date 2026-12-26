@@ -163,6 +163,22 @@ public final class RedPowerMachineGameTests {
 		helper.succeed();
 	}
 
+	/** The wire that was there first lets the work face be, and joins any other face. */
+	@GameTest
+	public void wireThatWasThereFirstDoesNotJoinAWorkFaceApart(GameTestHelper helper) {
+		for (MachineKind kind : List.of(MachineKind.BLOCK_BREAKER, MachineKind.DEPLOYER, MachineKind.ASSEMBLER)) {
+			for (Direction output : Direction.values()) {
+				WireCore wire = onStone(helper, POS.west(), WireKind.RED_ALLOY, NO_COLOUR);
+				helper.assertValueEqual(wire.renderData().connected(), 0, "joined to nothing");
+				place(helper, POS, kind, output);
+				helper.assertValueEqual(wire.renderData().connected() != 0, output != Direction.EAST, "a wire to the west joins " + kind + " placed with the output to the " + output);
+				helper.setBlock(POS, Blocks.AIR);
+				helper.setBlock(POS.west(), Blocks.AIR);
+			}
+		}
+		helper.succeed();
+	}
+
 	/** A turn that puts the work face before a wire lets it go, and the next turn joins it again. */
 	@GameTest
 	public void wireFollowsAMachineThatTurns(GameTestHelper helper) {
