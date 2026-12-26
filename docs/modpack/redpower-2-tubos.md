@@ -161,6 +161,19 @@ Isso é o estado inteiro. Um tubo restaurado segue de onde parou, porque a busca
 
 Tirado o tubo, os itens que estavam nele caem no lugar (`C/TubeFlow.java:91-99`).
 
+## Custo da busca
+
+O original procura de novo para cada item em cada centro com duas saídas ou mais, sem limite de células nem memória do resultado (`C/TubeLib.java:249-277`). Aqui também não há memória: guardar rotas mudaria a divisão entre os destinos.
+
+Medida em 2026-12-25, com `scripts/gw --fresh test --tests "com.goodoldtimes.redpower.machine.TubeRouterTest" -q --rerun`: 200 buscas de células sorteadas numa rede de 1 000 tubos, 60 junções e 20 baús, num mundo de mentira e com a máquina ocupada por outras tarefas.
+
+| Baús | Tubos atravessados, média | Tubos atravessados, máximo | Tempo médio de uma busca |
+|---|---|---|---|
+| com espaço | 151 | 413 | 0,29 ms |
+| todos cheios | 999 | 999 | 0,70 ms |
+
+Um tubo é atravessado no máximo uma vez por busca, então o tamanho da rede é o teto (`TubeRouterTest.searchCostIsBounded`). O pior caso é a rede sem destino: a busca passa por ela inteira, e um item sem destino faz duas buscas em cada junção.
+
 ## Verificações
 
 A regra foi rodada ao lado do original pelo caso `redpower-tube` de `tools/oracle/run.sh`, com 0 diferenças. Com `--faults`, ele planta 22 regras erradas no `TubeRouter` e pega todas. Outras duas, do `TubeFlow`, são plantadas a cada execução completa.

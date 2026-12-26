@@ -1,12 +1,15 @@
 package com.goodoldtimes.redpower.machine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Random;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
 
@@ -88,6 +91,56 @@ class TubeRouterTest {
 	void calledItemPassesAChest() {
 		assertEquals(-1, search(TubeItem.CALLED, DOWN, "C@+C"));
 		assertEquals(WEST, search(TubeItem.SEEKING, DOWN, "C@+C"));
+	}
+
+	/** Sixteen rows of tubes joined by thirty short lines, with a chest at the ends of the rows. */
+	@Test
+	void searchCostIsBounded() {
+		measure("chests with room", 'C');
+		measure("every chest full", 'F');
+	}
+
+	private static void measure(String what, char chest) {
+		char[][] map = new char[46][62];
+		for (char[] row : map) {
+			Arrays.fill(row, ' ');
+		}
+		for (int row = 0; row < 16; row++) {
+			int length = row < 12 ? 59 : 58;
+			Arrays.fill(map[row * 3], 1, 1 + length, '+');
+			map[row * 3][0] = chest;
+			if (row < 4) {
+				map[row * 3][1 + length] = chest;
+			}
+			for (int x : row == 15 ? new int[0] : row % 2 == 0 ? new int[] {10, 40} : new int[] {20, 50}) {
+				map[row * 3 + 1][x] = '+';
+				map[row * 3 + 2][x] = '+';
+			}
+		}
+		Drawn world = new Drawn(Arrays.stream(map).map(String::new).toArray(String[]::new));
+		List<Cell> tubes = world.tubes();
+		assertEquals(1000, tubes.size());
+		assertEquals(60, tubes.stream().filter(cell -> Integer.bitCount(TubeRouter.connections(world, cell)) > 2).count());
+		assertEquals(20, world.room.size());
+
+		Random random = new Random(1);
+		int largest = 0;
+		long all = 0;
+		long nanos = 0;
+		int searches = 200;
+		for (int n = 0; n < searches; n++) {
+			Cell from = tubes.get(random.nextInt(tubes.size()));
+			int sides = TubeRouter.connections(world, from);
+			TubeItem<Pile> item = new TubeItem<>(new Pile(1));
+			long start = System.nanoTime();
+			TubeRouter.find(world, from, sides, item, TubeItem.SEEKING, random.nextInt(6));
+			nanos += System.nanoTime() - start;
+			largest = Math.max(largest, TubeRouter.crossedLast);
+			all += TubeRouter.crossedLast;
+		}
+		System.out.printf("%s: tubes crossed by a search, mean %.1f, largest %d; mean time %.3f ms%n", what, (double) all / searches, largest,
+				nanos / 1e6 / searches);
+		assertTrue(largest <= tubes.size(), "a tube is crossed once per search, but one crossed " + largest);
 	}
 
 	private static int search(int mode, int startDir, String... rows) {

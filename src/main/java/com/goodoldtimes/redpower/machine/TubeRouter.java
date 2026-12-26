@@ -18,6 +18,9 @@ public final class TubeRouter {
 	/** What a search pays for each tube it goes through. */
 	private static final int STEP = 2;
 
+	/** How many tubes the last search went through, for the test of its cost. */
+	static int crossedLast;
+
 	private TubeRouter() {
 	}
 
@@ -150,11 +153,13 @@ public final class TubeRouter {
 					reach(world.beyond(cell, side), side, side ^ 1, side == startDir ? 0 : 1);
 				}
 			}
+			crossedLast = 0;
 			while (!queue.isEmpty()) {
 				Step<P> step = queue.poll();
 				if (step.destination) {
 					return step.start;
 				}
+				crossedLast++;
 				int joined = connections(world, step.cell);
 				for (int side = 0; side < 6; side++) {
 					if (side != step.entry && (joined >> side & 1) != 0) {
