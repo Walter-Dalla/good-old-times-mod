@@ -70,16 +70,21 @@ class MonitorKeysTest {
 		}
 	}
 
-	/** The platform may give a character for a key that has sent its byte already, or two characters for one key. */
+	/** The platform may give a character for a key that has sent its byte already. */
 	@Test
-	void onePressSendsOneByte() {
+	void aPressWithAByteOfItsOwnSendsNoCharacter() {
 		assertEquals(' ', press(Key.SPACE, ' ', true));
 		assertEquals(NOTHING, keys.typed(' '));
 		assertEquals(3, press(Key.OTHER, 'c', true));
 		assertEquals(NOTHING, keys.typed('c'));
-		assertEquals(NOTHING, press(Key.OTHER, 'x', false));
-		assertEquals('x', keys.typed('x'));
-		assertEquals(NOTHING, keys.typed('y'));
+	}
+
+	/** An apostrophe that waits for a letter and gets a t: the layout gives both characters at the press of the t. */
+	@Test
+	void anAccentWithNoLetterForItLosesNothing() {
+		assertEquals(NOTHING, press(Key.OTHER, 't', false));
+		assertEquals('\'', keys.typed('\''));
+		assertEquals('t', keys.typed('t'));
 	}
 
 	@Test

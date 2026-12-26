@@ -107,7 +107,7 @@ Outro número com medidas válidas **nunca termina**: o registrador 7 fica como 
 | Ctrl e `[`, `\` ou `]` | 27, 28 ou 29 |
 | setas, Delete, F1 e outras sem caractere | nada |
 
-Cada vez que uma tecla é apertada sai um byte, no máximo, e segurá-la não manda outros (`MonitorKeys`): o original ligava a repetição do teclado no bate-papo e nas placas, e não aqui. O servidor só aceita a tecla de quem está com a tela daquele monitor aberta e ao alcance dele.
+A tecla que tem byte próprio não manda também o caractere dela, e segurar uma tecla não a repete (`MonitorKeys`): o original ligava a repetição do teclado no bate-papo e nas placas, e não aqui. O servidor só aceita a tecla de quem está com a tela daquele monitor aberta e ao alcance dele.
 
 ## Disco
 

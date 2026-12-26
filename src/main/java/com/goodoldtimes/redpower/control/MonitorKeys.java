@@ -2,8 +2,8 @@ package com.goodoldtimes.redpower.control;
 
 /**
  * Which byte the keys typed on the screen of the monitor send. The game tells of a press and, apart, of the character it
- * types; one press sends one byte at most, and a key that is held only once: the original left the repetition of keys off
- * here ({@code GuiDisplay.java:34-44}). No Minecraft class.
+ * types; a press that sends a byte of its own sends no character, and a key that is held sends only once: the original
+ * left the repetition of keys off here ({@code GuiDisplay.java:34-44}). No Minecraft class.
  */
 public final class MonitorKeys {
 	/** Nothing to send; any other answer is a byte, 0 to 255. */
@@ -46,13 +46,9 @@ public final class MonitorKeys {
 		};
 	}
 
-	/** A character was typed: its low byte, as in the original. The control characters are those of {@link #pressed}. */
+	/** A character was typed, one of two when an accent finds a letter it does not go on: its low byte, as in the original. The control characters are those of {@link #pressed}. */
 	public int typed(int codepoint) {
-		if (done || Character.isISOControl(codepoint)) {
-			return NOTHING;
-		}
-		done = true;
-		return codepoint & BYTE;
+		return done || Character.isISOControl(codepoint) ? NOTHING : codepoint & BYTE;
 	}
 
 	/** A key went up. */
