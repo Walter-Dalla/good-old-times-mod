@@ -132,7 +132,7 @@ final class BasicWorks {
 
 		/** A storage minecart on a rail before the output takes the stack first. */
 		@Override
-		public ItemStack putOut(MachineBlockEntity machine, ItemStack stack, int colour) {
+		public ItemStack putFirst(MachineBlockEntity machine, ItemStack stack) {
 			ServerLevel level = machine.server();
 			BlockPos front = machine.getBlockPos().relative(machine.outputFace());
 			ItemStack left = stack;
@@ -142,7 +142,7 @@ final class BasicWorks {
 					left = MachineBlockEntity.insert(ContainerStorage.of(cart, null), left);
 				}
 			}
-			return machine.send(left, colour);
+			return left;
 		}
 
 		@Override

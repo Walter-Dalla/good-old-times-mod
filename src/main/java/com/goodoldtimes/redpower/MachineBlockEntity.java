@@ -97,6 +97,8 @@ public final class MachineBlockEntity extends BlockEntity implements TubePort, R
 	private long due = NOT_SCHEDULED;
 	/** What came for the queue while it was sending, which may not change under it; null when it is not. */
 	private @Nullable List<Runnable> meanwhile;
+	/** The last stack that waited went whole where {@link MachineWork#putFirst} puts it. */
+	private boolean wentFirst;
 
 	public MachineBlockEntity(BlockPos pos, BlockState state) {
 		super(RedPowerMachines.MACHINE_ENTITY, pos, state);
@@ -346,7 +348,12 @@ public final class MachineBlockEntity extends BlockEntity implements TubePort, R
 		}
 		meanwhile = new ArrayList<>();
 		try {
-			return sending.getAsInt();
+			int next;
+			do {
+				wentFirst = false;
+				next = sending.getAsInt();
+			} while (wentFirst && !buffer.isEmpty());
+			return next;
 		} finally {
 			List<Runnable> came = meanwhile;
 			meanwhile = null;
@@ -359,7 +366,9 @@ public final class MachineBlockEntity extends BlockEntity implements TubePort, R
 	}
 
 	private ItemStack putOut(ItemStack stack, int colour) {
-		return work.putOut(this, stack, colour);
+		ItemStack left = work.putFirst(this, stack);
+		wentFirst = left.isEmpty();
+		return wentFirst ? left : work.putOut(this, left, colour);
 	}
 
 	public boolean isWaiting() {
