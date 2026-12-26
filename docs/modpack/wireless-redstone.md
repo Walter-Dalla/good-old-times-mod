@@ -227,9 +227,11 @@ Não desenhado: nada; a classe não tem outro efeito. O original não toca som.
 
 ## Transmissor, receptor e bloqueador
 
-Três peças de face com o mesmo núcleo, `WirelessPartCore`; o bloco diz qual das três é. Colocar, ficar, girar, quebrar, a cobertura fina e a luz são os da peça de face das portas (`redpower-2-portas.md`, § Peça de face). A chave de fenda só as gira. Nesta seção, os arquivos sem caminho são de `RP/codechicken/wirelessredstone/redpower/`.
+Três peças de face com o mesmo núcleo, `WirelessPartCore`; o bloco diz qual das três é. Colocar, ficar, girar, quebrar, a cobertura fina e a luz são os da peça de face das portas (`redpower-2-portas.md`, § Peça de face). A chave de fenda as gira; agachado, abre o endereço do transmissor e do receptor no barramento do computador. Nesta seção, os arquivos sem caminho são de `RP/codechicken/wirelessredstone/redpower/`.
 
-**Lados.** Só o lado de trás é de redstone: é a entrada do transmissor e do bloqueador e a saída do receptor. Um receptor aceso dá 15, fraco e forte, ao bloco de trás. Os outros três lados do transmissor e do receptor têm a classe de ligação 66, a do cabo de fita do computador. Esse cabo ainda não existe, então nada se liga ali. Os três do bloqueador não ligam com nada.
+**Lados.** Só o lado de trás é de redstone: é a entrada do transmissor e do bloqueador e a saída do receptor. Um receptor aceso dá 15, fraco e forte, ao bloco de trás. Os outros três lados do transmissor e do receptor têm a classe de ligação 66, a do cabo de fita do computador. Os três do bloqueador não ligam com nada.
+
+**Computador.** O transmissor e o receptor atendem no barramento, no endereço 10 (`TileRPWireless.java:22, 167-205`); o bloqueador não. Um programa lê a frequência e a troca, de 0 a 5000; fora disso a peça fica com a que tem. A troca acontece ao escrever o byte alto, que se junta ao que já foi escrito: dois bytes altos seguidos, sem um baixo entre eles, se misturam, como no original. Registros e endereço: `redpower-2-computador.md`, § Barramento, V6 e V7.
 
 **Avisos.** Um transmissor só fala com o éter quando a entrada muda. O receptor muda quando o éter avisa. O bloqueador funciona sem sinal e para com ele. Se a fonte está num chunk não carregado, vale a última leitura; ao chegar o chunk, o transmissor lê de novo.
 

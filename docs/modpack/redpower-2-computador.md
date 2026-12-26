@@ -203,7 +203,7 @@ O processador do original tem erros em relação ao chip que imita, e eles ficam
 | Monitor | `rot` (direção), `fb` (a tela, 4000 bytes), `row`, `cx`, `cy`, `cm` (registradores 0 a 3), `kbs`, `kbp` (4 e 5), `kbb` (as 16 teclas), `blmd` (7), `blxs`, `blys`, `blxd`, `blyd`, `blw`, `blh` (8 a 13), `rbaddr` (endereço) | `screen`, `registers` (os 14, na ordem dos números), `keys`, `address`; a direção é o estado `facing` do bloco |
 | Unidade de disco | `rot` (direção), `fl` (com disquete, luz acesa), `actime` (tiques de luz), `dbuf` (os 128 bytes), `sect` (setor), `cmd` (comando ou resultado), `rbaddr` (endereço), `Items` (o disquete, com `serno` e `label` nas marcas dele) | `disk` (o disquete, com os componentes `disk_serial` e `disk_label`), `buffer`, `sector`, `command`, `lit`, `address`; a direção, com disquete e luz acesa são os estados `facing`, `disk` e `active` do bloco |
 | Expansor | `rot` (direção), `rb` (entradas), `wb` (saídas acesas), `wbn` (saídas pedidas), `rbaddr` (endereço), `sched` (a hora do próximo tique) | `inputs`, `outputs`, `asked`, `address`; a direção é o estado `facing` do bloco; a espera de 2 tiques fica nos tiques de bloco que o jogo salva com o chunk |
-| Peça sem fio | frequência e dono; o endereço, veja V7 | veja V7 |
+| Peça sem fio | `Freq` (frequência), `Owner` (dono) e as chaves da peça de face; o endereço e o byte baixo à espera não são guardados | `frequency`, `powered`, `face` e `rotation`, no `core` do bloco; o endereço e o byte à espera também não (V7). Não há dono (V6) |
 
 Três diferenças ao recarregar o mundo, que o original causava por guardar menos do que tinha (critério de 2026-12-15: o que está salvo volta como estava e o trabalho segue):
 
@@ -227,5 +227,5 @@ A primeira vez é o código ainda frio. Um processador em dia roda 1000 instruç
 | Passo | Pergunta | Resposta |
 |---|---|---|
 | V5 | O que o monitor recebe com Ctrl e uma letra? | O código de controle, de 1 (Ctrl+A) a 26 (Ctrl+Z): Ctrl+C é 3. A tela não trata Ctrl; ela passa adiante o caractere que o teclado do jogo lhe dá, se não for 0 (`K/GuiDisplay.java:37-42`), e no Windows esse caractere já vem como código de controle. Aqui quem faz a conta é `MonitorKeys`, porque o jogo de hoje não dá caractere com Ctrl. Um jogo de hoje guarda uma combinação para si: com o narrador disponível e o atalho dele ligado, Ctrl+B também o liga ou desliga |
-| V6 | Quem decide, no nosso éter, se o dono pode transmitir numa frequência? | |
-| V7 | O endereço da peça sem fio é guardado, e pode ser trocado? | |
+| V6 | Quem decide, no nosso éter, se o dono pode transmitir numa frequência? | Ninguém: em um jogador o original responde que toda frequência é livre antes de olhar o dono (`WC/RedstoneEther.java:548-549`), e aqui não existem frequências privadas (`wireless-redstone.md`). Sobra o limite: `FrequencyRule.isSettable` aceita de 0 a 5000. Fora disso a peça fica com a frequência que tem. |
+| V7 | O endereço da peça sem fio é guardado, e pode ser trocado? | Pode ser trocado, agachado com a chave de fenda (`W/TileRPWireless.java:120-135`), mas não é guardado: `rbaddr` não está nos dois métodos de salvar (`:41-58`). Aqui é igual: ao recarregar, a peça volta ao endereço 10. |

@@ -4,6 +4,7 @@ import java.util.function.BiFunction;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.core.CoreBlocks;
+import com.goodoldtimes.redpower.BusDevice;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 
 import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
@@ -39,8 +40,10 @@ public final class WirelessParts {
 		return Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, GoodOldTimes.id(path), FabricBlockEntityTypeBuilder.create(factory, block).build());
 	}
 
-	/** Loads this class, which registers the blocks, and registers their items. */
+	/** Loads this class, which registers the blocks, and registers their items and, but for the jammer, their place on the bus of the computer. */
 	static void register() {
 		WirelessPartItems.register();
+		BusDevice.LOOKUP.registerForBlockEntity((transmitter, context) -> transmitter, TRANSMITTER_ENTITY);
+		BusDevice.LOOKUP.registerForBlockEntity((receiver, context) -> receiver, RECEIVER_ENTITY);
 	}
 }
