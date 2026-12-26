@@ -7,6 +7,10 @@ import com.goodoldtimes.redpower.wiring.SignalNode;
 import com.mojang.serialization.Codec;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
@@ -14,9 +18,9 @@ import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * The monitor in the world: a device of the bus whose registers are those of its {@link DisplayRule}. A ribbon cable
- * joins it on every side. The screen is not sent to who only sees the block: the block shows nothing of it.
+ * joins it on every side. The screen is sent only to who has it open ({@link DisplayMenu}): the block shows nothing of it.
  */
-public class DisplayBlockEntity extends BlockEntity implements WireWorld.PlainNode, BusDevice {
+public class DisplayBlockEntity extends BlockEntity implements WireWorld.PlainNode, BusDevice, MenuProvider {
 	private static final String SCREEN = "screen";
 	private static final String KEYS = "keys";
 	private static final String REGISTERS = "registers";
@@ -40,6 +44,16 @@ public class DisplayBlockEntity extends BlockEntity implements WireWorld.PlainNo
 	public void key(byte key) {
 		rule.key(key);
 		markUnsaved();
+	}
+
+	@Override
+	public Component getDisplayName() {
+		return getBlockState().getBlock().getName();
+	}
+
+	@Override
+	public DisplayMenu createMenu(int containerId, Inventory inventory, Player player) {
+		return DisplayMenu.server(containerId, this, player);
 	}
 
 	@Override

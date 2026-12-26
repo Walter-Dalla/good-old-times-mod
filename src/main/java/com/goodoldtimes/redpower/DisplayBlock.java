@@ -5,6 +5,8 @@ import org.jspecify.annotations.Nullable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BaseEntityBlock;
@@ -18,6 +20,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
 import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.block.state.properties.EnumProperty;
+import net.minecraft.world.phys.BlockHitResult;
 
 /** The monitor of the computer. Its {@link #FACING} is the glass, turned to the player at placement ({@code TileDisplay.java:158-160}). */
 public class DisplayBlock extends BaseEntityBlock {
@@ -46,6 +49,18 @@ public class DisplayBlock extends BaseEntityBlock {
 	protected void affectNeighborsAfterRemoval(BlockState state, ServerLevel level, BlockPos pos, boolean movedByPiston) {
 		super.affectNeighborsAfterRemoval(state, level, pos, movedByPiston);
 		WireWorld.plainNodeChanged(level, pos);
+	}
+
+	/** Opens the screen, whatever is in the hand; not when sneaking ({@code TileDisplay.java:162-187}). */
+	@Override
+	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos, Player player, BlockHitResult hitResult) {
+		if (player.isSecondaryUseActive()) {
+			return InteractionResult.PASS;
+		}
+		if (level instanceof ServerLevel && level.getBlockEntity(pos) instanceof DisplayBlockEntity monitor) {
+			player.openMenu(monitor);
+		}
+		return InteractionResult.SUCCESS;
 	}
 
 	@Override

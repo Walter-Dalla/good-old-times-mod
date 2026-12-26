@@ -9,6 +9,8 @@ import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityT
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.world.flag.FeatureFlags;
+import net.minecraft.world.inventory.MenuType;
 import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -63,6 +65,9 @@ public final class RedPowerControl {
 	public static final BlockEntityType<DisplayBlockEntity> MONITOR_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
 			GoodOldTimes.id("redpower_monitor"), FabricBlockEntityTypeBuilder.create(DisplayBlockEntity::new, REDPOWER_MONITOR).build());
 
+	public static final MenuType<DisplayMenu> MONITOR_MENU = Registry.register(BuiltInRegistries.MENU,
+			GoodOldTimes.id("redpower_monitor"), new MenuType<>(DisplayMenu::client, FeatureFlags.VANILLA_SET));
+
 	private RedPowerControl() {
 	}
 
@@ -70,6 +75,7 @@ public final class RedPowerControl {
 		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_CONTROL, REDPOWER_CPU_ITEM, BACKPLANE_ITEM, RAM_MODULE, REDPOWER_MONITOR_ITEM);
 		BusDevice.LOOKUP.registerForBlockEntity((processor, context) -> processor, CPU_ENTITY);
 		BusDevice.LOOKUP.registerForBlockEntity((monitor, context) -> monitor, MONITOR_ENTITY);
+		DisplayPayloads.register();
 		BackplaneBlock.register();
 		RedPowerDisks.register();
 	}

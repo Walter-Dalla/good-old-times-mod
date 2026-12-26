@@ -91,6 +91,24 @@ O retângulo é cortado na borda direita e na de baixo. Se o destino, ou a orige
 
 Outro número com medidas válidas **nunca termina**: o registrador 7 fica como está até o programa escrever nele.
 
+**O bloco.** O vidro fica virado para quem coloca (`K/TileDisplay.java:158-160`); de resto é o mesmo bloco do processador: a mesma dureza, a mesma picareta, sem conduzir sinal (`DisplayBlock`). O vidro é um desenho fixo: o texto só aparece na tela aberta.
+
+**A tela.** Abre com um clique, com qualquer coisa na mão; agachado, não (`K/TileDisplay.java:162-187`). Mostra a tela inteira de uma vez, em verde, com a fonte do original, e não tem inventário (`DisplayScreen`; `K/GuiDisplay.java:46-77`). O cursor inverte o caractere onde está; piscando, fica 4 tiques invertido e 4 normal. O servidor manda a tela inteira ao abrir e, a cada tique, só o cursor e as linhas que mudaram, a quem está com ela aberta (`DisplayMenu`, `DisplayPayloads`; o original mandava um pacote por caractere mudado, `K/ContainerDisplay.java:31-59`).
+
+**O teclado.** Escape fecha a tela e nunca é enviado (`K/GuiDisplay.java:34-44`). Toda outra tecla vai para o computador, a do inventário também:
+
+| Tecla | Byte |
+|---|---|
+| uma que escreve um caractere | o byte baixo do código dele |
+| Enter, dos dois teclados | 13 |
+| Backspace | 8; com Ctrl, 127 |
+| Tab | 9 |
+| Ctrl e uma letra | 1 a 26, a posição da letra no alfabeto |
+| Ctrl e `[`, `\` ou `]` | 27, 28 ou 29 |
+| setas, Delete, F1 e outras sem caractere | nada |
+
+Segurar uma tecla manda um byte só: o original ligava a repetição do teclado no bate-papo e nas placas, e não aqui. O servidor só aceita a tecla de quem está com a tela daquele monitor aberta e ao alcance dele.
+
 ## Disco
 
 Um disquete tem 2049 setores de 128 bytes, de 0 a 2048 (`DiskRule`; `K/TileDiskDrive.java`). O programa põe o número do setor em 128 e 129, escreve o comando em 130 e espera. A unidade cumpre no tique dela e deixa o resultado em 130: 0 deu certo, 255 deu errado.
@@ -183,6 +201,6 @@ A primeira vez é o código ainda frio. Um processador em dia roda 1000 instruç
 
 | Passo | Pergunta | Resposta |
 |---|---|---|
-| V5 | O que o monitor recebe com Ctrl e uma letra? | |
+| V5 | O que o monitor recebe com Ctrl e uma letra? | O código de controle, de 1 (Ctrl+A) a 26 (Ctrl+Z): Ctrl+C é 3. A tela não trata Ctrl; ela passa adiante o caractere que o teclado do jogo lhe dá, se não for 0 (`K/GuiDisplay.java:37-42`), e no Windows esse caractere já vem como código de controle. Aqui quem faz a conta é `DisplayScreen`, porque o jogo de hoje não dá caractere com Ctrl. Um jogo de hoje guarda uma combinação para si: com o narrador disponível e o atalho dele ligado, Ctrl+B também o liga ou desliga |
 | V6 | Quem decide, no nosso éter, se o dono pode transmitir numa frequência? | |
 | V7 | O endereço da peça sem fio é guardado, e pode ser trocado? | |

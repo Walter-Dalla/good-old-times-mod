@@ -25,6 +25,7 @@
                 "key": {"R": "good-old-times:red_doped_wafer", "I": "minecraft:iron_bars", "D": "minecraft:diamond"}}},
     {"id": "redpower_monitor", "kind": "block", "en": "Monitor", "pt": "Monitor", "tab": "REDPOWER_CONTROL",
      "class": "DisplayBlock", "model": "none",
+     "sprites": {"gui/redpower/monitor.png": {"from": ["RedPowerControl-2.0pr5b2.zip", "eloraam/control/displaygui.png"], "whole": true}},
      "properties": ["isRedstoneConductor((state, level, pos) -> false)", "isSuffocating((state, level, pos) -> false)",
                     "isViewBlocking((state, level, pos, box) -> false)"],
      "hardness": 1.0, "resistance": 2.0, "color": "STONE", "tool": "PICKAXE", "tier": "ANY", "requires_tool": true, "drop": "self",

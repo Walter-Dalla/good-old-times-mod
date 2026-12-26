@@ -18,6 +18,8 @@ import com.goodoldtimes.redpower.BusDevice;
 import com.goodoldtimes.redpower.BusLevel;
 import com.goodoldtimes.redpower.CpuBlockEntity;
 import com.goodoldtimes.redpower.DisplayBlockEntity;
+import com.goodoldtimes.redpower.DisplayMenu;
+import com.goodoldtimes.redpower.DisplayPayloads;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.RedPowerControl;
 import com.goodoldtimes.redpower.WireWorld;
@@ -27,12 +29,22 @@ import com.goodoldtimes.redpower.control.DisplayRule;
 import com.goodoldtimes.redpower.wiring.SignalEngine;
 import com.goodoldtimes.redpower.wiring.WireKind;
 
+import io.netty.buffer.ByteBuf;
+import io.netty.buffer.Unpooled;
+import io.netty.channel.embedded.EmbeddedChannel;
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
+import net.fabricmc.fabric.api.networking.v1.PacketSender;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.fabricmc.fabric.impl.networking.RegistrationPayload;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.protocol.common.ClientboundCustomPayloadPacket;
+import net.minecraft.network.protocol.common.ServerboundCustomPayloadPacket;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
@@ -468,6 +480,140 @@ public final class RedPowerComputerGameTests {
 			sameScreen(helper, rule, again.rule());
 			helper.succeed();
 		});
+	}
+
+	/** A click opens the screen and shows it whole; a key typed there is the next one a program reads. */
+	@GameTest
+	public void keySentByThePlayerReachesTheKeyBuffer(GameTestHelper helper) {
+		DisplayBlockEntity monitor = monitor(helper, PROCESSOR);
+		monitor.write(DisplayRule.WINDOW, 'A');
+		EmbeddedChannel sent = new EmbeddedChannel();
+		ServerPlayer player = viewer(helper, sent);
+		DisplayMenu menu = open(helper, player, PROCESSOR);
+		List<DisplayPayloads.Rows> shown = sentRows(sent);
+		helper.assertValueEqual(shown.size(), 1, "payloads at the opening");
+		helper.assertValueEqual(rowNumbers(shown.getFirst()).size(), DisplayRule.ROWS, "rows at the opening");
+		type(player, menu.containerId, 'x');
+		type(player, menu.containerId, 13);
+		helper.assertValueEqual(monitor.read(DisplayRule.KEY_WRITE), 2, "keys in the ring");
+		helper.assertValueEqual(monitor.read(DisplayRule.KEY), (int) 'x', "the first key");
+		monitor.write(DisplayRule.KEY_READ, 1);
+		helper.assertValueEqual(monitor.read(DisplayRule.KEY), 13, "the second key");
+		helper.succeed();
+	}
+
+	/** No menu, the menu of another monitor, a player who went away, a monitor that is gone: the key goes nowhere. */
+	@GameTest
+	public void keyFromAPlayerWithoutTheMenuIsDropped(GameTestHelper helper) {
+		DisplayBlockEntity monitor = monitor(helper, PROCESSOR);
+		DisplayBlockEntity other = monitor(helper, PROCESSOR.east(2));
+		ServerPlayer player = viewer(helper, new EmbeddedChannel());
+		type(player, player.containerMenu.containerId, 'a');
+		DisplayMenu first = open(helper, player, PROCESSOR);
+		DisplayMenu second = open(helper, player, PROCESSOR.east(2));
+		type(player, first.containerId, 'b');
+		helper.assertValueEqual(monitor.read(DisplayRule.KEY_WRITE) + other.read(DisplayRule.KEY_WRITE), 0, "keys taken");
+		Vec3 near = player.position();
+		player.snapTo(near.add(0, 20, 0));
+		type(player, second.containerId, 'c');
+		helper.assertValueEqual(other.read(DisplayRule.KEY_WRITE), 0, "keys taken from afar");
+		player.snapTo(near);
+		type(player, second.containerId, 'd');
+		helper.assertValueEqual(other.read(DisplayRule.KEY_WRITE), 1, "keys taken from beside it");
+		helper.setBlock(PROCESSOR.east(2), Blocks.AIR);
+		type(player, second.containerId, 'e');
+		helper.assertValueEqual(other.read(DisplayRule.KEY_WRITE), 1, "keys taken by a monitor that is gone");
+		helper.succeed();
+	}
+
+	/** After the opening each tick sends the rows that changed and the cursor, and nothing when nothing did. */
+	@GameTest
+	public void onlyChangedRowsAreSent(GameTestHelper helper) {
+		DisplayBlockEntity monitor = monitor(helper, PROCESSOR);
+		EmbeddedChannel sent = new EmbeddedChannel();
+		ServerPlayer player = viewer(helper, sent);
+		DisplayMenu menu = open(helper, player, PROCESSOR);
+		sent.outboundMessages().clear();
+		menu.broadcastChanges();
+		helper.assertValueEqual(sentRows(sent).size(), 0, "payloads with nothing new");
+
+		monitor.write(DisplayRule.ROW, 7);
+		monitor.write(DisplayRule.WINDOW + 2, 200);
+		menu.broadcastChanges();
+		List<DisplayPayloads.Rows> rows = sentRows(sent);
+		helper.assertValueEqual(rows.size(), 1, "payloads after a row changed");
+		helper.assertValueEqual(rowNumbers(rows.getFirst()), List.of(7), "the rows of the payload");
+
+		sent.outboundMessages().clear();
+		monitor.write(DisplayRule.CURSOR_COLUMN, 40);
+		menu.broadcastChanges();
+		List<DisplayPayloads.Rows> cursor = sentRows(sent);
+		helper.assertValueEqual(cursor.size(), 1, "payloads after the cursor moved");
+		helper.assertValueEqual(rowNumbers(cursor.getFirst()), List.of(), "the rows with the cursor");
+
+		DisplayMenu client = DisplayMenu.client(menu.containerId, player.getInventory());
+		client.show(overTheWire(rows.getFirst()));
+		client.show(overTheWire(cursor.getFirst()));
+		helper.assertValueEqual(client.character(2, 7), 200, "the character on the client");
+		helper.assertValueEqual(client.character(2, 6), (int) ' ', "a cell not sent");
+		helper.assertTrue(client.isCursor(40, 0), "the cursor on the client");
+		helper.succeed();
+	}
+
+	private static DisplayPayloads.Rows overTheWire(DisplayPayloads.Rows payload) {
+		ByteBuf buffer = Unpooled.buffer();
+		DisplayPayloads.Rows.CODEC.encode(buffer, payload);
+		return DisplayPayloads.Rows.CODEC.decode(buffer);
+	}
+
+	/** A player beside the parts, whose client takes the screen of the monitor; what it is sent is in {@code sent}. */
+	private static ServerPlayer viewer(GameTestHelper helper, EmbeddedChannel sent) {
+		ServerPlayer player = RedPowerMicroKit.recordedPlayer(helper, GameType.SURVIVAL, sent);
+		player.snapTo(helper.absoluteVec(new Vec3(1.5, 1, 3.5)));
+		player.connection.handleCustomPayload(new ServerboundCustomPayloadPacket(
+				new RegistrationPayload(RegistrationPayload.REGISTER, List.of(DisplayPayloads.Rows.TYPE.id()))));
+		return player;
+	}
+
+	private static DisplayMenu open(GameTestHelper helper, ServerPlayer player, BlockPos pos) {
+		RedPowerMicroKit.click(helper, player, pos, Direction.SOUTH, new Vec3(0.5, 0.5, 1));
+		helper.assertTrue(player.containerMenu instanceof DisplayMenu, "the screen did not open");
+		return (DisplayMenu) player.containerMenu;
+	}
+
+	private static List<DisplayPayloads.Rows> sentRows(EmbeddedChannel sent) {
+		return sent.outboundMessages().stream().filter(ClientboundCustomPayloadPacket.class::isInstance)
+				.map(packet -> ((ClientboundCustomPayloadPacket) packet).payload())
+				.filter(DisplayPayloads.Rows.class::isInstance).map(DisplayPayloads.Rows.class::cast).toList();
+	}
+
+	private static List<Integer> rowNumbers(DisplayPayloads.Rows payload) {
+		return payload.rows().stream().map(DisplayPayloads.Row::row).toList();
+	}
+
+	/** What the server does with a key typed on a screen. */
+	private static void type(ServerPlayer player, int containerId, int key) {
+		DisplayPayloads.key(new DisplayPayloads.Key(containerId, (byte) key), from(player));
+	}
+
+	private static ServerPlayNetworking.Context from(ServerPlayer player) {
+		return new ServerPlayNetworking.Context() {
+			@Override
+			public MinecraftServer server() {
+				return player.level().getServer();
+			}
+
+			@Override
+			public ServerPlayer player() {
+				return player;
+			}
+
+			@Override
+			public PacketSender responseSender() {
+				// the receiver answers nothing
+				return null;
+			}
+		};
 	}
 
 	private static void sameScreen(GameTestHelper helper, DisplayRule expected, DisplayRule actual) {
