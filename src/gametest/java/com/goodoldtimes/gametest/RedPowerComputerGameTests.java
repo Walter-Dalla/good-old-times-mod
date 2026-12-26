@@ -122,6 +122,8 @@ public final class RedPowerComputerGameTests {
 	public void processorWithNoBootImageHaltsAndDoesNotCrash(GameTestHelper helper) {
 		CpuCore core = processor(helper, PROCESSOR).core();
 		core.coldBoot(new byte[0]);
+		// The image of the data pack, which the placing loaded.
+		Arrays.fill(core.memory, CpuCore.BOOT_PROGRAM, CpuCore.BOOT_PROGRAM + CpuCore.BOOT_LENGTH, (byte) 0);
 		helper.assertFalse(core.running(), "it runs with no program");
 		core.warmBoot();
 		helper.runAfterDelay(3, () -> {
