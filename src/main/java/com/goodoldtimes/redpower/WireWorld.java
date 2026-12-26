@@ -33,6 +33,7 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.DiodeBlock;
 import net.minecraft.world.level.block.DispenserBlock;
 import net.minecraft.world.level.block.RedstoneWireBlock;
+import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.piston.MovingPistonBlock;
 import net.minecraft.world.level.block.piston.PistonBaseBlock;
 import net.minecraft.world.level.block.piston.PistonMovingBlockEntity;
@@ -44,8 +45,8 @@ import net.minecraft.world.level.redstone.Redstone;
 
 /**
  * A level as {@link SignalEngine} sees it: its nodes are the cores of {@link MicroHostBlockEntity} that are a
- * {@link SignalNode}. Nothing here loads a chunk: what a line or a part has from a chunk that is not loaded it keeps
- * ({@link #held}), and that is worked out at the end of the tick in which the chunk loads.
+ * {@link SignalNode}, and what a {@link PlainNode} gives. Nothing here loads a chunk: what a line or a part has from a
+ * chunk that is not loaded it keeps ({@link #held}), and that is worked out at the end of the tick in which the chunk loads.
  *
  * <p>Two rules keep it so. Inside the event of a chunk that loads or leaves, which the game sends from the middle of its
  * own loop over the chunks, nothing of the world is read: the event is noted, and a node knows by itself where its signal
@@ -55,6 +56,17 @@ import net.minecraft.world.level.redstone.Redstone;
  * <p>On the client there is no node.
  */
 public final class WireWorld implements SignalWorld {
+	/**
+	 * The block entity of a plain block, one with no covers, that can be a node of the wire network. The node is a machine
+	 * and never a {@link SignalNode.Wire}: the strength of a wire is kept and told only for the cores of
+	 * {@link MicroHostBlockEntity}. It does not remember what it had from a chunk that is not there: it reads again at its
+	 * next notice.
+	 */
+	public interface PlainNode {
+		/** Null when it is, right now, a block of the game like any other. */
+		@Nullable SignalNode signalNode();
+	}
+
 	private static final Map<ServerLevel, WireWorld> WORLDS = new HashMap<>();
 	private static final WireWorld CLIENT = new WireWorld(null);
 	private static final int LAST_IN_CHUNK = 15;
@@ -752,8 +764,28 @@ public final class WireWorld implements SignalWorld {
 
 	@Override
 	public @Nullable SignalNode node(Cell cell) {
-		MicroHostBlockEntity host = host(pos(cell));
-		return host != null && host.core() instanceof SignalNode node ? node : null;
+		return node(pos(cell));
+	}
+
+	private @Nullable SignalNode node(BlockPos pos) {
+		BlockEntity entity = level == null ? null : view.getBlockEntity(pos);
+		if (entity instanceof MicroHostBlockEntity host) {
+			return host.core() instanceof SignalNode node ? node : null;
+		}
+		return entity instanceof PlainNode plain ? plain.signalNode() : null;
+	}
+
+	/**
+	 * What a {@link PlainNode} calls after it is placed, is removed or changes what it offers or gives: the signal network
+	 * first, then the 63 blocks around, as a part on a face does. Nothing happens while its chunk is not there.
+	 */
+	public static void plainNodeChanged(ServerLevel level, BlockPos pos) {
+		WireWorld world = of(level);
+		BlockState state = world.blockNow(pos);
+		if (state != null) {
+			SignalEngine.changed(world, cell(pos));
+			MicroHostBlockEntity.notifyAround(level, pos, state.getBlock());
+		}
 	}
 
 	/**
@@ -896,10 +928,13 @@ public final class WireWorld implements SignalWorld {
 		return state != null && state.is(Blocks.REDSTONE_WIRE);
 	}
 
-	/** The places, of those that leave a cell in a direction, on which the block of the game that is there joins a wire. */
+	/**
+	 * The places, of those that leave a cell in a direction, on which the block of the game that is there joins a wire. A
+	 * {@link PlainNode} that is a node now is read as one, and not here too.
+	 */
 	private int offeredByTheGame(BlockPos pos, int towards) {
 		BlockState state = blockNow(pos);
-		return state == null || state.getBlock() instanceof MicroHostBlock ? 0
+		return state == null || state.getBlock() instanceof MicroHostBlock || node(pos) != null ? 0
 				: WireMask.toward(towards) & offeredBy(state, pos, Direction.from3DDataValue(towards));
 	}
 

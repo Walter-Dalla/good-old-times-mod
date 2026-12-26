@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Cuts the wires of RedPower 2 and the library that floods them out of .reference/ into a throwaway folder, so that
 Compare.java can run them beside SignalEngine, WireMask and WireClass. The cut and the stubs of the game are those of
-the redpower-logic case; this script adds dust, blocks of covers, the class table and blue alloy wire. Nothing is kept.
+the redpower-logic case; this script adds dust, blocks of covers, the class table, blue alloy wire and the ribbon cable. Nothing is kept.
 Usage: python3 -I slice.py <decompiled-named> <empty output folder>"""
 import runpy
 import sys
@@ -56,3 +56,4 @@ put(out, "eloraam/core/Classes.java", "package eloraam.core; public class Classe
 blue = (named / "RedPowerWiring-2.0pr5b2/eloraam/wiring/TileBluewire.java").read_text()
 put(out, "eloraam/wiring/TileBluewire.java", "package eloraam.wiring; public class TileBluewire extends TileWiring {\n%s\n}\n"
     % "\n".join(block(blue, head) for head in ("public int getExtendedID(", "public int getConnectClass(")))
+put(out, "eloraam/control/TileRibbon.java", (named / "RedPowerControl-2.0pr5b2/eloraam/control/TileRibbon.java").read_text())

@@ -104,7 +104,7 @@ public final class WireCore implements HostCore, SignalNode.Wire {
 
 	private static boolean exists(WireKind kind, int colour) {
 		return switch (kind) {
-			case RED_ALLOY, BLUE_ALLOY -> colour == NO_COLOUR;
+			case RED_ALLOY, BLUE_ALLOY, RIBBON -> colour == NO_COLOUR;
 			case INSULATED -> colour >= 0 && colour < COLOURS;
 			case CABLE -> colour >= NO_COLOUR && colour < COLOURS;
 			case ARRAY, BUS -> false;
@@ -190,11 +190,11 @@ public final class WireCore implements HostCore, SignalNode.Wire {
 
 	// ---- shape ----
 
-	/** A wire on a face is aimed at over the whole face, as high as it is. */
+	/** A wire on a face is aimed at over the whole face. */
 	@Override
 	public Map<Integer, Box> aimBoxes() {
 		Map<Integer, Box> boxes = new TreeMap<>();
-		float height = kind.height() / 16.0F;
+		float height = kind.aimHeight() / 16.0F;
 		for (int face = 0; face < 6; face++) {
 			if ((faces >> face & 1) != 0) {
 				boxes.put(face, onFace(face, height));
@@ -539,7 +539,7 @@ public final class WireCore implements HostCore, SignalNode.Wire {
 		return joinsRedstone();
 	}
 
-	/** Red alloy and insulated wire do, from every side; a cable and blue alloy never. */
+	/** Red alloy and insulated wire do, from every side; a cable, blue alloy and a ribbon cable never. */
 	boolean joinsRedstone() {
 		return WireClass.joins(WireClass.of(kind, colour), WireClass.REDSTONE);
 	}
@@ -593,6 +593,7 @@ public final class WireCore implements HostCore, SignalNode.Wire {
 			case RED_ALLOY -> "red_alloy_wire";
 			case INSULATED -> DyeColor.byId(colour).getName() + "_insulated_wire";
 			case CABLE -> colour == NO_COLOUR ? "bundled_cable" : DyeColor.byId(colour).getName() + "_bundled_cable";
+			case RIBBON -> "ribbon_cable";
 			default -> "blue_alloy_wire";
 		};
 		List<ItemStack> items = new ArrayList<>();

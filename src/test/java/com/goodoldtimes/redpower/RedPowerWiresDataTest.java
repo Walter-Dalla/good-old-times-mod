@@ -71,7 +71,8 @@ class RedPowerWiresDataTest {
 				Arguments.of("item.good-old-times.blue_alloy_wire", "Blue Alloy Wire", "Fio de Liga Azul"),
 				Arguments.of("item.good-old-times.jacketed_wire", "Jacketed Wire", "Fio Encapado"),
 				Arguments.of("item.good-old-times.jacketed_cable", "Jacketed Cable", "Cabo Encapado"),
-				Arguments.of("item.good-old-times.jacketed_blue_alloy_wire", "Jacketed Blue Alloy Wire", "Fio de Liga Azul Encapado"));
+				Arguments.of("item.good-old-times.jacketed_blue_alloy_wire", "Jacketed Blue Alloy Wire", "Fio de Liga Azul Encapado"),
+				Arguments.of("item.good-old-times.ribbon_cable", "Ribbon Cable", "Cabo de Fita"));
 	}
 
 	@ParameterizedTest
@@ -119,6 +120,11 @@ class RedPowerWiresDataTest {
 		assertEquals(json(shaped("['R', 'R', 'R']", "{'R': 'good-old-times:red_alloy_ingot'}", "red_alloy_wire", 12)), recipe("red_alloy_wire"));
 		assertEquals(json(shaped("['WBW', 'WBW', 'WBW']", "{'B': 'good-old-times:blue_alloy_ingot', 'W': '#minecraft:wool'}", "blue_alloy_wire", 12)),
 				recipe("blue_alloy_wire"));
+	}
+
+	@Test
+	void theRibbonCableIsMadeEightAtATime() throws IOException {
+		assertEquals(json(shaped("['C', 'C', 'C']", "{'C': 'good-old-times:fine_copper_wire'}", "ribbon_cable", 8)), recipe("ribbon_cable"));
 	}
 
 	@Test

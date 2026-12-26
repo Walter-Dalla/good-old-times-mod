@@ -32,7 +32,10 @@ import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Ingredient;
 import net.minecraft.world.item.crafting.Recipe;
 
-/** The recipes of the items of {@link RedPowerWires}. Spec: {@code RedPowerWiring-2.0pr5b2/RedPowerWiring.java:34-145}. */
+/**
+ * The recipes of the items of {@link RedPowerWires}. Spec: {@code RedPowerWiring-2.0pr5b2/RedPowerWiring.java:34-145}
+ * and, for the ribbon cable, {@code RedPowerControl-2.0pr5b2/RedPowerControl.java:143}.
+ */
 final class RedPowerWiresData {
 	private RedPowerWiresData() {
 	}
@@ -58,6 +61,9 @@ final class RedPowerWiresData {
 					shaped(RecipeCategory.REDSTONE, RedPowerWires.BLUE_ALLOY_WIRE, 12).pattern("WBW").pattern("WBW").pattern("WBW")
 							.define('B', RedPowerMaterials.BLUE_ALLOY_INGOT).define('W', ItemTags.WOOL)
 							.unlockedBy("has_blue_alloy_ingot", has(RedPowerMaterials.BLUE_ALLOY_INGOT)).save(output);
+					shaped(RecipeCategory.REDSTONE, RedPowerWires.RIBBON_CABLE, 8).pattern("C").pattern("C").pattern("C")
+							.define('C', RedPowerMaterials.FINE_COPPER_WIRE)
+							.unlockedBy("has_fine_copper_wire", has(RedPowerMaterials.FINE_COPPER_WIRE)).save(output);
 					for (DyeColor colour : DyeColor.values()) {
 						wiresOf(colour);
 					}

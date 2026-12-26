@@ -479,7 +479,8 @@ public class RedPowerWireGameTests {
 				new WireCore(WireKind.INSULATED, 14, mask(Direction.NORTH), NO_JACKET),
 				new WireCore(WireKind.CABLE, NO_COLOUR, 0, "stone"),
 				new WireCore(WireKind.CABLE, 0, mask(Direction.DOWN), NO_JACKET),
-				new WireCore(WireKind.BLUE_ALLOY, NO_COLOUR, mask(Direction.DOWN), NO_JACKET));
+				new WireCore(WireKind.BLUE_ALLOY, NO_COLOUR, mask(Direction.DOWN), NO_JACKET),
+				new WireCore(WireKind.RIBBON, NO_COLOUR, mask(Direction.DOWN, Direction.NORTH), NO_JACKET));
 		for (WireCore wire : wires) {
 			place(helper, WIRE, wire);
 			WireCore.View before = wire.renderData();
@@ -512,7 +513,7 @@ public class RedPowerWireGameTests {
 	/** The saved data alone, with no level, as the client has it. */
 	@GameTest
 	public void theSavedDataCarriesBothMasks(GameTestHelper helper) {
-		for (WireKind kind : List.of(WireKind.RED_ALLOY, WireKind.BLUE_ALLOY)) {
+		for (WireKind kind : List.of(WireKind.RED_ALLOY, WireKind.BLUE_ALLOY, WireKind.RIBBON)) {
 			WireCore top = onStone(helper, WIRE, kind, NO_COLOUR);
 			onStone(helper, WIRE.west(), kind, NO_COLOUR);
 			wire(helper, WIRE.below().east(), kind, NO_COLOUR, Direction.WEST);
@@ -602,7 +603,7 @@ public class RedPowerWireGameTests {
 		helper.assertTrue(host(helper, WIRE).add(Direction.UP.get3DDataValue(), part("cover_1", "stone")), "the cover was refused");
 		HolderGetter.Provider registries = helper.getLevel().registryAccess();
 		CompoundTag saved = host(helper, WIRE).saveCustomOnly(registries);
-		saved.getCompoundOrEmpty("core").putString("kind", "ribbon");
+		saved.getCompoundOrEmpty("core").putString("kind", "lead");
 		host(helper, WIRE).loadCustomOnly(TagValueInput.create(ProblemReporter.DISCARDING, registries, saved));
 		helper.assertValueEqual(wireAt(helper, WIRE).wires(), 0, "the faces of a wire of no known kind");
 		helper.setBlock(WIRE.west(), Blocks.STONE);
@@ -1315,6 +1316,55 @@ public class RedPowerWireGameTests {
 			helper.assertTrue(ItemStack.matches(left.getFirst(), stone), "the stone ones changed: " + left);
 			helper.assertTrue(left.subList(1, 4).stream().allMatch(ItemStack::isEmpty), "the planks ones were not taken: " + left);
 		}
+		helper.succeed();
+	}
+
+	/** Placed by its item, it joins its own and neither a wire nor a cable; it takes nothing from a lever and gives nothing on. */
+	@GameTest
+	public void ribbonJoinsOnlyRibbon(GameTestHelper helper) {
+		ServerPlayer player = player(helper, GameType.SURVIVAL);
+		BlockPos east = WIRE.east();
+		for (BlockPos ribbon : List.of(WIRE, east)) {
+			helper.setBlock(ribbon.below(), Blocks.STONE);
+			helper.assertTrue(spends(helper, player, stackOf(RedPowerWires.RIBBON_CABLE), ribbon.below(), Direction.UP), "the ribbon cable was refused");
+		}
+		onStone(helper, WIRE.north(), WireKind.RED_ALLOY, NO_COLOUR);
+		onStone(helper, WIRE.west(), WireKind.CABLE, NO_COLOUR);
+		helper.assertValueEqual(wireAt(helper, WIRE).renderData().connected(), edge(Direction.DOWN, Direction.EAST), "the first ribbon cable");
+		helper.assertValueEqual(wireAt(helper, east).renderData().connected(), edge(Direction.DOWN, Direction.WEST), "the second ribbon cable");
+		helper.assertValueEqual(wireAt(helper, WIRE.west()).renderData().connected(), 0, "the bundled cable");
+		int support = 1 << WireMask.CENTRES;
+		helper.assertValueEqual(wireAt(helper, WIRE.north()).renderData().connected() & ~support, 0, "the red alloy wire");
+
+		BlockPos lamp = WIRE.south();
+		helper.setBlock(lamp, Blocks.REDSTONE_LAMP);
+		helper.setBlock(east.south().below(), Blocks.STONE);
+		helper.setBlock(east.east().below(), Blocks.STONE);
+		helper.setBlock(east.east(), Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR).setValue(LeverBlock.POWERED, true));
+		helper.assertValueEqual(wireAt(helper, east).renderData().connected(), edge(Direction.DOWN, Direction.WEST), "beside the lever");
+		isLit(helper, lamp, false);
+		strengthIs(helper, WIRE.north(), 0, 0);
+		strengthIs(helper, east, 0, -1);
+
+		breakAt(helper, player, new Vec3(0.5, 0.05, 0.5));
+		droppedIs(helper, RedPowerWires.RIBBON_CABLE, 1);
+		helper.assertValueEqual(wireAt(helper, east).renderData().connected(), 0, "the one left alone");
+		helper.succeed();
+	}
+
+	/** No jacket is made around one, and none goes into its block. */
+	@GameTest
+	public void ribbonTakesNoJacket(GameTestHelper helper) {
+		ServerPlayer player = player(helper, GameType.SURVIVAL);
+		ItemStack cover = stack("cover_1", "stone", 1);
+		gives(helper, ItemStack.EMPTY, 3, ring(cover, cover, new ItemStack(RedPowerWires.RIBBON_CABLE)));
+		WireCore ribbon = onStone(helper, WIRE, WireKind.RIBBON, NO_COLOUR);
+		helper.assertFalse(ribbon.canAddJacket(WireKind.RIBBON, "stone"), "a jacket of its own kind was accepted");
+		helper.setBlock(WIRE.above(), Blocks.STONE);
+		for (JacketItem jacket : List.of(RedPowerWires.JACKETED_WIRE, RedPowerWires.JACKETED_CABLE, RedPowerWires.JACKETED_BLUE_ALLOY_WIRE)) {
+			helper.assertFalse(spends(helper, player, jacket.stack("stone", 8), WIRE.above(), Direction.DOWN), jacket + " went into the block of a ribbon cable");
+		}
+		helper.assertFalse(wireAt(helper, WIRE).jacket(), "it has a jacket");
 		helper.succeed();
 	}
 
