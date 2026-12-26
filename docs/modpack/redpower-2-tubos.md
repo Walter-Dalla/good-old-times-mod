@@ -116,6 +116,13 @@ Regra nossa, porque o tubo nunca carrega um chunk. Enquanto o vizinho de uma fac
 
 A busca, que vai mais longe, toma uma célula não carregada como vazia.
 
+**Chunk carregado que não roda.** No jogo de hoje, os chunks mais longe do jogador ficam carregados sem rodar; no original, todo chunk carregado rodava, e depois dele não havia nada. Um tubo ali não move o que recebe, então a busca não passa por ele, como se não estivesse lá:
+
+- uma máquina cujo único caminho passa por ele não empurra nada, como com o baú cheio;
+- um item com outra saída vai pela outra;
+- um baú nesse chunk, ao lado de um tubo que roda, ainda recebe itens;
+- um item que já está numa linha com uma saída só entra nele mesmo assim, e espera ali até o chunk rodar.
+
 ## Quem se liga a quem
 
 Um lado do tubo está ligado quando o tubo o deixa aberto e o vizinho é uma destas coisas (`C/TubeLib.java:25-85`):

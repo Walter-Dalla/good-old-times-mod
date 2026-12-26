@@ -50,6 +50,7 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
+import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.gametest.framework.GameTestHelper;
@@ -57,8 +58,11 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.NbtIo;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.protocol.game.ClientboundBlockEntityDataPacket;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerChunkCache;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.DyeColor;
@@ -87,6 +91,11 @@ public final class RedPowerTubeGameTests {
 	private static final int JOURNEY = 300;
 	/** Out of the way of every other test that needs chunks of its own. */
 	private static final int FAR = 180_000;
+
+	/** Loads a chunk and makes it tick. */
+	private static final TicketType TICKING = Registry.register(BuiltInRegistries.TICKET_TYPE,
+			Identifier.fromNamespaceAndPath("good-old-times-gametest", "tube_ticking"),
+			new TicketType(TicketType.NO_TIMEOUT, TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION));
 
 	static {
 		RedPowerMicroKit.register();
@@ -613,6 +622,48 @@ public final class RedPowerTubeGameTests {
 			}
 			helper.assertValueEqual(((ChestBlockEntity) level.getBlockEntity(end)).countItem(Items.EMERALD), 6, "what the line delivered");
 			helper.assertTrue(RedPowerBorderGameTests.gone(level, across), "the chunk across was loaded");
+		}).thenSucceed();
+	}
+
+	/** A chunk that is loaded and does not tick holds no way for an item, but a chest at its edge takes one. */
+	@GameTest(maxTicks = WirelessEtherGameTests.CHUNK_TICKS * 4)
+	public void tubeThatDoesNotTickIsNoWay(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		ServerChunkCache chunks = level.getChunkSource();
+		BlockPos base = helper.absolutePos(BlockPos.ZERO).offset(0, 3, FAR + 2_000);
+		BlockPos turn = new BlockPos(base.getX() | 15, base.getY(), (base.getZ() & ~15) + 4);
+		ChunkPos ticking = ChunkPos.containing(turn);
+		// With this radius the chunk itself ticks, and those around it are only loaded.
+		chunks.addTicketWithRadius(TICKING, ticking, 1);
+		helper.runBeforeTestEnd(() -> chunks.removeTicketWithRadius(TICKING, ticking, 1));
+		BlockPos still = turn.east();
+		BlockPos near = still.east();
+		BlockPos far = turn.south(4);
+		BlockPos edge = turn.south(6);
+		int north = Direction.NORTH.get3DDataValue();
+		helper.startSequence().thenWaitUntil(() -> {
+			helper.assertTrue(!RedPowerBorderGameTests.gone(level, turn) && !RedPowerBorderGameTests.gone(level, still), "the chunks are not there");
+			helper.assertTrue(level.shouldTickBlocksAt(turn), "the chunk does not tick");
+		}).thenExecute(() -> {
+			helper.assertFalse(level.shouldTickBlocksAt(still), "the chunk beside ticks");
+			for (BlockPos pos : List.of(turn, still, edge)) {
+				helper.assertTrue(MicroHostSwap.place(level, pos, RedPowerTubes.TUBE_BLOCK, new TubeCore(TubeKind.PNEUMATIC)), "the tube was refused");
+			}
+			level.setBlockAndUpdate(near, Blocks.CHEST.defaultBlockState());
+			TubePort port = TubePort.LOOKUP.find(level, turn, null);
+			helper.assertFalse(port.hasRoute(north, travel(new ItemStack(Items.EMERALD))), "a route through a tube that does not tick");
+			helper.assertFalse(TubePort.LOOKUP.find(level, still, null).hasRoute(north, travel(new ItemStack(Items.EMERALD))), "a route from a tube that does not tick");
+			level.setBlockAndUpdate(edge.east(), Blocks.CHEST.defaultBlockState());
+			helper.assertTrue(TubePort.LOOKUP.find(level, edge, null).hasRoute(north, travel(new ItemStack(Items.EMERALD))), "a chest in a chunk that does not tick is no destination");
+			for (int step = 1; step < 4; step++) {
+				helper.assertTrue(MicroHostSwap.place(level, turn.south(step), RedPowerTubes.TUBE_BLOCK, new TubeCore(TubeKind.PNEUMATIC)), "the tube was refused");
+			}
+			level.setBlockAndUpdate(far, Blocks.CHEST.defaultBlockState());
+			helper.assertTrue(port.hasRoute(north, travel(new ItemStack(Items.EMERALD))), "no route by the way that ticks");
+			// The way that does not tick is the shorter one.
+			port.enter(north, TubeItem.PUSHED, travel(new ItemStack(Items.EMERALD, 6)));
+		}).thenWaitUntil(() -> {
+			helper.assertTrue(level.getBlockEntity(far) instanceof ChestBlockEntity chest && chest.countItem(Items.EMERALD) == 6, "nothing arrived by the way that ticks");
 		}).thenSucceed();
 	}
 
