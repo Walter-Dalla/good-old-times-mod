@@ -1,6 +1,14 @@
 # RedPower 2: o Forth do disquete de sistema
 
-O computador do RedPower 2 (`redpower-2-computador.md`) não faz nada sem um programa. O do original vinha no disquete de sistema: um Forth de terceiros. Ele não é copiado (decisão do dono): **o nosso foi escrito do zero**, para o mesmo processador, com as mesmas palavras e outra saudação. Do original só se leram os nomes das palavras e o que ele mostra na tela quando roda.
+O computador do RedPower 2 (`redpower-2-computador.md`) não faz nada sem um programa. O do original vinha no disquete de sistema: um Forth de terceiros. Ele não é copiado (decisão do dono): **o nosso foi escrito do zero**, para o mesmo processador, com as mesmas palavras e outra saudação.
+
+O que se leu do original para escrevê-lo:
+
+- os nomes das palavras e a ordem delas, que um script tira da imagem (`tools/extract/redpower-forth-words.py`);
+- o que o sistema mostra na tela quando roda e se digita nele;
+- pedaços da memória e do disquete dele, mostrados na tela durante as sondagens: endereços, bytes de sinalizadores e lugares de palavras já compiladas, lidos com `@` e `C@`, e trechos mostrados por `LIST`, por `.S` com a pilha vazia e por listagens da memória e dos setores.
+
+Da terceira parte se aprenderam a forma de uma palavra na memória (veja "Na memória"), os deslocamentos de `>NAME` e `NAME>`, quais palavras rodam dentro de uma definição, a instrução com que uma palavra começa e o que as repetições deixam compilado. O nosso segue essa mesma forma e essa mesma ordem.
 
 Forth é uma linguagem de pilha. O que se digita são palavras separadas por espaço; um número vai para a pilha, e cada palavra tira e põe números nela. `2 3 + .` mostra `5`.
 
@@ -23,7 +31,7 @@ python3 -I tools/redpower-asm.py tools/redpower-forth/system.s tools/redpower-fo
 
 ### Trocar o sistema por um pacote de dados
 
-Um pacote de dados com `data/good-old-times/redpower/system_disk.img` ou `boot.bin` toma o lugar do nosso. Serve qualquer programa para este processador. O programa de partida tem no máximo 256 bytes e roda em 0x0400; o disquete, até 2049 setores, dos quais os que cabem na memória entram a partir de 0x0500. Quem tem a imagem original pode usá-la assim: o nosso programa de partida a inicia.
+Um pacote de dados com `data/good-old-times/redpower/system_disk.img` ou `boot.bin` toma o lugar do nosso. Serve qualquer programa para este processador. O programa de partida tem no máximo 256 bytes e roda em 0x0400; o disquete, até 2049 setores, dos quais os que cabem na memória entram a partir de 0x0500. Quem tem a imagem original pode usá-la assim: o nosso programa de partida a inicia, o que o caso `redpower-forth` de `tools/oracle/` confere.
 
 ## Na memória
 
@@ -223,7 +231,7 @@ O original faz assim, e um programa escrito para ele depende disso:
 - `PAGE` deixa o cursor na coluna 1, e não na 0.
 - `2OVER` copia um número, e não o par.
 - `U>>` por 0 lugares deixa 0, e não o número.
-- `PP` não confere o número da linha: abaixo de 0 ou acima de 15 grava fora do bloco, por cima do que houver ali.
+- `PP` não confere o número da linha: abaixo de 0 ou acima de 15 grava 64 bytes fora do bloco, por cima do que houver ali. Isso pode apagar palavras do jogador ou do próprio sistema, que então falha até ser reiniciado pelo disquete.
 - `FORGET` de uma palavra mais velha que o bloco não solta o lugar dele, que passa a ser escrito por cima.
 - Um erro de leitura do disquete não aparece: `DISKRS` copia o que estava na unidade.
 - `" texto"` pula aspas no começo, então `" "` não é um texto de um espaço: vai até as próximas aspas ou o fim da linha.

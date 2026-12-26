@@ -694,6 +694,6 @@ HEADLESS : current (blkno) @ BLOCK ;
 HEADLESS : greet
     disk_byte C@ DISKADDR ! terminal_byte C@ TERMADDR !
     PROBE TOP ! PAGE CR CR
-    ." Good Old Times Forth, " FREE U. ." bytes free" CR QUIT ;
+    ." Good Old Times Forth, room for " FREE U. ." bytes" CR QUIT ;
 
 : COLD greet ;

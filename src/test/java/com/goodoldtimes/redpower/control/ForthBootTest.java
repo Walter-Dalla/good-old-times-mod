@@ -196,7 +196,7 @@ class ForthBootTest {
 	void showsItsNameAndThePrompt() {
 		System.out.println("ForthBootTest: the prompt took " + computer.ran + " instructions");
 		assertTrue(computer.ran <= MOST_INSTRUCTIONS, "instructions to the prompt: " + computer.ran);
-		assertTrue(computer.row(2).matches("Good Old Times Forth, \\d+ bytes free"), computer.screen());
+		assertTrue(computer.row(2).matches("Good Old Times Forth, room for \\d+ bytes"), computer.screen());
 	}
 
 	@Test

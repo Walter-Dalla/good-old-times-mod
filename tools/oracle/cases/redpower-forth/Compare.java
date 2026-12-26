@@ -186,6 +186,7 @@ public final class Compare {
 		}
 		boolean wrong = differences != 0;
 		if (!sample) {
+			wrong |= !ourBootStartsTheOriginalDisk();
 			wrong |= !everyWordIsUsed();
 			wrong |= !(boolean) Class.forName("Faults").getMethod("disksAreCaught", Path.class, ToLongFunction.class)
 					.invoke(null, work(), (ToLongFunction<String>) Compare::quietly);
@@ -641,6 +642,16 @@ public final class Compare {
 		}
 		System.out.println("a disk made by SAVE\" starts: " + readable(answers.toString()) + " differences=" + differences);
 		return differences;
+	}
+
+	/** Our boot program and processor with the original system disk, as in a game whose data pack brings that disk. */
+	private static boolean ourBootStartsTheOriginalDisk() throws Exception {
+		Computer computer = new Ours(1, "original");
+		boolean starts = computer.settle();
+		computer.clear();
+		starts &= computer.type("2 3 + .") && computer.row(0).endsWith("2 3 + . 5");
+		System.out.println("our boot program starts the original disk: " + starts);
+		return starts;
 	}
 
 	/** Each word of words.txt is typed in some line, apart from those that the doc says are missing. */
