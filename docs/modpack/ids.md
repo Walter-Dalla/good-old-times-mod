@@ -54,6 +54,8 @@ Tipo: `item`, `bloco`, `entidade de bloco`, `menu`, `aba criativa`, `feature`, `
 | `good-old-times:redpower_lighting` | aba criativa | `core` | technical-fixes |
 | `good-old-times:redpower_wiring` | aba criativa | `core` | redpower-signals |
 | `good-old-times:redpower_logic` | aba criativa | `core` | redpower-signals |
+| `good-old-times:redpower_machine` | aba criativa | `core` | redpower-machines |
+| `good-old-times:redpower_control` | aba criativa | `core` | redpower-machines |
 | `good-old-times:wireless_redstone` | aba criativa | `core` | redpower-microblocks |
 | `good-old-times:enderstorage` | aba criativa | `core` | technical-fixes |
 | `good-old-times:portalgun` | aba criativa | `core` | technical-fixes |
