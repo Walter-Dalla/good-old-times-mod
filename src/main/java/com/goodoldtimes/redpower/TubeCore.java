@@ -121,6 +121,9 @@ public final class TubeCore implements HostCore, TubePort, SignalNode.Wire {
 	@Override
 	public int sides() {
 		int open = ALL_FACES;
+		if (host.parts().isEmpty()) {
+			return open;
+		}
 		for (Direction side : Direction.values()) {
 			if (closes(host.faceState(side))) {
 				open &= ~(1 << side.get3DDataValue());

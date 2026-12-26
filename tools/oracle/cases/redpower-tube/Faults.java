@@ -19,14 +19,14 @@ class Faults {
 						public java.util.Iterator<Step<P>> iterator() { return all.iterator(); }
 					};"""},
 			{"the colour of the item is ignored", "(colour == 0 || paint == 0 || colour == paint)", "true"},
-			{"the weight of a machine is left out", "weight + world.weight(cell, entry, mode), true)", "weight, true)"},
-			{"the weight of a tube is left out", "weight + world.weight(cell, entry, mode), false)", "weight, false)"},
-			{"the port is asked before the inventory", "mode != TubeItem.CALLED && world.hasRoom(",
-					"mode != TubeItem.CALLED && !world.canEnter(cell, entry, mode, item) && world.hasRoom("},
-			{"a called item stops at an inventory", "mode != TubeItem.CALLED && world.hasRoom(", "world.hasRoom("},
+			{"the weight of a machine is left out", "weight + there.weight(entry, mode), true)", "weight, true)"},
+			{"the weight of a tube is left out", "weight + there.weight(entry, mode), false)", "weight, false)"},
+			{"the port is asked before the inventory", "mode != TubeItem.CALLED && there.hasRoom(",
+					"mode != TubeItem.CALLED && !there.canEnter(entry, mode, item) && there.hasRoom("},
+			{"a called item stops at an inventory", "mode != TubeItem.CALLED && there.hasRoom(", "there.hasRoom("},
 			{"a closed face of the neighbour is ignored", "(open >> facing & 1) != 0 && compatible(", "open != 0 && compatible("},
 			{"a closed face of its own is ignored", "if ((open >> side & 1) != 0 && joins(", "if (joins("},
-			{"every class joins an inventory", "compatible(own, PLAIN) && world.showsSlot(", "world.showsSlot("},
+			{"every class joins an inventory", "compatible(own, PLAIN) && beside.showsSlot(", "beside.showsSlot("},
 			{"the way back is searched too", "side != step.entry && ", ""},
 			{"the counter counts only branches that lead somewhere", "item.side = ahead;\n\t\t\treturn next(exits, lastDir);", """
 					item.side = ahead;

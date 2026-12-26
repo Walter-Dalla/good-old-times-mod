@@ -263,6 +263,17 @@ Medida em 2026-12-25, com `scripts/gw --fresh test --tests "com.goodoldtimes.red
 | com espaço | 151 | 413 | 0,29 ms |
 | todos cheios | 999 | 999 | 0,70 ms |
 
+**No jogo custa mais**, porque cada célula tem de ser achada no mundo. A mesma rede, montada num chunk que roda, medida em 2026-12-26 por `RedPowerTubeGameTests.searchCostInTheLevel` (o tempo sai no log), em várias execuções com a máquina ocupada:
+
+| Baús | Antes | Agora |
+|---|---|---|
+| com espaço | 0,46 a 0,83 ms | 0,11 a 0,25 ms |
+| todos cheios | 3,4 a 4,0 ms | 0,5 a 0,9 ms |
+
+O que mudou foi olhar cada célula uma vez só por passo (`TubeWorld.look`): antes a mesma célula era achada de novo para cada pergunta, e o inventário era procurado até no ar e nos tubos. Nada é guardado de uma célula para a outra nem de uma busca para a outra. `searchAnswersAsThePlainReading` compara as respostas com a leitura simples, pergunta a pergunta, numa rede sorteada.
+
+Do que resta com os baús cheios, uns dois terços são achar os blocos vizinhos no mundo.
+
 Um tubo é atravessado no máximo uma vez por busca, então o tamanho da rede é o teto (`TubeRouterTest.searchCostIsBounded`). O pior caso é a rede sem destino: a busca passa por ela inteira, e um item sem destino faz duas buscas em cada junção.
 
 ## Verificações
