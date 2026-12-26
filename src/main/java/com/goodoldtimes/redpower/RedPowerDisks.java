@@ -1,19 +1,37 @@
 package com.goodoldtimes.redpower;
 
 import com.goodoldtimes.GoodOldTimes;
+import com.goodoldtimes.core.CoreBlocks;
 import com.goodoldtimes.core.CoreCreativeTab;
 import com.goodoldtimes.core.CoreItems;
 import com.mojang.serialization.Codec;
+
+import net.fabricmc.fabric.api.object.builder.v1.block.entity.FabricBlockEntityTypeBuilder;
 
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.world.item.BlockItem;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Rarity;
+import net.minecraft.world.level.block.entity.BlockEntityType;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.MapColor;
 
 /** Registration of the disk drive and the disks of RedPower 2's computer; the creative tab lists the items in this order. */
 public final class RedPowerDisks {
+	public static final DiskDriveBlock DISK_DRIVE = CoreBlocks.register("disk_drive", DiskDriveBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.STONE)
+			.requiresCorrectToolForDrops()
+			.strength(1.0F, 2.0F)
+			.isRedstoneConductor((state, level, pos) -> false)
+			.isSuffocating((state, level, pos) -> false)
+			.isViewBlocking((state, level, pos, box) -> false), CoreBlocks.Tool.PICKAXE, CoreBlocks.Tier.ANY);
+
+	public static final BlockItem DISK_DRIVE_ITEM = CoreItems.register("disk_drive", properties -> new BlockItem(DISK_DRIVE, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+
 	/** More than any text the drive gives a disk; a forged one longer than this is refused. */
 	private static final int LONGEST_TEXT = 64;
 
@@ -31,6 +49,9 @@ public final class RedPowerDisks {
 			.stacksTo(1)
 			.rarity(Rarity.UNCOMMON));
 
+	public static final BlockEntityType<DiskDriveBlockEntity> DISK_DRIVE_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			GoodOldTimes.id("disk_drive"), FabricBlockEntityTypeBuilder.create(DiskDriveBlockEntity::new, DISK_DRIVE).build());
+
 	private RedPowerDisks() {
 	}
 
@@ -40,6 +61,7 @@ public final class RedPowerDisks {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_CONTROL, FLOPPY_DISK, FORTH_BOOT_DISK);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_CONTROL, FLOPPY_DISK, FORTH_BOOT_DISK, DISK_DRIVE_ITEM);
+		BusDevice.LOOKUP.registerForBlockEntity((drive, context) -> drive, DISK_DRIVE_ENTITY);
 	}
 }

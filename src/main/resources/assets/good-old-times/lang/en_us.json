@@ -1881,5 +1881,6 @@
 	"item.good-old-times.copper_coil": "Copper Coil",
 	"item.good-old-times.blulectric_motor": "Blulectric Motor",
 	"item.good-old-times.floppy_disk": "Blank Floppy",
-	"item.good-old-times.forth_boot_disk": "FORTH Boot Disk"
+	"item.good-old-times.forth_boot_disk": "FORTH Boot Disk",
+	"block.good-old-times.disk_drive": "Disk Drive"
 }

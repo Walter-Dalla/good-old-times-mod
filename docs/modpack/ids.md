@@ -2057,5 +2057,8 @@ Dados salvos do mundo, fora da tabela: `good-old-times:ee2_mercurial_eye` (a est
 |---|---|---|---|
 | `good-old-times:floppy_disk` | item | `redpower` | redpower-machines |
 | `good-old-times:forth_boot_disk` | item | `redpower` | redpower-machines |
+| `good-old-times:disk_drive` | bloco | `redpower` | redpower-machines |
+| `good-old-times:disk_drive` | item | `redpower` | redpower-machines |
+| `good-old-times:disk_drive` | entidade de bloco | `redpower` | redpower-machines |
 
 Componentes de item da área: `good-old-times:disk_serial` (a série de um disquete, que dá nome ao arquivo dele) e `good-old-times:disk_label` (o nome que um programa deu a ele), dois textos de até 64 letras, salvos com a pilha e enviados ao cliente (`RedPowerDisks.SERIAL` e `LABEL`; `redpower-2-disco.md`).

@@ -1,5 +1,7 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/RedPower disks recipes
 1848e7dac3f81b0ceaeb5fdd2ae212730ada04c6 data/good-old-times/advancement/recipes/misc/floppy_disk.json
 b70f4ef9c1cc3e3dd10c8a6bb0585880245a9e5d data/good-old-times/advancement/recipes/misc/forth_boot_disk.json
+8d3bb99d7798b65498a9448f5056d0ca93817520 data/good-old-times/advancement/recipes/redstone/disk_drive.json
+85cd529f7401d3aa387bb35243bf59769ccf0278 data/good-old-times/recipe/disk_drive.json
 73d030aeefbf713953ff2fdc67ac67c0f7bca98c data/good-old-times/recipe/floppy_disk.json
 e325afe5d752ce611faeb795cc0d99e5bfb8f8ad data/good-old-times/recipe/forth_boot_disk.json
