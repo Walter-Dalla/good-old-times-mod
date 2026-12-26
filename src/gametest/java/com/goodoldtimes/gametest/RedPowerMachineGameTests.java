@@ -18,11 +18,20 @@ import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityTypes;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.vehicle.minecart.MinecartChest;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.RailBlock;
 import net.minecraft.world.level.block.RedstoneWireBlock;
+import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.properties.RailShape;
 import net.minecraft.world.level.block.state.properties.RedstoneSide;
 import net.minecraft.world.phys.Vec3;
 
@@ -170,6 +179,179 @@ public final class RedPowerMachineGameTests {
 			};
 			helper.assertValueEqual(TubePort.LOOKUP.find(helper.getLevel(), helper.absolutePos(POS), null) != null, port, kind + " is a tube port");
 		}
+		helper.succeed();
+	}
+
+	// ---- the pulse, the output and the queue ----
+
+	private static final BlockPos FRONT = POS.west();
+	private static final BlockPos OUT = POS.east();
+	private static final BlockPos LEVER = POS.above();
+
+	private static void redstone(GameTestHelper helper, boolean on) {
+		helper.setBlock(LEVER, on ? Blocks.REDSTONE_BLOCK : Blocks.AIR);
+	}
+
+	/** Takes the redstone away and gives it back. */
+	private static void pulse(GameTestHelper helper) {
+		redstone(helper, false);
+		redstone(helper, true);
+	}
+
+	private static ChestBlockEntity chest(GameTestHelper helper, BlockPos pos) {
+		helper.setBlock(pos, Blocks.CHEST);
+		return helper.getBlockEntity(pos, ChestBlockEntity.class);
+	}
+
+	private static TubePort.Travel travel(Item item, int count) {
+		TubePort.Travel travel = new TubePort.Travel();
+		travel.stack = new ItemStack(item, count);
+		travel.mode = 1;
+		return travel;
+	}
+
+	// ---- the transposer ----
+
+	@GameTest(maxTicks = 60)
+	public void transposerTakesOneItemPerPulse(GameTestHelper helper) {
+		MachineBlockEntity transposer = place(helper, POS, MachineKind.TRANSPOSER, Direction.EAST);
+		ChestBlockEntity from = chest(helper, FRONT);
+		ChestBlockEntity to = chest(helper, OUT);
+		from.setItem(3, new ItemStack(Items.APPLE, 5));
+		from.setItem(7, new ItemStack(Items.BREAD, 5));
+		redstone(helper, true);
+		helper.assertValueEqual(from.getItem(3).getCount() * 10 + to.getItem(0).getCount(), 41, "apples left, and apples moved");
+		// Still active: the pulse is lost.
+		pulse(helper);
+		helper.assertValueEqual(to.getItem(0).getCount(), 1, "apples after a pulse too soon");
+		redstone(helper, false);
+		helper.startSequence()
+				.thenIdle(7)
+				.thenExecute(() -> {
+					helper.assertFalse(transposer.is(Flag.ACTIVE), "it is still active");
+					redstone(helper, true);
+					helper.assertValueEqual(to.getItem(0).getCount(), 2, "apples after the second pulse");
+					helper.assertValueEqual(from.getItem(7).getCount(), 5, "bread");
+				})
+				.thenSucceed();
+	}
+
+	/** Whole stacks, up to two blocks away and one and a half to each side; a solid face in front stops it. */
+	@GameTest(maxTicks = 40)
+	public void transposerSucksLooseItems(GameTestHelper helper) {
+		MachineBlockEntity transposer = place(helper, POS, MachineKind.TRANSPOSER, Direction.EAST);
+		ChestBlockEntity to = chest(helper, OUT);
+		lay(helper, Items.APPLE, 12, new Vec3(1.3, 3.5, 4.8));
+		lay(helper, Items.BREAD, 3, new Vec3(2.5, 3.5, 3.5));
+		lay(helper, Items.CARROT, 1, new Vec3(2.5, 3.5, 5.6));
+		helper.setBlock(FRONT, Blocks.STONE);
+		redstone(helper, true);
+		helper.assertTrue(to.isEmpty(), "it sucked through stone");
+		helper.setBlock(FRONT, Blocks.AIR);
+		redstone(helper, false);
+		helper.startSequence()
+				.thenIdle(7)
+				.thenExecute(() -> {
+					helper.assertFalse(transposer.is(Flag.ACTIVE), "it is still active");
+					helper.getEntities(EntityTypes.ITEM).forEach(Entity::discard);
+					lay(helper, Items.APPLE, 12, new Vec3(1.3, 3.5, 4.8));
+					lay(helper, Items.BREAD, 3, new Vec3(2.5, 3.5, 3.5));
+					lay(helper, Items.CARROT, 1, new Vec3(2.5, 3.5, 5.6));
+					redstone(helper, true);
+					helper.assertValueEqual(to.countItem(Items.APPLE), 12, "apples");
+					helper.assertValueEqual(to.countItem(Items.BREAD), 3, "bread");
+					helper.assertValueEqual(to.countItem(Items.CARROT), 0, "carrots, which lay too far to the side");
+				})
+				.thenSucceed();
+	}
+
+	private static ItemEntity lay(GameTestHelper helper, Item item, int count, Vec3 at) {
+		Vec3 there = helper.absoluteVec(at);
+		ItemEntity entity = new ItemEntity(helper.getLevel(), there.x, there.y, there.z, new ItemStack(item, count), 0, 0, 0);
+		entity.setNoGravity(true);
+		helper.getLevel().addFreshEntity(entity);
+		return entity;
+	}
+
+	/** With no redstone it swallows what lies on it; with redstone it does not. */
+	@GameTest(maxTicks = 80)
+	public void transposerSwallowsWhatTouchesIt(GameTestHelper helper) {
+		place(helper, POS, MachineKind.TRANSPOSER, Direction.DOWN);
+		ChestBlockEntity to = chest(helper, POS.below());
+		Vec3 above = Vec3.upFromBottomCenterOf(POS, 1.4);
+		helper.spawnItem(Items.APPLE, above).setDeltaMovement(Vec3.ZERO);
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertValueEqual(to.countItem(Items.APPLE), 1, "apples"))
+				.thenExecute(() -> helper.setBlock(POS.west(), Blocks.REDSTONE_BLOCK))
+				.thenIdle(12)
+				.thenExecute(() -> helper.spawnItem(Items.BREAD, above).setDeltaMovement(Vec3.ZERO))
+				.thenIdle(20)
+				.thenExecute(() -> {
+					helper.assertValueEqual(to.countItem(Items.BREAD), 0, "bread swallowed with redstone");
+					helper.setBlock(POS.west(), Blocks.AIR);
+				})
+				.thenWaitUntil(() -> helper.assertValueEqual(to.countItem(Items.BREAD), 1, "bread"))
+				.thenSucceed();
+	}
+
+	/** One item at a time, from a cart that stands against it; and never by a pulse. */
+	@GameTest(maxTicks = 160)
+	public void transposerEmptiesAChestMinecart(GameTestHelper helper) {
+		place(helper, POS, MachineKind.TRANSPOSER, Direction.EAST);
+		ChestBlockEntity to = chest(helper, OUT);
+		MinecartChest cart = cart(helper, FRONT, 0.46);
+		cart.setItem(5, new ItemStack(Items.APPLE, 3));
+		helper.startSequence()
+				.thenWaitUntil(() -> helper.assertValueEqual(to.countItem(Items.APPLE), 1, "apples after the first"))
+				.thenIdle(3)
+				.thenExecute(() -> helper.assertValueEqual(to.countItem(Items.APPLE), 1, "apples before its next round"))
+				.thenWaitUntil(() -> helper.assertValueEqual(to.countItem(Items.APPLE), 3, "apples"))
+				.thenExecute(() -> {
+					helper.assertTrue(cart.isEmpty(), "the cart still has something");
+					cart.setItem(0, new ItemStack(Items.BREAD));
+					redstone(helper, true);
+				})
+				.thenIdle(12)
+				.thenExecute(() -> helper.assertValueEqual(to.countItem(Items.BREAD), 0, "bread taken with redstone"))
+				.thenSucceed();
+	}
+
+	/** On a rail that ends at the machine, with its middle this far from it. */
+	private static MinecartChest cart(GameTestHelper helper, BlockPos rail, double from) {
+		helper.setBlock(rail.below(), Blocks.STONE);
+		helper.setBlock(rail, Blocks.RAIL.defaultBlockState().setValue(RailBlock.SHAPE, RailShape.EAST_WEST));
+		double x = rail.getX() < POS.getX() ? POS.getX() - from : POS.getX() + 1 + from;
+		return helper.spawn(EntityTypes.CHEST_MINECART, new Vec3(x, rail.getY() + 0.0625, rail.getZ() + 0.5));
+	}
+
+	@GameTest
+	public void transposerFillsAChestMinecart(GameTestHelper helper) {
+		MachineBlockEntity transposer = place(helper, POS, MachineKind.TRANSPOSER, Direction.EAST);
+		MinecartChest cart = cart(helper, OUT, 0.5);
+		chest(helper, FRONT).setItem(0, new ItemStack(Items.APPLE, 5));
+		redstone(helper, true);
+		helper.assertTrue(cart.getItem(0).is(Items.APPLE) && !transposer.isWaiting(), "the cart has " + cart.getItem(0));
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 40)
+	public void transposerPassesAnItemComingByTube(GameTestHelper helper) {
+		MachineBlockEntity transposer = place(helper, POS, MachineKind.TRANSPOSER, Direction.EAST);
+		ChestBlockEntity to = chest(helper, OUT);
+		TubePort port = TubePort.LOOKUP.find(helper.getLevel(), helper.absolutePos(POS), null);
+		int in = Direction.WEST.get3DDataValue();
+		helper.assertValueEqual(port.sides(), 1 << in | 1 << Direction.EAST.get3DDataValue(), "sides that tubes join");
+		helper.assertTrue(port.tubeClass() == 0 && !port.routes() && !port.hasRoute(in, travel(Items.APPLE, 1)), "it answers as a tube");
+		helper.assertFalse(port.canEnter(in, 0, travel(Items.APPLE, 1)) || port.canEnter(in, 2, travel(Items.APPLE, 1))
+				|| port.canEnter(Direction.UP.get3DDataValue(), 1, travel(Items.APPLE, 1)), "it takes what it should not");
+		helper.assertTrue(port.canEnter(in, 1, travel(Items.APPLE, 8)) && port.enter(in, 1, travel(Items.APPLE, 8)), "it refused the apples");
+		helper.assertValueEqual(to.countItem(Items.APPLE), 8, "apples in the chest");
+		helper.assertTrue(transposer.is(Flag.ACTIVE), "it is not active");
+		redstone(helper, true);
+		helper.assertFalse(port.canEnter(in, 1, travel(Items.APPLE, 1)) || port.enter(in, 1, travel(Items.APPLE, 1)), "it is open with redstone");
+		redstone(helper, false);
+		transposer.queue(new ItemStack(Items.BREAD), 0);
+		helper.assertFalse(port.canEnter(in, 1, travel(Items.APPLE, 1)), "it is open with something waiting");
 		helper.succeed();
 	}
 }

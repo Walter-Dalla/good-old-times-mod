@@ -5,6 +5,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.Consumer;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.redpower.MachineBlock;
@@ -16,10 +17,15 @@ import com.google.gson.JsonObject;
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
 import net.fabricmc.fabric.api.datagen.v1.FabricDataGenerator;
 import net.fabricmc.fabric.api.datagen.v1.FabricPackOutput;
+import net.fabricmc.fabric.api.datagen.v1.provider.FabricAdvancementProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 
 import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementHolder;
+import net.minecraft.advancements.AdvancementType;
+import net.minecraft.advancements.predicates.ItemPredicate;
+import net.minecraft.advancements.triggers.InventoryChangeTrigger;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
@@ -31,6 +37,7 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.data.worldgen.BootstrapContext;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.TagKey;
@@ -56,6 +63,7 @@ final class RedPowerMachinesData {
 		pack.addProvider(Recipes::new);
 		pack.addProvider(Loot::new);
 		pack.addProvider(Models::new);
+		pack.addProvider(Advancements::new);
 	}
 
 	static final class Recipes extends FabricRecipeProvider {
@@ -311,6 +319,33 @@ final class RedPowerMachinesData {
 		@Override
 		public String getName() {
 			return "RedPower item machines models";
+		}
+	}
+
+	/** One more of the "RedPower 2" tab, each earned by having the machine. */
+	static final class Advancements extends FabricAdvancementProvider {
+		Advancements(FabricPackOutput output, CompletableFuture<HolderLookup.Provider> registries) {
+			super(output, registries);
+		}
+
+		@Override
+		public void generateAdvancement(HolderLookup.Provider registries, Consumer<AdvancementHolder> writer) {
+			// Only the id of a parent is written, so an empty holder stands for the root, which RedPowerAlloyData writes.
+			AdvancementHolder root = Advancement.Builder.advancement().build(GoodOldTimes.id("redpower/root"));
+			for (MachineKind kind : List.of(MachineKind.TRANSPOSER)) {
+				Item machine = kind.block().asItem();
+				String key = "advancements.good-old-times.redpower." + kind.id();
+				writer.accept(Advancement.Builder.advancement().parent(root)
+						.display(machine, Component.translatable(key + ".title"), Component.translatable(key + ".description"), AdvancementType.TASK, true, true, false)
+						.addCriterion("has", InventoryChangeTrigger.TriggerInstance.hasItems(
+								ItemPredicate.Builder.item().of(registries.lookupOrThrow(Registries.ITEM), machine)))
+						.build(GoodOldTimes.id("redpower/" + kind.id())));
+			}
+		}
+
+		@Override
+		public String getName() {
+			return "RedPower machine advancements";
 		}
 	}
 }

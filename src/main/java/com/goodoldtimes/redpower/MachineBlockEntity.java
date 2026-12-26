@@ -113,7 +113,8 @@ public final class MachineBlockEntity extends BlockEntity implements TubePort, R
 		return work;
 	}
 
-	private ServerLevel server() {
+	/** Its level, on the server. */
+	public ServerLevel server() {
 		return (ServerLevel) level;
 	}
 

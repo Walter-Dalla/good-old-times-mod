@@ -1881,5 +1881,7 @@
 	"block.good-old-times.redpower_relay": "Relay",
 	"block.good-old-times.buffer_chest": "Buffer",
 	"block.good-old-times.igniter": "Igniter",
-	"block.good-old-times.assembler": "Assembler"
+	"block.good-old-times.assembler": "Assembler",
+	"advancements.good-old-times.redpower.transposer.title": "From Here to There",
+	"advancements.good-old-times.redpower.transposer.description": "Build a transposer"
 }

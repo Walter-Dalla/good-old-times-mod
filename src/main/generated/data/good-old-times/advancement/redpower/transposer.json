@@ -1,0 +1,32 @@
+{
+  "parent": "good-old-times:redpower/root",
+  "criteria": {
+    "has": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:transposer"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.good-old-times.redpower.transposer.description"
+    },
+    "icon": {
+      "id": "good-old-times:transposer"
+    },
+    "title": {
+      "translate": "advancements.good-old-times.redpower.transposer.title"
+    }
+  },
+  "requirements": [
+    [
+      "has"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1881,5 +1881,7 @@
 	"block.good-old-times.redpower_relay": "Relé",
 	"block.good-old-times.buffer_chest": "Baú Intermediário",
 	"block.good-old-times.igniter": "Acendedor",
-	"block.good-old-times.assembler": "Montador"
+	"block.good-old-times.assembler": "Montador",
+	"advancements.good-old-times.redpower.transposer.title": "Daqui para Lá",
+	"advancements.good-old-times.redpower.transposer.description": "Construa um transpositor"
 }

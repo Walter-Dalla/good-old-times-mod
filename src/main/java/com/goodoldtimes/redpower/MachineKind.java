@@ -59,7 +59,8 @@ public enum MachineKind {
 	/** A new work for one block entity. */
 	MachineWork work() {
 		return switch (this) {
-			case TRANSPOSER, BLOCK_BREAKER, EJECTOR, RELAY, BUFFER_CHEST -> MachineWork.IDLE;
+			case TRANSPOSER -> new BasicWorks.Transposer();
+			case BLOCK_BREAKER, EJECTOR, RELAY, BUFFER_CHEST -> MachineWork.IDLE;
 			case FILTER, ITEM_DETECTOR, REGULATOR -> SorterWorks.of(this);
 			case DEPLOYER, IGNITER, ASSEMBLER -> DeployerWorks.of(this);
 		};
