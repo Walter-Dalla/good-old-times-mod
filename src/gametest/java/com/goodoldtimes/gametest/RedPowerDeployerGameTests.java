@@ -12,6 +12,7 @@ import com.goodoldtimes.redpower.MachineBlockEntity.Flag;
 import com.goodoldtimes.redpower.MachineKind;
 import com.goodoldtimes.redpower.MachineMenu;
 import com.goodoldtimes.redpower.RedPowerDisks;
+import com.goodoldtimes.redpower.RedPowerHandTools;
 import com.goodoldtimes.redpower.WireCore;
 import com.goodoldtimes.redpower.wiring.WireKind;
 import com.goodoldtimes.wirelessredstone.WirelessEntities;
@@ -37,6 +38,7 @@ import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.biome.Biomes;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.gamerules.GameRules;
 import net.minecraft.world.phys.Vec3;
 
@@ -566,5 +568,53 @@ public final class RedPowerDeployerGameTests {
 			throwOne(helper, WirelessEntities.REP_ENTITY, 0);
 			helper.succeed();
 		});
+	}
+
+	// ---- what an item acts on ----
+
+	/** A screwdriver turns what is in front, and not what is under it. */
+	@GameTest
+	public void deployerTurnsAMachineInFront(GameTestHelper helper) {
+		deployer(helper, Direction.EAST, RedPowerHandTools.SCREWDRIVER);
+		for (BlockPos pos : List.of(FRONT, FRONT.below())) {
+			helper.setBlock(pos, MachineKind.TRANSPOSER.block().defaultBlockState().setValue(MachineBlock.FACING, Direction.DOWN));
+		}
+		redstone(helper, true);
+		helper.assertBlockProperty(FRONT, MachineBlock.FACING, Direction.UP);
+		helper.assertBlockProperty(FRONT.below(), MachineBlock.FACING, Direction.DOWN);
+		helper.assertValueEqual(machine(helper).inventory().getItem(0).getDamageValue(), 1, "wear of the screwdriver");
+		helper.succeed();
+	}
+
+	/** Bone meal and a minecart act on the block in front itself. */
+	@GameTest
+	public void deployerFeedsACropAndSetsACartInFront(GameTestHelper helper) {
+		deployer(helper, Direction.EAST, Items.BONE_MEAL);
+		helper.setBlock(FRONT.below(), Blocks.FARMLAND);
+		helper.setBlock(FRONT, Blocks.WHEAT);
+		redstone(helper, true);
+		helper.assertTrue(helper.getBlockState(FRONT).getValue(CropBlock.AGE) > 0, "the crop did not grow");
+		assertHolds(helper, 0, Items.AIR, 0);
+		redstone(helper, false);
+
+		helper.setBlock(FRONT.below(), Blocks.STONE);
+		helper.setBlock(FRONT, Blocks.RAIL);
+		deployer(helper, Direction.EAST, Items.MINECART).set(Flag.ACTIVE, false);
+		redstone(helper, true);
+		helper.assertEntityPresent(EntityTypes.MINECART, FRONT);
+		assertHolds(helper, 0, Items.AIR, 0);
+		helper.getEntities(EntityTypes.MINECART).forEach(Entity::discard);
+		helper.succeed();
+	}
+
+	/** No armour is put on, and the next stack has its turn. */
+	@GameTest
+	public void deployerWearsNothing(GameTestHelper helper) {
+		deployer(helper, Direction.EAST, Items.IRON_HELMET, Items.COBBLESTONE);
+		helper.setBlock(FRONT.below(), Blocks.STONE);
+		redstone(helper, true);
+		assertHolds(helper, 0, Items.IRON_HELMET, 1);
+		helper.assertBlockPresent(Blocks.COBBLESTONE, FRONT);
+		helper.succeed();
 	}
 }
