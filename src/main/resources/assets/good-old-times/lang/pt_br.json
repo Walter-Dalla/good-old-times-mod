@@ -1871,5 +1871,7 @@
 	"item.good-old-times.wireless_receiver": "Receptor Sem Fio",
 	"item.good-old-times.wireless_jammer": "Bloqueador Sem Fio",
 	"item.good-old-times.ribbon_cable": "Cabo de Fita",
-	"block.good-old-times.redpower_cpu": "Unidade Central de Processamento"
+	"block.good-old-times.redpower_cpu": "Unidade Central de Processamento",
+	"block.good-old-times.backplane": "Painel Traseiro",
+	"item.good-old-times.ram_module": "Módulo de RAM 8K"
 }

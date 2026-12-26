@@ -136,6 +136,17 @@ Não tem arquivo: o conteúdo vem do mod e é igual em todos. Recusa gravar seto
 - **Programa de partida e disquete de sistema** são recursos de dados, `redpower/boot.bin` e `redpower/system_disk.img`, que um pacote de dados pode trocar (`ControlImages`). Sem o arquivo, a memória do programa fica como está e nada trava.
 - **A instrução de parada (0xDB)** desliga o processador e, se houver ar em cima dele, acende fogo ali, com o som do isqueiro (`K/TileCPU.java:1719-1725`).
 
+## Gabinete e módulo de memória
+
+O gabinete (no jogo, "Painel Traseiro") é uma placa de 2/16 de altura. Com um módulo dentro, o bloco fica cheio. É um bloco só, `backplane`, com o estado `module`; `ram_module` é um item (`BackplaneBlock`).
+
+- **Onde se coloca:** sobre um bloco cheio, logo atrás do processador ou atrás do último gabinete da fila, até sete. As posições em volta são tentadas com as costas para leste, sul, oeste e norte, nessa ordem, e o gabinete fica com a direção da fila (`K/ItemBackplane.java:59-91`).
+- **O módulo** só entra num gabinete vazio já colocado, clicando nele, agachado ou não (`K/ItemBackplane.java:26-53`). Um módulo novo vem zerado.
+- **O que o segura:** embaixo, um bloco cheio; na frente, um gabinete ou o processador, virado para onde for. Sem um dos dois, cai com o módulo, e a fila atrás dele cai junto (`K/TileBackplane.java:36-50`). Um vizinho em área não carregada conta como presente.
+- **Quebra:** dez tiques com qualquer ferramenta ou com a mão. Com módulo, sai só o módulo, em qualquer altura que se bata, e o gabinete fica (`K/TileRAM.java:39-51`). O conteúdo do módulo se perde.
+- **Explosão** derruba os dois, sempre inteiros.
+- **Leitura da fila:** uma vez por tique, antes de o programa rodar, da frente para trás, até a primeira posição sem gabinete (`K/TileCPU.java:179-195, 207`). A direção dos gabinetes não importa aqui. O gabinete vazio conta como posição: lê 255, ignora a escrita, e a fila segue depois dele.
+
 ## Defeitos mantidos
 
 O processador do original tem erros em relação ao chip que imita, e eles ficam (decisão do dono); a lista é a dos testes de `CpuCoreTest`.
@@ -145,7 +156,7 @@ O processador do original tem erros em relação ao chip que imita, e eles ficam
 | Parte | No original | Aqui |
 |---|---|---|
 | Processador | `ram` (os 8 KiB), `rot` (direção), `por` e `brk` (endereços de partida e de interrupção), `ra`, `rx`, `ry`, `rd`, `rr`, `ri`, `rsp`, `rpc` (registradores, 16 bits cada; o B vai no byte alto de `ra` quando A tem 8 bits), `fl` (sinalizadores), `efl` (emulação e as duas janelas abertas), `mmrb`, `mmra`, `mmrbw` (mapa de memória), `cyc` (orçamento), `b0`, `b1` (bytes 0 e 1 da tela), `rbaddr` (endereço) | `memory`, `start_address`, `break_address`, `a`, `b`, `x`, `y`, `d`, `rp`, `i`, `sp`, `pc` (inteiros sem corte), `flags`, `emulation`, `short_a`, `short_x`, `broke`, `bus_enabled`, `bus_base`, `device_address`, `window_enabled`, `window_base`, `debt`, `disk_address`, `console_address`, `address`; a direção é o estado `facing` do bloco |
-| Gabinete e módulo | direção; o módulo, os seus 8 KiB | o mesmo |
+| Gabinete e módulo | `rot` (direção); o módulo, também `ram` (os seus 8 KiB) | `memory`, só com módulo; a direção e o módulo são os estados `facing` e `module` do bloco |
 | Monitor | tela, registradores, as 16 teclas, direção e endereço | o mesmo: `DisplayRule.screen`, `keys` e `registers`, e `restore` |
 | Unidade de disco | os 128 bytes, setor, comando, tiques de luz, o disquete, direção e endereço | o mesmo: `DiskRule.buffer`, `sector`, `command` e `lit`, e `restore` |
 | Expansor | entradas, saídas, saídas pedidas, direção e endereço | o mesmo |

@@ -31,7 +31,9 @@ class RedPowerControlDataTest {
 	/** Lang key, English name, Portuguese name. */
 	static Stream<Arguments> names() {
 		return Stream.of(
-				Arguments.of("block.good-old-times.redpower_cpu", "Central Processing Unit", "Unidade Central de Processamento"));
+				Arguments.of("block.good-old-times.redpower_cpu", "Central Processing Unit", "Unidade Central de Processamento"),
+				Arguments.of("block.good-old-times.backplane", "Backplane", "Painel Traseiro"),
+				Arguments.of("item.good-old-times.ram_module", "8K RAM Module", "Módulo de RAM 8K"));
 	}
 
 	@ParameterizedTest
@@ -44,7 +46,8 @@ class RedPowerControlDataTest {
 	/** Id, items its loot table names (the block first when Silk Touch matters), mining tool, lowest tier. */
 	static Stream<Arguments> blocks() {
 		return Stream.of(
-				Arguments.of("redpower_cpu", List.of(NS + "redpower_cpu"), "pickaxe", "any"));
+				Arguments.of("redpower_cpu", List.of(NS + "redpower_cpu"), "pickaxe", "any"),
+				Arguments.of("backplane", List.of(NS + "backplane", NS + "ram_module"), "none", "any"));
 	}
 
 	@ParameterizedTest
@@ -64,7 +67,9 @@ class RedPowerControlDataTest {
 	/** Recipe id, the whole file. */
 	static Stream<Arguments> recipes() {
 		return Stream.of(
-				Arguments.of("redpower_cpu", "{\"result\": {\"id\": \"good-old-times:redpower_cpu\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"WWW\", \"RDR\", \"WBW\"], \"key\": {\"B\": \"good-old-times:ribbon_cable\", \"W\": \"#minecraft:planks\", \"R\": \"good-old-times:red_doped_wafer\", \"D\": \"minecraft:diamond_block\"}}"));
+				Arguments.of("redpower_cpu", "{\"result\": {\"id\": \"good-old-times:redpower_cpu\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"WWW\", \"RDR\", \"WBW\"], \"key\": {\"B\": \"good-old-times:ribbon_cable\", \"W\": \"#minecraft:planks\", \"R\": \"good-old-times:red_doped_wafer\", \"D\": \"minecraft:diamond_block\"}}"),
+				Arguments.of("backplane", "{\"result\": {\"id\": \"good-old-times:backplane\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"ICI\", \"IGI\", \"ICI\"], \"key\": {\"C\": \"good-old-times:fine_copper_wire\", \"I\": \"minecraft:iron_bars\", \"G\": \"minecraft:gold_ingot\"}}"),
+				Arguments.of("ram_module", "{\"result\": {\"id\": \"good-old-times:ram_module\"}, \"category\": \"redstone\", \"type\": \"minecraft:crafting_shaped\", \"pattern\": [\"IRI\", \"RDR\", \"IRI\"], \"key\": {\"R\": \"good-old-times:red_doped_wafer\", \"I\": \"minecraft:iron_bars\", \"D\": \"minecraft:diamond\"}}"));
 	}
 
 	@ParameterizedTest

@@ -1,0 +1,72 @@
+{
+  "parent": "minecraft:block/block",
+  "elements": [
+    {
+      "faces": {
+        "east": {
+          "cullface": "east",
+          "texture": "#sheet",
+          "uv": [
+            1.0,
+            1.875,
+            2.0,
+            2.0
+          ]
+        },
+        "north": {
+          "cullface": "north",
+          "texture": "#sheet",
+          "uv": [
+            0.0,
+            1.875,
+            1.0,
+            2.0
+          ]
+        },
+        "south": {
+          "cullface": "south",
+          "texture": "#sheet",
+          "uv": [
+            0.0,
+            1.875,
+            1.0,
+            2.0
+          ]
+        },
+        "up": {
+          "texture": "#sheet",
+          "uv": [
+            3.0,
+            2.0,
+            2.0,
+            1.0
+          ]
+        },
+        "west": {
+          "cullface": "west",
+          "texture": "#sheet",
+          "uv": [
+            1.0,
+            1.875,
+            2.0,
+            2.0
+          ]
+        }
+      },
+      "from": [
+        0,
+        0,
+        0
+      ],
+      "to": [
+        16,
+        2,
+        16
+      ]
+    }
+  ],
+  "textures": {
+    "particle": "minecraft:block/stone",
+    "sheet": "good-old-times:block/redpower/control"
+  }
+}

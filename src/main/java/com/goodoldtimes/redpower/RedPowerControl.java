@@ -28,15 +28,34 @@ public final class RedPowerControl {
 	public static final BlockItem REDPOWER_CPU_ITEM = CoreItems.register("redpower_cpu", properties -> new BlockItem(REDPOWER_CPU, properties),
 			new Item.Properties().useBlockDescriptionPrefix());
 
+	/** With a memory module or without: one block, whose item is the empty backplane. */
+	public static final BackplaneBlock BACKPLANE = CoreBlocks.register("backplane", BackplaneBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.WOOD)
+			.strength(1.0F, 1.0F)
+			.noOcclusion()
+			.isRedstoneConductor((state, level, pos) -> false)
+			.isSuffocating((state, level, pos) -> false)
+			.isViewBlocking((state, level, pos, box) -> false), CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
+
+	public static final BlockItem BACKPLANE_ITEM = CoreItems.register("backplane", properties -> new BlockItem(BACKPLANE, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+
+	/** Goes into a backplane that is in its place. */
+	public static final BackplaneBlock.ModuleItem RAM_MODULE = CoreItems.register("ram_module", BackplaneBlock.ModuleItem::new, new Item.Properties());
+
 	public static final BlockEntityType<CpuBlockEntity> CPU_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
 			GoodOldTimes.id("redpower_cpu"), FabricBlockEntityTypeBuilder.create(CpuBlockEntity::new, REDPOWER_CPU).build());
+
+	public static final BlockEntityType<BackplaneBlockEntity> BACKPLANE_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			GoodOldTimes.id("backplane"), FabricBlockEntityTypeBuilder.create(BackplaneBlockEntity::new, BACKPLANE).build());
 
 	private RedPowerControl() {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_CONTROL, REDPOWER_CPU_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_CONTROL, REDPOWER_CPU_ITEM, BACKPLANE_ITEM, RAM_MODULE);
 		BusDevice.LOOKUP.registerForBlockEntity((processor, context) -> processor, CPU_ENTITY);
+		BackplaneBlock.register();
 		RedPowerDisks.register();
 	}
 }

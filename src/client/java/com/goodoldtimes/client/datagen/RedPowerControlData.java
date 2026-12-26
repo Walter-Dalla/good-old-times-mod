@@ -1,11 +1,12 @@
 package com.goodoldtimes.client.datagen;
 
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
-import com.goodoldtimes.redpower.CpuBlock;
+import com.goodoldtimes.redpower.BackplaneBlock;
 import com.goodoldtimes.redpower.RedPowerControl;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
@@ -15,9 +16,12 @@ import net.fabricmc.fabric.api.datagen.v1.provider.FabricBlockLootSubProvider;
 import net.fabricmc.fabric.api.datagen.v1.provider.FabricRecipeProvider;
 
 import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.predicates.StatePropertiesPredicate;
 import net.minecraft.client.data.models.BlockModelGenerators;
 import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
+import net.minecraft.client.data.models.blockstates.PropertyDispatch;
+import net.minecraft.client.data.models.model.ItemModelUtils;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -30,6 +34,11 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.level.storage.loot.LootPool;
+import net.minecraft.world.level.storage.loot.LootTable;
+import net.minecraft.world.level.storage.loot.entries.LootItem;
+import net.minecraft.world.level.storage.loot.predicates.MatchBlock;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 
 /** Data of RedPower control: recipes, loot and models of the blocks and items of {@link RedPowerControl}. */
 final class RedPowerControlData {
@@ -70,6 +79,18 @@ final class RedPowerControlData {
 							.define('D', Items.DIAMOND_BLOCK)
 							.unlockedBy("has_ribbon_cable", has(modItem("ribbon_cable")))
 							.save(output, key("redpower_cpu"));
+					shaped(RecipeCategory.REDSTONE, RedPowerControl.BACKPLANE_ITEM, 1).pattern("ICI").pattern("IGI").pattern("ICI")
+							.define('C', modItem("fine_copper_wire"))
+							.define('I', Items.IRON_BARS)
+							.define('G', Items.GOLD_INGOT)
+							.unlockedBy("has_fine_copper_wire", has(modItem("fine_copper_wire")))
+							.save(output, key("backplane"));
+					shaped(RecipeCategory.REDSTONE, RedPowerControl.RAM_MODULE, 1).pattern("IRI").pattern("RDR").pattern("IRI")
+							.define('R', modItem("red_doped_wafer"))
+							.define('I', Items.IRON_BARS)
+							.define('D', Items.DIAMOND)
+							.unlockedBy("has_red_doped_wafer", has(modItem("red_doped_wafer")))
+							.save(output, key("ram_module"));
 				}
 			};
 		}
@@ -92,6 +113,13 @@ final class RedPowerControlData {
 		@Override
 		public void generate() {
 			dropSelf(RedPowerControl.REDPOWER_CPU);
+			// Both, always: an explosion destroys neither.
+			add(RedPowerControl.BACKPLANE, LootTable.lootTable()
+					.withPool(LootPool.lootPool().setRolls(ContextIntProviders.exactly(1)).add(LootItem.lootTableItem(RedPowerControl.BACKPLANE_ITEM)))
+					.withPool(LootPool.lootPool().setRolls(ContextIntProviders.exactly(1))
+							.when(MatchBlock.blockMatches(blocks, RedPowerControl.BACKPLANE,
+									StatePropertiesPredicate.Builder.properties().hasProperty(BackplaneBlock.MODULE, true)))
+							.add(LootItem.lootTableItem(RedPowerControl.RAM_MODULE))));
 		}
 
 		@Override
@@ -100,13 +128,17 @@ final class RedPowerControlData {
 		}
 	}
 
-	/** The faces are tiles of the original sheet, drawn from it whole ({@code RenderCPU.java:23-39}); every front looks north. */
+	/**
+	 * The faces are tiles of the original sheet, drawn from it whole ({@code RenderCPU.java:23-39}, {@code RenderBackplane.java:23-44});
+	 * every front looks north.
+	 */
 	static final class Models extends FabricModelProvider {
 		private static final String SHEET = GoodOldTimes.id("block/redpower/control").toString();
 		/** What flies off a block that breaks: a piece of the sheet would be any tile of it. */
 		private static final String PARTICLE = "minecraft:block/stone";
-		private static final int[] FROM = {0, 0, 0};
-		private static final int[] TO = {16, 16, 16};
+		/** Height of the plate of a backplane, in pixels. */
+		private static final int PLATE = 2;
+		private static final int FULL = 16;
 
 		Models(FabricPackOutput output) {
 			super(output);
@@ -115,13 +147,45 @@ final class RedPowerControlData {
 		@Override
 		public void generateBlockStateModels(BlockModelGenerators generators) {
 			Identifier processor = GoodOldTimes.id("block/redpower_cpu");
-			Map<String, double[]> faces = Map.of("down", tile(23), "up", turned(tile(21)), "north", tile(24), "south", tile(22),
-					"west", tile(20), "east", tile(20));
-			generators.modelOutput.accept(processor, () -> BoxModels.model(BoxModels.BLOCK, BoxModels.textures("particle", PARTICLE, "sheet", SHEET),
-					List.of(BoxModels.element(FROM, TO, BoxModels.faces("#sheet", "#sheet", "#sheet"), faces, BoxModels.FACES))));
+			box(generators, processor, 0, FULL, Map.of("down", tile(23), "up", turned(tile(21)), "north", tile(24), "south", tile(22),
+					"west", tile(20), "east", tile(20)));
 			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(RedPowerControl.REDPOWER_CPU, BlockModelGenerators.plainVariant(processor))
 					.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
 			generators.registerSimpleItemModel(RedPowerControl.REDPOWER_CPU, processor);
+
+			Identifier empty = GoodOldTimes.id("block/backplane");
+			Identifier holding = GoodOldTimes.id("block/backplane_module");
+			box(generators, empty, 0, PLATE, sides(18, 17, 16, 0, PLATE));
+			box(generators, holding, 0, FULL, sides(34, 33, 32, 0, FULL));
+			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(RedPowerControl.BACKPLANE)
+					.with(PropertyDispatch.initial(BackplaneBlock.MODULE)
+							.select(false, BlockModelGenerators.plainVariant(empty))
+							.select(true, BlockModelGenerators.plainVariant(holding)))
+					.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+			generators.registerSimpleItemModel(RedPowerControl.BACKPLANE, empty);
+			Identifier module = GoodOldTimes.id("item/ram_module");
+			box(generators, module, PLATE, FULL, sides(34, 33, 32, PLATE, FULL));
+			generators.itemModelOutput.accept(RedPowerControl.RAM_MODULE, ItemModelUtils.plainModel(module));
+		}
+
+		/** The tiles of a backplane between two heights, in pixels; its bottom is not drawn. */
+		private static Map<String, double[]> sides(int top, int flank, int end, int from, int to) {
+			return Map.of("up", turned(tile(top)), "north", strip(tile(end), from, to), "south", strip(tile(end), from, to),
+					"west", strip(tile(flank), from, to), "east", strip(tile(flank), from, to));
+		}
+
+		/** The part of a tile that covers a side between two heights. */
+		private static double[] strip(double[] tile, int from, int to) {
+			return new double[] {tile[0], tile[3] - to / 16.0, tile[2], tile[3] - from / 16.0};
+		}
+
+		/** A box as wide as the block between two heights; only the faces with a tile are drawn. */
+		private static void box(BlockModelGenerators generators, Identifier model, int from, int to, Map<String, double[]> tiles) {
+			Map<String, String> faces = new HashMap<>();
+			tiles.keySet().forEach(face -> faces.put(face, "#sheet"));
+			List<String> culled = BoxModels.FACES.stream().filter(face -> !face.equals("up") || to == FULL).toList();
+			generators.modelOutput.accept(model, () -> BoxModels.model(BoxModels.BLOCK, BoxModels.textures("particle", PARTICLE, "sheet", SHEET),
+					List.of(BoxModels.element(new int[] {0, from, 0}, new int[] {FULL, to, FULL}, faces, tiles, culled))));
 		}
 
 		/** The place of a tile of the sheet, 16 of them to a row, in the 16 x 16 units of a model. */

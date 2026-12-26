@@ -12,6 +12,7 @@ import com.mojang.serialization.Codec;
 import org.jspecify.annotations.Nullable;
 
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
@@ -56,8 +57,6 @@ public class CpuBlockEntity extends BlockEntity implements WireWorld.PlainNode, 
 	private static final String CONSOLE_ADDRESS = "console_address";
 	private static final String ADDRESS = "address";
 	private static final int LARGEST_ADDRESS = 255;
-	/** What a place of the memory with no module answers. */
-	private static final int NO_MEMORY = 255;
 
 	/** Joins a ribbon cable on any face of a block beside it, and gives and reads no signal. */
 	private static final SignalNode NODE = new SignalNode() {
@@ -88,6 +87,10 @@ public class CpuBlockEntity extends BlockEntity implements WireWorld.PlainNode, 
 
 	private final CpuCore core = new CpuCore();
 	private final CpuBus bus = new Outside();
+	/** The row behind the processor as the last tick found it, up to the first place without a backplane. */
+	private final @Nullable BackplaneBlockEntity[] backplanes = new BackplaneBlockEntity[BackplaneBlock.LONGEST_ROW];
+	/** The backplanes written to since their chunks were last marked, one bit each. */
+	private int written;
 	private int address;
 
 	public CpuBlockEntity(BlockPos pos, BlockState state) {
@@ -131,24 +134,44 @@ public class CpuBlockEntity extends BlockEntity implements WireWorld.PlainNode, 
 	@Override
 	public void write(int register, int value) {
 		core.windowWrite(bus, register, value);
-		level.blockEntityChanged(worldPosition);
+		markUnsaved();
 	}
 
 	void serverTick() {
 		if (!core.running()) {
 			return;
 		}
+		refreshBackplanes();
 		core.tick(bus);
 		// The debt changes even when the program only waits.
+		markUnsaved();
+	}
+
+	private void refreshBackplanes() {
+		LoadedLevel view = new LoadedLevel(level);
+		Direction back = getBlockState().getValue(CpuBlock.FACING).getOpposite();
+		boolean goesOn = true;
+		for (int i = 0; i < backplanes.length; i++) {
+			backplanes[i] = goesOn && view.getBlockEntity(worldPosition.relative(back, i + 1)) instanceof BackplaneBlockEntity found ? found : null;
+			goesOn = backplanes[i] != null;
+		}
+	}
+
+	/** The chunk of the processor, and those of the modules it wrote to. */
+	private void markUnsaved() {
 		level.blockEntityChanged(worldPosition);
+		for (int i = 0; written != 0; i++, written >>= 1) {
+			BackplaneBlockEntity backplane = backplanes[i];
+			if ((written & 1) != 0 && backplane != null) {
+				level.blockEntityChanged(backplane.getBlockPos());
+			}
+		}
 	}
 
 	@Override
 	protected void loadAdditional(ValueInput input) {
 		super.loadAdditional(input);
-		byte[] memory = input.read(MEMORY, Codec.BYTE_BUFFER).map(CpuBlockEntity::bytes).orElseGet(() -> new byte[0]);
-		// Another size is no memory of ours.
-		System.arraycopy(memory.length == CpuCore.MEMORY ? memory : new byte[CpuCore.MEMORY], 0, core.memory, 0, CpuCore.MEMORY);
+		System.arraycopy(memory(input, MEMORY), 0, core.memory, 0, CpuCore.MEMORY);
 		CpuCore fresh = new CpuCore();
 		core.startAddress = input.getIntOr(START_ADDRESS, fresh.startAddress);
 		core.breakAddress = input.getIntOr(BREAK_ADDRESS, fresh.breakAddress);
@@ -209,10 +232,11 @@ public class CpuBlockEntity extends BlockEntity implements WireWorld.PlainNode, 
 		output.putInt(ADDRESS, address);
 	}
 
-	private static byte[] bytes(ByteBuffer buffer) {
-		byte[] bytes = new byte[buffer.remaining()];
-		buffer.duplicate().get(bytes);
-		return bytes;
+	/** 8 KiB saved under a key; all 0 when they are not there or are not as many. */
+	static byte[] memory(ValueInput input, String key) {
+		byte[] memory = new byte[CpuCore.MEMORY];
+		input.read(key, Codec.BYTE_BUFFER).filter(saved -> saved.remaining() == memory.length).ifPresent(saved -> saved.duplicate().get(memory));
+		return memory;
 	}
 
 	/** A device of the bus as the processor talks to it. */
@@ -238,11 +262,17 @@ public class CpuBlockEntity extends BlockEntity implements WireWorld.PlainNode, 
 
 		@Override
 		public int readBank(int bank, int offset) {
-			return NO_MEMORY;
+			BackplaneBlockEntity backplane = backplanes[bank];
+			return backplane == null ? BackplaneBlockEntity.NO_MEMORY : backplane.read(offset);
 		}
 
 		@Override
 		public void writeBank(int bank, int offset, int value) {
+			BackplaneBlockEntity backplane = backplanes[bank];
+			if (backplane != null) {
+				backplane.write(offset, value);
+				written |= 1 << bank;
+			}
 		}
 
 		@Override

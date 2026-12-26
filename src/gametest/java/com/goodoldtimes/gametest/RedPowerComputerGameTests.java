@@ -7,6 +7,8 @@ import java.util.Set;
 
 import org.jspecify.annotations.Nullable;
 
+import com.goodoldtimes.redpower.BackplaneBlock;
+import com.goodoldtimes.redpower.BackplaneBlockEntity;
 import com.goodoldtimes.redpower.CpuBlockEntity;
 import com.goodoldtimes.redpower.RedPowerControl;
 import com.goodoldtimes.redpower.WireWorld;
@@ -21,15 +23,23 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.entity.BlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.TagValueInput;
+import net.minecraft.world.phys.Vec3;
 
 /** The computer in the world: the processor, its bus and its memory. The programs are written straight into the memory. */
 public final class RedPowerComputerGameTests {
 	static {
 		RedPowerWireKit.register();
+		RedPowerMicroKit.register();
 	}
 
 	private static final BlockPos PROCESSOR = new BlockPos(1, 1, 1);
@@ -47,6 +57,11 @@ public final class RedPowerComputerGameTests {
 	private static final int[] READING = {0xAD, 0x00, 0x03, 0x85, 16, HALT};
 	/** The same, over and over. */
 	private static final int[] READING_ON = {0xAD, 0x00, 0x03, 0x85, 16, 0x4C, 0x00, 0x04};
+
+	/** Puts 77 at 5 of the first two banks, copies both places to 16 and 17, and halts. */
+	private static final int[] STORING = {0xA9, 77, 0x8D, 0x05, 0x20, 0x8D, 0x05, 0x40, 0xAD, 0x05, 0x20, 0x85, 16, 0xAD, 0x05, 0x40, 0x85, 17, HALT};
+	/** Copies place 5 of the first bank to 16 and halts. */
+	private static final int[] READING_MODULE = {0xAD, 0x05, 0x20, 0x85, 16, HALT};
 
 	/** Nothing around the processor. */
 	private static final CpuBus ALONE = new CpuBus() {
@@ -206,6 +221,147 @@ public final class RedPowerComputerGameTests {
 					core.halt();
 				})
 				.thenSucceed();
+	}
+
+	/** A module in the first backplane is the 8 KiB after the processor's own; the empty one after it keeps nothing and reads 255. */
+	@GameTest
+	public void memoryModuleExtendsTheProcessor(GameTestHelper helper) {
+		row(helper, 2);
+		BlockPos first = PROCESSOR.east();
+		setModule(helper, first, true);
+		CpuCore core = helper.getBlockEntity(PROCESSOR, CpuBlockEntity.class).core();
+		program(core, STORING);
+		core.warmBoot();
+		helper.startSequence()
+				.thenExecuteAfter(2, () -> {
+					helper.assertFalse(core.running(), "the program did not end");
+					helper.assertValueEqual((int) core.memory[16], 77, "the byte in the module");
+					helper.assertValueEqual(core.memory[17] & 0xFF, 255, "the byte in the empty backplane");
+					setModule(helper, first, false);
+					again(core, READING_MODULE);
+				})
+				.thenExecuteAfter(2, () -> {
+					helper.assertValueEqual(core.memory[16] & 0xFF, 255, "the byte with the module taken out");
+					setModule(helper, first, true);
+					again(core, READING_MODULE);
+				})
+				.thenExecuteAfter(2, () -> helper.assertValueEqual((int) core.memory[16], 0, "the byte of a new module"))
+				.thenSucceed();
+	}
+
+	/**
+	 * A player builds the row: only behind the processor, only seven, a module only into a backplane. The module comes out
+	 * alone, and without its floor a backplane falls with all that are behind it.
+	 */
+	@GameTest
+	public void backplaneNeedsTheProcessorRow(GameTestHelper helper) {
+		BlockPos start = new BlockPos(0, 1, 1);
+		for (int x = 0; x <= 8; x++) {
+			helper.setBlock(start.offset(x, -1, 0), Blocks.STONE);
+		}
+		// The eighth place is in the wall around the structure.
+		BlockPos eighth = start.east(8);
+		BlockState wall = helper.getBlockState(eighth);
+		helper.setBlock(eighth, Blocks.AIR);
+		helper.runBeforeTestEnd(() -> {
+			helper.setBlock(eighth, wall);
+			helper.setBlock(eighth.below(), wall);
+		});
+		helper.setBlock(start.offset(0, -1, 4), Blocks.STONE);
+		helper.setBlock(start, facingWest(RedPowerControl.REDPOWER_CPU.defaultBlockState()));
+		ServerPlayer player = RedPowerMicroKit.player(helper, GameType.SURVIVAL);
+		player.snapTo(helper.absoluteVec(new Vec3(4.5, 1.0, 5.5)));
+		ItemStack plates = new ItemStack(RedPowerControl.BACKPLANE_ITEM, 10);
+
+		onFloor(helper, player, plates, start.offset(0, 0, 4));
+		helper.assertBlockPresent(Blocks.AIR, start.offset(0, 0, 4));
+		onFloor(helper, player, plates, start.east(2));
+		helper.assertBlockPresent(Blocks.AIR, start.east(2));
+		for (int x = 1; x <= 8; x++) {
+			onFloor(helper, player, plates, start.east(x));
+		}
+		for (int x = 1; x <= 7; x++) {
+			helper.assertTrue(helper.getBlockState(start.east(x)).equals(facingWest(RedPowerControl.BACKPLANE.defaultBlockState())), "no backplane at " + x);
+		}
+		helper.assertBlockPresent(Blocks.AIR, eighth);
+		helper.assertValueEqual(plates.getCount(), 3, "backplanes left");
+
+		ItemStack modules = new ItemStack(RedPowerControl.RAM_MODULE, 3);
+		onFloor(helper, player, modules, start.south(4));
+		onFloor(helper, player, modules, start.east(3).above());
+		onFloor(helper, player, modules, start.east(3).above());
+		helper.assertValueEqual(modules.getCount(), 2, "modules left");
+		helper.assertTrue(hasModule(helper, start.east(3)), "the module did not go in");
+		player.gameMode.destroyBlock(helper.absolutePos(start.east(3)));
+		helper.assertTrue(helper.getBlockState(start.east(3)).is(RedPowerControl.BACKPLANE), "the backplane went with its module");
+		helper.assertFalse(hasModule(helper, start.east(3)), "the module stayed");
+		helper.assertValueEqual(dropped(helper, RedPowerControl.RAM_MODULE), 1, "modules on the ground");
+
+		setModule(helper, start.east(5), true);
+		helper.setBlock(start.offset(4, -1, 0), Blocks.AIR);
+		for (int x = 1; x <= 7; x++) {
+			helper.assertValueEqual(helper.getBlockState(start.east(x)).is(RedPowerControl.BACKPLANE), x < 4, "a backplane at " + x);
+		}
+		helper.assertValueEqual(dropped(helper, RedPowerControl.BACKPLANE_ITEM), 4, "backplanes on the ground");
+		helper.assertValueEqual(dropped(helper, RedPowerControl.RAM_MODULE), 2, "modules on the ground after the fall");
+		helper.succeed();
+	}
+
+	/** What a program wrote into a module is there after a reload. */
+	@GameTest
+	public void moduleKeepsItsBytesAcrossAReload(GameTestHelper helper) {
+		row(helper, 1);
+		BlockPos first = PROCESSOR.east();
+		setModule(helper, first, true);
+		CpuCore core = helper.getBlockEntity(PROCESSOR, CpuBlockEntity.class).core();
+		program(core, STORING);
+		core.warmBoot();
+		helper.startSequence()
+				.thenExecuteAfter(2, () -> {
+					helper.getLevel().setBlockEntity(reloaded(helper, helper.getBlockEntity(first, BackplaneBlockEntity.class)));
+					core.memory[16] = 0;
+					again(core, READING_MODULE);
+				})
+				.thenExecuteAfter(2, () -> helper.assertValueEqual((int) core.memory[16], 77, "the byte in the module"))
+				.thenSucceed();
+	}
+
+	private static BlockState facingWest(BlockState state) {
+		return state.setValue(BlockStateProperties.HORIZONTAL_FACING, Direction.WEST);
+	}
+
+	/** A processor on a floor with empty backplanes behind it, to the east. */
+	private static void row(GameTestHelper helper, int backplanes) {
+		helper.setBlock(PROCESSOR, facingWest(RedPowerControl.REDPOWER_CPU.defaultBlockState()));
+		for (int i = 1; i <= backplanes; i++) {
+			helper.setBlock(PROCESSOR.east(i).below(), Blocks.STONE);
+			helper.setBlock(PROCESSOR.east(i), facingWest(RedPowerControl.BACKPLANE.defaultBlockState()));
+		}
+	}
+
+	private static void setModule(GameTestHelper helper, BlockPos pos, boolean module) {
+		helper.setBlock(pos, helper.getBlockState(pos).setValue(BackplaneBlock.MODULE, module));
+	}
+
+	private static boolean hasModule(GameTestHelper helper, BlockPos pos) {
+		return helper.getBlockState(pos).getValue(BackplaneBlock.MODULE);
+	}
+
+	/** Runs another program from the next tick on. */
+	private static void again(CpuCore core, int... bytes) {
+		program(core, bytes);
+		core.halt();
+		core.pc = CpuCore.BOOT_PROGRAM;
+		core.warmBoot();
+	}
+
+	/** Uses a stack on the top of the block under a position. */
+	private static void onFloor(GameTestHelper helper, ServerPlayer player, ItemStack stack, BlockPos pos) {
+		RedPowerMicroKit.click(helper, player, stack, pos.below(), Direction.UP, new Vec3(0.5, 1.0, 0.5));
+	}
+
+	private static int dropped(GameTestHelper helper, Item item) {
+		return RedPowerMicroKit.dropped(helper).stream().filter(stack -> stack.is(item)).mapToInt(ItemStack::getCount).sum();
 	}
 
 	private static void cable(GameTestHelper helper, BlockPos pos) {

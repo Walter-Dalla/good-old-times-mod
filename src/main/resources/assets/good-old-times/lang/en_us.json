@@ -1871,5 +1871,7 @@
 	"item.good-old-times.wireless_receiver": "Wireless Receiver",
 	"item.good-old-times.wireless_jammer": "Wireless Jammer",
 	"item.good-old-times.ribbon_cable": "Ribbon Cable",
-	"block.good-old-times.redpower_cpu": "Central Processing Unit"
+	"block.good-old-times.redpower_cpu": "Central Processing Unit",
+	"block.good-old-times.backplane": "Backplane",
+	"item.good-old-times.ram_module": "8K RAM Module"
 }
