@@ -1,5 +1,7 @@
 package com.goodoldtimes.gametest;
 
+import static com.goodoldtimes.gametest.RedPowerWireKit.onStone;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -7,6 +9,8 @@ import com.goodoldtimes.redpower.MachineBlock;
 import com.goodoldtimes.redpower.MachineBlockEntity;
 import com.goodoldtimes.redpower.MachineBlockEntity.Flag;
 import com.goodoldtimes.redpower.MachineKind;
+import com.goodoldtimes.redpower.WireCore;
+import com.goodoldtimes.redpower.wiring.WireKind;
 
 import net.fabricmc.fabric.api.gametest.v1.GameTest;
 
@@ -345,5 +349,148 @@ public final class RedPowerDeployerGameTests {
 		helper.assertTrue(machine(helper).is(Flag.ACTIVE), "on, on its side");
 		assertLasts(helper, false, "an igniter on its side");
 		helper.succeed();
+	}
+
+	// ---- the assembler ----
+
+	private static final int MODE = 0;
+	private static final int CURRENT = 16;
+	private static final int STOCK = 16;
+	private static final int NO_COLOUR = -1;
+
+	static {
+		RedPowerWireKit.register();
+	}
+
+	/** Cobblestone in place 0, planks in 2 and glass in 5; two of each in the stock, in another order. The work face looks east. */
+	private static MachineBlockEntity assembler(GameTestHelper helper) {
+		MachineBlockEntity machine = place(helper, MachineKind.ASSEMBLER, Direction.EAST);
+		helper.setBlock(FRONT.below(), Blocks.STONE);
+		machine.inventory().setItem(0, new ItemStack(Items.COBBLESTONE));
+		machine.inventory().setItem(2, new ItemStack(Items.OAK_PLANKS));
+		machine.inventory().setItem(5, new ItemStack(Items.GLASS));
+		machine.inventory().setItem(STOCK, new ItemStack(Items.GLASS, 2));
+		machine.inventory().setItem(STOCK + 3, new ItemStack(Items.OAK_PLANKS, 2));
+		machine.inventory().setItem(STOCK + 17, new ItemStack(Items.COBBLESTONE, 2));
+		return machine;
+	}
+
+	private static int state(GameTestHelper helper, int id) {
+		return machine(helper).work().button(machine(helper), id);
+	}
+
+	private static void press(GameTestHelper helper, int id, int state) {
+		machine(helper).work().press(machine(helper), id, state);
+	}
+
+	/** One pulse on the machine at rest: what is in front after it, which is then taken away, and the place of the next pulse. */
+	private static void pulse(GameTestHelper helper, Block placed, int next) {
+		redstone(helper, true);
+		helper.assertBlockPresent(placed, FRONT);
+		helper.assertValueEqual(state(helper, CURRENT), next, "the next place after " + placed);
+		helper.setBlock(FRONT, Blocks.AIR);
+		redstone(helper, false);
+	}
+
+	/** The pattern says which, the stock gives it; a place skipped by a player is passed over, and a place emptied is not. */
+	@GameTest(maxTicks = 80)
+	public void assemblerWalksItsPattern(GameTestHelper helper) {
+		MachineBlockEntity machine = assembler(helper);
+		helper.assertValueEqual(state(helper, 1), 1, "the mark of an empty place");
+		helper.assertValueEqual(state(helper, 2), 0, "the mark of a place with an item");
+		pulse(helper, Blocks.COBBLESTONE, 2);
+		helper.runAfterDelay(8, () -> pulse(helper, Blocks.OAK_PLANKS, 5));
+		helper.runAfterDelay(16, () -> pulse(helper, Blocks.GLASS, 0));
+		helper.runAfterDelay(24, () -> {
+			press(helper, 2, 1);
+			helper.assertValueEqual(state(helper, 2), 0, "a mark was put under an item");
+			machine.inventory().setItem(2, ItemStack.EMPTY);
+			machine.inventory().setItem(5, ItemStack.EMPTY);
+			press(helper, 5, 1);
+			pulse(helper, Blocks.COBBLESTONE, 2);
+		});
+		helper.runAfterDelay(32, () -> pulse(helper, Blocks.AIR, 0));
+		helper.runAfterDelay(40, () -> {
+			// The stock has no cobblestone left, and the one of the pattern is not touched.
+			pulse(helper, Blocks.AIR, 2);
+			assertHolds(helper, 0, Items.COBBLESTONE, 1);
+			assertHolds(helper, STOCK, Items.GLASS, 1);
+			assertHolds(helper, STOCK + 3, Items.OAK_PLANKS, 1);
+			assertHolds(helper, STOCK + 17, Items.AIR, 0);
+			helper.succeed();
+		});
+	}
+
+	/** A cable beside the machine with the channel of one insulated wire lit: 1 + its colour, which is the place of the same number. */
+	private static void light(GameTestHelper helper, int colour, boolean on) {
+		if (on) {
+			if (!RedPowerWireKit.isWire(helper, POS.west())) {
+				onStone(helper, POS.west(), WireKind.CABLE, NO_COLOUR);
+			}
+			onStone(helper, POS.west(2), WireKind.INSULATED, colour);
+		}
+		helper.setBlock(POS.west(3), on ? Blocks.REDSTONE_BLOCK : Blocks.AIR);
+	}
+
+	@GameTest(maxTicks = 60)
+	public void assemblerChannelDeploysItsSlot(GameTestHelper helper) {
+		assembler(helper);
+		press(helper, MODE, 1);
+		redstone(helper, true);
+		helper.assertBlockPresent(Blocks.AIR, FRONT);
+		light(helper, 5, true);
+		RedPowerWireKit.strengthIs(helper, POS.west(), 6, 254);
+		helper.assertBlockPresent(Blocks.GLASS, FRONT);
+		assertHolds(helper, STOCK, Items.GLASS, 1);
+		helper.assertTrue(machine(helper).is(Flag.ACTIVE), "active while the channel is lit");
+		helper.setBlock(FRONT, Blocks.AIR);
+		light(helper, 5, false);
+		helper.runAfterDelay(8, () -> {
+			helper.assertFalse(machine(helper).is(Flag.ACTIVE), "active long after the channel went off");
+			helper.setBlock(POS.west(2), Blocks.AIR);
+			light(helper, 2, true);
+			helper.assertBlockPresent(Blocks.OAK_PLANKS, FRONT);
+			press(helper, MODE, 0);
+			helper.assertValueEqual(state(helper, CURRENT), 0, "the place of the sequence, which channels do not move");
+			helper.succeed();
+		});
+	}
+
+	@GameTest
+	public void assemblerSwitchingModeChangesWhatJoinsIt(GameTestHelper helper) {
+		place(helper, MachineKind.ASSEMBLER, Direction.EAST);
+		WireCore cable = onStone(helper, POS.west(), WireKind.CABLE, NO_COLOUR);
+		WireCore redAlloy = onStone(helper, POS.south(), WireKind.RED_ALLOY, NO_COLOUR);
+		WireCore atWork = onStone(helper, FRONT, WireKind.CABLE, NO_COLOUR);
+		for (int mode : new int[] {0, 1, 0}) {
+			if (state(helper, MODE) != mode) {
+				press(helper, MODE, mode);
+			}
+			helper.assertValueEqual(cable.renderData().connected() != 0, mode == 1, "the cable joins it in mode " + mode);
+			helper.assertValueEqual(redAlloy.renderData().connected() != 0, mode == 0, "red alloy joins it in mode " + mode);
+			helper.assertValueEqual(atWork.renderData().connected() != 0, false, "a cable joins the work face in mode " + mode);
+		}
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 60)
+	public void assemblerGoesOnAfterAReload(GameTestHelper helper) {
+		assembler(helper);
+		press(helper, 9, 0);
+		pulse(helper, Blocks.COBBLESTONE, 2);
+		helper.runAfterDelay(8, () -> {
+			RedPowerHostKit.unloadAndLoad(helper, POS);
+			helper.assertValueEqual(state(helper, 1), 1, "a mark after the reload");
+			helper.assertValueEqual(state(helper, 9), 0, "a mark taken away, after the reload");
+			pulse(helper, Blocks.OAK_PLANKS, 5);
+			press(helper, MODE, 1);
+			RedPowerHostKit.unloadAndLoad(helper, POS);
+			helper.assertValueEqual(state(helper, MODE), 1, "the mode after the reload");
+		});
+		helper.runAfterDelay(16, () -> {
+			light(helper, 0, true);
+			helper.assertBlockPresent(Blocks.COBBLESTONE, FRONT);
+			helper.succeed();
+		});
 	}
 }

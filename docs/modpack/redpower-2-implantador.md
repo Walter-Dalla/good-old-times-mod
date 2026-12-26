@@ -96,3 +96,11 @@ Exemplos em sequência, com pedra na casa 0, terra na 1 e areia na 5, e as outra
 | 1 | terra | 5 |
 | 5 | areia | 0 |
 | 1, com todas as casas marcadas como puladas | terra | 0 |
+
+**O fio que se liga nela.** Em sequência a máquina é, para os fios, como o implantador: liga vermelha e fio encapado, em todas as faces menos a de trabalho. Por canal só o cabo em feixe se liga, nas mesmas faces; ela lê os 16 canais, não dá nenhum e não olha a redstone.
+
+**O estoque** se alcança por tubos e funis por todas as faces menos a de trabalho. O molde, só pela tela. O que o uso devolve (o balde vazio) volta para o estoque; o que não cabe cai em frente.
+
+**A tela** troca de fundo com o modo: por canal, cada casa tem a cor do seu canal. O botão da direita troca o modo. Em sequência, um quadro marca a casa atual e as puladas ficam cobertas; por canal nada disso aparece, e o clique numa casa vazia não faz nada.
+
+**O que se salva**, além do comum: modo, casa atual e marcas. Os canais ligados não: são lidos de novo a cada aviso do cabo.

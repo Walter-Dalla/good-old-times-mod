@@ -1903,5 +1903,7 @@
 	"tag.item.good-old-times.deployer_blocked": "Items a Deployer Refuses",
 	"advancements.good-old-times.redpower.deployer.title": "Hands Off",
 	"advancements.good-old-times.redpower.deployer.description": "Craft a deployer to place blocks in your stead",
-	"gui.good-old-times.redpower.machine_colour": "Colour of what it sends"
+	"gui.good-old-times.redpower.machine_colour": "Colour of what it sends",
+	"gui.good-old-times.redpower.assembler_mode": "In sequence, or by channel",
+	"gui.good-old-times.redpower.assembler_skip": "Skip this place in the sequence"
 }
