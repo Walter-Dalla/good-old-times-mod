@@ -7,6 +7,7 @@ import java.util.concurrent.CompletableFuture;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.redpower.BackplaneBlock;
+import com.goodoldtimes.redpower.ExpanderBlock;
 import com.goodoldtimes.redpower.RedPowerControl;
 
 import net.fabricmc.fabric.api.client.datagen.v1.provider.FabricModelProvider;
@@ -22,6 +23,7 @@ import net.minecraft.client.data.models.ItemModelGenerators;
 import net.minecraft.client.data.models.blockstates.MultiVariantGenerator;
 import net.minecraft.client.data.models.blockstates.PropertyDispatch;
 import net.minecraft.client.data.models.model.ItemModelUtils;
+import net.minecraft.core.Direction;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
@@ -183,10 +185,16 @@ final class RedPowerControlData {
 			box(generators, module, PLATE, FULL, sides(34, 33, 32, PLATE, FULL));
 			generators.itemModelOutput.accept(RedPowerControl.RAM_MODULE, ItemModelUtils.plainModel(module));
 
-			// Not written here: tools/extract/redpower-modem.py converts it from the original's.
+			// Not written here: tools/extract/redpower-modem.py converts them from the original's.
 			Identifier expander = GoodOldTimes.id("block/io_expander");
-			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(RedPowerControl.IO_EXPANDER, BlockModelGenerators.plainVariant(expander))
-					.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+			// By the side of the cable, which is the back: the south and the east have a model of their own.
+			Identifier other = GoodOldTimes.id("block/io_expander_south_east");
+			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(RedPowerControl.IO_EXPANDER)
+					.with(PropertyDispatch.initial(ExpanderBlock.FACING)
+							.select(Direction.NORTH, BlockModelGenerators.plainVariant(other))
+							.select(Direction.EAST, BlockModelGenerators.plainVariant(expander).with(BlockModelGenerators.Y_ROT_90))
+							.select(Direction.SOUTH, BlockModelGenerators.plainVariant(expander).with(BlockModelGenerators.Y_ROT_180))
+							.select(Direction.WEST, BlockModelGenerators.plainVariant(other).with(BlockModelGenerators.Y_ROT_270))));
 			generators.registerSimpleItemModel(RedPowerControl.IO_EXPANDER, expander);
 		}
 

@@ -182,6 +182,8 @@ Meio bloco de altura (`ExpanderBlock`, `ExpanderBlockEntity`; `K/TileIOExpander.
 
 - **Canais:** o branco é o bit 0 do byte baixo, o preto é o bit 7 do alto.
 - **Saídas:** o programa pede, e 2 tiques depois o cabo acende. Um segundo pedido nesse meio tempo não adia o primeiro, e os dois acendem juntos. Ler 2 e 3 dá o que foi pedido, aceso ou não.
+- **Luzes:** dezesseis, em quatro quadrados de duas por duas, do branco ao preto, da esquerda para a direita de quem olha para elas. Mostram as saídas **acesas**, não as pedidas que ainda esperam os 2 tiques, nem as entradas (`K/RenderIOExpander.java:33-37` lê `WBuf`). O servidor só as manda ao cliente quando mudam. No item estão apagadas.
+- **Modelo:** convertido do `modem.obj` por `tools/extract/redpower-modem.py`: dois modelos de bloco, que diferem no fundo e no lado do cabo conforme a direção, e a tabela das luzes (`ExpanderLamps`), que `ExpanderModel` desenha.
 - **Entradas:** o que está no cabo, venha de onde vier: a saída que o próprio expansor acende também aparece nelas. São lidas a cada aviso de um vizinho e, na troca das saídas, antes de o cabo saber dela e de novo quando ele responde (`:114-141`).
 - **Chunk do cabo não carregado:** vale a última leitura.
 - **Quebra:** dez tiques com qualquer ferramenta ou com a mão, e sempre cai inteiro, na explosão também. Nada se apoia nele.
