@@ -25,8 +25,10 @@ import com.goodoldtimes.buildcraft.BuildCraftTransport;
 import com.goodoldtimes.buildcraft.transport.PipeKind;
 import com.goodoldtimes.logisticspipes.LogisticsBlocks;
 import com.goodoldtimes.logisticspipes.LogisticsPipeKind;
+import com.goodoldtimes.redpower.CraftToolItem;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.MicroHostSwap;
+import com.goodoldtimes.redpower.RedPowerPaint;
 import com.goodoldtimes.redpower.RedPowerTubes;
 import com.goodoldtimes.redpower.TubeBlockEntity;
 import com.goodoldtimes.redpower.TubeBlockItem;
@@ -37,6 +39,7 @@ import com.goodoldtimes.redpower.machine.TubeItem;
 import com.goodoldtimes.redpower.machine.TubeKind;
 import com.goodoldtimes.redpower.machine.TubeRouter;
 import com.goodoldtimes.redpower.machine.TubeWorld;
+import com.goodoldtimes.redpower.world.PaintRule;
 
 import io.netty.channel.embedded.EmbeddedChannel;
 
@@ -56,6 +59,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.DyeColor;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
@@ -711,5 +715,62 @@ public final class RedPowerTubeGameTests {
 					helper.assertValueEqual(sent.get(1) - sent.get(0), 8, "ticks to the centre as sent, at " + sent);
 					helper.assertValueEqual(sent.get(2) - sent.get(1), 8, "ticks to the end as sent, at " + sent);
 				}).thenSucceed();
+	}
+
+	// ---- painted ----
+
+	private static ItemStack brush(DyeColor colour) {
+		return new ItemStack(RedPowerPaint.paintBrushes().get(colour));
+	}
+
+	/** Clicks the south face of the middle of a tube with what is in the hand; returns what is left. */
+	private static ItemStack dab(GameTestHelper helper, ServerPlayer player, ItemStack brush, BlockPos pos) {
+		return click(helper, player, brush, pos, Direction.SOUTH, new Vec3(0.5, 0.5, 0.75));
+	}
+
+	@GameTest
+	public void paintedTubesOfTwoColoursDoNotJoin(GameTestHelper helper) {
+		ServerPlayer player = player(helper, GameType.SURVIVAL);
+		int west = 1 << Direction.WEST.get3DDataValue();
+		int east = 1 << Direction.EAST.get3DDataValue();
+		TubeCore left = tube(helper, MIDDLE, TubeKind.PNEUMATIC);
+		TubeCore right = tube(helper, MIDDLE.east(), TubeKind.RESTRICTION);
+		ItemStack red = dab(helper, player, brush(DyeColor.RED), MIDDLE);
+		helper.assertValueEqual(left.tubeClass(), DyeColor.RED.getId() + 1, "class of the red tube");
+		helper.assertValueEqual(CraftToolItem.damage(red), 1, "uses the brush spent");
+		helper.assertValueEqual(left.joined(), east, "red beside a plain one");
+		ItemStack blue = dab(helper, player, brush(DyeColor.BLUE), MIDDLE.east());
+		helper.assertValueEqual(left.joined(), 0, "red beside blue");
+		helper.assertValueEqual(right.joined(), 0, "blue beside red");
+		player.setShiftKeyDown(true);
+		helper.assertValueEqual(CraftToolItem.damage(dab(helper, player, blue, MIDDLE)), 2, "uses the brush spent, sneaking, over another colour");
+		helper.assertValueEqual(List.of(left.joined(), right.joined()), List.of(east, west), "blue beside blue");
+		TubePort.Travel painted = travel(new ItemStack(Items.EMERALD));
+		painted.colour = DyeColor.RED.getId() + 1;
+		helper.assertFalse(left.enter(0, TubeItem.PUSHED, painted), "a red item went into a blue tube");
+		painted.colour = DyeColor.BLUE.getId() + 1;
+		helper.assertTrue(left.enter(0, TubeItem.PUSHED, painted), "a blue item was refused by a blue tube");
+		mine(helper, player, MIDDLE.east(), new Vec3(0.5, 0.5, 0.75));
+		List<ItemStack> tubes = dropped(helper).stream().filter(stack -> stack.is(RedPowerTubes.RESTRICTION_TUBE)).toList();
+		helper.assertTrue(tubes.size() == 1 && ItemStack.matches(tubes.getFirst(), new ItemStack(RedPowerTubes.RESTRICTION_TUBE)), "a broken tube falls with no paint: " + tubes);
+		helper.succeed();
+	}
+
+	@GameTest
+	public void brushWearsOnlyWhenItPaints(GameTestHelper helper) {
+		ServerPlayer player = player(helper, GameType.SURVIVAL);
+		TubeCore tube = tube(helper, MIDDLE, TubeKind.PNEUMATIC);
+		host(helper, MIDDLE).add(Direction.DOWN.get3DDataValue(), part("cover_1", STONE));
+		ItemStack brush = click(helper, player, brush(DyeColor.LIME), MIDDLE, Direction.SOUTH, new Vec3(0.5, 0.06, 1));
+		helper.assertValueEqual(List.of(tube.tubeClass(), CraftToolItem.damage(brush)), List.of(0, 0), "after a click on the cover");
+		brush = dab(helper, player, dab(helper, player, brush, MIDDLE), MIDDLE);
+		helper.assertValueEqual(List.of(tube.tubeClass(), CraftToolItem.damage(brush)), List.of(DyeColor.LIME.getId() + 1, 1), "after two clicks with one colour");
+		brush.set(DataComponents.DAMAGE, PaintRule.BRUSH_USES - 1);
+		tube.paint(1);
+		helper.assertTrue(dab(helper, player, brush, MIDDLE).is(RedPowerPaint.PAINT_BRUSH), "the last use does not leave the dry brush");
+		player.gameMode.changeGameModeForPlayer(GameType.CREATIVE);
+		helper.assertValueEqual(CraftToolItem.damage(dab(helper, player, brush(DyeColor.CYAN), MIDDLE)), 0, "uses spent in creative");
+		helper.assertValueEqual(tube.tubeClass(), DyeColor.CYAN.getId() + 1, "class after creative");
+		helper.succeed();
 	}
 }
