@@ -23,5 +23,8 @@ public final class RedPower {
 		RedPowerLogicParts.register();
 		RedPowerWiring.register();
 		RedPowerLogic.register();
+		RedPowerTubes.register();
+		RedPowerMachines.register();
+		RedPowerControl.register();
 	}
 }

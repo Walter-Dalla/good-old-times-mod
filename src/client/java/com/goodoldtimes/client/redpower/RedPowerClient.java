@@ -18,5 +18,8 @@ public final class RedPowerClient {
 		RedPowerBenchClient.register();
 		RedPowerLogicClient.register();
 		RedPowerWiringClient.register();
+		RedPowerTubesClient.register();
+		RedPowerMachinesClient.register();
+		RedPowerControlClient.register();
 	}
 }
