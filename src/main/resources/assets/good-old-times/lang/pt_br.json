@@ -1901,5 +1901,6 @@
 	"gui.good-old-times.redpower.cpu_halt": "Parar",
 	"gui.good-old-times.redpower.cpu_reset": "Reiniciar",
 	"gui.good-old-times.redpower.machine_colour": "Cor do que ele envia",
-	"gui.good-old-times.redpower.detector_mode": "Sinal: um pulso por item, um por pilha, ou aceso enquanto a saída está entupida"
+	"gui.good-old-times.redpower.detector_mode": "Sinal: um pulso por item, um por pilha, ou aceso enquanto a saída está entupida",
+	"gui.good-old-times.redpower.regulator_mode": "Envia: o estoque inteiro quando completo, ou só o que falta no inventário da frente"
 }

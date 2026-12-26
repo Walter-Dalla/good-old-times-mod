@@ -254,6 +254,10 @@ Com 5 A no estoque, uma pilha de 10 A deixa 3 e devolve 7.
 
 **Sinal:** força 15, fraca, em todas as faces **menos a de saída** (V1).
 
+**No mundo.** O inventário da frente é o que ele mostra na face virada para o regulador. Com a célula da frente fora dos chunks carregados, a verificação não decide nada e o sinal fica como está.
+
+**Tela** (`M/GuiRegulator.java`, `M/ContainerRegulator.java`), folha `regulator.png`: três grades de 3 × 3 a partir de (8, 18), (80, 18) e (152, 18); botão do modo em (135, 19), 14 × 14, com os dois desenhos em (216, 0); botão da cor em (136, 56), 12 × 12; inventário do jogador em (26, 86).
+
 Salva a fila, `Items`, `mode` e a cor: `col` no original, `colour` aqui.
 
 ### Ejetor e relé

@@ -309,7 +309,7 @@ public final class RedPowerSorterGameTests {
 	/** The nine slots by the four faces beside, and nothing on the axis; they fall with the block. */
 	@GameTest
 	public void patternIsReachedFromTheSidesAndFallsWithTheBlock(GameTestHelper helper) {
-		for (MachineKind kind : new MachineKind[] {MachineKind.FILTER, MachineKind.ITEM_DETECTOR}) {
+		for (MachineKind kind : new MachineKind[] {MachineKind.FILTER, MachineKind.ITEM_DETECTOR, MachineKind.REGULATOR}) {
 			MachineBlockEntity machine = place(helper, kind);
 			for (int side = 0; side < 6; side++) {
 				helper.assertValueEqual(machine.work().slotsOf(machine, side).length, side == IN_SIDE || side == OUT_SIDE ? 0 : 9, "slots of " + kind + " by the side " + side);
@@ -445,5 +445,170 @@ public final class RedPowerSorterGameTests {
 			helper.assertTrue(machine(helper).inventory().getItem(0).is(Items.APPLE), "it lost its pattern");
 		});
 		expect(helper, shown, 30, "##..##..##..##");
+	}
+
+	// ---- the regulator ----
+
+	private static final int COLOUR = 0;
+	private static final int MODE = 1;
+	private static final int WHOLE = 0;
+	private static final int MISSING = 1;
+	private static final int STOCK = 9;
+	private static final int OUTPUT = 18;
+
+	/** A regulator that takes 8 apples at a time and is to keep 16 in front. */
+	private static MachineBlockEntity regulator(GameTestHelper helper, int mode) {
+		MachineBlockEntity regulator = place(helper, MachineKind.REGULATOR);
+		regulator.inventory().setItem(2, new ItemStack(Items.APPLE, 8));
+		regulator.inventory().setItem(OUTPUT + 4, new ItemStack(Items.APPLE, 16));
+		choose(regulator, MODE, mode);
+		return regulator;
+	}
+
+	/** Every tick a tube brings it a stack of apples. */
+	private static void feed(GameTestHelper helper) {
+		helper.onEachTick(() -> give(machine(helper), new ItemStack(Items.APPLE, 64)));
+	}
+
+	/** With 10 of 16 there: sending what is missing it stops at 16, and fills it up again; sending whole stocks of 8 it stops at 18. */
+	@GameTest(maxTicks = 200)
+	public void regulatorKeepsAChestAtItsLevel(GameTestHelper helper) {
+		ChestBlockEntity to = chest(helper, OUT, new ItemStack(Items.APPLE, 10));
+		MachineBlockEntity regulator = regulator(helper, MISSING);
+		feed(helper);
+		helper.startSequence()
+				.thenIdle(50)
+				.thenExecute(() -> {
+					helper.assertValueEqual(to.countItem(Items.APPLE), 16, "apples in the chest");
+					helper.assertValueEqual(regulator.inventory().getItem(STOCK).getCount(), 8, "apples in stock");
+					to.getItem(0).shrink(3);
+				})
+				.thenIdle(30)
+				.thenExecute(() -> {
+					helper.assertValueEqual(to.countItem(Items.APPLE), 16, "apples in the chest after 3 were taken");
+					choose(regulator, MODE, WHOLE);
+					to.getItem(0).shrink(6);
+				})
+				.thenIdle(50)
+				.thenExecute(() -> helper.assertValueEqual(to.countItem(Items.APPLE), 18, "apples in the chest with whole stocks"))
+				.thenSucceed();
+	}
+
+	/** Every apple is in the machine or still with the tube. */
+	@GameTest
+	public void regulatorRefusesWhatDoesNotFitAndLosesNothing(GameTestHelper helper) {
+		MachineBlockEntity regulator = regulator(helper, WHOLE);
+		regulator.inventory().setItem(STOCK + 5, new ItemStack(Items.APPLE, 5));
+		TubePort.Travel ten = travel(new ItemStack(Items.APPLE, 10), 0);
+		helper.assertTrue(regulator.canEnter(IN_SIDE, 1, ten), "it is closed to what it lacks");
+		helper.assertFalse(regulator.enter(IN_SIDE, 1, ten), "it said it took all of them");
+		helper.assertTrue(ten.stack.getCount() == 7 && regulator.inventory().getItem(STOCK + 5).getCount() == 8, "left to the tube: " + ten.stack);
+		helper.assertFalse(regulator.canEnter(IN_SIDE, 1, ten) || regulator.enter(IN_SIDE, 1, ten), "it took more than its pattern asks");
+		helper.assertFalse(regulator.canEnter(IN_SIDE, 1, travel(new ItemStack(Items.BREAD), 0)), "it is open to what no pattern asks for");
+		helper.assertFalse(regulator.canEnter(OUT_SIDE, 1, ten) || regulator.canEnter(IN_SIDE, 0, ten), "it takes what it should not");
+
+		for (int slot = STOCK; slot < OUTPUT; slot++) {
+			regulator.inventory().setItem(slot, new ItemStack(Items.GRAVEL, 64));
+		}
+		helper.assertFalse(regulator.canEnter(IN_SIDE, 1, ten) || regulator.enter(IN_SIDE, 1, ten), "it took apples with no room");
+		helper.assertValueEqual(ten.stack.getCount(), 7, "apples left to the tube with no room");
+		helper.assertValueEqual(regulator.inventory().countItem(Items.GRAVEL), 9 * 64, "gravel in stock");
+		helper.succeed();
+	}
+
+	/** On its sides and on the work face, but not on the output face; and off again when something is missing. */
+	@GameTest(maxTicks = 80)
+	public void regulatorSignalsWhenSatisfied(GameTestHelper helper) {
+		ChestBlockEntity to = chest(helper, OUT, new ItemStack(Items.APPLE, 15));
+		regulator(helper, WHOLE);
+		helper.startSequence()
+				.thenIdle(14)
+				.thenExecute(() -> {
+					helper.assertValueEqual(signal(helper, Direction.UP), 0, "signal with one apple missing");
+					to.setItem(20, new ItemStack(Items.APPLE));
+				})
+				.thenIdle(12)
+				.thenExecute(() -> {
+					for (Direction face : Direction.values()) {
+						helper.assertValueEqual(signal(helper, face), face == Direction.EAST ? 0 : 15, "signal by the face " + face);
+						helper.assertValueEqual(helper.getLevel().getDirectSignal(helper.absolutePos(POS), face), 0, "strong signal by the face " + face);
+					}
+					to.setItem(20, ItemStack.EMPTY);
+				})
+				.thenIdle(12)
+				.thenExecute(() -> helper.assertValueEqual(signal(helper, Direction.WEST), 0, "signal after an apple was taken"))
+				.thenSucceed();
+	}
+
+	/** Its own clock would look ten ticks after the machine was placed. */
+	@GameTest(maxTicks = 40)
+	public void regulatorChecksTwoTicksAfterAnItemArrives(GameTestHelper helper) {
+		ChestBlockEntity to = chest(helper, OUT);
+		MachineBlockEntity regulator = regulator(helper, WHOLE);
+		int[] waited = {0};
+		helper.startSequence()
+				.thenIdle(3)
+				.thenExecute(() -> {
+					helper.assertTrue(give(regulator, new ItemStack(Items.APPLE, 8)), "it refused the apples");
+					helper.assertTrue(to.isEmpty(), "it sent at once");
+					helper.onEachTick(() -> waited[0] += to.isEmpty() ? 1 : 0);
+				})
+				.thenIdle(5)
+				.thenExecute(() -> {
+					helper.assertValueEqual(to.countItem(Items.APPLE), 8, "apples in the chest");
+					helper.assertTrue(waited[0] <= 2, "ticks it waited: " + waited[0]);
+				})
+				.thenSucceed();
+	}
+
+	/** Plugged and lit, with its colour and its mode: what waits leaves when there is room, and then it works on. */
+	@GameTest(maxTicks = 120)
+	public void regulatorGoesOnAfterAReload(GameTestHelper helper) {
+		ChestBlockEntity to = chest(helper, OUT, full());
+		MachineBlockEntity before = regulator(helper, MISSING);
+		choose(before, COLOUR, 11);
+		before.inventory().setItem(STOCK, new ItemStack(Items.APPLE, 20));
+		helper.startSequence()
+				.thenIdle(14)
+				.thenExecute(() -> {
+					helper.assertTrue(before.isPlugged() && before.is(Flag.POWERED), "it is not plugged and lit");
+					RedPowerHostKit.unloadAndLoad(helper, POS);
+					MachineBlockEntity after = machine(helper);
+					helper.assertTrue(after.isPlugged() && after.is(Flag.POWERED) && after.is(Flag.ACTIVE) && after.isScheduled(), "it forgot what it was doing");
+					helper.assertTrue(after.work().button(after, COLOUR) == 11 && after.work().button(after, MODE) == MISSING, "it forgot its colour or its mode");
+					helper.assertValueEqual(after.inventory().getItem(STOCK).getCount(), 4, "apples in stock");
+					to.setItem(6, ItemStack.EMPTY);
+				})
+				.thenIdle(12)
+				.thenExecute(() -> {
+					helper.assertValueEqual(to.countItem(Items.APPLE), 16, "apples in the chest");
+					to.getItem(6).shrink(2);
+				})
+				// The signal first goes out for one check, for the stock is not complete.
+				.thenIdle(45)
+				.thenExecute(() -> helper.assertValueEqual(to.countItem(Items.APPLE), 16, "apples in the chest after 2 were taken"))
+				.thenSucceed();
+	}
+
+	/** What leaves has the colour of the screen; a shift-click puts items in the stock, and other machines reach only that. */
+	@GameTest(maxTicks = 40)
+	public void regulatorPaintsWhatItSendsAndShowsItsStock(GameTestHelper helper) {
+		helper.setBlock(OUT, Blocks.LODESTONE);
+		MachineBlockEntity regulator = regulator(helper, WHOLE);
+		MachineMenu menu = open(helper, 27);
+		choose(regulator, COLOUR, 3);
+		choose(regulator, MODE, MISSING);
+		helper.assertTrue(menu.state(COLOUR) == 3 && menu.state(MODE) == MISSING, "the screen shows " + menu.state(COLOUR) + " and " + menu.state(MODE));
+		menu.getSlot(27 + 27).set(new ItemStack(Items.APPLE, 8));
+		menu.quickMoveStack(null, 27 + 27);
+		helper.assertValueEqual(regulator.inventory().getItem(STOCK).getCount(), 8, "apples in stock after a shift-click");
+		helper.assertTrue(regulator.work().slotsOf(regulator, 0)[0] == STOCK, "a side shows a pattern");
+		helper.startSequence()
+				.thenIdle(14)
+				.thenExecute(() -> {
+					TubePort.Travel given = GIVEN.get(helper.absolutePos(OUT));
+					helper.assertTrue(given != null && given.stack.getCount() == 8 && given.colour == 3, "the tube got " + (given == null ? "nothing" : given.stack + " of colour " + given.colour));
+				})
+				.thenSucceed();
 	}
 }

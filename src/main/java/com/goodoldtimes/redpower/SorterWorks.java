@@ -4,6 +4,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.IntStream;
+import java.util.stream.Stream;
 
 import com.goodoldtimes.GoodOldTimes;
 import com.goodoldtimes.buildcraft.BlueprintItem;
@@ -19,15 +20,21 @@ import com.goodoldtimes.redpower.MachineBlockEntity.Flag;
 import com.goodoldtimes.redpower.machine.DetectorRule;
 import com.goodoldtimes.redpower.machine.ItemMatch;
 import com.goodoldtimes.redpower.machine.MachineBuffer;
+import com.goodoldtimes.redpower.machine.RegulatorRule;
 import com.goodoldtimes.wirelessredstone.WirelessFrequency;
 
+import org.jspecify.annotations.Nullable;
+
+import net.fabricmc.fabric.api.transfer.v1.item.ItemStorage;
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
 import net.fabricmc.fabric.api.transfer.v1.storage.Storage;
 import net.fabricmc.fabric.api.transfer.v1.storage.StorageView;
 import net.fabricmc.fabric.api.transfer.v1.transaction.Transaction;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -52,6 +59,7 @@ final class SorterWorks {
 		return switch (kind) {
 			case FILTER -> new Filter();
 			case ITEM_DETECTOR -> new Detector();
+			case REGULATOR -> new Regulator();
 			default -> MachineWork.IDLE;
 		};
 	}
@@ -87,8 +95,9 @@ final class SorterWorks {
 	}
 
 	/** The stacks of the game as the machines compare them. Made at the first comparison, when every mod has its components. */
-	static final class Stacks implements ItemMatch.View<ItemStack> {
+	static final class Stacks implements RegulatorRule.View<ItemStack> {
 		static final ItemMatch<ItemStack> MATCH = new ItemMatch<>(new Stacks());
+		private static final RegulatorRule<ItemStack> REGULATOR = new RegulatorRule<>(new Stacks());
 
 		/** What was the id or the number of the item in 1.2.5, and is in a component now. */
 		private static final List<DataComponentType<?>> KIND = List.of(DataComponents.POTION_CONTENTS, DataComponents.MAP_ID, RedPowerMicro.PART,
@@ -131,6 +140,21 @@ final class SorterWorks {
 		@Override
 		public int count(ItemStack stack) {
 			return stack.getCount();
+		}
+
+		@Override
+		public boolean merges(ItemStack one, ItemStack other) {
+			return ItemStack.isSameItemSameComponents(one, other);
+		}
+
+		@Override
+		public int most(ItemStack stack) {
+			return stack.getMaxStackSize();
+		}
+
+		@Override
+		public ItemStack counting(ItemStack stack, int count) {
+			return stack.copyWithCount(count);
 		}
 	}
 
@@ -369,6 +393,163 @@ final class SorterWorks {
 		public void load(ValueInput input) {
 			mode = loadMode(input, MODES);
 			pending = Math.max(0, input.getIntOr(PULSES, 0));
+		}
+	}
+
+	/** Lets in by tube what its stock lacks, and by its own clock sends the inventory in front what that is to hold. It gives redstone while that is complete. */
+	private static final class Regulator implements MachineWork {
+		private static final int COLOUR_BUTTON = 0;
+		private static final int MODE_BUTTON = 1;
+		private static final int GRID_WIDTH = 72;
+		/** Between two checks. */
+		private static final int LOOK = 10;
+		/** To the check that an item which came by tube asks for. */
+		private static final int LOOK_SOON = 2;
+		private static final RegulatorRule.Mode[] MODES = RegulatorRule.Mode.values();
+		private static final Layout LAYOUT = new Layout(GoodOldTimes.id("regulator"), 167, 79,
+				Stream.of(0, RegulatorRule.STOCK, RegulatorRule.OUTPUT)
+						.flatMap(first -> grid(first, 8 + GRID_WIDTH * (first / GRID), 18, first == RegulatorRule.STOCK).stream()).toList(),
+				List.of(new Button(COLOUR_BUTTON, 136, 56, 12, 12, Button.COLOURS, "gui.good-old-times.redpower.machine_colour", 212, 0),
+						new Button(MODE_BUTTON, 135, 19, 14, 14, MODES.length, "gui.good-old-times.redpower.regulator_mode", 216, 0)),
+				List.of(), 26, 86);
+
+		private RegulatorRule.Mode mode = MODES[0];
+		private int colour;
+
+		/** It gives redstone and reads none. */
+		@Override
+		public void noticed(MachineBlockEntity machine, boolean fed) { }
+
+		@Override
+		public void tick(MachineBlockEntity machine) {
+			if (machine.isWaiting()) {
+				machine.set(Flag.POWERED, true);
+				machine.drain();
+				if (machine.isWaiting()) {
+					machine.schedule(MachineBuffer.PLUGGED_DELAY);
+				}
+				return;
+			}
+			machine.set(Flag.ACTIVE, false);
+			ServerLevel level = machine.server();
+			BlockPos front = machine.getBlockPos().relative(machine.outputFace());
+			if (!LoadedLevel.isThere(level, front)) {
+				return;
+			}
+			RegulatorRule.Check<ItemStack> check = Stacks.REGULATOR.check(mode, machine.is(Flag.POWERED), machine.inventory().getItems(),
+					Optional.ofNullable(held(ItemStorage.SIDED.find(level, front, machine.workFace()))));
+			machine.set(Flag.POWERED, check.lit());
+			if (check.sent().isEmpty()) {
+				return;
+			}
+			stock(machine, check.stock());
+			machine.set(Flag.ACTIVE, true);
+			check.sent().forEach(stack -> machine.queue(stack, colour));
+			machine.drain();
+			machine.schedule(machine.isWaiting() ? MachineBuffer.PLUGGED_DELAY : MachineBuffer.EMPTIED_DELAY);
+		}
+
+		/** The stacks of an inventory; null for none. */
+		private static @Nullable List<ItemStack> held(@Nullable Storage<ItemVariant> storage) {
+			if (storage == null) {
+				return null;
+			}
+			List<ItemStack> stacks = new ArrayList<>();
+			for (StorageView<ItemVariant> view : storage.nonEmptyViews()) {
+				stacks.add(view.getResource().toStack((int) Math.min(view.getAmount(), Integer.MAX_VALUE)));
+			}
+			return stacks;
+		}
+
+		private static void stock(MachineBlockEntity machine, List<ItemStack> stock) {
+			for (int slot = 0; slot < GRID; slot++) {
+				machine.inventory().setItem(RegulatorRule.STOCK + slot, stock.get(slot));
+			}
+		}
+
+		@Override
+		public void everyTick(MachineBlockEntity machine) {
+			if (!machine.isScheduled()) {
+				machine.schedule(LOOK);
+			}
+		}
+
+		/** Not by the output face. */
+		@Override
+		public int signal(MachineBlockEntity machine, int side) {
+			return machine.is(Flag.POWERED) && side != machine.rotation() ? LIT : 0;
+		}
+
+		@Override
+		public int tubeSides(MachineBlockEntity machine) {
+			return axis(machine);
+		}
+
+		private static boolean seeksThisFace(MachineBlockEntity machine, int side, int mode) {
+			return side == (machine.rotation() ^ 1) && mode == SEEKING;
+		}
+
+		@Override
+		public boolean canEnter(MachineBlockEntity machine, int side, int mode, TubePort.Travel item) {
+			return seeksThisFace(machine, side, mode) && Stacks.REGULATOR.takes(machine.inventory().getItems(), item.stack);
+		}
+
+		/** What it does not take of the stack stays with the tube. */
+		@Override
+		public boolean enter(MachineBlockEntity machine, int side, int mode, TubePort.Travel item) {
+			if (!canEnter(machine, side, mode, item)) {
+				return false;
+			}
+			RegulatorRule.Entry<ItemStack> entry = Stacks.REGULATOR.enter(machine.inventory().getItems(), item.stack);
+			stock(machine, entry.stock());
+			if (entry.checkSoon()) {
+				machine.schedule(LOOK_SOON);
+			}
+			item.stack = entry.left();
+			return item.stack.isEmpty();
+		}
+
+		@Override
+		public int slots() {
+			return RegulatorRule.OUTPUT + GRID;
+		}
+
+		/** The stock only. */
+		@Override
+		public int[] slotsOf(MachineBlockEntity machine, int side) {
+			return besideTheAxis(machine, side, RegulatorRule.STOCK);
+		}
+
+		@Override
+		public Layout layout() {
+			return LAYOUT;
+		}
+
+		@Override
+		public int button(MachineBlockEntity machine, int id) {
+			return id == COLOUR_BUTTON ? colour : mode.ordinal();
+		}
+
+		@Override
+		public void press(MachineBlockEntity machine, int id, int state) {
+			if (id == COLOUR_BUTTON) {
+				colour = state;
+			} else {
+				mode = MODES[state];
+			}
+			machine.setChanged();
+		}
+
+		@Override
+		public void save(ValueOutput output) {
+			output.putInt(MODE, mode.ordinal());
+			output.putInt(COLOUR, colour);
+		}
+
+		@Override
+		public void load(ValueInput input) {
+			mode = loadMode(input, MODES);
+			colour = loadColour(input);
 		}
 	}
 }

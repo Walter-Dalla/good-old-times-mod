@@ -1901,5 +1901,6 @@
 	"gui.good-old-times.redpower.cpu_halt": "Halt",
 	"gui.good-old-times.redpower.cpu_reset": "Reset",
 	"gui.good-old-times.redpower.machine_colour": "Colour of what it sends",
-	"gui.good-old-times.redpower.detector_mode": "Signal: one pulse for each item, one for each stack, or lit while the output is blocked"
+	"gui.good-old-times.redpower.detector_mode": "Signal: one pulse for each item, one for each stack, or lit while the output is blocked",
+	"gui.good-old-times.redpower.regulator_mode": "Sends: the whole stock once it is complete, or only what is missing in front"
 }
