@@ -12,8 +12,8 @@ Usage (from any folder):
 <dir> holds decompiled-named/ (default <repo>/.reference/ftb-retro; an agent worktree has none, so pass the main
 checkout's folder). When it is absent the script says so and exits 0.
 
-Written: the "sprites" line of each row of tools/tables/redpower-machines.json, a texture per role of a face,
-block/redpower/<id>_<role>.png. The roles: output (the face it sends by), work (the one opposite), sides (the pair on
+Written: the faces in the "sprites" line of each row of tools/tables/redpower-machines.json, a texture per role,
+block/redpower/<id>_<role>.png; the sprites of the screens there are left as they are. The roles: output (the face it sends by), work (the one opposite), sides (the pair on
 the level when the output is on the level), caps (the other pair), caps_emitting (the caps while it gives redstone).
 <role>_active is there only where the sprite of the active machine is another.
 Compared by --check too: the table of the sprites in docs/modpack/redpower-2-maquinas.md.
@@ -245,7 +245,7 @@ def doc_table():
 
 
 def with_sprites(text, machines):
-    """The table with the "sprites" line of each row written again."""
+    """The table with the faces in the "sprites" line of each row written again; its other sprites, the screens, stay."""
     lines, name, done = text.splitlines(), None, set()
     for at, line in enumerate(lines):
         row = re.search(r'\{"id": "(\w+)"', line)
@@ -253,6 +253,8 @@ def with_sprites(text, machines):
             name = row[1]
         if re.fullmatch(r'\s*"sprites": \{.*\},?', line) and name in machines:
             sprites = {"block/redpower/%s_%s.png" % (name, role): {"from": SHEET, "tile": tile} for role, tile in machines[name].items()}
+            kept = json.loads("{" + line.strip().rstrip(",") + "}")["sprites"]
+            sprites.update((path, cut) for path, cut in kept.items() if not path.startswith("block/redpower/"))
             lines[at] = '     "sprites": ' + json.dumps(sprites) + ("," if line.endswith(",") else "")
             done.add(name)
     if done != set(machines):
