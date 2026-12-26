@@ -114,7 +114,9 @@ class EntryPointsTest {
 			"RedPowerHostMoveGameTests", "RedPowerMicroFlowGameTests",
 			"RedPowerWireGameTests", "RedPowerWireRedstoneGameTests", "RedPowerVisitGameTests", "RedPowerBorderGameTests", "RedPowerFloorGameTests",
 			"RedPowerFaceGameTests",
-			"RedPowerGateGameTests", "RedPowerGateClockGameTests", "RedPowerGateNetGameTests", "RedPowerSignalFlowGameTests");
+			"RedPowerGateGameTests", "RedPowerGateClockGameTests", "RedPowerGateNetGameTests", "RedPowerSignalFlowGameTests",
+			"RedPowerTubeGameTests", "RedPowerMachineGameTests", "RedPowerSorterGameTests", "RedPowerDeployerGameTests",
+			"RedPowerComputerGameTests", "RedPowerDiskGameTests", "RedPowerMachineFlowGameTests", "RedPowerComputerFlowGameTests");
 
 	/** Wireless Redstone's gametests split by area, listed right after {@code WirelessRedstoneGameTests}. */
 	private static final List<String> WIRELESS_AREA_GAMETESTS = List.of(
