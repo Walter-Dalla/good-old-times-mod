@@ -1,0 +1,12 @@
+// 26.4	-999999999-01-01T00:00:00	Good Old Times/RedPower item machines loot
+7d5c4f74991717a33ee8296a7340dbbc937cbbe5 data/good-old-times/loot_table/blocks/assembler.json
+c03e534fb2311276583c7c037d9910954b0ea594 data/good-old-times/loot_table/blocks/block_breaker.json
+29aaa938effa8bb9447a0e9227b60767f2d54f95 data/good-old-times/loot_table/blocks/buffer_chest.json
+84c418c6fe1203c174e808e57c5a5ff6fcde47d5 data/good-old-times/loot_table/blocks/deployer.json
+4a57a742b5306faa89deb64147a35628b3e6ab9a data/good-old-times/loot_table/blocks/ejector.json
+dd69fbf232cfea6a0aff2cc4a9d3321d9364fd0d data/good-old-times/loot_table/blocks/igniter.json
+bd8928bd09cfb75a5eff28de0b1f80965c98e645 data/good-old-times/loot_table/blocks/item_detector.json
+f9f6aeb2df139a19f9fed227a55877cb83374016 data/good-old-times/loot_table/blocks/redpower_filter.json
+37e47cc6b6fcc09e44b7ef0120253bed07be805d data/good-old-times/loot_table/blocks/redpower_relay.json
+8657cf46551027430cbe061602c7ae27d9986728 data/good-old-times/loot_table/blocks/regulator.json
+0378a62cdcff0c7b53cb452fe5b384e1469d400e data/good-old-times/loot_table/blocks/transposer.json

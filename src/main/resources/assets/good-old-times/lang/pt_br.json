@@ -1877,5 +1877,20 @@
 	"block.good-old-times.redpower_tube": "Tubo do RedPower",
 	"item.good-old-times.pneumatic_tube": "Tubo Pneumático",
 	"item.good-old-times.redstone_tube": "Tubo de Redstone",
-	"item.good-old-times.restriction_tube": "Tubo de Restrição"
+	"item.good-old-times.restriction_tube": "Tubo de Restrição",
+	"block.good-old-times.deployer": "Implantador",
+	"block.good-old-times.block_breaker": "Quebrador de Blocos",
+	"block.good-old-times.transposer": "Transpositor",
+	"block.good-old-times.redpower_filter": "Filtro",
+	"block.good-old-times.item_detector": "Detector de Itens",
+	"block.good-old-times.regulator": "Regulador",
+	"block.good-old-times.ejector": "Ejetor",
+	"block.good-old-times.redpower_relay": "Relé",
+	"block.good-old-times.buffer_chest": "Baú Intermediário",
+	"block.good-old-times.igniter": "Acendedor",
+	"block.good-old-times.assembler": "Montador",
+	"advancements.good-old-times.redpower.transposer.title": "Daqui para Lá",
+	"advancements.good-old-times.redpower.transposer.description": "Construa um transpositor",
+	"advancements.good-old-times.redpower.block_breaker.title": "Uma Broca para Cada Pedra",
+	"advancements.good-old-times.redpower.block_breaker.description": "Deixe uma máquina quebrar o que está na frente dela"
 }

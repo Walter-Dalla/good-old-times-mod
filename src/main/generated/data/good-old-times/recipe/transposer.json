@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "P": "minecraft:piston",
+    "R": "minecraft:redstone",
+    "S": "minecraft:cobblestone",
+    "W": "#minecraft:planks"
+  },
+  "pattern": [
+    "SSS",
+    "WPW",
+    "SRS"
+  ],
+  "result": {
+    "id": "good-old-times:transposer"
+  }
+}

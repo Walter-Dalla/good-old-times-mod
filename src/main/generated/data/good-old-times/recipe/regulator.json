@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "B": "good-old-times:brass_ingot",
+    "C": "good-old-times:buffer_chest",
+    "D": "good-old-times:item_detector",
+    "R": "good-old-times:red_doped_wafer",
+    "W": "#minecraft:planks"
+  },
+  "pattern": [
+    "BCB",
+    "RDR",
+    "WCW"
+  ],
+  "result": {
+    "id": "good-old-times:regulator"
+  }
+}

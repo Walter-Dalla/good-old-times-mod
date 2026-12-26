@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "B": "good-old-times:buffer_chest",
+    "R": "minecraft:redstone",
+    "S": "minecraft:cobblestone",
+    "T": "good-old-times:transposer",
+    "W": "#minecraft:planks"
+  },
+  "pattern": [
+    "WBW",
+    "WTW",
+    "SRS"
+  ],
+  "result": {
+    "id": "good-old-times:ejector"
+  }
+}

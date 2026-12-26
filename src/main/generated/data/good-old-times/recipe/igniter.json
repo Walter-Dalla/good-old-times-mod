@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "D": "good-old-times:deployer",
+    "F": "minecraft:flint_and_steel",
+    "N": "minecraft:netherrack",
+    "R": "minecraft:redstone",
+    "S": "minecraft:cobblestone"
+  },
+  "pattern": [
+    "NFN",
+    "SDS",
+    "SRS"
+  ],
+  "result": {
+    "id": "good-old-times:igniter"
+  }
+}

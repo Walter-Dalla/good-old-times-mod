@@ -150,6 +150,12 @@ Todas são da classe de tubo 0: ligam-se a qualquer cor. "Eixo" = a face de saí
 
 `M/TileBreaker.java`. Quebra tudo menos o ar e o inquebrável, água e lava inclusive, na hora. Os drops vão para a fila. Salva a fila. Lê redstone pelas cinco faces que não são a de trabalho (`M/TileBreaker.java:32-34,76`).
 
+- **Que drops.** O original chamava o método de drops do próprio bloco, sem jogador nem ferramenta: pedra dava pedregulho e obsidiana dava obsidiana, porque a exigência de picareta só era conferida para quem minera. Hoje é igual com a tabela de loot do bloco lida **sem ferramenta** (`Block.getDrops` com a mão vazia): a exigência de ferramenta continua fora da tabela. O que a própria tabela pede (tesoura, Toque Suave) não vem: vidro não dá nada, folhas dão muda por sorte.
+- **O inquebrável fica**: tempo de quebra abaixo de 0 (rocha-mãe, barreira, bloco de comando, portal). A máquina nem fica ativa.
+- **Água e lava** somem sem drop, fonte ou corrente.
+- **Um baú** sai pela máquina, e o que tinha dentro cai no lugar onde estava, como em qualquer quebra.
+- Com a fila ocupada a máquina está ativa, então o pulso se perde e nada é quebrado.
+
 ### Transpositor
 
 `M/TileTranspose.java`.
@@ -157,6 +163,8 @@ Todas são da classe de tubo 0: ligam-se a qualquer cor. "Eixo" = a face de saí
 - **No pulso:** com um bloco sólido, um inventário ou um tubo diante da face de trabalho, tira 1 item do primeiro slot ocupado. Sem nada disso (`canSuck`), suga as pilhas soltas, inteiras, de uma caixa que vai até 2,05 blocos além da face e 1,55 para cada lado do centro. Um carrinho não conta no pulso.
 - **Sem pulso:** com a fila vazia e sem redstone, suga o que encosta na face de trabalho (0,05 além dela, 0,55 para cada lado do centro). Só assim tira de um carrinho, 1 item.
 - **Por tubo:** aceita um item pela face de trabalho com a fila vazia e sem redstone. Com redstone é uma válvula fechada.
+- **Carrinho na saída:** com um trilho diante da face de saída, os carrinhos com inventário numa caixa de 1,05 além dela e 0,8 para cada lado recebem primeiro; o resto segue a saída comum.
+- **De que slots:** os que o bloco mostra na face virada para a máquina. Na 1.2.5 era a faixa de slots daquela face; hoje são as faces dos blocos atuais (a fornalha dá o resultado por baixo).
 
 Salva a fila.
 

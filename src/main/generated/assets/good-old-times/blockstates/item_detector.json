@@ -1,0 +1,104 @@
+{
+  "variants": {
+    "active=false,emitting=false,facing=down": {
+      "model": "good-old-times:block/redpower/item_detector",
+      "x": 90,
+      "y": 90
+    },
+    "active=false,emitting=false,facing=east": {
+      "model": "good-old-times:block/redpower/item_detector",
+      "y": 90
+    },
+    "active=false,emitting=false,facing=north": {
+      "model": "good-old-times:block/redpower/item_detector"
+    },
+    "active=false,emitting=false,facing=south": {
+      "model": "good-old-times:block/redpower/item_detector",
+      "y": 180
+    },
+    "active=false,emitting=false,facing=up": {
+      "model": "good-old-times:block/redpower/item_detector",
+      "x": 270,
+      "y": 90
+    },
+    "active=false,emitting=false,facing=west": {
+      "model": "good-old-times:block/redpower/item_detector",
+      "y": 270
+    },
+    "active=false,emitting=true,facing=down": {
+      "model": "good-old-times:block/redpower/item_detector_emitting",
+      "x": 90,
+      "y": 90
+    },
+    "active=false,emitting=true,facing=east": {
+      "model": "good-old-times:block/redpower/item_detector_emitting",
+      "y": 90
+    },
+    "active=false,emitting=true,facing=north": {
+      "model": "good-old-times:block/redpower/item_detector_emitting"
+    },
+    "active=false,emitting=true,facing=south": {
+      "model": "good-old-times:block/redpower/item_detector_emitting",
+      "y": 180
+    },
+    "active=false,emitting=true,facing=up": {
+      "model": "good-old-times:block/redpower/item_detector_emitting",
+      "x": 270,
+      "y": 90
+    },
+    "active=false,emitting=true,facing=west": {
+      "model": "good-old-times:block/redpower/item_detector_emitting",
+      "y": 270
+    },
+    "active=true,emitting=false,facing=down": {
+      "model": "good-old-times:block/redpower/item_detector_active",
+      "x": 90,
+      "y": 90
+    },
+    "active=true,emitting=false,facing=east": {
+      "model": "good-old-times:block/redpower/item_detector_active",
+      "y": 90
+    },
+    "active=true,emitting=false,facing=north": {
+      "model": "good-old-times:block/redpower/item_detector_active"
+    },
+    "active=true,emitting=false,facing=south": {
+      "model": "good-old-times:block/redpower/item_detector_active",
+      "y": 180
+    },
+    "active=true,emitting=false,facing=up": {
+      "model": "good-old-times:block/redpower/item_detector_active",
+      "x": 270,
+      "y": 90
+    },
+    "active=true,emitting=false,facing=west": {
+      "model": "good-old-times:block/redpower/item_detector_active",
+      "y": 270
+    },
+    "active=true,emitting=true,facing=down": {
+      "model": "good-old-times:block/redpower/item_detector_emitting_active",
+      "x": 90,
+      "y": 90
+    },
+    "active=true,emitting=true,facing=east": {
+      "model": "good-old-times:block/redpower/item_detector_emitting_active",
+      "y": 90
+    },
+    "active=true,emitting=true,facing=north": {
+      "model": "good-old-times:block/redpower/item_detector_emitting_active"
+    },
+    "active=true,emitting=true,facing=south": {
+      "model": "good-old-times:block/redpower/item_detector_emitting_active",
+      "y": 180
+    },
+    "active=true,emitting=true,facing=up": {
+      "model": "good-old-times:block/redpower/item_detector_emitting_active",
+      "x": 270,
+      "y": 90
+    },
+    "active=true,emitting=true,facing=west": {
+      "model": "good-old-times:block/redpower/item_detector_emitting_active",
+      "y": 270
+    }
+  }
+}

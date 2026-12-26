@@ -1877,5 +1877,20 @@
 	"block.good-old-times.redpower_tube": "RedPower Tube",
 	"item.good-old-times.pneumatic_tube": "Pneumatic Tube",
 	"item.good-old-times.redstone_tube": "Redstone Tube",
-	"item.good-old-times.restriction_tube": "Restriction Tube"
+	"item.good-old-times.restriction_tube": "Restriction Tube",
+	"block.good-old-times.deployer": "Deployer",
+	"block.good-old-times.block_breaker": "Block Breaker",
+	"block.good-old-times.transposer": "Transposer",
+	"block.good-old-times.redpower_filter": "Filter",
+	"block.good-old-times.item_detector": "Item Detector",
+	"block.good-old-times.regulator": "Regulator",
+	"block.good-old-times.ejector": "Ejector",
+	"block.good-old-times.redpower_relay": "Relay",
+	"block.good-old-times.buffer_chest": "Buffer",
+	"block.good-old-times.igniter": "Igniter",
+	"block.good-old-times.assembler": "Assembler",
+	"advancements.good-old-times.redpower.transposer.title": "From Here to There",
+	"advancements.good-old-times.redpower.transposer.description": "Build a transposer",
+	"advancements.good-old-times.redpower.block_breaker.title": "A Drill for Every Stone",
+	"advancements.good-old-times.redpower.block_breaker.description": "Let a machine break what stands in front of it"
 }

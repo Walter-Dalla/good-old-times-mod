@@ -1,0 +1,9 @@
+{
+  "parent": "good-old-times:block/redpower_machine_held",
+  "textures": {
+    "caps": "good-old-times:block/redpower/buffer_chest_caps",
+    "output": "good-old-times:block/redpower/buffer_chest_output",
+    "sides": "good-old-times:block/redpower/buffer_chest_sides",
+    "work": "good-old-times:block/redpower/buffer_chest_work"
+  }
+}

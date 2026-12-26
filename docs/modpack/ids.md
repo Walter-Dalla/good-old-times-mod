@@ -2048,3 +2048,31 @@ Dados salvos do mundo, fora da tabela: `good-old-times:ee2_mercurial_eye` (a est
 | `good-old-times:pneumatic_tube` | item | `redpower` | redpower-machines |
 | `good-old-times:redstone_tube` | item | `redpower` | redpower-machines |
 | `good-old-times:restriction_tube` | item | `redpower` | redpower-machines |
+
+### RedPower 2: máquinas de itens
+
+| Id | Tipo | Pacote | Execução |
+|---|---|---|---|
+| `good-old-times:deployer` | bloco | `redpower` | redpower-machines |
+| `good-old-times:deployer` | item | `redpower` | redpower-machines |
+| `good-old-times:block_breaker` | bloco | `redpower` | redpower-machines |
+| `good-old-times:block_breaker` | item | `redpower` | redpower-machines |
+| `good-old-times:transposer` | bloco | `redpower` | redpower-machines |
+| `good-old-times:transposer` | item | `redpower` | redpower-machines |
+| `good-old-times:redpower_filter` | bloco | `redpower` | redpower-machines |
+| `good-old-times:redpower_filter` | item | `redpower` | redpower-machines |
+| `good-old-times:item_detector` | bloco | `redpower` | redpower-machines |
+| `good-old-times:item_detector` | item | `redpower` | redpower-machines |
+| `good-old-times:regulator` | bloco | `redpower` | redpower-machines |
+| `good-old-times:regulator` | item | `redpower` | redpower-machines |
+| `good-old-times:ejector` | bloco | `redpower` | redpower-machines |
+| `good-old-times:ejector` | item | `redpower` | redpower-machines |
+| `good-old-times:redpower_relay` | bloco | `redpower` | redpower-machines |
+| `good-old-times:redpower_relay` | item | `redpower` | redpower-machines |
+| `good-old-times:buffer_chest` | bloco | `redpower` | redpower-machines |
+| `good-old-times:buffer_chest` | item | `redpower` | redpower-machines |
+| `good-old-times:igniter` | bloco | `redpower` | redpower-machines |
+| `good-old-times:igniter` | item | `redpower` | redpower-machines |
+| `good-old-times:assembler` | bloco | `redpower` | redpower-machines |
+| `good-old-times:assembler` | item | `redpower` | redpower-machines |
+| `good-old-times:redpower_machine` | entidade de bloco | `redpower` | redpower-machines |

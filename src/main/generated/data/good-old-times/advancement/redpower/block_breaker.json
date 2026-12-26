@@ -1,0 +1,32 @@
+{
+  "parent": "good-old-times:redpower/root",
+  "criteria": {
+    "has": {
+      "conditions": {
+        "items": [
+          {
+            "items": "good-old-times:block_breaker"
+          }
+        ]
+      },
+      "trigger": "minecraft:inventory_changed"
+    }
+  },
+  "display": {
+    "description": {
+      "translate": "advancements.good-old-times.redpower.block_breaker.description"
+    },
+    "icon": {
+      "id": "good-old-times:block_breaker"
+    },
+    "title": {
+      "translate": "advancements.good-old-times.redpower.block_breaker.title"
+    }
+  },
+  "requirements": [
+    [
+      "has"
+    ]
+  ],
+  "sends_telemetry_event": true
+}

@@ -1,0 +1,9 @@
+{
+  "parent": "good-old-times:block/redpower_machine_held",
+  "textures": {
+    "caps": "good-old-times:block/redpower/regulator_sides",
+    "output": "good-old-times:block/redpower/regulator_output",
+    "sides": "good-old-times:block/redpower/regulator_caps",
+    "work": "good-old-times:block/redpower/regulator_work"
+  }
+}
