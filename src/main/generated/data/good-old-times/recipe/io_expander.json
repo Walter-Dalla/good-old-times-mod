@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "B": "good-old-times:ribbon_cable",
+    "C": "good-old-times:bundled_cable",
+    "R": "good-old-times:red_doped_wafer",
+    "W": "#minecraft:planks"
+  },
+  "pattern": [
+    "WCW",
+    "WRW",
+    "WBW"
+  ],
+  "result": {
+    "id": "good-old-times:io_expander"
+  }
+}

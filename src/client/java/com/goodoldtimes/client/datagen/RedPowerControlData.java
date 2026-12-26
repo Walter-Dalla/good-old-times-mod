@@ -100,6 +100,13 @@ final class RedPowerControlData {
 							.define('W', itemTag("minecraft:planks"))
 							.unlockedBy("has_ribbon_cable", has(modItem("ribbon_cable")))
 							.save(output, key("redpower_monitor"));
+					shaped(RecipeCategory.REDSTONE, RedPowerControl.IO_EXPANDER_ITEM, 1).pattern("WCW").pattern("WRW").pattern("WBW")
+							.define('B', modItem("ribbon_cable"))
+							.define('C', modItem("bundled_cable"))
+							.define('R', modItem("red_doped_wafer"))
+							.define('W', itemTag("minecraft:planks"))
+							.unlockedBy("has_ribbon_cable", has(modItem("ribbon_cable")))
+							.save(output, key("io_expander"));
 				}
 			};
 		}
@@ -130,6 +137,9 @@ final class RedPowerControlData {
 							.when(MatchBlock.blockMatches(blocks, RedPowerControl.BACKPLANE,
 									StatePropertiesPredicate.Builder.properties().hasProperty(BackplaneBlock.MODULE, true)))
 							.add(LootItem.lootTableItem(RedPowerControl.RAM_MODULE))));
+			// As the backplane, whole after an explosion too.
+			add(RedPowerControl.IO_EXPANDER, LootTable.lootTable().withPool(LootPool.lootPool().setRolls(ContextIntProviders.exactly(1))
+					.add(LootItem.lootTableItem(RedPowerControl.IO_EXPANDER_ITEM))));
 		}
 
 		@Override
@@ -172,6 +182,12 @@ final class RedPowerControlData {
 			Identifier module = GoodOldTimes.id("item/ram_module");
 			box(generators, module, PLATE, FULL, sides(34, 33, 32, PLATE, FULL));
 			generators.itemModelOutput.accept(RedPowerControl.RAM_MODULE, ItemModelUtils.plainModel(module));
+
+			// Not written here: tools/extract/redpower-modem.py converts it from the original's.
+			Identifier expander = GoodOldTimes.id("block/io_expander");
+			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(RedPowerControl.IO_EXPANDER, BlockModelGenerators.plainVariant(expander))
+					.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+			generators.registerSimpleItemModel(RedPowerControl.IO_EXPANDER, expander);
 		}
 
 		/** The wooden box of the processor and of the monitor, which differ only in the tile of the front. */

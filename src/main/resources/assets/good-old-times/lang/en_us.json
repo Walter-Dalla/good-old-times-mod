@@ -1899,5 +1899,6 @@
 	"gui.good-old-times.redpower.cpu_address": "Address: %s",
 	"gui.good-old-times.redpower.cpu_start": "Start",
 	"gui.good-old-times.redpower.cpu_halt": "Halt",
-	"gui.good-old-times.redpower.cpu_reset": "Reset"
+	"gui.good-old-times.redpower.cpu_reset": "Reset",
+	"block.good-old-times.io_expander": "IO Expander"
 }

@@ -56,6 +56,17 @@ public final class RedPowerControl {
 	public static final BlockItem REDPOWER_MONITOR_ITEM = CoreItems.register("redpower_monitor", properties -> new BlockItem(REDPOWER_MONITOR, properties),
 			new Item.Properties().useBlockDescriptionPrefix());
 
+	public static final ExpanderBlock IO_EXPANDER = CoreBlocks.register("io_expander", ExpanderBlock::new, BlockBehaviour.Properties.of()
+			.mapColor(MapColor.STONE)
+			.strength(1.0F, 1.0F)
+			.noOcclusion()
+			.isRedstoneConductor((state, level, pos) -> false)
+			.isSuffocating((state, level, pos) -> false)
+			.isViewBlocking((state, level, pos, box) -> false), CoreBlocks.Tool.NONE, CoreBlocks.Tier.ANY);
+
+	public static final BlockItem IO_EXPANDER_ITEM = CoreItems.register("io_expander", properties -> new BlockItem(IO_EXPANDER, properties),
+			new Item.Properties().useBlockDescriptionPrefix());
+
 	public static final BlockEntityType<CpuBlockEntity> CPU_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
 			GoodOldTimes.id("redpower_cpu"), FabricBlockEntityTypeBuilder.create(CpuBlockEntity::new, REDPOWER_CPU).build());
 
@@ -64,6 +75,9 @@ public final class RedPowerControl {
 
 	public static final BlockEntityType<DisplayBlockEntity> MONITOR_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
 			GoodOldTimes.id("redpower_monitor"), FabricBlockEntityTypeBuilder.create(DisplayBlockEntity::new, REDPOWER_MONITOR).build());
+
+	public static final BlockEntityType<ExpanderBlockEntity> EXPANDER_ENTITY = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE,
+			GoodOldTimes.id("io_expander"), FabricBlockEntityTypeBuilder.create(ExpanderBlockEntity::new, IO_EXPANDER).build());
 
 	public static final MenuType<DisplayMenu> MONITOR_MENU = Registry.register(BuiltInRegistries.MENU,
 			GoodOldTimes.id("redpower_monitor"), new MenuType<>(DisplayMenu::client, FeatureFlags.VANILLA_SET));
@@ -75,9 +89,11 @@ public final class RedPowerControl {
 	}
 
 	static void register() {
-		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_CONTROL, REDPOWER_CPU_ITEM, BACKPLANE_ITEM, RAM_MODULE, REDPOWER_MONITOR_ITEM);
+		CoreCreativeTab.add(CoreCreativeTab.Tab.REDPOWER_CONTROL, REDPOWER_CPU_ITEM, BACKPLANE_ITEM, RAM_MODULE, REDPOWER_MONITOR_ITEM,
+				IO_EXPANDER_ITEM);
 		BusDevice.LOOKUP.registerForBlockEntity((processor, context) -> processor, CPU_ENTITY);
 		BusDevice.LOOKUP.registerForBlockEntity((monitor, context) -> monitor, MONITOR_ENTITY);
+		BusDevice.LOOKUP.registerForBlockEntity((expander, context) -> expander, EXPANDER_ENTITY);
 		CpuMenu.register();
 		DisplayPayloads.register();
 		BackplaneBlock.register();

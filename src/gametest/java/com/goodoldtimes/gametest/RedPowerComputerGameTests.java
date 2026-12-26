@@ -22,6 +22,7 @@ import com.goodoldtimes.redpower.CpuMenu;
 import com.goodoldtimes.redpower.DisplayBlockEntity;
 import com.goodoldtimes.redpower.DisplayMenu;
 import com.goodoldtimes.redpower.DisplayPayloads;
+import com.goodoldtimes.redpower.ExpanderBlockEntity;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.RedPowerControl;
 import com.goodoldtimes.redpower.WireWorld;
@@ -101,6 +102,14 @@ public final class RedPowerComputerGameTests {
 	/** Chooses row 3 of the monitor, writes "HI" at its start and halts. */
 	private static final int[] GREETING = {0xA9, 3, 0x8D, 0x00, 0x03, 0xA9, 'H', 0x8D, 0x10, 0x03, 0xA9, 'I', 0x8D, 0x11, 0x03, HALT};
 	private static final int MONITOR_ADDRESS = 1;
+
+	/** Asks the expander for channels 1 and 16, one byte each, and halts. */
+	private static final int[] LIGHTING = {0xA9, 0x01, 0x8D, 0x02, 0x03, 0xA9, 0x80, 0x8D, 0x03, 0x03, HALT};
+	/** Copies the two bytes of the inputs to 16 and 17, over and over. */
+	private static final int[] READING_INPUTS = {0xAD, 0x00, 0x03, 0x85, 16, 0xAD, 0x01, 0x03, 0x85, 17, 0x4C, 0x00, 0x04};
+	private static final int EXPANDER_ADDRESS = 3;
+	private static final int WHITE = 0;
+	private static final int BLACK = 15;
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(RedPowerComputerGameTests.class);
 
@@ -639,6 +648,132 @@ public final class RedPowerComputerGameTests {
 		use(player, menu, CpuMenu.ADDRESS, 6);
 		helper.assertValueEqual(processor.address(), 77, "address set from afar or with the screen closed");
 		helper.succeed();
+	}
+
+	/** A program asks for two channels: the wires of their colours at the end of the bundled cable are lit, and no other. */
+	@GameTest
+	public void expanderOutputLightsAChannel(GameTestHelper helper) {
+		ExpanderBlockEntity expander = expander(helper, PROCESSOR.east());
+		bundle(helper, PROCESSOR.east(2));
+		insulated(helper, PROCESSOR.east(3), WHITE);
+		insulated(helper, PROCESSOR.east(2).north(), BLACK);
+		insulated(helper, PROCESSOR.east(2).south(), 1);
+		CpuCore core = started(helper, PROCESSOR, LIGHTING);
+		openBus(core, EXPANDER_ADDRESS);
+		helper.startSequence()
+				.thenExecuteAfter(1, () -> {
+					helper.assertFalse(core.running(), "the program did not end");
+					helper.assertValueEqual(expander.read(2) | expander.read(3) << 8, 0x8001, "the outputs asked for");
+					helper.assertValueEqual(expander.getRenderData(), 0, "the lamps before the outputs are lit");
+				})
+				.thenExecuteAfter(3, () -> {
+					helper.assertTrue(RedPowerWireKit.wireAt(helper, PROCESSOR.east(3)).strength(0, 1 + WHITE) > 0, "the white wire is dark");
+					helper.assertTrue(RedPowerWireKit.wireAt(helper, PROCESSOR.east(2).north()).strength(0, 1 + BLACK) > 0, "the black wire is dark");
+					helper.assertValueEqual(RedPowerWireKit.wireAt(helper, PROCESSOR.east(2).south()).strength(0, 2), 0, "the orange wire");
+					helper.assertValueEqual(expander.getRenderData(), 0x8001, "the lamps");
+					expander.write(0, 0);
+					expander.write(1, 0);
+				})
+				.thenExecuteAfter(3, () -> {
+					RedPowerWireKit.strengthIs(helper, PROCESSOR.east(3), 1 + WHITE, 0);
+					RedPowerWireKit.strengthIs(helper, PROCESSOR.east(2).north(), 1 + BLACK, 0);
+				})
+				.thenSucceed();
+	}
+
+	/** Signal on two wires of the bundled cable reaches a program as two bytes, and goes when the levers do. */
+	@GameTest
+	public void expanderInputIsReadByTheProcessor(GameTestHelper helper) {
+		expander(helper, PROCESSOR.east());
+		bundle(helper, PROCESSOR.east(2));
+		insulated(helper, PROCESSOR.east(3), 1);
+		insulated(helper, PROCESSOR.east(2).north(), BLACK);
+		CpuCore core = started(helper, PROCESSOR, READING_INPUTS);
+		openBus(core, EXPANDER_ADDRESS);
+		helper.startSequence()
+				.thenExecuteAfter(2, () -> {
+					helper.assertValueEqual(core.memory[16] | core.memory[17], 0, "the inputs with no signal");
+					helper.setBlock(PROCESSOR.east(4), Blocks.REDSTONE_BLOCK);
+					helper.setBlock(PROCESSOR.east(2).north(2), Blocks.REDSTONE_BLOCK);
+				})
+				.thenExecuteAfter(2, () -> {
+					helper.assertValueEqual(core.memory[16] & 0xFF, 0x02, "the low byte of the inputs");
+					helper.assertValueEqual(core.memory[17] & 0xFF, 0x80, "the high byte of the inputs");
+					helper.setBlock(PROCESSOR.east(2), Blocks.AIR);
+				})
+				.thenExecuteAfter(2, () -> {
+					helper.assertValueEqual(core.memory[16] | core.memory[17], 0, "the inputs with the cable gone");
+					core.halt();
+				})
+				.thenSucceed();
+	}
+
+	@GameTest
+	public void expanderJoinsRibbonOnThreeSidesAndBundledOnOne(GameTestHelper helper) {
+		for (Direction front : Direction.Plane.HORIZONTAL) {
+			BlockPos pos = new BlockPos(4, 1, 4);
+			for (Direction side : Direction.Plane.HORIZONTAL) {
+				boolean isCable = side == front.getOpposite();
+				for (boolean ribbon : new boolean[] {true, false}) {
+					helper.setBlock(pos, Blocks.AIR);
+					helper.setBlock(pos.relative(side), Blocks.AIR);
+					if (ribbon) {
+						cable(helper, pos.relative(side));
+					} else {
+						bundle(helper, pos.relative(side));
+					}
+					helper.setBlock(pos, RedPowerControl.IO_EXPANDER.defaultBlockState().setValue(BlockStateProperties.HORIZONTAL_FACING, front));
+					int expected = ribbon == isCable ? 0 : RedPowerWireKit.edge(Direction.DOWN, side.getOpposite());
+					helper.assertValueEqual(joined(helper, pos.relative(side)), expected,
+							"the " + (ribbon ? "ribbon" : "bundled") + " cable at " + side + " of one that looks " + front);
+				}
+				helper.setBlock(pos.relative(side), Blocks.AIR);
+			}
+		}
+		helper.succeed();
+	}
+
+	/** Reloaded with one output lit and another still waiting, it keeps both, its input and its address, and lights the second in its time. */
+	@GameTest
+	public void expanderKeepsItsOutputsAcrossAReload(GameTestHelper helper) {
+		BlockPos pos = PROCESSOR.east();
+		ExpanderBlockEntity expander = expander(helper, pos);
+		bundle(helper, pos.east());
+		insulated(helper, pos.east(2), WHITE);
+		insulated(helper, pos.east().north(), BLACK);
+		expander.address(9);
+		expander.write(2, 0x01);
+		helper.startSequence()
+				.thenExecuteAfter(3, () -> {
+					helper.assertValueEqual(expander.read(0), 0x01, "the input before the reload");
+					expander.write(3, 0x80);
+					helper.getLevel().setBlockEntity(reloaded(helper, expander));
+					ExpanderBlockEntity again = helper.getBlockEntity(pos, ExpanderBlockEntity.class);
+					helper.assertTrue(again != expander, "it was not reloaded");
+					helper.assertValueEqual(again.address(), 9, "the address");
+					helper.assertValueEqual(again.read(0), 0x01, "the input");
+					helper.assertValueEqual(again.read(2) | again.read(3) << 8, 0x8001, "the outputs asked for");
+					helper.assertValueEqual(again.getRenderData(), 0x0001, "the outputs lit");
+				})
+				.thenExecuteAfter(3, () -> {
+					helper.assertTrue(RedPowerWireKit.wireAt(helper, pos.east(2)).strength(0, 1 + WHITE) > 0, "the white wire went dark");
+					helper.assertTrue(RedPowerWireKit.wireAt(helper, pos.east().north()).strength(0, 1 + BLACK) > 0, "the black wire is dark");
+				})
+				.thenSucceed();
+	}
+
+	/** An expander whose bundled cable goes to the east. */
+	private static ExpanderBlockEntity expander(GameTestHelper helper, BlockPos pos) {
+		helper.setBlock(pos, facingWest(RedPowerControl.IO_EXPANDER.defaultBlockState()));
+		return helper.getBlockEntity(pos, ExpanderBlockEntity.class);
+	}
+
+	private static void bundle(GameTestHelper helper, BlockPos pos) {
+		RedPowerWireKit.onStone(helper, pos, WireKind.CABLE, RedPowerWireKit.NO_COLOUR);
+	}
+
+	private static void insulated(GameTestHelper helper, BlockPos pos, int colour) {
+		RedPowerWireKit.onStone(helper, pos, WireKind.INSULATED, colour);
 	}
 
 	private static List<Integer> addresses(CpuMenu menu) {
