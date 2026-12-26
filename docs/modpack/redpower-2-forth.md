@@ -1,6 +1,14 @@
 # RedPower 2: o Forth do disquete de sistema
 
-O computador do RedPower 2 (`redpower-2-computador.md`) não faz nada sem um programa. O do original vinha no disquete de sistema: um Forth de terceiros. Ele não é copiado (decisão do dono): **o nosso foi escrito do zero**, para o mesmo processador, com as mesmas palavras e outra saudação. Do original só se leram os nomes das palavras e o que ele mostra na tela quando roda.
+O computador do RedPower 2 (`redpower-2-computador.md`) não faz nada sem um programa. O do original vinha no disquete de sistema: um Forth de terceiros. Ele não é copiado (decisão do dono): **o nosso foi escrito do zero**, para o mesmo processador, com as mesmas palavras e outra saudação.
+
+O que se leu do original para escrevê-lo:
+
+- os nomes das palavras e a ordem delas, que um script tira da imagem (`tools/extract/redpower-forth-words.py`);
+- o que o sistema mostra na tela quando roda e se digita nele;
+- pedaços da memória e do disquete dele, mostrados na tela durante as sondagens: endereços, bytes de sinalizadores e lugares de palavras já compiladas, lidos com `@` e `C@`, e trechos mostrados por `LIST`, por `.S` com a pilha vazia e por listagens da memória e dos setores.
+
+Da terceira parte se aprenderam a forma de uma palavra na memória (veja "Na memória"), os deslocamentos de `>NAME` e `NAME>`, quais palavras rodam dentro de uma definição, a instrução com que uma palavra começa e o que as repetições deixam compilado. O nosso segue essa mesma forma e essa mesma ordem. O código do original não foi desmontado.
 
 Forth é uma linguagem de pilha. O que se digita são palavras separadas por espaço; um número vai para a pilha, e cada palavra tira e põe números nela. `2 3 + .` mostra `5`.
 
