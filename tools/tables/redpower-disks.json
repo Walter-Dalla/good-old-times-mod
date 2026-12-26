@@ -9,7 +9,7 @@
      "class": "DiskItem", "properties": ["stacksTo(1)"],
      "sprite": {"from": ["RedPowerControl-2.0pr5b2.zip", "eloraam/control/control1.png"], "tile": 3},
      "recipe": {"type": "shaped", "pattern": ["WWW", "W W", "WIW"], "count": 1, "criterion": "has_iron_ingot",
-                "key": {"W": "#minecraft:planks", "I": "minecraft:iron_ingot"}}},
+                "key": {"I": "minecraft:iron_ingot", "W": "#minecraft:planks"}}},
     {"id": "forth_boot_disk", "kind": "item", "en": "FORTH Boot Disk", "pt": "Disco de Partida FORTH", "tab": "REDPOWER_CONTROL",
      "class": "DiskItem", "properties": ["stacksTo(1)", "rarity(net.minecraft.world.item.Rarity.UNCOMMON)"],
      "sprite": {"from": ["RedPowerControl-2.0pr5b2.zip", "eloraam/control/control1.png"], "tile": 4},

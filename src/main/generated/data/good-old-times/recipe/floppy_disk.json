@@ -1,0 +1,15 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "I": "minecraft:iron_ingot",
+    "W": "#minecraft:planks"
+  },
+  "pattern": [
+    "WWW",
+    "W W",
+    "WIW"
+  ],
+  "result": {
+    "id": "good-old-times:floppy_disk"
+  }
+}
