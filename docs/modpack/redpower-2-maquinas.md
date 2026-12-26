@@ -201,15 +201,23 @@ Salva a fila, `Items` e a cor: `color` no original, `colour` aqui (0 nenhuma, 1 
 
 ### Detector de itens
 
-`M/TileItemDetect.java`. Aceita um item pela face de trabalho com a fila vazia, com ou sem sinal, e o passa adiante. Molde vazio conta tudo.
+`M/TileItemDetect.java`; a regra do sinal é `DetectorRule`. Aceita um item pela face de trabalho com a fila vazia, com ou sem redstone, e o passa adiante com a cor que ele já tem. O molde escolhe o que **conta**, não o que passa; vazio, conta tudo. Só o tipo importa, não a quantidade pedida.
 
-| Modo | Sinal |
-|---|---|
-| 0 | um pulso por item |
-| 1 | um pulso por pilha |
-| 2 | ligado enquanto está entupido |
+| Modo (`mode`) | O que conta | Sinal |
+|---|---|---|
+| 0, por item | cada item da pilha | um pulso por item |
+| 1, por pilha | cada pilha | um pulso por pilha |
+| 2, entupido | nada | ligado enquanto a fila não esvazia |
 
-Cada pulso é de 2 ticks ligado e 2 desligado; os que faltam ficam contados. Salva a fila, `Items`, `cnt` (pulsos que faltam) e `mode`.
+- **Pulso:** 2 ticks ligado e 2 desligado. Os que faltam ficam contados: três itens dão `##..##..##` (cada letra é um tick). O que chega logo depois do último pulso começa sem esperar os 2 ticks escuros.
+- **Modo 2:** o sinal muda quando a máquina tenta soltar: na chegada, 5 ticks depois e então a cada 10. Entupir neste modo esquece os pulsos que faltavam.
+- **Trocar de modo** não mexe no sinal. Ao entrar no modo 2 ele fica como estava até a próxima tentativa de soltar.
+- **Onde:** força 15, fraca, nas seis faces (V1).
+- **Ativa** é só o desenho: apaga 5 ticks depois de a fila esvaziar.
+
+**Tela** (`M/GuiItemDetect.java`, `M/ContainerItemDetect.java`), folha `itemdet.png`: os slots do filtro; botão do modo em (117, 54), 14 × 14, com os três desenhos em (176, 0), um abaixo do outro.
+
+Salva a fila, `Items`, `mode` e os pulsos que faltam: `cnt` no original, `pulses` aqui. O meio passo do pulso é o sinal "espera".
 
 ### Regulador
 

@@ -10,6 +10,7 @@ import com.goodoldtimes.ic2.Ic2Electric;
 import com.goodoldtimes.ic2.Ic2ElectricItems;
 import com.goodoldtimes.redpower.MachineBlock;
 import com.goodoldtimes.redpower.MachineBlockEntity;
+import com.goodoldtimes.redpower.MachineBlockEntity.Flag;
 import com.goodoldtimes.redpower.MachineKind;
 import com.goodoldtimes.redpower.MachineMenu;
 import com.goodoldtimes.redpower.RedPowerMicro;
@@ -191,7 +192,7 @@ public final class RedPowerSorterGameTests {
 
 		redstone(helper, false);
 		MachineBlockEntity filter = machine(helper);
-		filter.set(MachineBlockEntity.Flag.ACTIVE, false);
+		filter.set(Flag.ACTIVE, false);
 		filter.inventory().setItem(8, new ItemStack(Items.APPLE, 5));
 		helper.assertFalse(give(filter, new ItemStack(Items.BREAD)), "bread came through by tube");
 		helper.assertTrue(give(filter, new ItemStack(Items.APPLE, 2)), "two apples did not come by tube");
@@ -308,7 +309,7 @@ public final class RedPowerSorterGameTests {
 	/** The nine slots by the four faces beside, and nothing on the axis; they fall with the block. */
 	@GameTest
 	public void patternIsReachedFromTheSidesAndFallsWithTheBlock(GameTestHelper helper) {
-		for (MachineKind kind : new MachineKind[] {MachineKind.FILTER}) {
+		for (MachineKind kind : new MachineKind[] {MachineKind.FILTER, MachineKind.ITEM_DETECTOR}) {
 			MachineBlockEntity machine = place(helper, kind);
 			for (int side = 0; side < 6; side++) {
 				helper.assertValueEqual(machine.work().slotsOf(machine, side).length, side == IN_SIDE || side == OUT_SIDE ? 0 : 9, "slots of " + kind + " by the side " + side);
@@ -319,5 +320,130 @@ public final class RedPowerSorterGameTests {
 			helper.killAllEntities();
 		}
 		helper.succeed();
+	}
+
+	// ---- the item detector ----
+
+	private static final int ITEMS = 0;
+	private static final int STACKS = 1;
+	private static final int BLOCKED = 2;
+
+	private static MachineBlockEntity detector(GameTestHelper helper, int mode) {
+		MachineBlockEntity detector = place(helper, MachineKind.ITEM_DETECTOR);
+		choose(detector, 0, mode);
+		return detector;
+	}
+
+	/** What it gives from now on, a letter for each tick: # lit, . dark. */
+	private static StringBuilder watch(GameTestHelper helper) {
+		StringBuilder shown = new StringBuilder();
+		helper.onEachTick(() -> shown.append(machine(helper).is(Flag.POWERED) ? '#' : '.'));
+		return shown;
+	}
+
+	/** After so many ticks it gave these pulses, one after the other, and no more. */
+	private static void expect(GameTestHelper helper, StringBuilder shown, int ticks, String pulses) {
+		helper.startSequence()
+				.thenIdle(ticks)
+				.thenExecute(() -> {
+					String lit = shown.toString().replaceAll("^\\.+|\\.+$", "");
+					helper.assertValueEqual(lit, pulses, "pulses in " + shown);
+				})
+				.thenSucceed();
+	}
+
+	/** Weak redstone by its faces, asked as a block on that side does. */
+	private static int signal(GameTestHelper helper, Direction face) {
+		return helper.getLevel().getSignal(helper.absolutePos(POS), face.getOpposite());
+	}
+
+	@GameTest(maxTicks = 40)
+	public void detectorGivesAPulseForEachItem(GameTestHelper helper) {
+		chest(helper, OUT);
+		MachineBlockEntity detector = detector(helper, ITEMS);
+		StringBuilder shown = watch(helper);
+		helper.assertTrue(give(detector, new ItemStack(Items.APPLE, 3)), "it refused the apples");
+		expect(helper, shown, 20, "##..##..##");
+	}
+
+	@GameTest(maxTicks = 40)
+	public void detectorGivesAPulseForEachStack(GameTestHelper helper) {
+		chest(helper, OUT);
+		MachineBlockEntity detector = detector(helper, STACKS);
+		StringBuilder shown = watch(helper);
+		helper.assertTrue(give(detector, new ItemStack(Items.APPLE, 30)) && give(detector, new ItemStack(Items.BREAD, 2)), "it refused a stack");
+		expect(helper, shown, 20, "##..##");
+	}
+
+	/** On every face, until the last thing left; the next try comes ten ticks after the one before, and the first five after the item. */
+	@GameTest(maxTicks = 60)
+	public void detectorIsLitWhileItsOutputIsBlocked(GameTestHelper helper) {
+		ChestBlockEntity to = chest(helper, OUT, full());
+		MachineBlockEntity detector = detector(helper, BLOCKED);
+		helper.assertTrue(give(detector, new ItemStack(Items.APPLE, 3)), "it refused the apples");
+		for (Direction face : Direction.values()) {
+			helper.assertValueEqual(signal(helper, face), 15, "signal by the face " + face);
+			helper.assertValueEqual(helper.getLevel().getDirectSignal(helper.absolutePos(POS), face), 0, "strong signal by the face " + face);
+		}
+		helper.startSequence()
+				.thenIdle(8)
+				.thenExecute(() -> {
+					helper.assertValueEqual(signal(helper, Direction.UP), 15, "signal while blocked");
+					to.setItem(7, ItemStack.EMPTY);
+				})
+				.thenIdle(9)
+				.thenExecute(() -> {
+					helper.assertValueEqual(to.countItem(Items.APPLE), 3, "apples in the chest");
+					helper.assertValueEqual(signal(helper, Direction.UP), 0, "signal after they left");
+				})
+				.thenIdle(6)
+				.thenExecute(() -> helper.assertFalse(detector.is(Flag.ACTIVE), "it is still active"))
+				.thenSucceed();
+	}
+
+	@GameTest(maxTicks = 40)
+	public void detectorCountsOnlyWhatItsPatternAsksFor(GameTestHelper helper) {
+		ChestBlockEntity to = chest(helper, OUT);
+		MachineBlockEntity detector = detector(helper, ITEMS);
+		detector.inventory().setItem(5, new ItemStack(Items.BREAD, 9));
+		StringBuilder shown = watch(helper);
+		helper.assertTrue(give(detector, new ItemStack(Items.APPLE, 7)) && give(detector, new ItemStack(Items.BREAD, 2)), "it refused a stack");
+		helper.assertTrue(to.countItem(Items.APPLE) == 7 && to.countItem(Items.BREAD) == 2, "it did not pass both on");
+		expect(helper, shown, 20, "##..##");
+	}
+
+	/** With the colour it has, whatever the redstone; nothing more comes in while something waits. */
+	@GameTest
+	public void detectorPassesTheItemOn(GameTestHelper helper) {
+		helper.setBlock(OUT, Blocks.LODESTONE);
+		MachineBlockEntity detector = place(helper, MachineKind.ITEM_DETECTOR);
+		redstone(helper, true);
+		helper.assertTrue(detector.enter(IN_SIDE, 1, travel(new ItemStack(Items.APPLE, 12), 7)), "it refused the apples");
+		TubePort.Travel given = GIVEN.get(helper.absolutePos(OUT));
+		helper.assertTrue(given.stack.is(Items.APPLE) && given.stack.getCount() == 12 && given.colour == 7, "the tube got " + given.stack + " of colour " + given.colour);
+		helper.assertFalse(detector.is(Flag.POWERED), "it took the redstone beside it as its own");
+		helper.assertValueEqual(detector.sides(), 1 << IN_SIDE | 1 << OUT_SIDE, "sides that tubes join");
+		TubePort.Travel apple = travel(new ItemStack(Items.APPLE), 0);
+		helper.assertFalse(detector.canEnter(OUT_SIDE, 1, apple) || detector.canEnter(Direction.UP.get3DDataValue(), 1, apple) || detector.canEnter(IN_SIDE, 0, apple),
+				"it takes what it should not");
+		chest(helper, OUT, full());
+		helper.assertTrue(give(detector, new ItemStack(Items.BREAD)), "it refused bread");
+		helper.assertFalse(give(detector, new ItemStack(Items.APPLE)), "it took one more while bread waits");
+		helper.succeed();
+	}
+
+	@GameTest(maxTicks = 60)
+	public void detectorGoesOnAfterAReload(GameTestHelper helper) {
+		chest(helper, OUT);
+		MachineBlockEntity detector = detector(helper, ITEMS);
+		detector.inventory().setItem(0, new ItemStack(Items.APPLE));
+		StringBuilder shown = watch(helper);
+		helper.assertTrue(give(detector, new ItemStack(Items.APPLE, 4)), "it refused the apples");
+		helper.runAfterDelay(6, () -> {
+			RedPowerHostKit.unloadAndLoad(helper, POS);
+			helper.assertValueEqual(machine(helper).work().button(machine(helper), 0), ITEMS, "mode");
+			helper.assertTrue(machine(helper).inventory().getItem(0).is(Items.APPLE), "it lost its pattern");
+		});
+		expect(helper, shown, 30, "##..##..##..##");
 	}
 }

@@ -15,7 +15,10 @@ import com.goodoldtimes.ic2.Ic2Brewing;
 import com.goodoldtimes.ic2.Ic2Electric;
 import com.goodoldtimes.ic2.RemoteItem;
 import com.goodoldtimes.portalgun.PortalGun;
+import com.goodoldtimes.redpower.MachineBlockEntity.Flag;
+import com.goodoldtimes.redpower.machine.DetectorRule;
 import com.goodoldtimes.redpower.machine.ItemMatch;
+import com.goodoldtimes.redpower.machine.MachineBuffer;
 import com.goodoldtimes.wirelessredstone.WirelessFrequency;
 
 import net.fabricmc.fabric.api.transfer.v1.item.ItemVariant;
@@ -36,13 +39,19 @@ final class SorterWorks {
 	private static final int GRID_ROW = 3;
 	/** Where a work saves the colour of what it sends. */
 	private static final String COLOUR = "colour";
-	/** Where a work saves the colour of what it sends. */
+	private static final String MODE = "mode";
+	/** The strongest redstone. */
+	private static final int LIT = 15;
+	/** The mode of an item that looks for a destination. */
+	private static final int SEEKING = 1;
+
 	private SorterWorks() {
 	}
 
 	static MachineWork of(MachineKind kind) {
 		return switch (kind) {
 			case FILTER -> new Filter();
+			case ITEM_DETECTOR -> new Detector();
 			default -> MachineWork.IDLE;
 		};
 	}
@@ -69,6 +78,12 @@ final class SorterWorks {
 
 	private static int loadColour(ValueInput input) {
 		return Math.clamp(input.getIntOr(COLOUR, 0), 0, MachineWork.Button.COLOURS - 1);
+	}
+
+	/** What the save holds, or the first for a number that is none of them. */
+	private static <M> M loadMode(ValueInput input, M[] modes) {
+		int mode = input.getIntOr(MODE, 0);
+		return modes[mode >= 0 && mode < modes.length ? mode : 0];
 	}
 
 	/** The stacks of the game as the machines compare them. Made at the first comparison, when every mod has its components. */
@@ -241,6 +256,119 @@ final class SorterWorks {
 		@Override
 		public void load(ValueInput input) {
 			colour = loadColour(input);
+		}
+	}
+
+	/** Passes on what comes by tube, and tells of it by redstone on every face. Its nine slots say what counts; empty, everything does. */
+	private static final class Detector implements MachineWork {
+		private static final int MODE_BUTTON = 0;
+		private static final String PULSES = "pulses";
+		private static final DetectorRule.Mode[] MODES = DetectorRule.Mode.values();
+		private static final Layout LAYOUT = new Layout(GoodOldTimes.id("item_detector"), 166, 60, grid(0, 62, 17, true),
+				List.of(new Button(MODE_BUTTON, 117, 54, 14, 14, MODES.length, "gui.good-old-times.redpower.detector_mode", 176, 0)), List.of(), 8, 84);
+
+		private DetectorRule.Mode mode = MODES[0];
+		private int pending;
+
+		/** It gives redstone and reads none. */
+		@Override
+		public void noticed(MachineBlockEntity machine, boolean fed) { }
+
+		private DetectorRule.State state(MachineBlockEntity machine) {
+			return new DetectorRule.State(machine.is(Flag.POWERED), machine.is(Flag.DELAY), pending);
+		}
+
+		private void show(MachineBlockEntity machine, DetectorRule.State state) {
+			if (pending != state.pending()) {
+				pending = state.pending();
+				machine.setChanged();
+			}
+			machine.set(Flag.DELAY, state.halfway());
+			machine.set(Flag.POWERED, state.lit());
+		}
+
+		@Override
+		public void tick(MachineBlockEntity machine) {
+			if (machine.isWaiting()) {
+				machine.cycle();
+				show(machine, DetectorRule.sent(mode, state(machine), machine.isWaiting()));
+			} else {
+				machine.set(Flag.ACTIVE, false);
+			}
+		}
+
+		@Override
+		public void everyTick(MachineBlockEntity machine) {
+			show(machine, DetectorRule.tick(mode, state(machine)));
+		}
+
+		@Override
+		public int signal(MachineBlockEntity machine, int side) {
+			return machine.is(Flag.POWERED) ? LIT : 0;
+		}
+
+		@Override
+		public int tubeSides(MachineBlockEntity machine) {
+			return axis(machine);
+		}
+
+		@Override
+		public boolean canEnter(MachineBlockEntity machine, int side, int mode, TubePort.Travel item) {
+			return side == (machine.rotation() ^ 1) && mode == SEEKING && !machine.isWaiting();
+		}
+
+		@Override
+		public boolean enter(MachineBlockEntity machine, int side, int mode, TubePort.Travel item) {
+			if (!canEnter(machine, side, mode, item)) {
+				return false;
+			}
+			if (Stacks.MATCH.pattern(machine.inventory().getItems()).accepts(item.stack)) {
+				show(machine, DetectorRule.passed(this.mode, state(machine), item.stack.getCount()));
+			}
+			machine.queue(item.stack, item.colour);
+			machine.set(Flag.ACTIVE, true);
+			machine.schedule(MachineBuffer.EMPTIED_DELAY);
+			machine.drain();
+			show(machine, DetectorRule.sent(this.mode, state(machine), machine.isWaiting()));
+			return true;
+		}
+
+		@Override
+		public int slots() {
+			return GRID;
+		}
+
+		@Override
+		public int[] slotsOf(MachineBlockEntity machine, int side) {
+			return besideTheAxis(machine, side, 0);
+		}
+
+		@Override
+		public Layout layout() {
+			return LAYOUT;
+		}
+
+		@Override
+		public int button(MachineBlockEntity machine, int id) {
+			return mode.ordinal();
+		}
+
+		@Override
+		public void press(MachineBlockEntity machine, int id, int state) {
+			mode = MODES[state];
+			machine.setChanged();
+		}
+
+		@Override
+		public void save(ValueOutput output) {
+			output.putInt(MODE, mode.ordinal());
+			output.putInt(PULSES, pending);
+		}
+
+		@Override
+		public void load(ValueInput input) {
+			mode = loadMode(input, MODES);
+			pending = Math.max(0, input.getIntOr(PULSES, 0));
 		}
 	}
 }
