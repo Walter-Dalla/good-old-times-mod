@@ -53,6 +53,9 @@ public interface TubeWorld<P, S> {
 	/** Adds the item to the {@link TubeFlow} of the tube at a cell, with no test. */
 	void hand(P cell, TubeItem<S> item);
 
-	/** Drops the stack in the cell above this one, moving upward. */
+	/**
+	 * Drops the stack at the middle of the cell above this one, moving straight up at 0.3 blocks a tick; nobody picks it up
+	 * for 10 ticks.
+	 */
 	void throwUp(P cell, S stack);
 }

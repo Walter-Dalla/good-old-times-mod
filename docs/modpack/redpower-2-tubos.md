@@ -105,7 +105,7 @@ O lado do item pode não estar ligado: o contador apontava para uma face vazia, 
 
 | Tubo | O que acontece |
 |---|---|
-| sem nenhum lado ligado | a pilha é jogada na célula de cima, subindo |
+| sem nenhum lado ligado | a pilha aparece no meio da célula de cima, subindo a 0,3 bloco por tique, sem movimento para os lados, e só pode ser pega depois de 10 tiques (`C/MachineLib.java:111-140`) |
 | com algum lado ligado | o item volta ao centro no tique seguinte, como se tivesse entrado pelo lado ligado mais baixo |
 
 No segundo caso ele não sai pelo lado mais baixo: esse lado passa a contar como entrada, e fica de fora se há outra saída.
