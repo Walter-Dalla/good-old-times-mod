@@ -58,8 +58,8 @@ public class CpuBlockEntity extends BlockEntity implements WireWorld.PlainNode, 
 	private static final String ADDRESS = "address";
 	private static final int LARGEST_ADDRESS = 255;
 
-	/** Joins a ribbon cable on any face of a block beside it, and gives and reads no signal. */
-	private static final SignalNode NODE = new SignalNode() {
+	/** Joins a ribbon cable on any face of a block beside it, and gives and reads no signal. The monitor's too. */
+	static final SignalNode NODE = new SignalNode() {
 		@Override
 		public int offered() {
 			return WireMask.ALL_EDGES;

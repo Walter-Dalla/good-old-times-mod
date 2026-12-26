@@ -34,6 +34,7 @@ import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
+import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.storage.loot.LootPool;
 import net.minecraft.world.level.storage.loot.LootTable;
 import net.minecraft.world.level.storage.loot.entries.LootItem;
@@ -91,6 +92,14 @@ final class RedPowerControlData {
 							.define('D', Items.DIAMOND)
 							.unlockedBy("has_red_doped_wafer", has(modItem("red_doped_wafer")))
 							.save(output, key("ram_module"));
+					shaped(RecipeCategory.REDSTONE, RedPowerControl.REDPOWER_MONITOR_ITEM, 1).pattern("GWW").pattern("GPR").pattern("GBW")
+							.define('B', modItem("ribbon_cable"))
+							.define('G', Items.GLASS)
+							.define('P', modItem("lime_lumar"))
+							.define('R', modItem("red_doped_wafer"))
+							.define('W', itemTag("minecraft:planks"))
+							.unlockedBy("has_ribbon_cable", has(modItem("ribbon_cable")))
+							.save(output, key("redpower_monitor"));
 				}
 			};
 		}
@@ -113,6 +122,7 @@ final class RedPowerControlData {
 		@Override
 		public void generate() {
 			dropSelf(RedPowerControl.REDPOWER_CPU);
+			dropSelf(RedPowerControl.REDPOWER_MONITOR);
 			// Both, always: an explosion destroys neither.
 			add(RedPowerControl.BACKPLANE, LootTable.lootTable()
 					.withPool(LootPool.lootPool().setRolls(ContextIntProviders.exactly(1)).add(LootItem.lootTableItem(RedPowerControl.BACKPLANE_ITEM)))
@@ -129,7 +139,7 @@ final class RedPowerControlData {
 	}
 
 	/**
-	 * The faces are tiles of the original sheet, drawn from it whole ({@code RenderCPU.java:23-39}, {@code RenderBackplane.java:23-44});
+	 * The faces are tiles of the original sheet, drawn from it whole ({@code RenderCPU.java:23-39}, {@code RenderDisplay.java:23-39}, {@code RenderBackplane.java:23-44});
 	 * every front looks north.
 	 */
 	static final class Models extends FabricModelProvider {
@@ -146,12 +156,8 @@ final class RedPowerControlData {
 
 		@Override
 		public void generateBlockStateModels(BlockModelGenerators generators) {
-			Identifier processor = GoodOldTimes.id("block/redpower_cpu");
-			box(generators, processor, 0, FULL, Map.of("down", tile(23), "up", turned(tile(21)), "north", tile(24), "south", tile(22),
-					"west", tile(20), "east", tile(20)));
-			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(RedPowerControl.REDPOWER_CPU, BlockModelGenerators.plainVariant(processor))
-					.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
-			generators.registerSimpleItemModel(RedPowerControl.REDPOWER_CPU, processor);
+			housing(generators, RedPowerControl.REDPOWER_CPU, GoodOldTimes.id("block/redpower_cpu"), 24);
+			housing(generators, RedPowerControl.REDPOWER_MONITOR, GoodOldTimes.id("block/redpower_monitor"), 19);
 
 			Identifier empty = GoodOldTimes.id("block/backplane");
 			Identifier holding = GoodOldTimes.id("block/backplane_module");
@@ -166,6 +172,15 @@ final class RedPowerControlData {
 			Identifier module = GoodOldTimes.id("item/ram_module");
 			box(generators, module, PLATE, FULL, sides(34, 33, 32, PLATE, FULL));
 			generators.itemModelOutput.accept(RedPowerControl.RAM_MODULE, ItemModelUtils.plainModel(module));
+		}
+
+		/** The wooden box of the processor and of the monitor, which differ only in the tile of the front. */
+		private static void housing(BlockModelGenerators generators, Block block, Identifier model, int front) {
+			box(generators, model, 0, FULL, Map.of("down", tile(23), "up", turned(tile(21)), "north", tile(front), "south", tile(22),
+					"west", tile(20), "east", tile(20)));
+			generators.blockStateOutput.accept(MultiVariantGenerator.dispatch(block, BlockModelGenerators.plainVariant(model))
+					.with(BlockModelGenerators.ROTATION_HORIZONTAL_FACING));
+			generators.registerSimpleItemModel(block, model);
 		}
 
 		/** The tiles of a backplane between two heights, in pixels; its bottom is not drawn. */

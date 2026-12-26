@@ -2,6 +2,7 @@ package com.goodoldtimes.gametest;
 
 import java.lang.reflect.Field;
 import java.lang.reflect.Modifier;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -16,11 +17,13 @@ import com.goodoldtimes.redpower.BackplaneBlockEntity;
 import com.goodoldtimes.redpower.BusDevice;
 import com.goodoldtimes.redpower.BusLevel;
 import com.goodoldtimes.redpower.CpuBlockEntity;
+import com.goodoldtimes.redpower.DisplayBlockEntity;
 import com.goodoldtimes.redpower.MicroHostBlockEntity;
 import com.goodoldtimes.redpower.RedPowerControl;
 import com.goodoldtimes.redpower.WireWorld;
 import com.goodoldtimes.redpower.control.CpuBus;
 import com.goodoldtimes.redpower.control.CpuCore;
+import com.goodoldtimes.redpower.control.DisplayRule;
 import com.goodoldtimes.redpower.wiring.SignalEngine;
 import com.goodoldtimes.redpower.wiring.WireKind;
 
@@ -80,6 +83,10 @@ public final class RedPowerComputerGameTests {
 	private static final int MOST_OWED = 100_000;
 	private static final int MEASURES = 20;
 	private static final double RUNAWAY_MILLIS = 500;
+
+	/** Chooses row 3 of the monitor, writes "HI" at its start and halts. */
+	private static final int[] GREETING = {0xA9, 3, 0x8D, 0x00, 0x03, 0xA9, 'H', 0x8D, 0x10, 0x03, 0xA9, 'I', 0x8D, 0x11, 0x03, HALT};
+	private static final int MONITOR_ADDRESS = 1;
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(RedPowerComputerGameTests.class);
 
@@ -406,6 +413,76 @@ public final class RedPowerComputerGameTests {
 				MOST_OWED, ticks[0], Arrays.stream(ticks).min().orElseThrow(), line.size(), searches[0], Arrays.stream(searches).min().orElseThrow());
 		helper.assertTrue(ticks[0] < RUNAWAY_MILLIS, "a tick took " + ticks[0] + " ms");
 		helper.succeed();
+	}
+
+	/** A program finds a monitor just placed at its address, beside the processor and along a cable, and writes on its screen. */
+	@GameTest
+	public void processorWritesToTheMonitor(GameTestHelper helper) {
+		DisplayBlockEntity beside = monitor(helper, PROCESSOR.above());
+		CpuCore core = started(helper, PROCESSOR, GREETING);
+		openBus(core, MONITOR_ADDRESS);
+		BlockPos other = PROCESSOR.south(3);
+		cable(helper, other.east());
+		DisplayBlockEntity along = monitor(helper, other.east(2));
+		CpuCore second = started(helper, other, GREETING);
+		openBus(second, MONITOR_ADDRESS);
+		helper.assertValueEqual(joined(helper, other.east()),
+				RedPowerWireKit.edge(Direction.DOWN, Direction.WEST) | RedPowerWireKit.edge(Direction.DOWN, Direction.EAST), "the sides the cable joins");
+		helper.runAfterDelay(2, () -> {
+			helper.assertFalse(core.running() || second.running(), "a program did not end");
+			for (DisplayBlockEntity monitor : List.of(beside, along)) {
+				helper.assertValueEqual(text(monitor.rule(), 3).strip(), "HI", "row 3");
+				helper.assertValueEqual(text(monitor.rule(), 0).strip(), "", "row 0");
+			}
+			// The halt instruction lights one.
+			helper.setBlock(other.above(), Blocks.AIR);
+			helper.succeed();
+		});
+	}
+
+	/** Screen, registers, keys and address are saved, and an operation asked for before the reload is done after it. */
+	@GameTest
+	public void monitorKeepsItsScreenAcrossAReload(GameTestHelper helper) {
+		DisplayBlockEntity monitor = monitor(helper, PROCESSOR);
+		DisplayRule rule = monitor.rule();
+		monitor.address(200);
+		for (int register = 0; register < DisplayRule.REGISTERS; register++) {
+			if (register != DisplayRule.BLIT && register != DisplayRule.KEY) {
+				monitor.write(register, register + 1);
+			}
+		}
+		for (int column = 0; column < DisplayRule.COLUMNS; column++) {
+			monitor.write(DisplayRule.WINDOW + column, 100 + column);
+		}
+		monitor.key((byte) 'k');
+		monitor.key((byte) 200);
+		monitor.write(DisplayRule.BLIT, DisplayRule.FILL);
+
+		DisplayBlockEntity again = reloaded(helper, monitor);
+		helper.assertValueEqual(again.address(), 200, "address on the bus");
+		sameScreen(helper, rule, again.rule());
+		helper.getLevel().setBlockEntity(again);
+		helper.runAfterDelay(2, () -> {
+			helper.assertValueEqual(again.read(DisplayRule.BLIT), 0, "the operation after the reload");
+			rule.tick();
+			sameScreen(helper, rule, again.rule());
+			helper.succeed();
+		});
+	}
+
+	private static void sameScreen(GameTestHelper helper, DisplayRule expected, DisplayRule actual) {
+		helper.assertTrue(Arrays.equals(expected.screen(), actual.screen()), "the screen differs");
+		helper.assertTrue(Arrays.equals(expected.keys(), actual.keys()), "the keys differ");
+		helper.assertTrue(Arrays.equals(expected.registers(), actual.registers()), "the registers differ");
+	}
+
+	private static DisplayBlockEntity monitor(GameTestHelper helper, BlockPos pos) {
+		helper.setBlock(pos, RedPowerControl.REDPOWER_MONITOR);
+		return helper.getBlockEntity(pos, DisplayBlockEntity.class);
+	}
+
+	private static String text(DisplayRule rule, int row) {
+		return new String(rule.row(row), StandardCharsets.ISO_8859_1);
 	}
 
 	/** Thirty places in one line that never touches itself, from beside the corner of the structure on. */

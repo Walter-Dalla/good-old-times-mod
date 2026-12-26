@@ -1,3 +1,4 @@
 // 26.4	-999999999-01-01T00:00:00	Good Old Times/RedPower control loot
 0724b43968e966af5b4244c188c071774a8c65c3 data/good-old-times/loot_table/blocks/backplane.json
 6bedfcd984219b36b70e3992cc358b6e648f830c data/good-old-times/loot_table/blocks/redpower_cpu.json
+1bfb72959f2fce76ae87ba92e01059e86f7c30bc data/good-old-times/loot_table/blocks/redpower_monitor.json

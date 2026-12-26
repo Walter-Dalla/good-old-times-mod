@@ -22,6 +22,14 @@
                 "key": {"C": "good-old-times:fine_copper_wire", "I": "minecraft:iron_bars", "G": "minecraft:gold_ingot"}}},
     {"id": "ram_module", "kind": "item", "en": "8K RAM Module", "pt": "Módulo de RAM 8K", "tab": "REDPOWER_CONTROL", "model": "none",
      "recipe": {"type": "shaped", "pattern": ["IRI", "RDR", "IRI"], "count": 1, "category": "redstone", "criterion": "has_red_doped_wafer",
-                "key": {"R": "good-old-times:red_doped_wafer", "I": "minecraft:iron_bars", "D": "minecraft:diamond"}}}
+                "key": {"R": "good-old-times:red_doped_wafer", "I": "minecraft:iron_bars", "D": "minecraft:diamond"}}},
+    {"id": "redpower_monitor", "kind": "block", "en": "Monitor", "pt": "Monitor", "tab": "REDPOWER_CONTROL",
+     "class": "DisplayBlock", "model": "none",
+     "properties": ["isRedstoneConductor((state, level, pos) -> false)", "isSuffocating((state, level, pos) -> false)",
+                    "isViewBlocking((state, level, pos, box) -> false)"],
+     "hardness": 1.0, "resistance": 2.0, "color": "STONE", "tool": "PICKAXE", "tier": "ANY", "requires_tool": true, "drop": "self",
+     "recipe": {"type": "shaped", "pattern": ["GWW", "GPR", "GBW"], "count": 1, "category": "redstone", "criterion": "has_ribbon_cable",
+                "key": {"B": "good-old-times:ribbon_cable", "G": "minecraft:glass", "P": "good-old-times:lime_lumar",
+                        "R": "good-old-times:red_doped_wafer", "W": "#minecraft:planks"}}}
   ]
 }

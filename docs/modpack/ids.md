@@ -2038,3 +2038,6 @@ Dados salvos do mundo, fora da tabela: `good-old-times:ee2_mercurial_eye` (a est
 | `good-old-times:backplane` | item | `redpower` | redpower-machines |
 | `good-old-times:backplane` | entidade de bloco | `redpower` | redpower-machines |
 | `good-old-times:ram_module` | item | `redpower` | redpower-machines |
+| `good-old-times:redpower_monitor` | bloco | `redpower` | redpower-machines |
+| `good-old-times:redpower_monitor` | item | `redpower` | redpower-machines |
+| `good-old-times:redpower_monitor` | entidade de bloco | `redpower` | redpower-machines |

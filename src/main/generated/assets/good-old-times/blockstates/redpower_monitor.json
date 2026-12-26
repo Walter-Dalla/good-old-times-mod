@@ -1,0 +1,19 @@
+{
+  "variants": {
+    "facing=east": {
+      "model": "good-old-times:block/redpower_monitor",
+      "y": 90
+    },
+    "facing=north": {
+      "model": "good-old-times:block/redpower_monitor"
+    },
+    "facing=south": {
+      "model": "good-old-times:block/redpower_monitor",
+      "y": 180
+    },
+    "facing=west": {
+      "model": "good-old-times:block/redpower_monitor",
+      "y": 270
+    }
+  }
+}
