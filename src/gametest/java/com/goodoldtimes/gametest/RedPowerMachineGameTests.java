@@ -2,6 +2,11 @@ package com.goodoldtimes.gametest;
 
 import static com.goodoldtimes.gametest.RedPowerWireKit.onStone;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+
 import com.goodoldtimes.redpower.MachineBlock;
 import com.goodoldtimes.redpower.MachineBlockEntity;
 import com.goodoldtimes.redpower.MachineBlockEntity.Flag;
@@ -16,6 +21,9 @@ import net.fabricmc.fabric.api.gametest.v1.GameTest;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.gametest.framework.GameTestHelper;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
@@ -185,9 +193,70 @@ public final class RedPowerMachineGameTests {
 
 	// ---- the pulse, the output and the queue ----
 
+	/** Out of the way of the other tests that need a chunk with nothing around. */
+	private static final int FAR = 130_000;
 	private static final BlockPos FRONT = POS.west();
 	private static final BlockPos OUT = POS.east();
 	private static final BlockPos LEVER = POS.above();
+
+	/** Tubes of the tests, by their place: a heavy core there is one. */
+	private static final Map<BlockPos, TubePort> TUBES = new HashMap<>();
+
+	static {
+		TubePort.LOOKUP.registerForBlocks((level, pos, state, entity, context) -> TUBES.get(pos), Blocks.HEAVY_CORE);
+	}
+
+	/** A tube with room for one kind of answer. */
+	private static class Tube implements TubePort {
+		private final boolean route;
+		private Travel entered;
+
+		private Tube(boolean route) {
+			this.route = route;
+		}
+
+		@Override
+		public int sides() {
+			return 63;
+		}
+
+		@Override
+		public int tubeClass() {
+			return 0;
+		}
+
+		@Override
+		public boolean routes() {
+			return true;
+		}
+
+		@Override
+		public boolean canEnter(int side, int mode, Travel item) {
+			return mode == 0;
+		}
+
+		@Override
+		public boolean enter(int side, int mode, Travel item) {
+			entered = item;
+			return mode == 0 && side == Direction.WEST.get3DDataValue();
+		}
+
+		@Override
+		public int weight(int side, int mode) {
+			return 0;
+		}
+
+		@Override
+		public boolean hasRoute(int side, Travel item) {
+			return route && side == Direction.WEST.get3DDataValue();
+		}
+	}
+
+	private static Tube tube(GameTestHelper helper, Tube tube) {
+		TUBES.put(helper.absolutePos(OUT), tube);
+		helper.setBlock(OUT, Blocks.HEAVY_CORE);
+		return tube;
+	}
 
 	private static void redstone(GameTestHelper helper, boolean on) {
 		helper.setBlock(LEVER, on ? Blocks.REDSTONE_BLOCK : Blocks.AIR);
@@ -212,11 +281,244 @@ public final class RedPowerMachineGameTests {
 		return chest;
 	}
 
+	private static void assertThrown(GameTestHelper helper, Item item, int count) {
+		helper.assertItemEntityCountIs(item, OUT, 1, count);
+	}
+
+	/** The wall keeps what is thrown out in the cell in front of the output. */
+	private static void cage(GameTestHelper helper) {
+		helper.setBlock(OUT.below(), Blocks.STONE);
+		helper.setBlock(OUT.east(), Blocks.STONE);
+		helper.setBlock(OUT.north(), Blocks.STONE);
+		helper.setBlock(OUT.south(), Blocks.STONE);
+	}
+
+	@GameTest
+	public void outputGoesToAChestInFront(GameTestHelper helper) {
+		MachineBlockEntity breaker = place(helper, POS, MachineKind.BLOCK_BREAKER, Direction.EAST);
+		ChestBlockEntity chest = chest(helper, OUT);
+		helper.setBlock(FRONT, Blocks.DIRT);
+		redstone(helper, true);
+		helper.assertTrue(chest.getItem(0).is(Items.DIRT) && !breaker.isWaiting(), "the chest has " + chest.getItem(0));
+		helper.succeed();
+	}
+
+	@GameTest
+	public void outputIsThrownWhenNothingIsInFront(GameTestHelper helper) {
+		place(helper, POS, MachineKind.BLOCK_BREAKER, Direction.EAST);
+		helper.setBlock(FRONT, Blocks.DIRT);
+		redstone(helper, true);
+		assertThrown(helper, Items.DIRT, 1);
+		ItemEntity thrown = helper.getEntities(EntityTypes.ITEM, OUT, 1).getFirst();
+		helper.assertTrue(thrown.getDeltaMovement().distanceTo(new Vec3(0.3, 0, 0)) < 1e-6, "thrown at " + thrown.getDeltaMovement());
+		helper.assertTrue(thrown.position().distanceTo(Vec3.atCenterOf(helper.absolutePos(OUT))) < 1e-3, "thrown from " + thrown.position());
+		helper.succeed();
+	}
+
+	/** A tube with a route takes the item, painted; one with none is no reason to throw it. */
+	@GameTest
+	public void outputGoesIntoATubeThatHasARoute(GameTestHelper helper) {
+		MachineBlockEntity machine = place(helper, POS, MachineKind.TRANSPOSER, Direction.EAST);
+		Tube tube = tube(helper, new Tube(true));
+		helper.assertTrue(machine.send(new ItemStack(Items.APPLE, 3), 5).isEmpty(), "the tube refused");
+		helper.assertTrue(tube.entered.stack.getCount() == 3 && tube.entered.colour == 5 && tube.entered.mode == 1, "colour " + tube.entered.colour + ", mode " + tube.entered.mode);
+		tube = tube(helper, new Tube(false));
+		helper.assertValueEqual(machine.send(new ItemStack(Items.APPLE, 3), 5).getCount(), 3, "apples left with no route");
+		helper.assertTrue(tube.entered == null, "it entered a tube with no route");
+		helper.assertItemEntityNotPresent(Items.APPLE);
+		helper.succeed();
+	}
+
+	/** Once per pulse, however long the redstone stays; the chest gets the item when it has room. */
+	@GameTest(maxTicks = 60)
+	public void fullChestPlugsTheMachineAndItDrainsLater(GameTestHelper helper) {
+		MachineBlockEntity breaker = place(helper, POS, MachineKind.BLOCK_BREAKER, Direction.EAST);
+		ChestBlockEntity chest = fullChest(helper, OUT);
+		helper.setBlock(FRONT, Blocks.DIRT);
+		redstone(helper, true);
+		helper.assertTrue(breaker.isPlugged() && breaker.isWaiting(), "it is not plugged");
+		helper.startSequence()
+				.thenIdle(8)
+				.thenExecute(() -> {
+					helper.assertTrue(breaker.isWaiting(), "it does not wait after the first round");
+					chest.setItem(4, ItemStack.EMPTY);
+				})
+				// The first round came 5 ticks after the pulse, and the next is 10 later.
+				.thenIdle(5)
+				.thenExecute(() -> helper.assertTrue(chest.getItem(4).isEmpty(), "it sent before its time"))
+				.thenIdle(4)
+				.thenExecute(() -> {
+					helper.assertTrue(chest.getItem(4).is(Items.DIRT), "the chest got " + chest.getItem(4));
+					helper.assertFalse(breaker.isPlugged(), "still plugged");
+				})
+				.thenSucceed();
+	}
+
+	@GameTest(maxTicks = 60)
+	public void pluggedMachineGoesOnAfterAReload(GameTestHelper helper) {
+		place(helper, POS, MachineKind.BLOCK_BREAKER, Direction.EAST);
+		ChestBlockEntity chest = fullChest(helper, OUT);
+		helper.setBlock(FRONT, Blocks.DIRT);
+		redstone(helper, true);
+		helper.startSequence()
+				.thenIdle(8)
+				.thenExecute(() -> {
+					RedPowerHostKit.unloadAndLoad(helper, POS);
+					MachineBlockEntity breaker = machine(helper, POS);
+					helper.assertTrue(breaker.isPlugged() && breaker.isWaiting() && breaker.isScheduled(), "it forgot what waits");
+					helper.assertTrue(breaker.is(Flag.ACTIVE) && breaker.is(Flag.POWERED), "it forgot its flags");
+					chest.setItem(4, ItemStack.EMPTY);
+				})
+				.thenIdle(5)
+				.thenExecute(() -> helper.assertTrue(chest.getItem(4).isEmpty(), "it sent before its time"))
+				.thenIdle(4)
+				.thenExecute(() -> helper.assertTrue(chest.getItem(4).is(Items.DIRT), "the chest got " + chest.getItem(4)))
+				.thenSucceed();
+	}
+
+	/** Unlike the breaker, a transposer that a pulse left plugged tries again only once the redstone is off. */
+	@GameTest(maxTicks = 80)
+	public void pluggedTransposerWaitsForTheRedstoneToGoOff(GameTestHelper helper) {
+		MachineBlockEntity transposer = place(helper, POS, MachineKind.TRANSPOSER, Direction.EAST);
+		ChestBlockEntity to = fullChest(helper, OUT);
+		chest(helper, FRONT).setItem(0, new ItemStack(Items.APPLE, 5));
+		redstone(helper, true);
+		helper.assertTrue(transposer.isPlugged(), "it is not plugged");
+		to.setItem(4, ItemStack.EMPTY);
+		helper.startSequence()
+				.thenIdle(30)
+				.thenExecute(() -> {
+					helper.assertTrue(to.getItem(4).isEmpty(), "it sent with the redstone on");
+					redstone(helper, false);
+				})
+				.thenIdle(4)
+				.thenExecute(() -> helper.assertTrue(to.getItem(4).isEmpty(), "it sent before its time"))
+				.thenIdle(3)
+				.thenExecute(() -> helper.assertValueEqual(to.getItem(4).getCount(), 1, "apples in the chest"))
+				.thenIdle(6)
+				.thenExecute(() -> helper.assertFalse(transposer.is(Flag.ACTIVE), "it is still active"))
+				.thenSucceed();
+	}
+
+	/** Whichever is asked for first. */
+	@GameTest(maxTicks = 40)
+	public void ofTwoTicksAskedForTheEarliestIsKept(GameTestHelper helper) {
+		MachineBlockEntity one = place(helper, POS, MachineKind.TRANSPOSER, Direction.UP);
+		MachineBlockEntity other = place(helper, POS.east(2), MachineKind.TRANSPOSER, Direction.UP);
+		one.schedule(12);
+		one.schedule(4);
+		other.schedule(4);
+		other.schedule(12);
+		helper.startSequence()
+				.thenIdle(2)
+				.thenExecute(() -> helper.assertTrue(one.isScheduled() && other.isScheduled(), "a tick came too soon"))
+				.thenIdle(4)
+				.thenExecute(() -> helper.assertFalse(one.isScheduled() || other.isScheduled(), "a later tick was kept"))
+				.thenSucceed();
+	}
+
+	/** An item that comes back leaves first, before what waits, and counts in the weight. */
+	@GameTest(maxTicks = 40)
+	public void returnedItemIsTakenAndSentAgain(GameTestHelper helper) {
+		MachineBlockEntity transposer = place(helper, POS, MachineKind.TRANSPOSER, Direction.EAST);
+		cage(helper);
+		TubePort port = TubePort.LOOKUP.find(helper.getLevel(), helper.absolutePos(POS), null);
+		int out = Direction.EAST.get3DDataValue();
+		TubePort.Travel back = travel(Items.APPLE, 2);
+		helper.assertTrue(port.canEnter(out, 2, back) && !port.canEnter(out, 1, back) && !port.canEnter(out, 0, back), "the modes it takes on its output face");
+		helper.assertTrue(port.enter(out, 2, back), "it refused what came back");
+		helper.assertTrue(transposer.isPlugged() && transposer.is(Flag.ACTIVE), "it is not plugged");
+		helper.assertValueEqual(port.weight(out, 2), 1, "weight");
+		helper.assertValueEqual(port.weight(out, 1) + port.weight(out ^ 1, 2), 0, "weight of the other questions");
+		helper.startSequence()
+				.thenIdle(7)
+				.thenExecute(() -> {
+					helper.assertFalse(transposer.isWaiting() || transposer.isPlugged(), "it still waits");
+					assertThrown(helper, Items.APPLE, 2);
+				})
+				.thenSucceed();
+	}
+
+	/** A tube that gives another item back in the middle of the call: it is kept, and leaves with the next tick. */
+	@GameTest(maxTicks = 40)
+	public void whatComesWhileItSendsIsNotLost(GameTestHelper helper) {
+		MachineBlockEntity transposer = place(helper, POS, MachineKind.TRANSPOSER, Direction.EAST);
+		int out = Direction.EAST.get3DDataValue();
+		List<Item> entered = new ArrayList<>();
+		tube(helper, new Tube(true) {
+			@Override
+			public boolean enter(int side, int mode, Travel item) {
+				entered.add(item.stack.getItem());
+				if (entered.size() == 1) {
+					transposer.enter(out, 2, travel(Items.BREAD, 1));
+				}
+				return true;
+			}
+		});
+		transposer.queue(new ItemStack(Items.APPLE), 0);
+		transposer.drain();
+		helper.assertValueEqual(entered, List.of(Items.APPLE), "sent at once");
+		helper.assertTrue(transposer.isWaiting(), "the bread is gone");
+		helper.startSequence()
+				.thenIdle(7)
+				.thenExecute(() -> helper.assertValueEqual(entered, List.of(Items.APPLE, Items.BREAD), "sent in the end"))
+				.thenSucceed();
+	}
+
 	private static TubePort.Travel travel(Item item, int count) {
 		TubePort.Travel travel = new TubePort.Travel();
 		travel.stack = new ItemStack(item, count);
 		travel.mode = 1;
 		return travel;
+	}
+
+	@GameTest
+	public void stackWithDataIsNotMergedIntoAPlainOne(GameTestHelper helper) {
+		MachineBlockEntity machine = place(helper, POS, MachineKind.TRANSPOSER, Direction.EAST);
+		ChestBlockEntity chest = fullChest(helper, OUT);
+		chest.setItem(3, new ItemStack(Items.APPLE, 10));
+		ItemStack named = new ItemStack(Items.APPLE, 2);
+		named.set(DataComponents.CUSTOM_NAME, Component.literal("Mine"));
+		ItemStack left = machine.send(named, 0);
+		helper.assertTrue(ItemStack.matches(left, named) && left.getCount() == 2, "left of the named apples: " + left);
+		helper.assertValueEqual(chest.getItem(3).getCount(), 10, "plain apples");
+		helper.assertTrue(machine.send(new ItemStack(Items.APPLE, 2), 0).isEmpty(), "plain apples were refused");
+		helper.assertValueEqual(chest.getItem(3).getCount(), 12, "apples after two plain ones");
+		chest.setItem(5, ItemStack.EMPTY);
+		helper.assertTrue(machine.send(named, 0).isEmpty(), "named apples were refused with a slot empty");
+		helper.assertTrue(ItemStack.matches(chest.getItem(5), named), "in the empty slot: " + chest.getItem(5));
+		helper.succeed();
+	}
+
+	/** The stack stays, nothing is thrown and the chunk beyond does not come. */
+	@GameTest(maxTicks = 200)
+	public void unloadedFrontCellRefusesTheOutput(GameTestHelper helper) {
+		ServerLevel level = helper.getLevel();
+		BlockPos far = helper.absolutePos(POS).offset(0, 0, FAR);
+		BlockPos last = new BlockPos(far.getX() | 15, far.getY(), (far.getZ() & ~15) + 6);
+		RedPowerBorderGameTests.hold(level, last, 0, true);
+		helper.runBeforeTestEnd(() -> RedPowerBorderGameTests.hold(level, last, 0, false));
+		level.setBlock(last, MachineKind.TRANSPOSER.block().defaultBlockState().setValue(MachineBlock.FACING, Direction.EAST), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+		MachineBlockEntity machine = (MachineBlockEntity) level.getBlockEntity(last);
+		helper.assertTrue(RedPowerBorderGameTests.gone(level, last.east()), "the chunk beyond is there before the test");
+		helper.assertValueEqual(machine.send(new ItemStack(Items.APPLE, 3), 0).getCount(), 3, "apples left");
+		helper.assertTrue(RedPowerBorderGameTests.gone(level, last.east()), "the output loaded the chunk beyond");
+		// The game itself brings the blocks around when a block tells them; this turn tells nobody.
+		level.setBlock(last, machine.getBlockState().setValue(MachineBlock.FACING, Direction.WEST), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+		level.setBlock(last.above(), Blocks.REDSTONE_BLOCK.defaultBlockState(), Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE);
+		level.neighborChanged(last, Blocks.REDSTONE_BLOCK, null);
+		helper.assertTrue(machine.is(Flag.POWERED), "the redstone above was not read");
+		helper.assertTrue(RedPowerBorderGameTests.gone(level, last.east()), "the chunk beyond was loaded");
+		helper.succeed();
+	}
+
+	@GameTest
+	public void breakingAMachineDropsWhatWaits(GameTestHelper helper) {
+		MachineBlockEntity transposer = place(helper, POS, MachineKind.TRANSPOSER, Direction.EAST);
+		transposer.queue(new ItemStack(Items.APPLE, 7), 0);
+		helper.setBlock(POS, Blocks.AIR);
+		helper.assertItemEntityCountIs(Items.APPLE, POS, 2, 7);
+		helper.succeed();
 	}
 
 	// ---- the transposer ----

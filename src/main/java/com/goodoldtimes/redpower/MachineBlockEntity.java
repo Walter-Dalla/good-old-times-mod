@@ -153,6 +153,9 @@ public final class MachineBlockEntity extends BlockEntity implements TubePort, R
 
 	// ---- flags ----
 
+	/** The look of a machine changes the shape of nothing beside it; asked, the blocks around would come with their chunks. */
+	private static final int QUIETLY = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+
 	public boolean is(Flag flag) {
 		return flags.contains(flag);
 	}
@@ -168,7 +171,7 @@ public final class MachineBlockEntity extends BlockEntity implements TubePort, R
 		}
 		boolean emits = flag == Flag.POWERED && kind.has(Trait.EMITS);
 		if (flag == Flag.ACTIVE || emits) {
-			server.setBlock(worldPosition, getBlockState().setValue(emits ? MachineBlock.EMITTING : MachineBlock.ACTIVE, on), Block.UPDATE_CLIENTS);
+			server.setBlock(worldPosition, getBlockState().setValue(emits ? MachineBlock.EMITTING : MachineBlock.ACTIVE, on), QUIETLY);
 		}
 		if (emits) {
 			MicroHostBlockEntity.notifyAround(server, worldPosition, getBlockState().getBlock());
