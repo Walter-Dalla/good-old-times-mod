@@ -3,27 +3,23 @@
 
 \ --- what a definition leaves compiled ---
 
-CODE DOCON      \ after "jsr DOCON": the cell that follows
-    ply                 ; the last byte of the call
-    lda 1,y
+\ A constant, a variable and a word made with CREATE are "ent" and one of these, with what is theirs after it.
+CODE DOCON      \ gives the cell that follows
+    nxa
     pha
+    rli
     nxt
 END-CODE
 
-CODE DOVAR      \ after "jsr DOVAR": the address of what follows
-    pla
-    inc
-    pha
+CODE DOVAR      \ gives the address of what follows
+    tix
+    phx
+    rli
     nxt
 END-CODE
 
-CODE DODOES     \ called by what follows DOES>, itself called by the word: runs the cells that follow with that address
-    rhi
-    plx
-    inx
-    txi
-    pla
-    inc
+CODE DODOES     \ entered by what follows DOES>, itself entered by the word: gives the address after the word, and the
+    rla                 ; cells that follow go on
     pha
     nxt
 END-CODE
@@ -221,10 +217,8 @@ CODE OVER
     nxt
 END-CODE
 
-CODE 2OVER
-    lda 6,s
-    pha
-    lda 6,s
+CODE 2OVER      \ copies only the third, as in the original
+    lda 4,s
     pha
     nxt
 END-CODE
@@ -756,7 +750,28 @@ CODE STRLEN
     nxt
 END-CODE
 
-: RSTRLEN STRLEN 1+ ;
+CODE RSTRLEN    \ how many characters end at an address: from it back to a zero
+    plx
+    phx
+    sep #$20
+    .a8
+@byte:
+    lda 0,x
+    beq @end
+    dex
+    bra @byte
+@end:
+    rep #$20
+    .a16
+    stx t0
+    pla
+    sec
+    sbc t0
+    pha
+    nxt
+END-CODE
+
+HEADLESS : size STRLEN 1+ ;                     \ of a text with its zero
 
 CODE TRUE
     pea #$FFFF

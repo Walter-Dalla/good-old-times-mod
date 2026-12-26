@@ -38,7 +38,7 @@ Um pacote de dados com `data/good-old-times/redpower/system_disk.img` ou `boot.b
 | 1024 a 1279 | programa de partida; depois, o que outro computador vê deste |
 | 1280 em diante | o sistema, e depois dele as palavras do jogador (`HERE`) |
 
-Uma palavra é: zero, o nome, zero, um byte de sinalizadores (1 = roda também dentro de uma definição, 2 = escondida), o endereço da palavra anterior e o código. Com 8 KiB de memória sobram uns 1800 bytes (no original, 600). O primeiro `BLOCK`, `LIST` ou `LOAD` toma 1024 deles; no original isso só cabe com um módulo de memória.
+Uma palavra é: zero, o nome, zero, um byte de sinalizadores (1 = roda também dentro de uma definição, 2 = escondida), o endereço da palavra anterior e o código. As de `:`, `CONSTANT`, `VARIABLE` e `CREATE` começam pela instrução `ent` (34). Com 8 KiB de memória sobram uns 1800 bytes (no original, 600). O primeiro `BLOCK`, `LIST` ou `LOAD` toma 1024 deles; no original isso só cabe com um módulo de memória.
 
 ## Palavras
 
@@ -58,7 +58,8 @@ Na coluna da pilha, à esquerda o que a palavra tira e à direita o que põe; o 
 | `NIP` | x y — y | tira o segundo |
 | `TUCK` | x y — y x y | põe uma cópia do topo sob o segundo |
 | `PICK` | u — x | copia o que está u lugares abaixo; 0 é o topo |
-| `2DUP` `2DROP` `2SWAP` `2OVER` | | o mesmo que as de cima, com pares |
+| `2DUP` `2DROP` `2SWAP` | | o mesmo que as de cima, com pares |
+| `2OVER` | x y z — x y z x | **copia só o terceiro**, veja "Defeitos mantidos" |
 | `DEPTH` | — n | quantos números há na pilha |
 | `.S` | — | mostra a pilha, do fundo para o topo, sem mexer nela |
 | `0SP` | ... — | esvazia a pilha |
@@ -100,7 +101,7 @@ Na coluna da pilha, à esquerda o que a palavra tira e à direita o que põe; o 
 | `MEMCMP` | a b u — n | 0 se os u bytes são iguais, 1 se não |
 | `STRCMP` | t t — n | 0 se os textos são iguais, 1 se não |
 | `STRLEN` | t — u | tamanho do texto |
-| `RSTRLEN` | t — u | tamanho com o zero do fim |
+| `RSTRLEN` | a — u | quantos caracteres terminam em a: conta para trás até um zero |
 | `SPLIT` | t c — resto t | corta o texto no primeiro c, depois de pular os do começo; deixa o que sobra e o pedaço |
 | `WORD` | t — resto t | corta no espaço |
 | `ATOI` `UATOI` | t — n | o número que está no começo do texto, com e sem sinal |
@@ -220,6 +221,7 @@ O original faz assim, e um programa escrito para ele depende disso:
 - `<`, `>`, `<=`, `>=`, `MIN` e `MAX` erram quando a diferença entre os dois passa de 32767.
 - `NAME>` para dois bytes depois da palavra.
 - `PAGE` deixa o cursor na coluna 1, e não na 0.
+- `2OVER` copia um número, e não o par.
 - `U>>` por 0 lugares deixa 0, e não o número.
 - `PP` não confere o número da linha: abaixo de 0 ou acima de 15 grava fora do bloco, por cima do que houver ali.
 - `FORGET` de uma palavra mais velha que o bloco não solta o lugar dele, que passa a ser escrito por cima.
@@ -229,6 +231,7 @@ O original faz assim, e um programa escrito para ele depende disso:
 ## Diferenças para o original
 
 - A saudação e os avisos são nossos: `No such word: X` (palavra que não existe), `Stack is empty` (tirou mais do que havia), `No room left` (sem memória).
+- `DISKID` sem disquete não escreve nada; o do original escreve o que restou na unidade.
 - O nosso é menor e mais rápido: sobra mais memória e uma repetição longa leva menos tiques.
 
 ## Faltam

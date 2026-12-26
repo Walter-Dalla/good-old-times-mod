@@ -352,7 +352,7 @@ class Forth:
                 elif token == "CODE":
                     self.code()
                 else:
-                    self.asm.statement("jsr `%s`" % ("DOCON" if token == "CONSTANT" else "DOVAR"), self.where)
+                    self.asm.statement("ent `%s`" % ("DOCON" if token == "CONSTANT" else "DOVAR"), self.where)
                     self.asm.statement(".word " + value, self.where)
                     value = None
             elif token == "IMMEDIATE":

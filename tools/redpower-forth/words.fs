@@ -177,7 +177,7 @@ CODE AT-XY
     nxt
 END-CODE
 
-: (.") R> DUP TYPE DUP RSTRLEN + >R ;
+: (.") R> DUP TYPE DUP size + >R ;
 
 : SPACE BL EMIT ;
 
@@ -269,7 +269,7 @@ END-CODE
 
 : ,C 1 ALLOT C! ;
 
-: ,S DUP RSTRLEN ALLOT OVER RSTRLEN MOVE ;
+: ,S DUP size ALLOT OVER size MOVE ;
 
 : TIBWORD BL TIBSPLIT ;
 
@@ -277,7 +277,7 @@ END-CODE
 
 : HEADER FALSE ,C TIBWORD ,S FALSE ,C VOCAB @ , HERE VOCAB ! ;
 
-HEADLESS : call, 32 ,C , ;                      \ "jsr" to an address
+HEADLESS : enter, 34 ,C , ;                     \ "ent" and an address
 
 HEADLESS CODE compile                           \ the cell after it goes into the definition
     nxa
@@ -285,9 +285,9 @@ HEADLESS CODE compile                           \ the cell after it goes into th
     jmp `,`
 END-CODE
 
-: CONSTANT HEADER ' DOCON call, , ;
+: CONSTANT HEADER ' DOCON enter, , ;
 
-: CREATE HEADER ' DOVAR call, ;
+: CREATE HEADER ' DOVAR enter, ;
 
 : VARIABLE CREATE FALSE , ;
 
@@ -334,7 +334,7 @@ CODE (does)     \ the word just made calls what comes after this, and the word t
     nxt
 END-CODE
 
-: DOES> compile POSTPONE (does) ' DODOES call, ; IMMEDIATE
+: DOES> compile POSTPONE (does) ' DODOES enter, ; IMMEDIATE
 
 : : HEADER HIDE 34 ,C [ ;                       \ 34 = "ent"
 
@@ -380,7 +380,7 @@ HEADLESS : loop, , compile POSTPONE UNLOOP HERE loop @ ! loop ! ;
 
 : ( ')' TIBSPLIT DROP ; IMMEDIATE
 
-: (") R> DUP RSTRLEN OVER + >R ;
+: (") R> DUP size OVER + >R ;
 
 : " compile POSTPONE (") '"' TIBSPLIT ,S ; IMMEDIATE
 
@@ -418,26 +418,9 @@ CODE RP0
     nxt
 END-CODE
 
-CODE >NAME
-    plx
-    dex
-    dex
-    dex
-    dex                 ; the zero after the name
-    sep #$20
-    .a8
-@byte:
-    dex
-    lda 0,x
-    bne @byte
-    inx
-    rep #$20
-    .a16
-    phx
-    nxt
-END-CODE
+: >NAME 5 - DUP RSTRLEN - 1+ ;                  \ the last letter is 5 before the word
 
-: NAME> DUP RSTRLEN + 5 + ;                     \ two bytes past the word, as in the original
+: NAME> DUP size + 5 + ;                     \ two bytes past the word, as in the original
 
 CODE FIND       \ from the last character back: most words differ at once
     pla
@@ -572,7 +555,7 @@ HEADLESS : unknown ( the text -- ) ." No such word: " TYPE CR ABORT ;
 : QUIT
     RP0 RP!
     BEGIN
-        CR STATE @ IF ." compile: " ELSE ." > " THEN
+        CR STATE @ IF ." defining " ELSE ." > " THEN
         TIB line_size ACCEPT SPACE INTERPRET
         DEPTH 0< IF 0SP ." Stack is empty" THEN
     AGAIN ;
@@ -651,7 +634,7 @@ HEADLESS CODE ask       \ ( command -- 0 or 255 ) after "drive"
     nxt
 END-CODE
 
-: DISKNAME" '"' TIBSPLIT drive bus OVER RSTRLEN MOVE write_name ask DROP ;
+: DISKNAME" '"' TIBSPLIT drive bus OVER size MOVE write_name ask DROP ;
 
 \ Takes the 16 digits off the bus first: TYPE turns it to the monitor.
 : DISKID drive read_serial ask 0= IF bus SCRATCH 17 MOVE SCRATCH TYPE THEN ;
