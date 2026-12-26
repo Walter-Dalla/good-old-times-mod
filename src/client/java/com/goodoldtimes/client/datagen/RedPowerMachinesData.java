@@ -105,6 +105,14 @@ final class RedPowerMachinesData {
 							.define('R', modItem("red_doped_wafer"))
 							.unlockedBy("has_cobblestone", has(Items.COBBLESTONE))
 							.save(output, key("redpower_filter"));
+					shaped(RecipeCategory.REDSTONE, RedPowerMachines.ITEM_DETECTOR_ITEM, 1).pattern("BTB").pattern("RPR").pattern("WTW")
+							.define('B', modItem("brass_ingot"))
+							.define('T', modItem("pneumatic_tube"))
+							.define('R', modItem("red_doped_wafer"))
+							.define('W', itemTag("minecraft:planks"))
+							.define('P', itemTag("minecraft:wooden_pressure_plates"))
+							.unlockedBy("has_brass_ingot", has(modItem("brass_ingot")))
+							.save(output, key("item_detector"));
 					shaped(RecipeCategory.REDSTONE, RedPowerMachines.REGULATOR_ITEM, 1).pattern("BCB").pattern("RDR").pattern("WCW")
 							.define('B', modItem("brass_ingot"))
 							.define('C', RedPowerMachines.BUFFER_CHEST_ITEM)

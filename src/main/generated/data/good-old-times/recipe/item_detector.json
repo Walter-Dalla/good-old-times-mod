@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "redstone",
+  "key": {
+    "B": "good-old-times:brass_ingot",
+    "P": "#minecraft:wooden_pressure_plates",
+    "R": "good-old-times:red_doped_wafer",
+    "T": "good-old-times:pneumatic_tube",
+    "W": "#minecraft:planks"
+  },
+  "pattern": [
+    "BTB",
+    "RPR",
+    "WTW"
+  ],
+  "result": {
+    "id": "good-old-times:item_detector"
+  }
+}

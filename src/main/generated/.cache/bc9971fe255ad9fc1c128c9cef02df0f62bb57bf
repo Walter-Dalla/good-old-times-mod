@@ -5,6 +5,7 @@ cd35cd277df0a02e892dc04621b20eca9c8f29c5 data/good-old-times/advancement/recipes
 c69b393eb05cebfec0d2ec5dd8a73ecec927544e data/good-old-times/advancement/recipes/redstone/deployer.json
 5b1a3dc7db58b8c1bd6c51f83f08a622d3af762e data/good-old-times/advancement/recipes/redstone/ejector.json
 ab35f39c4b6c811d3cb1c11b3f51dd68b4a8159e data/good-old-times/advancement/recipes/redstone/igniter.json
+abf2dfd5e26642ef9710804ef678d5e8e0709544 data/good-old-times/advancement/recipes/redstone/item_detector.json
 b3136699f666b2cf65077ff285f4616dcd233bbf data/good-old-times/advancement/recipes/redstone/redpower_filter.json
 85536a56f221223014c0cd433374b0615dda8759 data/good-old-times/advancement/recipes/redstone/redpower_relay.json
 56345dd0c0edbc67769eb86142e659a381724a52 data/good-old-times/advancement/recipes/redstone/regulator.json
@@ -15,6 +16,7 @@ b3e85631ad5d1cf6ee2ec39d7905989fa98d2e6b data/good-old-times/recipe/buffer_chest
 68156eac2952528bfda0090d98ef08a2912f8d4c data/good-old-times/recipe/deployer.json
 419b02043a2da2516518a971b7ba2542e579f3e1 data/good-old-times/recipe/ejector.json
 dd681f83ae51597fd2afb607f34ce2c47cbd9978 data/good-old-times/recipe/igniter.json
+437b91b7970b7b1a2f241db29c0789ce7cbfeb21 data/good-old-times/recipe/item_detector.json
 181f40545d4b7313162b4be62c727b79f91d031c data/good-old-times/recipe/redpower_filter.json
 339ddcfd6319e55a3d2fc8ba4d73bf373d5893e6 data/good-old-times/recipe/redpower_relay.json
 9562ca349f3dc070cebb99edc96861c2ca499dcc data/good-old-times/recipe/regulator.json
