@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
-"""Cuts the comparison of two stacks, the pattern helpers, the output and the buffer of RedPower 2's machines out of
-.reference/ into a throwaway folder, with stubs of the classes they name, so that Compare.java can run them beside
-the rules of com.goodoldtimes.redpower.machine. Nothing of it is kept.
+"""Cuts the comparison of two stacks, the pattern helpers, the output and the buffer of RedPower 2's machines, the item
+detector and the regulator out of .reference/ into a throwaway folder, with stubs of the classes they name, so that
+Compare.java can run them beside the rules of com.goodoldtimes.redpower.machine. Beside that folder, in "rules", it
+leaves our detector and our regulator as text, for Faults.java to plant wrong ones. Nothing of it is kept.
 Usage: python3 -I slice.py <decompiled-named> <empty output folder>"""
 import sys
 from pathlib import Path
 
 sys.dont_write_bytecode = True
-sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+here = Path(__file__).resolve()
+sys.path.insert(0, str(here.parents[2]))
 from oracle import block, put
 
 named = Path(sys.argv[1])
@@ -29,6 +31,7 @@ lib = (core / "MachineLib.java").read_text()
 methods = ["public static boolean addToInventoryCore(World", "public static boolean addToInventoryCore(Inventory",
            "public static boolean addToInventory(", "public static void ejectItem(", "public static boolean handleItem(World world, TubeItem",
            "public static int compareItem(", "public static MachineLib.FilterMap makeFilterMap(ItemStack[] ist)",
+           "public static MachineLib.FilterMap makeFilterMap(ItemStack[] ist, int st, int ln)",
            "public static int[] genMatchCounts(", "public static int decMatchCount(", "public static boolean isMatchEmpty(",
            "public static void decMatchCounts(", "public static int matchAnyStack(", "public static ItemStack collectOneStack(",
            "public static class FilterMap"]
@@ -63,6 +66,33 @@ public abstract class Drained {
   void updateBlock() { }
 """ + block(breaker, "public void drainBuffer(") + block(breaker, "public void onTileTick(") + "\n}\n")
 
+# The detector and the regulator, whole but for their slots, their screen and their save. Who takes a stack is answered by a subclass.
+TILE = """  public final TubeBuffer buffer = new TubeBuffer(); public boolean Powered, Active, Delay; public int Rotation, scheduled = -1;
+  protected FilterMap %s;
+  protected abstract boolean handleItem(TubeItem ti);
+  void scheduleTick(int ticks) { scheduled = ticks; }
+  void updateBlock() { } void updateBlockChange() { } void dirtyBlock() { }
+"""
+IMPORTS = """package eloraam.machine;
+import eloraam.core.*; import eloraam.core.MachineLib.FilterMap; import forge.ISidedInventory; import net.minecraft.inventory.Inventory;
+import net.minecraft.item.ItemStack; import net.minecraft.world.World;
+"""
+detect = (machine / "TileItemDetect.java").read_text()
+put(out, "eloraam/machine/Detected.java", IMPORTS + "public abstract class Detected {\n" + TILE % "filterMap = null" + """
+  public int count; public byte mode; public ItemStack[] contents = new ItemStack[9];
+""" + swap("\n".join(block(detect, head) for head in ("void regenFilterMap(", "public boolean tubeItemEnter(", "public void drainBuffer(",
+                                                      "public void n_(", "public void onTileTick(")), "super.n_();", "").replace("this.i)", "null)") + "\n}\n")
+regulator = (machine / "TileRegulator.java").read_text()
+cut = "\n".join(block(regulator, head) for head in (
+    "void regenFilterMap(", "public boolean tubeItemEnter(", "public boolean tubeItemCanEnter(", "public void drainBuffer(",
+    "private int[] scanInput(", "private int inCount(", "private int[] scanOutput(", "private void handleTransfer(", "public void onTileTick(",
+    "public int getSize(", "public ItemStack getItem(", "public ItemStack removeItem(", "public void setItem(", "public int getMaxStackSize(",
+    "public void markDirty("))
+cut = swap(swap(cut, "super.j();", ""), "new WorldCoord(this)", "new WorldCoord(0, 0, 0)")
+put(out, "eloraam/machine/Regulated.java", IMPORTS + "public abstract class Regulated implements Inventory {\n" + TILE % "inputMap = null, outputMap = null" + """
+  public byte mode; public int color; public ItemStack[] contents = new ItemStack[27]; public World i;
+""" + cut + "\n}\n")
+
 coord = (core / "WorldCoord.java").read_text()
 put(out, "eloraam/core/WorldCoord.java", """package eloraam.core;
 public class WorldCoord { public int x, y, z;
@@ -71,6 +101,7 @@ public class WorldCoord { public int x, y, z;
 """ + block(coord, "public void step(int dir)") + "\n}\n")
 
 stubs = {
+    "eloraam/core/CoreProxy": "public class CoreProxy { public static boolean isClient(net.minecraft.world.World world) { return false; } }",
     "eloraam/core/CoreLib": """public class CoreLib { public static Object getTileEntity(net.minecraft.world.World world, WorldCoord wc, Class type) {
   Object there = world.at(wc.x, wc.y, wc.z); return type.isInstance(there) ? there : null; } }""",
     "eloraam/core/ITubeConnectable": "public interface ITubeConnectable { boolean tubeItemEnter(int side, int state, TubeItem item); }",
@@ -94,6 +125,7 @@ public interface Inventory { int getSize(); ItemStack getItem(int slot); void se
   public ItemStack(Item item, int size, int metadata, String data) { this.item = item; this.id = item.id; this.size = size; this.metadata = metadata; this.data = data; }
   public Item getItem() { return item; } public int getMetadata() { return metadata; } public int getMaxDamage() { return item.largest; }
   public int getMaxSize() { return item.stack; } public boolean matchesItem(ItemStack o) { return id == o.id && metadata == o.metadata; }
+  public ItemStack copy() { return new ItemStack(item, size, metadata, data); }
   public ItemStack split(int amount) { size -= amount; return new ItemStack(item, amount, metadata, data); } }""",
     "net/minecraft/world/World": """import net.minecraft.block.entity.BlockEntity; import net.minecraft.entity.ItemEntity;
 /** One cell with something in it, the one in front of the machine; every other cell has nothing. */
@@ -105,3 +137,6 @@ public class World { public int frontX, frontY, frontZ; public BlockEntity front
 }
 for name, body in stubs.items():
     put(out, name + ".java", f"package {name.rpartition('/')[0].replace('/', '.')};\n{body}\n")
+
+for name in ("RegulatorRule", "DetectorRule"):
+    put(out.parent, "rules/" + name + ".java", (here.parents[4] / "src/main/java/com/goodoldtimes/redpower/machine" / (name + ".java")).read_text())

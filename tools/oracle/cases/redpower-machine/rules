@@ -2,3 +2,5 @@ src/main/java/com/goodoldtimes/redpower/machine/MachineOutput.java
 src/main/java/com/goodoldtimes/redpower/machine/MachineWorld.java
 src/main/java/com/goodoldtimes/redpower/machine/MachineBuffer.java
 src/main/java/com/goodoldtimes/redpower/machine/ItemMatch.java
+src/main/java/com/goodoldtimes/redpower/machine/RegulatorRule.java
+src/main/java/com/goodoldtimes/redpower/machine/DetectorRule.java

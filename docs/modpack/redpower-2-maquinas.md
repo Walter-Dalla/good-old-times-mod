@@ -221,15 +221,40 @@ Salva a fila, `Items`, `mode` e os pulsos que faltam: `cnt` no original, `pulses
 
 ### Regulador
 
-`M/TileRegulator.java`. Slots 0 a 8: molde de entrada; 9 a 17: estoque; 18 a 26: molde de saída.
+`M/TileRegulator.java`; a regra é `RegulatorRule`. Slots 0 a 8: molde de entrada; 9 a 17: estoque; 18 a 26: molde de saída. Todos guardam itens de verdade.
 
-- **Entrada:** recebe do tubo só o que ainda falta do molde de entrada; o resto da pilha volta pelo tubo.
-- **Destino:** compara o inventário diante da saída com o molde de saída. Completo: liga o sinal. Incompleto, e com o estoque completo: solta o conjunto.
-- **Modo 0:** solta o estoque inteiro, só com ele completo. **Modo 1:** solta apenas o que falta no destino, mesmo com o estoque incompleto.
-- **Sem molde de saída, ou sem inventário na frente:** solta o estoque inteiro quando ele se completa, nos dois modos.
-- **Sinal:** também fica ligado enquanto o conjunto sai (`handleTransfer`).
+**Entrada por tubo** (47-91). Recebe só o que ainda falta do molde de entrada; o resto da pilha volta pelo tubo. Sem molde de entrada não recebe nada. Quando tudo o que faltava daquele item coube, pede uma verificação para 2 ticks depois.
 
-Salva a fila, `Items`, `mode` e `col` (a cor).
+**Verificação** (265-314), a cada 10 ticks. "Falta" é o que o inventário diante da saída não tem do molde de saída. Sem inventário na frente (um tubo não é um) ou sem molde de saída, não há o que comparar.
+
+| Sinal até agora | O que acha | Modo 0 | Modo 1 |
+|---|---|---|---|
+| qualquer | não falta nada | liga | liga |
+| apagado | falta algo, estoque completo | solta o estoque inteiro e liga | solta só o que falta e liga |
+| apagado | falta algo, estoque incompleto | nada | solta o que tiver do que falta e liga |
+| apagado | nada a comparar, estoque completo | solta o estoque inteiro e liga | igual |
+| ligado | falta algo, estoque completo | solta o estoque inteiro | solta só o que falta |
+| ligado | falta algo, estoque incompleto | apaga | apaga |
+| ligado | nada a comparar | apaga; o estoque sai na verificação seguinte | igual |
+
+- "Estoque completo" é o molde de entrada satisfeito pelos slots 9 a 17. Sem molde de entrada nunca está completo.
+- No modo 1, se o estoque não tem nada do que falta, nada muda, nem o sinal.
+- Depois de soltar, fica ativo: a próxima verificação vem em 5 ticks. Se a saída entupiu, o sinal fica ligado e ele só tenta a fila, uma pilha a cada 10 ticks, sem comparar nada.
+
+**Exemplo**, tirado do original em execução. Molde de entrada: 8 A e 4 B. Molde de saída: 16 A e 4 B. O baú tem 10 A e 4 B, então faltam 6 A.
+
+| Estoque | Modo 0 solta | Modo 1 solta | Fica no estoque, modo 1 |
+|---|---|---|---|
+| 8 A e 4 B | 8 A e 4 B | 6 A | 2 A e 4 B |
+| 5 A e 1 B | nada | 5 A | 1 B |
+
+Com 5 A no estoque, uma pilha de 10 A deixa 3 e devolve 7.
+
+**Diferente do original, de propósito.** Se a pilha era maior do que faltava e o estoque não tinha lugar, o original apagava a parte que faltava: de 10 A, 8 sumiam e 2 voltavam. Aqui as 10 voltam. A comparação com o original (`tools/oracle`, caso `redpower-machine`) separa esses casos e confere que a diferença é só essa. E o que difere em dados sai em pilhas separadas.
+
+**Sinal:** força 15, fraca, em todas as faces **menos a de saída** (V1).
+
+Salva a fila, `Items`, `mode` e a cor: `col` no original, `colour` aqui.
 
 ### Ejetor e relé
 
