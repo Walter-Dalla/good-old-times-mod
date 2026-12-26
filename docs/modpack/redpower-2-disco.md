@@ -78,7 +78,7 @@ Bloco `disk_drive`: dureza 1, resistência a explosão 2, picareta, cubo cheio q
 
 Por sorteio, 1 em 9,71: 10,3 em 100, o mesmo que a sela. Sem contar o que é coberto, 1 − (8,71 / 9,71)⁸ = 58,1 em 100 baús. Contando, 53,3 em 100 baús ficam com um disquete ou mais, e 15,9 em 100 com dois ou mais.
 
-**Hoje:** um grupo próprio na tabela `minecraft:chests/simple_dungeon`, um disquete com chance de 53/100 (`RedPowerDisks.DUNGEON_DISK_CHANCE`), nunca dois. O resto do baú é o do jogo atual. Um pacote de dados que troque a tabela fica sem o disquete.
+**Hoje:** um grupo próprio na tabela `minecraft:chests/simple_dungeon`, com 8 sorteios de 9,08 em 100 cada (`RedPowerDisks.DUNGEON_DISK_CHANCE`). Dá os mesmos dois números: 53,3 em 100 baús com um disquete ou mais e 16,0 com dois ou mais. O resto do baú é o do jogo atual. Um pacote de dados que troque a tabela fica sem o disquete.
 
 ## O que é salvo
 
