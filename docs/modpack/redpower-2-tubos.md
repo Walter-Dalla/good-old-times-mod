@@ -248,7 +248,7 @@ Cada um é o item pequeno que fica no chão, parado: o bloco com um quarto do ta
 
 Um bloco que é desenhado plano, como a tocha, a muda e a escada de mão, anda 0,1 de bloco acima da linha. O original só baixava o que tinha número de item, 256 ou mais (`M/TileTubeRenderer.java:45-48`). Por isso não sobe o que na 1.2.5 era um item que coloca um bloco: porta, placa, repetidor, bolo, cana, suporte de poções, caldeirão, pó de redstone, semente. Dos blocos planos dos mods, sobem os que tinham número abaixo de 256 na configuração do pacote: a muda de seringueira, a flor índigo, a tocha de interdição e os dois marcos do BuildCraft.
 
-Um item pintado por uma máquina leva em volta uma moldura da cor, com o quadro 3 da folha, numa caixa de 0,26 a 0,74 que anda com ele.
+Um item pintado por uma máquina leva em volta uma marca da cor, com o quadro 3 da folha, numa caixa de 0,26 a 0,74 que anda com ele.
 
 ### Na mão e no inventário
 

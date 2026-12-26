@@ -44,7 +44,7 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Draws every item on its way through a tube, where {@link TubeShape#place} says, with a frame of its colour around a
+ * Draws every item on its way through a tube, where {@link TubeShape#place} says, with a mark of its colour around a
  * painted one. As in the original, each is the small item that lies on the ground, still and without its bobbing: a flat
  * one turns to the camera, and a stack of more than 1, 5 or 20 shows 2, 3 or 4 copies, scattered the same way every frame.
  */
@@ -71,7 +71,7 @@ final class TubeItemsRenderer implements BlockEntityRenderer<TubeBlockEntity, Tu
 	public void extractRenderState(TubeBlockEntity tube, State state, float partialTicks, Vec3 cameraPosition, @Nullable CrumblingOverlay breakProgress) {
 		BlockEntityRenderer.super.extractRenderState(tube, state, partialTicks, cameraPosition, breakProgress);
 		state.items.clear();
-		state.frames.clear();
+		state.marks.clear();
 		if (!(tube.core() instanceof TubeCore core)) {
 			return;
 		}
@@ -79,7 +79,7 @@ final class TubeItemsRenderer implements BlockEntityRenderer<TubeBlockEntity, Tu
 		for (TubeItem<ItemStack> item : core.items()) {
 			TubeShape.Place place = TubeShape.place(item, partialTicks);
 			if (item.colour > 0) {
-				state.frames.add(new Frame(MARKS.get(item.colour - 1), place));
+				state.marks.add(new Mark(MARKS.get(item.colour - 1), place));
 			}
 			ItemStackRenderState render = new ItemStackRenderState();
 			itemModelResolver.updateForTopItem(render, item.stack, ItemDisplayContext.GROUND, tube.getLevel(), null, seed + state.items.size());
@@ -112,11 +112,11 @@ final class TubeItemsRenderer implements BlockEntityRenderer<TubeBlockEntity, Tu
 		for (Shown shown : state.items) {
 			submit(shown, state.lightCoords, poseStack, collector, camera);
 		}
-		if (!state.frames.isEmpty()) {
+		if (!state.marks.isEmpty()) {
 			// What is submitted is drawn later, when this state may be of another frame.
-			List<Frame> frames = List.copyOf(state.frames);
+			List<Mark> marks = List.copyOf(state.marks);
 			int light = state.lightCoords;
-			collector.submitCustomGeometry(poseStack, RenderTypes.entityCutoutCull(SHEET), (pose, out) -> frames.forEach(frame -> draw(frame, light, pose, out)));
+			collector.submitCustomGeometry(poseStack, RenderTypes.entityCutoutCull(SHEET), (pose, out) -> marks.forEach(mark -> draw(mark, light, pose, out)));
 		}
 	}
 
@@ -138,11 +138,11 @@ final class TubeItemsRenderer implements BlockEntityRenderer<TubeBlockEntity, Tu
 		poseStack.popPose();
 	}
 
-	private static void draw(Frame frame, int light, PoseStack.Pose pose, VertexConsumer out) {
-		float x = frame.place.x() - 0.5F;
-		float y = frame.place.y() - 0.5F;
-		float z = frame.place.z() - 0.5F;
-		for (TubeShape.Side side : frame.piece.sides()) {
+	private static void draw(Mark mark, int light, PoseStack.Pose pose, VertexConsumer out) {
+		float x = mark.place.x() - 0.5F;
+		float y = mark.place.y() - 0.5F;
+		float z = mark.place.z() - 0.5F;
+		for (TubeShape.Side side : mark.piece.sides()) {
 			Direction normal = Direction.from3DDataValue(side.face());
 			for (Corner corner : side.corners()) {
 				out.addVertex(pose, corner.x() + x, corner.y() + y, corner.z() + z)
@@ -159,12 +159,12 @@ final class TubeItemsRenderer implements BlockEntityRenderer<TubeBlockEntity, Tu
 	private record Shown(ItemStackRenderState render, TubeShape.Place place, int copies, boolean block, AABB box) {
 	}
 
-	/** The frame of a painted item. */
-	private record Frame(TubeShape.Piece piece, TubeShape.Place place) {
+	/** The mark of a painted item. */
+	private record Mark(TubeShape.Piece piece, TubeShape.Place place) {
 	}
 
 	static final class State extends BlockEntityRenderState {
 		private final List<Shown> items = new ArrayList<>();
-		private final List<Frame> frames = new ArrayList<>();
+		private final List<Mark> marks = new ArrayList<>();
 	}
 }
