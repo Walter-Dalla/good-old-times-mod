@@ -34,11 +34,13 @@ import com.goodoldtimes.redpower.TubeBlockEntity;
 import com.goodoldtimes.redpower.TubeBlockItem;
 import com.goodoldtimes.redpower.TubeCore;
 import com.goodoldtimes.redpower.TubePort;
+import com.goodoldtimes.redpower.WireCore;
 import com.goodoldtimes.redpower.machine.TubeFlow;
 import com.goodoldtimes.redpower.machine.TubeItem;
 import com.goodoldtimes.redpower.machine.TubeKind;
 import com.goodoldtimes.redpower.machine.TubeRouter;
 import com.goodoldtimes.redpower.machine.TubeWorld;
+import com.goodoldtimes.redpower.wiring.WireKind;
 import com.goodoldtimes.redpower.world.PaintRule;
 
 import io.netty.channel.embedded.EmbeddedChannel;
@@ -67,8 +69,12 @@ import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.GameType;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeverBlock;
+import net.minecraft.world.level.block.RedstoneWireBlock;
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.ChestBlockEntity;
+import net.minecraft.world.level.block.state.properties.AttachFace;
+import net.minecraft.world.level.block.state.properties.BlockStateProperties;
 import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
 
@@ -772,5 +778,129 @@ public final class RedPowerTubeGameTests {
 		helper.assertValueEqual(CraftToolItem.damage(dab(helper, player, brush(DyeColor.CYAN), MIDDLE)), 0, "uses spent in creative");
 		helper.assertValueEqual(tube.tubeClass(), DyeColor.CYAN.getId() + 1, "class after creative");
 		helper.succeed();
+	}
+
+	// ---- the signal ----
+
+	private static int strength(GameTestHelper helper, BlockPos pos) {
+		return tubeAt(helper, pos).strength(0, 0);
+	}
+
+	/** Red alloy in a jacket, in the middle of its block and held by nothing. */
+	private static void jacketed(GameTestHelper helper, BlockPos pos) {
+		RedPowerWireKit.place(helper, pos, new WireCore(WireKind.RED_ALLOY, RedPowerWireKit.NO_COLOUR, 0, STONE));
+	}
+
+	private static void lever(GameTestHelper helper, BlockPos pos, boolean on) {
+		helper.setBlock(pos, Blocks.LEVER.defaultBlockState().setValue(LeverBlock.FACE, AttachFace.FLOOR).setValue(LeverBlock.POWERED, on));
+	}
+
+	/** Three tubes, a lamp and a dispenser beside the middle one, and a jacketed wire at the end with a lamp after it. */
+	private static void line(GameTestHelper helper, TubeKind kind) {
+		helper.setBlock(MIDDLE.west(2).below(), Blocks.STONE);
+		for (BlockPos pos : List.of(MIDDLE.west(), MIDDLE, MIDDLE.east())) {
+			tube(helper, pos, kind);
+		}
+		helper.setBlock(MIDDLE.above(), Blocks.REDSTONE_LAMP);
+		helper.setBlock(MIDDLE.below(), Blocks.DISPENSER);
+		jacketed(helper, MIDDLE.east(2));
+		helper.setBlock(MIDDLE.east(3), Blocks.REDSTONE_LAMP);
+	}
+
+	private static void lit(GameTestHelper helper, BlockPos pos, boolean expected) {
+		helper.assertValueEqual(helper.getBlockState(pos).getValue(BlockStateProperties.LIT), expected, "the lamp at " + pos + " is lit");
+	}
+
+	/** The lamp beside the tube itself stays dark: the original gives only to what joins a wire, and a lamp does not. */
+	@GameTest(maxTicks = JOURNEY)
+	public void redstoneTubeCarriesALever(GameTestHelper helper) {
+		line(helper, TubeKind.REDSTONE);
+		lever(helper, MIDDLE.west(2), true);
+		helper.startSequence().thenExecuteAfter(8, () -> {
+			helper.assertValueEqual(List.of(strength(helper, MIDDLE.west()), strength(helper, MIDDLE), strength(helper, MIDDLE.east())), List.of(255, 254, 253), "strengths along the line");
+			lit(helper, MIDDLE.east(3), true);
+			lit(helper, MIDDLE.above(), false);
+			helper.assertTrue(helper.getBlockState(MIDDLE.below()).getValue(BlockStateProperties.TRIGGERED), "the dispenser beside the tube got nothing");
+			helper.assertValueEqual(((TubeCore.View) tubeAt(helper, MIDDLE).renderData()).glow(), 3, "how lit it is drawn");
+			reload(helper, MIDDLE);
+			helper.assertValueEqual(strength(helper, MIDDLE), 254, "strength after a reload");
+			lever(helper, MIDDLE.west(2), false);
+		}).thenExecuteAfter(8, () -> {
+			helper.assertValueEqual(List.of(strength(helper, MIDDLE.west()), strength(helper, MIDDLE), strength(helper, MIDDLE.east())), List.of(0, 0, 0), "strengths with the lever off");
+			lit(helper, MIDDLE.east(3), false);
+			lever(helper, MIDDLE.west(2), true);
+		}).thenExecuteAfter(8, () -> {
+			lit(helper, MIDDLE.east(3), true);
+			int east = Direction.EAST.get3DDataValue();
+			helper.assertTrue(host(helper, MIDDLE).add(east, part("cover_3", STONE)), "the thicker cover was refused");
+			helper.assertValueEqual(strength(helper, MIDDLE.east()), 253, "through a cover that closes no tube");
+			host(helper, MIDDLE).remove(east);
+			helper.assertTrue(host(helper, MIDDLE).add(east, part("cover_1", STONE)), "the cover was refused");
+			helper.assertValueEqual(strength(helper, MIDDLE.east()), 0, "behind a closed face");
+			host(helper, MIDDLE).remove(east);
+			helper.assertValueEqual(strength(helper, MIDDLE.east()), 253, "with the face open again");
+			helper.setBlock(MIDDLE, Blocks.AIR);
+			helper.assertValueEqual(strength(helper, MIDDLE.east()), 0, "past a tube that was taken");
+		}).thenExecuteAfter(8, () -> lit(helper, MIDDLE.east(3), false)).thenSucceed();
+	}
+
+	/** One in a jacket meets it in the middle of the face; one that lies on the floor leaves by the edge, and does not. */
+	@GameTest
+	public void redstoneTubeJoinsRedAlloyWire(GameTestHelper helper) {
+		tube(helper, MIDDLE, TubeKind.REDSTONE);
+		jacketed(helper, MIDDLE.west());
+		RedPowerWireKit.onStone(helper, MIDDLE.east(), WireKind.RED_ALLOY, RedPowerWireKit.NO_COLOUR);
+		helper.setBlock(MIDDLE.west(2), Blocks.REDSTONE_BLOCK);
+		RedPowerWireKit.strengthIs(helper, MIDDLE.west(), 0, 255);
+		helper.assertValueEqual(strength(helper, MIDDLE), 254, "strength from the jacketed wire");
+		RedPowerWireKit.strengthIs(helper, MIDDLE.east(), 0, 0);
+		helper.setBlock(MIDDLE.west(2), Blocks.AIR);
+		helper.assertValueEqual(strength(helper, MIDDLE), 0, "strength with the source gone");
+		helper.setBlock(MIDDLE.above(), Blocks.REDSTONE_BLOCK);
+		helper.assertValueEqual(strength(helper, MIDDLE), 255, "strength from a block beside it");
+		RedPowerWireKit.strengthIs(helper, MIDDLE.west(), 0, 254);
+		helper.succeed();
+	}
+
+	/** Dust gives its level to a tube and lights from it, and the two do not hold each other up. */
+	@GameTest(maxTicks = JOURNEY)
+	public void redstoneTubeAndDust(GameTestHelper helper) {
+		BlockPos dust = MIDDLE.east();
+		for (BlockPos pos : List.of(dust, dust.east())) {
+			helper.setBlock(pos.below(), Blocks.STONE);
+		}
+		tube(helper, MIDDLE, TubeKind.REDSTONE);
+		helper.setBlock(dust, Blocks.REDSTONE_WIRE);
+		helper.setBlock(dust.east(), Blocks.REDSTONE_WIRE);
+		helper.setBlock(MIDDLE.above(), Blocks.REDSTONE_BLOCK);
+		helper.startSequence().thenExecuteAfter(4, () -> {
+			helper.assertValueEqual(helper.getBlockState(dust).getValue(RedstoneWireBlock.POWER), 15, "dust beside a full tube");
+			helper.setBlock(MIDDLE.above(), Blocks.AIR);
+		}).thenExecuteAfter(4, () -> {
+			helper.assertValueEqual(helper.getBlockState(dust).getValue(RedstoneWireBlock.POWER), 0, "dust with the source gone");
+			helper.assertValueEqual(strength(helper, MIDDLE), 0, "the tube with the source gone");
+			helper.setBlock(dust.east(2), Blocks.REDSTONE_BLOCK);
+		}).thenExecuteAfter(4, () -> {
+			helper.assertValueEqual(strength(helper, MIDDLE), helper.getBlockState(dust).getValue(RedstoneWireBlock.POWER) - 1, "what dust gives, one less as to any wire");
+			helper.assertTrue(strength(helper, MIDDLE) > 0, "the dust gives nothing");
+			helper.setBlock(dust.east(2), Blocks.AIR);
+		}).thenExecuteAfter(4, () -> {
+			helper.assertValueEqual(strength(helper, MIDDLE), 0, "the tube after the dust went out");
+			helper.assertValueEqual(helper.getBlockState(dust).getValue(RedstoneWireBlock.POWER), 0, "the dust after its source went");
+		}).thenSucceed();
+	}
+
+	@GameTest(maxTicks = JOURNEY)
+	public void plainTubeCarriesNoSignal(GameTestHelper helper) {
+		line(helper, TubeKind.PNEUMATIC);
+		tube(helper, MIDDLE.south(), TubeKind.REDSTONE);
+		lever(helper, MIDDLE.west(2), true);
+		helper.startSequence().thenExecuteAfter(8, () -> {
+			lit(helper, MIDDLE.east(3), false);
+			helper.assertFalse(helper.getBlockState(MIDDLE.below()).getValue(BlockStateProperties.TRIGGERED), "the dispenser beside a plain tube got a signal");
+			helper.assertValueEqual(strength(helper, MIDDLE), -1, "strength of a plain tube");
+			helper.assertValueEqual(strength(helper, MIDDLE.south()), 0, "of a redstone tube joined to it");
+			helper.assertTrue((tubeAt(helper, MIDDLE.south()).joined() & 1 << Direction.NORTH.get3DDataValue()) != 0, "the two tubes join for items");
+		}).thenSucceed();
 	}
 }

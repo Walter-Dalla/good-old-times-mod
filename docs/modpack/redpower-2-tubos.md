@@ -159,6 +159,24 @@ O peso alto faz do tubo de restrição a última escolha, não uma parede: um it
 
 A tabela é o `TubeKind`.
 
+## O sinal do tubo de redstone
+
+O tubo de redstone é um fio de liga vermelha que só sai pelo meio, como um fio encapado (`M/TileRedstoneTube.java`). Ele tem força de 0 a 255, que cai de um em um, e se liga pelas mesmas faces por onde passam os itens: só as coberturas que fecham o tubo fecham o sinal.
+
+| Vizinho | O que acontece |
+|---|---|
+| outro tubo de redstone, fio encapado de liga vermelha | ligados: um dá força ao outro |
+| fio deitado numa face | não se liga: ele sai pelas bordas, e o tubo pelo meio |
+| alavanca, botão, tocha, bloco de redstone, pistão, ejetor | ligados: o tubo lê o sinal de quem o dá, e dá o seu |
+| pó de redstone | ligado, mas o pó não se vira para o tubo. Só recebe sinal de um tubo com força acima de 15 |
+| lâmpada, porta e o mais que só recebe sinal | não se liga, e **não recebe nada** |
+
+**A lâmpada ao lado do tubo fica apagada**, mesmo com o tubo aceso, como no original: o tubo só dá sinal aos lados ligados (`M/TileRedstoneTube.java:108-116`), e uma lâmpada não se liga a fio nenhum (`C/RedPowerLib.java:395-437`). O fio de liga vermelha a acende, porque dá sinal também a quem não está ligado. Para acender uma lâmpada com um tubo, ponha entre os dois um fio encapado de liga vermelha.
+
+Um bloco que a 1.2.5 não tinha se liga ao tubo pela mesma regra que já vale para os fios (`WireWorld`).
+
+O tubo não dá sinal forte: nada passa por um bloco sólido. O pneumático e o de restrição não entram na rede de sinais.
+
 ## O que é salvo
 
 O original guarda no tubo o contador (`lDir`), a pintura (`pCol`) e os itens. De cada item: a pilha, o lado (`side`), a posição (`pos`, negativa depois do centro), o modo (`mode`), a cor (`col`) e a potência (`pow`) (`M/TileTube.java:244-256`, `C/TubeItem.java`). O tubo de redstone guarda também a força do sinal (`pwr`).
@@ -171,6 +189,8 @@ As nossas chaves são outras, no núcleo do bloco:
 | `paint` | a pintura: 0 é nenhuma, 1 a 16 é a cor mais 1 |
 | `next_exit` | o contador |
 | `joined` | os lados ligados, como máscara. É para o cliente desenhar; o servidor olha de novo quando algo muda ao lado |
+| `strength` | só no tubo de redstone: a força do sinal, de 0 a 255 |
+| `connected` | só no tubo de redstone: onde ele está ligado à rede de sinais, como máscara |
 | `items` | os itens, na ordem em que andam |
 
 De cada item: `stack`, `side`, `progress` (0 a 128, dentro da metade em que está), `mode`, `colour`, `power` e `leaving` (já passou do centro).

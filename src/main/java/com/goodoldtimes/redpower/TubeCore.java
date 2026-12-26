@@ -13,9 +13,16 @@ import com.goodoldtimes.redpower.machine.TubeKind;
 import com.goodoldtimes.redpower.machine.TubeRouter;
 import com.goodoldtimes.redpower.micro.Micro;
 import com.goodoldtimes.redpower.micro.MicroGeometry.Box;
+import com.goodoldtimes.redpower.wiring.SignalEngine;
+import com.goodoldtimes.redpower.wiring.SignalNode;
+import com.goodoldtimes.redpower.wiring.SignalWorld.Cell;
+import com.goodoldtimes.redpower.wiring.WireClass;
+import com.goodoldtimes.redpower.wiring.WireKind;
+import com.goodoldtimes.redpower.wiring.WireMask;
 
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.Level;
@@ -25,12 +32,17 @@ import net.minecraft.world.level.storage.ValueOutput;
 
 /**
  * A pneumatic tube, of any of its three kinds, in the middle of a block. Nothing needs to hold it.
+ *
+ * <p>The redstone tube is also a wire: red alloy that leaves only by its middle, as a jacketed one, through the faces that
+ * let a tube through. The other kinds offer the signal network no place, so nothing of it joins them.
  * Spec: {@code docs/modpack/redpower-2-tubos.md}.
  */
-public final class TubeCore implements HostCore, TubePort {
+public final class TubeCore implements HostCore, TubePort, SignalNode.Wire {
 	private static final String KIND = "kind";
 	private static final String PAINT = "paint";
 	private static final String JOINED = "joined";
+	private static final String STRENGTH = "strength";
+	private static final String CONNECTED = "connected";
 	private static final String NEXT_EXIT = "next_exit";
 	private static final String ITEMS = "items";
 	private static final String STACK = "stack";
@@ -42,8 +54,13 @@ public final class TubeCore implements HostCore, TubePort {
 	private static final String LEAVING = "leaving";
 
 	private static final int ALL_FACES = 0b111111;
-	/** The connection class of a tube that is no wire: it joins nothing. */
-	private static final int NO_CLASS = -1;
+	private static final int REDSTONE_SIGNAL = 15;
+	private static final int DUST_MAX = 15;
+	/** The strength in each of the three steps in which the original draws a lit tube ({@code RenderRedstoneTube.java:38}). */
+	private static final int GLOW_STEP = 85;
+	/** One network, of every place, for a tube that carries a signal. The engine only reads it. */
+	private static final int[] ONE_NET = {WireMask.ALL_EDGES | WireMask.ALL_CENTRES};
+	private static final int[] NO_NET = {};
 	/** Of the original's machine block, whose strength a tube has ({@code TileTube.java:231-234}, {@code BlockMachine.java:13}). */
 	private static final float HARDNESS = 2.0F;
 	private static final int COLOURS = 16;
@@ -59,14 +76,19 @@ public final class TubeCore implements HostCore, TubePort {
 	private int joined;
 	/** Whether a side is still to be looked at. */
 	private boolean unseen = true;
+	/** Of the signal it carries, 0-255. */
+	private int strength;
+	/** The places on which it is joined to a wire, a gate or a block of redstone, as {@link SignalNode} numbers them. */
+	private int connected;
 
 	/**
 	 * What the client draws, besides the items on their way.
 	 *
 	 * @param paint 0 for none, or 1 more than the number of the dye
 	 * @param joined the joined sides, as a mask of the faces 0 to 5
+	 * @param glow of a redstone tube, from 0 with no signal to 3
 	 */
-	public record View(TubeKind kind, int paint, int joined) {
+	public record View(TubeKind kind, int paint, int joined, int glow) {
 	}
 
 	public TubeCore(TubeKind kind) {
@@ -153,8 +175,16 @@ public final class TubeCore implements HostCore, TubePort {
 		return joined;
 	}
 
-	/** Looks at its sides again; on the server. */
+	/** After anything that may change a connection or a source; on the server. */
 	private void rejoin() {
+		look();
+		if (kind.carriesRedstone() && host.getLevel() instanceof ServerLevel level) {
+			SignalEngine.changed(WireWorld.of(level), cell());
+		}
+	}
+
+	/** Works out what it is joined to, on the server; what leads into a chunk that is not loaded stays as it was. */
+	private void look() {
 		TubeLevel world = world();
 		if (world == null) {
 			return;
@@ -162,10 +192,24 @@ public final class TubeCore implements HostCore, TubePort {
 		int away = away(world);
 		unseen = away != 0;
 		int now = TubeRouter.connections(world, host.getBlockPos()) & ~away | joined & away;
-		if (now != joined) {
+		int wired = wired();
+		if (now != joined || wired != connected) {
 			joined = now;
+			connected = wired;
 			host.coreChanged();
 		}
+	}
+
+	private int wired() {
+		if (!kind.carriesRedstone() || !(host.getLevel() instanceof ServerLevel level)) {
+			return 0;
+		}
+		WireWorld world = WireWorld.of(level);
+		return SignalEngine.joined(world, cell()) | world.joinedToTheGame(cell(), this) | connected & world.unseen(cell(), offered());
+	}
+
+	private Cell cell() {
+		return WireWorld.cell(host.getBlockPos());
 	}
 
 	/** The open sides whose cell beyond is not loaded, as a mask. */
@@ -316,7 +360,7 @@ public final class TubeCore implements HostCore, TubePort {
 
 	@Override
 	public View renderData() {
-		return new View(kind, paint, joined);
+		return new View(kind, paint, joined, (strength + GLOW_STEP - 1) / GLOW_STEP);
 	}
 
 	// ---- notices ----
@@ -328,7 +372,16 @@ public final class TubeCore implements HostCore, TubePort {
 
 	@Override
 	public void neighbourChanged() {
-		rejoin();
+		look();
+		if (kind.carriesRedstone() && host.getLevel() instanceof ServerLevel level) {
+			WireWorld world = WireWorld.of(level);
+			if (world.unseen(cell(), offered()) == 0) {
+				SignalEngine.noticed(world, cell());
+			} else {
+				// What lies in a chunk that is not loaded is no feed that went away: it takes what is left at once.
+				SignalEngine.changed(world, cell());
+			}
+		}
 	}
 
 	@Override
@@ -340,6 +393,9 @@ public final class TubeCore implements HostCore, TubePort {
 	@Override
 	public void loaded() {
 		unseen = true;
+		if (kind.carriesRedstone() && host.getLevel() instanceof ServerLevel level) {
+			WireWorld.of(level).noteLoaded(host.getBlockPos());
+		}
 	}
 
 	@Override
@@ -355,10 +411,16 @@ public final class TubeCore implements HostCore, TubePort {
 				Block.popResource(level, host.getBlockPos(), item.stack);
 			}
 		}
+		if (kind.carriesRedstone() && level instanceof ServerLevel server) {
+			SignalEngine.parted(WireWorld.of(server), cell());
+		}
 	}
 
 	@Override
 	public void lifted() {
+		if (kind.carriesRedstone() && host.getLevel() instanceof ServerLevel level) {
+			SignalEngine.changed(WireWorld.of(level), cell());
+		}
 	}
 
 	@Override
@@ -373,6 +435,10 @@ public final class TubeCore implements HostCore, TubePort {
 		output.putString(KIND, kind.id());
 		output.putInt(PAINT, paint);
 		output.putInt(JOINED, joined);
+		if (kind.carriesRedstone()) {
+			output.putInt(STRENGTH, strength);
+			output.putInt(CONNECTED, connected);
+		}
 		output.putInt(NEXT_EXIT, flow.lastDir());
 		ValueOutput.ValueOutputList items = output.childrenList(ITEMS);
 		for (TubeItem<ItemStack> item : flow.items()) {
@@ -404,6 +470,8 @@ public final class TubeCore implements HostCore, TubePort {
 		kind = known == null ? TubeKind.PNEUMATIC : known;
 		paint = Math.clamp(input.getIntOr(PAINT, 0), 0, COLOURS);
 		joined = input.getIntOr(JOINED, 0) & ALL_FACES;
+		strength = kind.carriesRedstone() ? Math.clamp(input.getIntOr(STRENGTH, 0), 0, SignalEngine.FULL) : 0;
+		connected = kind.carriesRedstone() ? input.getIntOr(CONNECTED, 0) & WireMask.ALL_CENTRES : 0;
 		List<TubeItem<ItemStack>> items = new ArrayList<>();
 		for (ValueInput entry : input.childrenListOrEmpty(ITEMS)) {
 			ItemStack stack = entry.read(STACK, ItemStack.CODEC).orElse(ItemStack.EMPTY);
@@ -423,11 +491,76 @@ public final class TubeCore implements HostCore, TubePort {
 		flow.restore(items, Math.clamp(input.getIntOr(NEXT_EXIT, 0), 0, LAST_SIDE));
 	}
 
-	// ---- the signal ----
+	// ---- the signal, as the engine sees it ----
 
 	@Override
-	public int weakPower(Direction side, int edge) {
+	public WireKind kind() {
+		return WireKind.RED_ALLOY;
+	}
+
+	/** The middle toward every face that is open for a tube: no cover but those closes it for the signal. */
+	@Override
+	public int offered() {
+		return kind.carriesRedstone() ? sides() << WireMask.CENTRES : 0;
+	}
+
+	@Override
+	public int connectClass(int face) {
+		return WireClass.RED_ALLOY;
+	}
+
+	@Override
+	public int cornerMode() {
 		return 0;
+	}
+
+	@Override
+	public int powering(int channel) {
+		return 0;
+	}
+
+	/** A change of strength is told by {@link WireWorld#changed}. */
+	@Override
+	public void inputChanged() {
+	}
+
+	@Override
+	public int[] nets() {
+		return kind.carriesRedstone() ? ONE_NET : NO_NET;
+	}
+
+	@Override
+	public int strength(int net, int channel) {
+		return kind.carriesRedstone() && channel == 0 ? strength : -1;
+	}
+
+	/** Only keeps it: {@link WireWorld#changed} saves and sends it once the engine is done. */
+	@Override
+	public void strength(int net, int channel, int value) {
+		if (kind.carriesRedstone() && channel == 0) {
+			strength = value;
+		}
+	}
+
+	// ---- the signal, as the game sees it ----
+
+	/**
+	 * Full, but only to what it is joined to: a lamp or a door, which join no wire, get nothing, though red alloy wire
+	 * lights them. Dust gets nothing of a tube at {@link #DUST_MAX} or less, which dust alone may be feeding
+	 * ({@code TileRedstoneTube.java:108-116}).
+	 */
+	@Override
+	public int weakPower(Direction side, int edge) {
+		if (edge != ANY_EDGE || strength == 0 || SignalEngine.searching()
+				|| (connected >> WireMask.CENTRES + side.get3DDataValue() & 1) == 0 || !(host.getLevel() instanceof ServerLevel level)) {
+			return 0;
+		}
+		WireWorld world = WireWorld.of(level);
+		if (strength < DUST_MAX) {
+			// If it is dust that asks, the two may be holding each other up.
+			world.noteAsked(host.getBlockPos());
+		}
+		return strength > DUST_MAX || !world.isDust(host.getBlockPos().relative(side)) ? REDSTONE_SIGNAL : 0;
 	}
 
 	@Override
@@ -443,7 +576,7 @@ public final class TubeCore implements HostCore, TubePort {
 
 	@Override
 	public int connectClass(Direction side) {
-		return NO_CLASS;
+		return connectClass(side.get3DDataValue());
 	}
 
 	// ---- the player ----
