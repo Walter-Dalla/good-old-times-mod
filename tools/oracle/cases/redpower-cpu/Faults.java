@@ -25,7 +25,10 @@ final class Faults {
 			new Fault("the flags of Y to A come from A", "sign(y, row.flags());\n\t\t\t}\n\t\t\tcase A_TO_X", "sign(a, Width.A);\n\t\t\t}\n\t\t\tcase A_TO_X"),
 			new Fault("under emulation the flags leave the widths alone", "\t\t\tshortX = false;\n\t\t\tshortA = false;\n", ""),
 			new Fault("a new device address ends the tick with no device kept", "if (device != null) {", "if (true) {"),
-			new Fault("a negative opcode is taken as a byte", "int opcode = fetch();", "int opcode = fetch() & 0xFF;"));
+			new Fault("a negative opcode is taken as a byte", "int opcode = fetch();", "int opcode = fetch() & 0xFF;"),
+			new Fault("an absent device does not end the tick", "&& !waiting && !timedOut", "&& !waiting"),
+			new Fault("a wait forgives what is owed", "return ran;", "debt = waiting ? 0 : debt;\n\t\treturn ran;"),
+			new Fault("the debt has no limit", "debt = Math.min(debt + PER_TICK, MOST_OWED);", "debt += PER_TICK;"));
 
 	private Faults() {
 	}

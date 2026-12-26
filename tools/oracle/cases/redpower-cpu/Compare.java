@@ -1,4 +1,9 @@
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.List;
 import java.util.Random;
 
 import com.goodoldtimes.redpower.control.CpuBus;
@@ -12,8 +17,10 @@ import net.minecraft.world.World;
  * One instruction of the original processor and one of CpuCore from the same random state, for each opcode and for a
  * fetch that is no opcode; then every field, every byte of memory and everything asked of the bus must be the same.
  * Half the states are aimed: a first run of the original says which addresses the instruction asks for, and the bus
- * window is then laid over one of them. Arguments: --only regular (the rows the table does not mark irregular),
- * --sample (fewer states).
+ * window is then laid over one of them. Whole ticks, the two boots and the processor as a device are compared too.
+ * Arguments: --only regular (one instruction, the rows the table does not mark irregular), --sample (fewer states),
+ * --vectors <file> (compares nothing: writes 40 states per opcode with what the original made of them, for
+ * CpuVectorsTest, which says what a line holds).
  */
 public final class Compare {
 	static final String[] FIELDS = {"a", "b", "x", "y", "sp", "rp", "i", "d", "pc", "carry", "zero", "interruptsOff", "decimal", "broke",
@@ -404,11 +411,130 @@ public final class Compare {
 		differences += wrong;
 	}
 
-	public static void main(String[] args) {
+	/** The same act on both sides from random states. */
+	private static void acts(String name, int count, int longRuns) {
+		Compare both = new Compare(name.hashCode());
+		Random random = both.random;
+		both.fill();
+		int wrong = 0;
+		long ran = 0;
+		for (int number = 0; number < count; number++) {
+			State state = both.prepare(random.nextInt(NO_OPCODE), number);
+			int[] f = state.fields;
+			f[DEBT] = number < longRuns ? 98_990 + random.nextInt(20) : random.nextInt(8) == 0 ? -1 : random.nextInt(40);
+			both.setOriginal(state);
+			both.ours.start(state);
+			both.coreFields(f);
+			int register = random.nextInt(256);
+			int value = random.nextInt(256);
+			byte[] image = new byte[random.nextInt(300)];
+			random.nextBytes(image);
+			String difference = null;
+			switch (name) {
+				case "tick" -> {
+					for (int tick = 0; tick < 4 && difference == null; tick++) {
+						both.original.ran = 0;
+						both.original.n_();
+						int mine = both.core.tick(both.ours);
+						ran += mine;
+						difference = mine == both.original.ran ? both.difference() : "ran: original " + both.original.ran + ", ours " + mine;
+					}
+				}
+				case "cold boot" -> {
+					both.original.addresses(register, value);
+					both.core.diskAddress = register;
+					both.core.consoleAddress = value;
+					Original.image(image);
+					both.original.coldBootCPU();
+					both.core.coldBoot(image);
+				}
+				case "warm boot" -> {
+					both.original.warmBootCPU();
+					both.core.warmBoot();
+				}
+				case "halt" -> {
+					both.original.haltCPU();
+					both.core.halt();
+				}
+				case "window" -> {
+					int theirs = both.original.rbRead(register);
+					int mine = both.core.windowRead(both.ours, register);
+					both.original.rbWrite(register, value);
+					both.core.windowWrite(both.ours, register, value);
+					difference = theirs == mine ? null : "answer: original " + theirs + ", ours " + mine;
+				}
+				default -> throw new IllegalArgumentException(name);
+			}
+			difference = difference == null ? both.difference() : difference;
+			if (difference != null) {
+				if (wrong++ == 0) {
+					System.out.println(name + ", state " + number + ": " + difference + "; from " + text(state));
+				}
+				both.level();
+			}
+		}
+		differences += wrong;
+		System.out.println(name + ": states=" + count + (ran > 0 ? " instructions=" + ran : "") + " differences=" + wrong);
+	}
+
+	private static void vectors(Path file) throws IOException {
+		List<String> lines = new ArrayList<>();
+		for (int opcode = 0; opcode <= NO_OPCODE; opcode++) {
+			Compare both = new Compare(opcode * 104_729L + 3);
+			both.fill();
+			for (int number = 0; number < 40; number++) {
+				State state = both.prepare(opcode, number);
+				both.setOriginal(state);
+				both.original.executeInsn();
+				lines.add(both.vector(state));
+				both.level();
+			}
+		}
+		Files.write(file, lines);
+		System.out.println("vectors: " + lines.size());
+	}
+
+	/** The line of a state the original has just run from; ours has not run, so its memory is the one before. */
+	private String vector(State state) {
+		StringBuilder met = new StringBuilder();
+		StringBuilder left = new StringBuilder();
+		int[] places = Arrays.stream(original.asked, 0, original.askedCount).map(address -> address & 0xFFFF).distinct().sorted().toArray();
+		for (int place : places) {
+			int before = page(core.memory, ours, place)[place & 8191];
+			int after = page(original.memory, theirs, place)[place & 8191];
+			met.append(' ').append(place).append(' ').append(before & 0xFF);
+			if (before != after) {
+				left.append(' ').append(place).append(' ').append(after & 0xFF);
+			}
+		}
+		StringBuilder fields = new StringBuilder();
+		int[] after = original.fields();
+		for (int k = 0; k < after.length; k++) {
+			if (after[k] != state.fields[k]) {
+				fields.append(' ').append(k).append(' ').append(after[k]);
+			}
+		}
+		return String.join(";", numbers(state.fields, state.fields.length), state.modules + " " + state.present, numbers(state.answers, theirs.reads),
+				met.toString().strip(), fields.toString().strip(), left.toString().strip(), numbers(theirs.events, theirs.count));
+	}
+
+	private static String numbers(int[] from, int count) {
+		StringBuilder text = new StringBuilder();
+		for (int k = 0; k < count; k++) {
+			text.append(k == 0 ? "" : " ").append(from[k]);
+		}
+		return text.toString();
+	}
+
+	public static void main(String[] args) throws IOException {
+		if (args.length == 2 && args[0].equals("--vectors")) {
+			vectors(Path.of(args[1]));
+			return;
+		}
 		boolean regular = args.length == 2 && args[0].equals("--only") && args[1].equals("regular");
 		boolean sample = args.length == 1 && args[0].equals("--sample");
 		if (args.length > 0 && !regular && !sample) {
-			System.err.println("Compare [--only regular | --sample]");
+			System.err.println("Compare [--only regular | --sample | --vectors <file>]");
 			System.exit(2);
 		}
 		int rows = 0;
@@ -420,6 +546,14 @@ public final class Compare {
 			}
 		}
 		System.out.println("one instruction: rows=" + rows + " states=" + states + " on the bus=" + onBus + " differences=" + differences);
+		if (!regular) {
+			int size = sample ? 1 : 10;
+			acts("tick", 2_000 * size, 2 * size);
+			acts("cold boot", 200 * size, 0);
+			acts("warm boot", 200 * size, 0);
+			acts("halt", 20 * size, 0);
+			acts("window", 500 * size, 0);
+		}
 		System.exit(differences == 0 ? 0 : 1);
 	}
 }

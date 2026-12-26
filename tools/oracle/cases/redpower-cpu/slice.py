@@ -92,6 +92,10 @@ private final byte[][] banks;
 public Original(byte[][] banks) { this.banks = banks; this.i = new net.minecraft.world.World(); }
 @Override void asked(int addr) { if (askedCount < asked.length) asked[askedCount++] = addr; }
 public void modules(int present) { for (int n = 0; n < 7; n++) backplane[n] = (present >> n & 1) == 0 ? null : new TileBackplane(banks[n]); }
+/** How many instructions ran since it was set to 0. */
+public int ran;
+@Override public void executeInsn() { ran++; super.executeInsn(); }
+public void addresses(int disk, int console) { byte0 = disk; byte1 = console; }
 public static void image(byte[] bytes) { image = bytes; }
 private static int n(boolean b) { return b ? 1 : 0; }
 public int[] fields() {

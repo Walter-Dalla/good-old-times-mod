@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 import org.jspecify.annotations.Nullable;
@@ -338,5 +339,134 @@ class CpuCoreTest {
 		run(219);
 		assertEquals(-1, core.debt);
 		assertEquals(List.of("fire"), bus.asked);
+	}
+
+	@Test
+	void clockOwesUpToTheLimit() {
+		core.debt = 0;
+		load(203, 128, -3);
+		assertEquals(1, core.tick(bus));
+		assertEquals(999, core.debt);
+		assertEquals(2, core.tick(bus));
+		assertEquals(1997, core.debt);
+		for (int tick = 2; tick < 105; tick++) {
+			core.tick(bus);
+		}
+		assertEquals(99_998, core.debt);
+		load(128, -2);
+		assertEquals(100_000, core.tick(bus));
+		assertEquals(0, core.debt);
+		assertEquals(1000, core.tick(bus));
+	}
+
+	@Test
+	void clockStopsOnTheWait() {
+		core.debt = 0;
+		load(234, 203, 234);
+		assertEquals(2, core.tick(bus));
+		assertEquals(PROGRAM + 2, core.pc);
+		assertEquals(998, core.debt);
+	}
+
+	@Test
+	void clockStopsOnAnAbsentDevice() {
+		window(0x300);
+		bus.present = false;
+		core.debt = 0;
+		core.a = 5;
+		load(234, 234, 173, 0x10, 0x03, 128, -2);
+		assertEquals(3, core.tick(bus));
+		assertEquals(0, core.a);
+		assertEquals(PROGRAM + 5, core.pc);
+		assertEquals(997, core.debt);
+	}
+
+	@Test
+	void clockStopsWhenTheDeviceAddressChanges() {
+		window(0x300);
+		core.debt = 0;
+		load(173, 0x10, 0x03, 169, 2, 239, 0, 128, -2);
+		assertEquals(3, core.tick(bus));
+		assertEquals(2, core.deviceAddress);
+		assertEquals(997, core.debt);
+		core.tick(bus);
+		assertFalse(core.timedOut, "a new tick forgets it");
+	}
+
+	@Test
+	void deviceIsSearchedOncePerTick() {
+		window(0x300);
+		core.debt = 0;
+		// 250 turns of two reads, then a wait.
+		load(162, 250, 173, 0x10, 0x03, 173, 0x11, 0x03, 202, 208, -9, 203);
+		core.tick(bus);
+		assertEquals(500, bus.asked.stream().filter(asked -> asked.startsWith("read")).count(), "one tick is enough");
+		assertEquals(1, bus.asked.stream().filter("find 1"::equals).count());
+		load(173, 0x10, 0x03, 203);
+		core.tick(bus);
+		assertEquals(2, bus.asked.stream().filter("find 1"::equals).count(), "the next tick asks again");
+	}
+
+	@Test
+	void haltedClockDoesNothing() {
+		load(234, 219);
+		core.debt = -1;
+		assertEquals(0, core.tick(bus));
+		assertEquals(PROGRAM, core.pc);
+		core.debt = 0;
+		assertEquals(2, core.tick(bus));
+		assertEquals(-1, core.debt);
+	}
+
+	@Test
+	void coldBootLoadsTheImage() {
+		byte[] image = new byte[300];
+		Arrays.fill(image, (byte) 7);
+		Arrays.fill(core.memory, (byte) 9);
+		core.debt = 40;
+		core.diskAddress = 12;
+		core.consoleAddress = 200;
+		core.busBase = 0x300;
+		core.busEnabled = true;
+		core.i = 77;
+		core.b = 3;
+		core.pc = 5;
+		core.coldBoot(image);
+		assertEquals(12, core.memory[0]);
+		assertEquals((byte) 200, core.memory[1]);
+		assertEquals(9, core.memory[1023]);
+		assertEquals(7, core.memory[1024]);
+		assertEquals(7, core.memory[1279]);
+		assertEquals(9, core.memory[1280], "256 bytes of the image, and the rest of the memory as it was");
+		assertEquals(List.of(1024, 0x200, 0x300, 0x2000, 0x2000, -1),
+				List.of(core.pc, core.sp, core.rp, core.startAddress, core.breakAddress, core.debt));
+		assertTrue(core.emulation && core.shortA && core.shortX);
+		assertEquals(List.of(0x300, true, 77, 3), List.of(core.busBase, core.busEnabled, core.i, core.b), "the memory map is not reset");
+	}
+
+	@Test
+	void warmBootGoesOnFromAHaltAndRestartsARun() {
+		core.pc = 1234;
+		core.sp = 99;
+		core.startAddress = 0x2000;
+		core.debt = -1;
+		core.warmBoot();
+		assertEquals(List.of(1234, 99, 0), List.of(core.pc, core.sp, core.debt));
+		core.debt = 500;
+		core.warmBoot();
+		assertEquals(List.of(0x2000, 0x200, 0), List.of(core.pc, core.sp, core.debt));
+	}
+
+	@Test
+	void processorAnswersTheBusFromPlainMemory() {
+		core.memory[0x310] = 42;
+		core.windowBase = 0x300;
+		assertEquals(0, core.windowRead(bus, 0x10), "the window is closed");
+		core.windowEnabled = true;
+		window(0x300);
+		assertEquals(42, core.windowRead(bus, 0x10));
+		core.windowWrite(bus, 0x10, 43);
+		assertEquals(43, core.memory[0x310]);
+		assertEquals(List.of(), bus.asked);
 	}
 }

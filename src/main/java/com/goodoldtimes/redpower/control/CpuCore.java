@@ -16,6 +16,12 @@ import com.goodoldtimes.redpower.control.Opcodes.Width;
 public final class CpuCore {
 	/** The memory the processor has of its own, in bytes; a bank beyond it is as large. */
 	public static final int MEMORY = 8192;
+	/** Where a cold boot puts its program, and how much of it the processor takes. */
+	public static final int BOOT_PROGRAM = 1024;
+	public static final int BOOT_LENGTH = 256;
+	/** The instructions a tick adds to the debt, and the most it may reach. */
+	private static final int PER_TICK = 1000;
+	private static final int MOST_OWED = 100_000;
 	/** How many addresses a device of the bus covers. */
 	private static final int WINDOW = 256;
 
@@ -63,6 +69,10 @@ public final class CpuCore {
 	public int windowBase;
 	public boolean windowEnabled;
 
+	/** The bus addresses of the disk drive and of the monitor the boot program is to use: a cold boot leaves them in bytes 0 and 1. */
+	public int diskAddress = 2;
+	public int consoleAddress = 1;
+
 	/** How many instructions it may still run; below 0 the processor is halted. */
 	public int debt = -1;
 
@@ -75,6 +85,95 @@ public final class CpuCore {
 
 	/** The outside, while an instruction runs. */
 	private CpuBus bus;
+
+	/** A processor just placed: as after a cold boot, with no program. */
+	public CpuCore() {
+		coldBoot(new byte[0]);
+	}
+
+	/**
+	 * Loads the boot program and halts. What the original leaves as it was stays so: the rest of the memory, the memory
+	 * map, {@link #b} and {@link #i}.
+	 */
+	public void coldBoot(byte[] bootImage) {
+		startAddress = MEMORY;
+		breakAddress = MEMORY;
+		resetStacks();
+		pc = BOOT_PROGRAM;
+		a = 0;
+		x = 0;
+		y = 0;
+		d = 0;
+		carry = false;
+		zero = false;
+		interruptsOff = false;
+		decimal = false;
+		broke = false;
+		overflow = false;
+		negative = false;
+		emulation = true;
+		shortA = true;
+		shortX = true;
+		memory[0] = (byte) diskAddress;
+		memory[1] = (byte) consoleAddress;
+		System.arraycopy(bootImage, 0, memory, BOOT_PROGRAM, Math.min(bootImage.length, BOOT_LENGTH));
+		halt();
+	}
+
+	/** Starts: a halted processor goes on from where it stopped, a running one starts again at {@link #startAddress}. */
+	public void warmBoot() {
+		if (running()) {
+			resetStacks();
+			pc = startAddress;
+		}
+		debt = 0;
+	}
+
+	private void resetStacks() {
+		sp = 0x200;
+		rp = 0x300;
+	}
+
+	public void halt() {
+		debt = -1;
+	}
+
+	public boolean running() {
+		return debt >= 0;
+	}
+
+	/**
+	 * One tick of the game: runs what is owed, until the program waits or the bus times out; what is left stays owed.
+	 *
+	 * @return how many instructions ran
+	 */
+	public int tick(CpuBus bus) {
+		if (!running()) {
+			return 0;
+		}
+		timedOut = false;
+		device = null;
+		waiting = false;
+		debt = Math.min(debt + PER_TICK, MOST_OWED);
+		int ran = 0;
+		while (debt > 0 && !waiting && !timedOut) {
+			debt--;
+			step(bus);
+			ran++;
+		}
+		return ran;
+	}
+
+	/** What the processor answers as a device of the bus: its plain memory, whatever its own bus window covers. */
+	public int windowRead(CpuBus bus, int register) {
+		return windowEnabled ? plainRead(bus, windowBase + register) : 0;
+	}
+
+	public void windowWrite(CpuBus bus, int register, int value) {
+		if (windowEnabled) {
+			plainWrite(bus, windowBase + register, value);
+		}
+	}
 
 	/** Runs one instruction. What it asks of the bus may leave {@link #timedOut} set; it goes to its end all the same. */
 	public void step(CpuBus bus) {
@@ -197,7 +296,7 @@ public final class CpuCore {
 			case RETURN -> pc = pullWord() + 1;
 			case WAIT -> waiting = true;
 			case HALT -> {
-				debt = -1;
+				halt();
 				bus.fire();
 			}
 
