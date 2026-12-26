@@ -1,6 +1,7 @@
 package com.goodoldtimes.redpower.machine;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.util.Arrays;
@@ -45,6 +46,16 @@ class TubeRouterTest {
 				assertEquals(expected, TubeRouter.compatible(a, b), a + " with " + b);
 			}
 		}
+	}
+
+	/** These names are in saved worlds. */
+	@Test
+	void savedNamesOfTheKindsStay() {
+		assertEquals(List.of("pneumatic", "redstone", "restriction"), Arrays.stream(TubeKind.values()).map(TubeKind::id).toList());
+		assertEquals(TubeKind.PNEUMATIC, TubeKind.byId("pneumatic"));
+		assertEquals(TubeKind.REDSTONE, TubeKind.byId("redstone"));
+		assertEquals(TubeKind.RESTRICTION, TubeKind.byId("restriction"));
+		assertNull(TubeKind.byId("magnetic"));
 	}
 
 	@Test
